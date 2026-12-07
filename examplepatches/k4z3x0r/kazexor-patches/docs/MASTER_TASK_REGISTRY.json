@@ -1,0 +1,208 @@
+{
+  "schema": "kazexor-master-task-registry-v2",
+  "repository": "k4z3x0r/kazexor-patches",
+  "updated_at": "2026-12-07T12:55:00+07:00",
+  "totals": {
+    "apps": 10,
+    "extension_modules": 11,
+    "total_patches": 885,
+    "default_patches": 723,
+    "opt_in_patches": 162,
+    "animalsniffer_api26_violations": 0,
+    "root_dependencies_in_production": 0
+  },
+  "devices": {
+    "physical_arm64_android15": {
+      "serial": "49d8c506",
+      "model": "Xiaomi 12T Pro (22081212G)",
+      "android": "15 (API 35)",
+      "abi": "arm64-v8a",
+      "fifo_coordinators": [
+        "scripts/device_coordinator.py",
+        "tools/device-coordinator/zaxor_device_coordinator.py"
+      ]
+    },
+    "genuine_non_root_android12": {
+      "serial": "127.0.0.1:16544",
+      "model": "ASUS_AI2205_A",
+      "android": "12 (API 32)",
+      "su_status": "NO_SU (100% unrooted)",
+      "fifo_coordinators": [
+        "scripts/device_coordinator.py",
+        "tools/device-coordinator/zaxor_device_coordinator.py"
+      ]
+    }
+  },
+  "applications": [
+    {
+      "app": "Messenger",
+      "package": "com.facebook.orca",
+      "brand": "Messenger X0R",
+      "target_version": "589.0.0.118.98",
+      "patches": { "total": 163, "default": 126, "opt_in": 37 },
+      "stock_sha256": "8C47C0B71841075E076FBD46998017914DFCDC5472A57FBBDCFECDB1EA4CE97E",
+      "patched_sha256": "5DB8BB8D60765DFD28AC43B80BA890DA2915919683CC95624A53BC8363010A9F",
+      "applied_verified": "161/161 (zero stubs; ShowRemoveContactPatch removed under Section 27)",
+      "dexdump": "21/21 PASS",
+      "non_root_e2e": "PASS (Wave E5.1 7/7, 7.86s install, 0 fatals, 361,323 KB PSS)",
+      "rooted_dev_e2e": "PASS (Wave 3 All-159 VI 0.0% CPU, 0 fatals)",
+      "registry": "docs/messenger/TASK_REGISTRY.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Zalo",
+      "package": "com.zing.zalo",
+      "brand": "Zalo X0R",
+      "target_version": "26.12.01",
+      "patches": { "total": 127, "default": 118, "opt_in": 9 },
+      "stock_sha256": "108086EF62E9BD4CB9D656E71358F67A4557D0D7CA58ECD132E3619E2B16EAE5",
+      "patched_sha256": "B015B9322243997D7C5D481C7221663AB4AEB93B8488CA20C7B37FF6357299EA",
+      "applied_verified": "118/118 default (Wave E5.1) & 124/124 main / 125/125 clone",
+      "dexdump": "8/8 PASS",
+      "non_root_e2e": "PASS (Android 12 + Samsung S23+ Android 17, 0 fatals)",
+      "rooted_dev_e2e": "PASS (Clone 125/125, 0 fatals, 269,758 KB PSS)",
+      "registry": "docs/zalo/task_registry.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Locket Widget",
+      "package": "com.locket.Locket",
+      "brand": "Locket X0R",
+      "target_version": "1.247.3",
+      "patches": { "total": 126, "default": 122, "opt_in": 4 },
+      "stock_sha256": "229432CD9F76F7387D19C9FC6DA8D89B5756D26F893469EFC088EE0D561532BA",
+      "patched_sha256": "D682443DE0C04F82F64D0859A676BE294564CDB1DBF9C6A14BD37F5E2085FE46",
+      "applied_verified": "122/122 default (Wave E5.1) & 126/126 all",
+      "dexdump": "7/7 PASS (DEX + HBC v96)",
+      "non_root_e2e": "PASS (Wave 12 c2d9927 + Backup Hardening JUnit PASS)",
+      "rooted_dev_e2e": "PASS (Waves 5-12 GPU/LUT/Camera E2E)",
+      "registry": "docs/locket-task-registry.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Google Maps",
+      "package": "com.google.android.apps.maps",
+      "brand": "Zaxor Maps",
+      "target_version": "26.47.00.1022347503",
+      "patches": { "total": 101, "default": 89, "opt_in": 12 },
+      "stock_sha256": "9136B1919A1580DF6F6A351C2516B062A2C7F00A8554155F24D12285DDDC9CC5",
+      "patched_sha256": "0EF7D593075BD22FC98EE7234BF6FA7C32072E3B926DCFA4483EA26741EAAC5B",
+      "applied_verified": "89/89 default (Wave E5.1; 26.49 probe 62/89)",
+      "dexdump": "14/14 PASS",
+      "non_root_e2e": "PASS (Wave E5.1 6.88s install, SU=NO_SU, ART verify=True, 0 fatals)",
+      "rooted_dev_e2e": "PASS (Wave E5.1 6/6, 10.94s install, 261,234 KB PSS, 0 fatals)",
+      "registry": "docs/maps/TASK_REGISTRY.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Instagram",
+      "package": "com.instagram.android",
+      "brand": "Instagram X0R",
+      "target_version": "457.0.0.55.73",
+      "patches": { "total": 95, "default": 91, "opt_in": 4 },
+      "stock_sha256": "2B6654E7D42779742A5A203F477A5790F5B2ED40B0C49474685000E8F9DC5BD1",
+      "patched_sha256": "D8E08DF7...730B (Wave 2 DEFAULT91_VI) / 0E79FD45...83D4 (ALL95_CLONE) / 1B07F406... (Wave E5.1 AppLock)",
+      "applied_verified": "91/91 default & 95/95 clone (Wave 2 + Wave E5.1 AppLock/Safe-Mode hardening)",
+      "dexdump": "36/36 PASS",
+      "non_root_e2e": "PASS (Wave 2 AppliedPatches 90, 0 VI/EN leaks, 245 MB PSS, 0 fatals + Clone side-by-side)",
+      "rooted_dev_e2e": "PASS (Wave 2 3922ms cold Hub, ALL95_CLONE coexisting, 0 fatals)",
+      "registry": "docs/instagram/TASK_REGISTRY.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "SoundCloud",
+      "package": "com.soundcloud.android",
+      "brand": "SoundCloud X0R",
+      "target_version": "2026.12.03-release",
+      "patches": { "total": 62, "default": 50, "opt_in": 12 },
+      "stock_sha256": "CEFD78A60F5EF0191E0AC297AC8A99647FC49EDB2F9E1789DF434172ED85A4BC",
+      "patched_sha256": "31B912061B209AB541E9781BC1EE525F43FCC5C1A11B4F6BCFA29E106C4ABA31",
+      "applied_verified": "61/61 stock-pkg (Wave E5.1, 0 conflicts)",
+      "dexdump": "10/10 PASS",
+      "non_root_e2e": "PASS (Wave E5.1 6/6, 7.72s, mix=True, applock=True, 295,138 KB PSS, 0 fatals)",
+      "rooted_dev_e2e": "PASS (Wave E5.1 8.35s, 51/61 Hub + Profiles, 305,881 KB PSS, 0 fatals; HyperOS adb input text policy noted)",
+      "registry": "docs/soundcloud/task-registry.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Netflix",
+      "package": "com.netflix.mediaclient",
+      "brand": "Netflix X0R",
+      "target_version": "9.95.0 build 3 74918",
+      "patches": { "total": 60, "default": 8, "opt_in": 52 },
+      "stock_sha256": "CFF08A3063AE3D018F3E393B7EE6A8D44F0BA38B5960C6BFCE6B8FFA9023B362",
+      "patched_sha256": "0AB5669B95C09E9E19C01B9660965780E3454E22687A036D8F7193CB7F5EAC9F",
+      "applied_verified": "60/60 all (Wave E5.1)",
+      "dexdump": "8/8 PASS",
+      "non_root_e2e": "PASS (Wave E5.1 7/7, 3.38s, AppLock=True, TouchLock=True, 246,100 KB PSS, 0 fatals)",
+      "rooted_dev_e2e": "PASS (Wave E5.1 8.22s, 59-feature Hub + Hidden Categories + Dynamic Shortcuts, 229,588 KB PSS, 0 fatals; HyperOS adb input text policy noted)",
+      "registry": "docs/netflix/TASK_REGISTRY.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Threads",
+      "package": "com.instagram.barcelona",
+      "brand": "Threads X0R",
+      "target_version": "457.0.0.57.74",
+      "patches": { "total": 58, "default": 51, "opt_in": 7 },
+      "stock_sha256": "2FC689721FA6754EE7EAF50A1314E8F3493AE398AA6C367C971531FBF8DF9464",
+      "patched_sha256": "23C32DCED2CD3FEBB04B571FADDDDDCEBFF93460E539271EE5E104C02993383B",
+      "applied_verified": "51/51 stock (Wave E5.1 & Wave 2 4F86700A...) & 58/58 all-optin clone (06450182...)",
+      "dexdump": "22/22 PASS",
+      "non_root_e2e": "PASS (coexistence, 100% VI 539 strings, 0 fatals)",
+      "rooted_dev_e2e": "PASS (ARM64 54/54 clone, 0 fatals)",
+      "registry": "docs/threads/TASK_REGISTRY.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Chess.com",
+      "package": "com.chess",
+      "brand": "Chess X0R",
+      "target_version": "4.10.33-googleplay",
+      "patches": { "total": 49, "default": 45, "opt_in": 4 },
+      "stock_sha256": "9429FB19BE003C2A6BEF07ABA3E49A7E5E792929330577EA1BC843E027CB103B",
+      "patched_sha256": "6374F00C138E758909374E1519AF4F7457BD14CBF5F332E18C6FD8B8AFD38E3D",
+      "applied_verified": "45/45 default (6374F00C...), 49/49 opt-in (115CBE49...), & standalone boardPositionHook (no Stockfish)",
+      "dexdump": "10/10 PASS (classes9: Typography.wrapBaseContext=1, Blindfold=3, Analysis=1+2, DoubleBackExit=1+1, AudioHaptics=2+1, LocalTitle=5, LinkSanitizer=2, Telemetry=8, ZenMode=1+4)",
+      "non_root_e2e": "PASS (Wave 2 final APK 6374F00C 10/10 Guest Mode E2E: ART verify, Welcome Wizard, Home, live DoubleBackExit, More->Studio, Stockfish+PingRace, GameReview Great/Brilliant, ComputerReview PC tuning, NightDimmer schedule hours, Catppuccin live, Quick Menu, Bot setup, 0 fatals, SU=NO_SU)",
+      "rooted_dev_e2e": "PASS (Wave 1 baseline A5E56337: Stockfish 19 ARM64 UCI Elo + Android 15 ART verify, Guest Home, live DoubleBackExit, More->Chess X0R Studio, 0 fatals; USB detached during Wave 2)",
+      "registry": "docs/chess/TASK_REGISTRY.json",
+      "status": "VERIFIED"
+    },
+    {
+      "app": "Spotify",
+      "package": "com.spotify.music",
+      "brand": "Spotify X0R",
+      "target_version": "9.2.6.2785 & 9.2.4.2659",
+      "patches": { "total": 44, "default": 23, "opt_in": 21 },
+      "stock_sha256": "C046380C5CF0C069CD6AC13E645B99BD808CA59996C07BA3559762B217E465DE",
+      "patched_sha256": "B64D9F67243B99EDB3031F66BD1F0815078281891D649DC5E7DCE2C573BF9004",
+      "applied_verified": "23/23 default (Config A), 43/43 stock-pkg (Config B), 44/44 clone (Config C) & 44/44 on 9.2.4.2659 (Config D) + Wave E5.1 AppLock/SAF/AA hardening",
+      "dexdump": "16/16 PASS",
+      "non_root_e2e": "PASS (Config B 43/43: 13.28s install, ART verify 8.57s, applied=42, Cosmos cx51, 10/10 modals, 0 VI/EN leaks, 247,775 KB PSS, 0 fatals + Wave E5.1 0 exported components)",
+      "rooted_dev_e2e": "PASS (Config C 44/44 clone com.spotify.music.x0r: 14.07s install, ART verify 2.68s, applied=43, Cosmos cx51, 10/10 modals, 0 VI/EN leaks, 267,378 KB PSS, 0 fatals, stock Spotify untouched)",
+      "registry": "docs/spotify/TASK_REGISTRY.json",
+      "status": "VERIFIED"
+    }
+  ],
+  "independent_final_audits": {
+    "code_reviewer": "APPROVE — 0C/0H/0M (10-App Deep Audit & Issues #6/#7/#8/#9 remediation: 16/16 verified resolved; plus Wave E5.1 & Spotify Wave 2)",
+    "security_auditor": "PASS — 0C/0H/0M/0L/0I (10-App Deep Audit & Issues #6/#7/#8/#9 remediation: 10/10 verified resolved; plus Wave E5.1)",
+    "visual_qa_auditor": "PASS (Spotify Wave 2 4/4 screenshots verified on Android 15 ARM64 + Android 12 Non-Root)",
+    "cross_app_dex_bridge_guard": "PASS (ExtensionBridgeVerificationTest: 1,183+ invokes & 29 fields verified per-.mpe with visibility/polarity/inner-class checks across all 10 apps)"
+  },
+  "releases_verified_green": [
+    { "tag": "v1.33.0", "scope": "Messenger Studio v5", "ci_run_id": 47694708111, "status": "GREEN" },
+    { "tag": "v1.34.0", "scope": "Zalo Wave 10 (127 patches)", "ci_run_id": 47699875111, "status": "GREEN" },
+    { "tag": "v1.35.0", "scope": "Netflix Wave A (60 patches)", "ci_run_id": 47700705505, "status": "GREEN" },
+    { "tag": "v1.36.0", "scope": "Locket Wave 12 (126 patches)", "ci_run_id": 47703620525, "status": "GREEN" },
+    { "tag": "v1.37.0", "scope": "SoundCloud Wave B (62 patches)", "ci_run_id": 47704273862, "status": "GREEN" },
+    { "tag": "v1.38.0", "scope": "Google Maps Wave 6 (101 patches)", "ci_run_id": 47706067341, "status": "GREEN" },
+    { "tag": "v1.39.0", "scope": "Instagram X0R (80 patches)", "ci_run_id": 47707018832, "status": "GREEN" },
+    { "tag": "v1.40.0", "scope": "Wave D Messenger/Locket/Maps + 9-App Registries (827 patches)", "ci_run_id": 47709457756, "status": "GREEN" },
+    { "tag": "v1.41.0", "scope": "Wave E Spotify X0R (41 patches) + Chess/Maps/Zalo/Clipboard Hardening (868 patches)", "ci_run_id": 47721811670, "status": "GREEN" },
+    { "tag": "v1.41.1", "scope": "Chess 4.10.33 DoubleBackExit/Audio/Title/Speech Hardening", "ci_run_id": 47723924058, "status": "GREEN" },
+    { "tag": "v1.42.0", "scope": "Locket LCK-AUD-126 + Threads Wave 2 Security & Bytecode Hardening", "ci_run_id": 47725409753, "status": "GREEN" },
+    { "tag": "v1.43.0", "scope": "Instagram Wave 2 Zero-Silent-Hook Repair & 15 New Patches (95 total, 883 suite)", "ci_run_id": 47727628078, "status": "GREEN" }
+  ]
+}

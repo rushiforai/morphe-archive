@@ -1,0 +1,26 @@
+/*
+ * Copyright (C) 2026 hxreborn
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package app.fyfix.patches.wattpad.ads
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.patch
+import app.fyfix.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+
+@Suppress("unused")
+val hideAdsPatch = patch(
+    name = "Hide ads",
+    description = "Hides ads in the library, story pages, reader and comments. " +
+        "Rewarded videos for coins still play.",
+) {
+    compatibleWith(AppCompatibilities.WATTPAD)
+
+    execute {
+        val match = AdsFreeHourOverrideFingerprint.match()
+        val (_, _, adsFreeHourActive) = match.instructionMatches
+        val register = adsFreeHourActive.getInstruction<OneRegisterInstruction>().registerA
+        match.method.addInstruction(adsFreeHourActive.index + 1, "const/4 v$register, 0x1")
+    }
+}

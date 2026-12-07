@@ -57,17 +57,19 @@ object SystemEmoji {
     fun init(context: Context?) {
         appContext = context?.applicationContext ?: context
         imported = null
+        val ctx = context ?: run { enabled = false; return }
         enabled = try {
-            val file = File(context!!.filesDir, PREFS)
+            val file = File(ctx.filesDir, PREFS)
             // Starts off, like every Bettercord setting: no saved settings yet, or none for this switch, means off.
             val on = file.isFile && file.length() <= MAX_PREFS &&
                 savedOn(file)
-            if (on && useFile) imported = try { load(File(File(context.filesDir, FILES), FONT_FILE)) } catch (_: Throwable) { null }
-            if (on && imported != null) registerFamily(imported!!)
+            if (on && useFile) imported = try { load(File(File(ctx.filesDir, FILES), FONT_FILE)) } catch (_: Throwable) { null }
+            val face = imported
+            if (on && face != null) registerFamily(face)
             if (!on) false else {
                 // One folder per emoji font: after a system or emoji font update the old drawings were shown forever.
                 // Folders for an older font are removed, so the cache never holds two sets.
-                val root = File(context.cacheDir, FOLDER)
+                val root = File(ctx.cacheDir, FOLDER)
                 val folder = File(root, fontStamp())
                 if (folder.isDirectory || folder.mkdirs()) {
                     directory = folder

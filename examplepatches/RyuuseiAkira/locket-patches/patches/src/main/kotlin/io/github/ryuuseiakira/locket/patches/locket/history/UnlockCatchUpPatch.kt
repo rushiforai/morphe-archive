@@ -39,12 +39,12 @@ private val nativeCatchUpEnabledFingerprint = Fingerprint(
  * Mechanism: Enables the native widget `locket://widget?type=catchup` launch URI, enables the JS
  * Catch Up swipe deck & skeleton dismiss, exposes the `"Catch-Up Preview"` row in Settings on
  * release builds, and lets it launch without `isBeta`.
- * Constraint: Toggleable via `Locket Patches` Settings (Restart).
+ * Constraint: Toggleable via `Locket Patches` Settings (Restart, default OFF).
  */
 @Suppress("unused")
 val unlockCatchUpPatch = patch(
     name = "Unlock Catch Up deck",
-    description = "Enables Locket's hidden swipeable Catch Up card stack on widget taps and exposes the Catch-Up Preview row in Settings. [Toggle in Settings: Restart]",
+    description = "Enables Locket's hidden swipeable Catch Up card stack on widget taps and exposes the Catch-Up Preview row in Settings. [Toggle in Settings: Restart, default OFF]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

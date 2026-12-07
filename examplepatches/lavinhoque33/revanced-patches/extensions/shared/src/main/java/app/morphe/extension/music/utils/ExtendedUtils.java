@@ -11,6 +11,7 @@ public class ExtendedUtils extends PackageUtils {
     public static final boolean IS_7_25_OR_GREATER = isVersionOrGreater("7.25.00");
     public static final boolean IS_8_00_OR_GREATER = isVersionOrGreater("8.00.00");
     public static final boolean IS_9_00_OR_GREATER = isVersionOrGreater("9.00.00");
+    public static final boolean IS_9_39_OR_GREATER = isVersionOrGreater("9.39.00");
 
     private static final String SETTINGS_CLASS_DESCRIPTOR = "com.google.android.apps.youtube.music.settings.SettingsCompatActivity";
     private static final String SETTINGS_ATTRIBUTION_FRAGMENT_KEY = ":android:show_fragment";

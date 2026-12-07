@@ -3019,6 +3019,9 @@ Sort loaded videos in collections	Сортиране на заредените �
 Same as Favorites grids	Като в мрежите „Любими“
 Hide the summary on LIVE previews	Скриване на обобщението в прегледите на LIVE
 A LIVE in the feed can show a Summary card that sums up the stream. This keeps it hidden.	LIVE в лентата може да показва карта „Обобщение“, която обобщава излъчването. Това я скрива.
+# context: Playback > LIVE controls: a switch that has a LIVE preview in the feed play the stream as it is now instead of the highlight clip TikTok picked from earlier in it (#625)
+Show the LIVE itself, not its highlight	Показване на самото LIVE, а не на акцента
+A LIVE in the feed can play a highlight from earlier in the stream, with a label over it, until you open it. This plays what's on the LIVE right now instead.	LIVE във фийда може да пуска акцент от по-ранна част на излъчването, с етикет отгоре, докато не го отвориш. Това пуска вместо него случващото се в LIVE в момента.
 Look up a commenter's country	Проверка на държавата на коментиращ
 Press and hold a comment to find Show account country in its menu. It asks TikTok where that account is based, or where its latest videos were posted from.	Натисни и задръж коментар, за да намериш „Показване на държавата на акаунта“ в менюто му. То пита TikTok къде е базиран акаунтът или откъде са публикувани последните му видеа.
 Show account country	Показване на държавата на акаунта
@@ -3876,7 +3879,7 @@ The circles in the trays at the top of the Inbox and the Following feed. The nam
 # context: Inbox page: title of a pick for the color of the ring TikTok draws around a story the viewer hasn't watched yet (#449)
 Story ring color	Цвят на кръга около историята
 # context: Inbox page, note under Story ring color: only the ring of an unwatched story changes, watched ones keep TikTok's gray ring, and the pick takes effect after a restart (#449)
-The ring around a story you haven't watched yet. Rings around stories you've seen stay gray. Restart TikTok to apply this.	Кръгът около история, която още не си гледал. Кръговете около гледаните истории остават сиви. Рестартирай TikTok, за да се приложи това.
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.	Кръгът около история, която още не си гледал. Кръговете около гледаните истории остават сиви.
 # context: Inbox page: switch that hides the Thoughts circles (accounts' note bubbles) in the stories tray at the top of the Inbox (#449). Thoughts is TikTok's feature name; follow the existing 'Hide Thoughts on profiles' entry
 Hide Thoughts in the Inbox	Скриване на „Мисли“ във Входящи
 # context: Inbox page: note under 'Hide Thoughts in the Inbox' (#449). 'Hide Thoughts on profiles' is another Hushfeed switch's title; use its translation

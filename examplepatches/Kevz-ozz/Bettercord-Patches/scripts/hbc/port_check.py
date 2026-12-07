@@ -70,6 +70,7 @@ BOOTSTRAP_MODULES = [
     ( 5239, 'modules/lurker_mode/LurkingStore.tsx', ['default'], 'LurkingStore'),
     ( 5245, 'modules/app_channels/AppChannelPermissions.tsx', ['APP_CHANNEL_MINIMUM_BOT_PERMISSIONS', 'SWAP_APP_CHANNEL_APPLICATION_PERMISSION_LIST', 'SWAP_APP_CHANNEL_APPLICATION_PERMISSIONS'], 'computePermissions'),
     ( 5248, 'stores/RelationshipStore.tsx', ['default'], 'RelationshipStore'),
+    ( 5307, 'modules/a11y/AccessibilityStore.tsx', ['default'], 'AccessibilityStore (smoothAnimations)'),
     ( 2174, 'utils/PremiumUtils.tsx', ['BUNDLE', 'TIER_0', 'TIER_1'], 'PremiumUtils'),
     ( 2135, None, ['getVoiceEngine'], 'VoiceEngine (Mobile screenshare fix)'),
     ( 5243, None, ['computePermissions'], 'PermissionUtils.computePermissions (Permissions viewer)'),
@@ -196,6 +197,10 @@ BOOTSTRAP_MODULES = [
     ( 8786, 'modules/messages/MessageParser.tsx', ['default', 'parseAndRebuild', 'createParserState'], 'MessageParser'),
     ( 8793, 'modules/chat/SlowmodeUtils.tsx', ['canBypassSlowmode', 'canBypassSlowmodeHelper', 'useCanBypassSlowmode'], 'SlowmodeUtils'),
     ( 8804, 'modules/quests/utils/QuestDataUtils.tsx', ['THIRTY_DAYS_MS', 'earnedDecisionIsValid', 'findQuestOrReplacement'], 'QuestDataUtils'),
+    ( 5560, None, ['useBottomSheetTimingConfigs', 'useBottomSheetSpringConfigs'], '@gorhom/bottom-sheet (smoothAnimations)'),
+    ( 7551, None, ['TransitionPresets', 'TransitionSpecs'], '@react-navigation/stack (smoothAnimations)'),
+    ( 7564, None, ['DefaultTransition', 'ModalTransition'], '@react-navigation/stack TransitionPresets (smoothAnimations)'),
+    ( 8217, None, ['default'], 'RNCWebView (QuestWebRunner)'),
     ( 8808, 'modules/quests/QuestStore.tsx', ['default'], 'QuestStore'),
     ( 8817, 'modules/quests/utils/QuestServerUtils.tsx', ['isQuestWithKnownConfigVersion', 'questConfigFromServer', 'questUserStatusFromServer'], 'questUserStatusFromServer'),
     ( 8846, 'utils/UploadUtils.tsx', ['MAX_TOTAL_ATTACHMENT_SIZE', 'MAX_TOTAL_ATTACHMENT_SIZE_1GB', 'MAX_TOTAL_ATTACHMENT_SIZE_MB'], 'AttachmentUtils'),
@@ -324,7 +329,7 @@ BOOTSTRAP_MODULES = [
     (15481, 'modules/profile_customization/native/BioText.tsx', ['default'], 'UserProfileBio'),
     (11113, None, ['pick', 'saveDocuments', 'keepLocalCopy', 'errorCodes', 'isErrorWithCode', 'types'], 'DocumentPicker (Backup and restore, 1.16.0)'),
     (11858, 'design/components/Icon/native/redesign/generated/KeyboardIcon.tsx', ['KeyboardIcon'], 'KeyboardIcon'),
-    (12408, 'modules/settings/native/renderer/SettingBuilders.tsx', ['createToggle', 'createStatic', 'createRoute'], 'createSettingsList'),
+    (12408, 'modules/settings/native/renderer/SettingBuilders.tsx', ['createToggle', 'createStatic', 'createRoute', 'createVolumeSlider'], 'createSettingsList'),
     (12461, 'modules/messages/native/MessagesHandlers.tsx', ['MessagesHandlers'], 'MessagesHandlers'),
     (12557, 'design/components/Icon/native/redesign/generated/TimerIcon.tsx', ['TimerIcon'], 'TimerIcon'),
     (11046, 'design/components/Icon/native/redesign/generated/VideoIcon.tsx', ['VideoIcon'], 'VideoIcon'),
@@ -507,7 +512,8 @@ BOOTSTRAP_MODULES = [
     ( 2133, 'stores/MediaEngineStore.tsx', ['default'], 'MediaEngineStore (Badge Completer)'),
     ( 2159, 'stores/DetectableGameStore.tsx', ['default'], 'DetectableGameStore (Badge Completer)'),
     ( 6032, 'design/components/Icon/native/redesign/generated/ClockIcon.tsx', ['ClockIcon'], 'ClockIcon (Badge Completer)'),
-    ( 5971, 'stores/VoiceStateStore.tsx', ['default'], 'VoiceStateStore (Badge Completer)'),
+    ( 5971, 'stores/VoiceStateStore.tsx', ['default'], 'VoiceStateStore (Badge Completer / Keep screen awake)'),
+    ( 6810, 'stores/ApplicationStreamingStore.tsx', ['default'], 'ApplicationStreamingStore (Keep screen awake)'),
     ( 7316, 'stores/SelfPresenceStore.tsx', ['default'], 'SelfPresenceStore (Badge Completer)'),
     ( 6836, 'stores/ConsentStore.tsx', ['default'], 'ConsentStore (Badge Completer)'),
     ( 7055, 'modules/applications/ApplicationActionCreators.tsx', ['fetchApplication'], 'ApplicationActionCreators (Badge Completer)'),
@@ -582,8 +588,8 @@ BOOTSTRAP_MODULES = [
     ( 6782, 'modules/stickers/StickersUtils.tsx', ['shouldAnimateSticker'], 'StickersUtils (Freeze animated stickers)'),
     (13023, 'modules/soundboard/SoundboardUtils.tsx', ['canUseSoundboardSound', 'playSound'], 'SoundboardUtils (Unlock soundboard)'),
     ( 6880, 'stores/SurveyStore.tsx', ['default'], 'SurveyStore (Performance Booster)'),
-    (10900, 'modules/group_dm/native/LeaveGroupDMConfirmationAlert.tsx', ['openLeaveGroupDMConfirmationAlert'], 'LeaveGroupDMConfirmationAlert (guardLeaveGroup)'),
     (20194, 'modules/voice_calls/CallIdleManager.tsx', ['default'], 'CallIdleManager (noBandwidthKick)'),
+    (20195, 'modules/voice_calls/CampInDmExperiment.tsx', ['shouldDisableCallIdleDisconnect'], 'CampInDmExperiment (noBandwidthKick)'),
     ( 6881, 'actions/surveyFetch.tsx', ['surveyFetch'], 'surveyFetch (Performance Booster)'),
     (10418, 'modules/collectibles/native/hooks/useTrackShopCardImpression.tsx', ['useTrackShopCardImpression'], 'useTrackShopCardImpression (Performance Booster)'),
     ( 6328, 'modules/app_analytics/useTrackImpression.tsx', ['default', 'trackImpression'], 'useTrackImpression (Performance Booster)'),
@@ -622,6 +628,34 @@ BOOTSTRAP_MODULES = [
     ( 9540, 'modules/custom_status/setCustomStatus.tsx', ['default'], 'setCustomStatus (Status presets)'),
     (12897, '../discord_common/js/packages/rtn-codegen/js/NativeScreenWakeLockModule.tsx', ['default'], 'NativeScreenWakeLockModule (Keep screen awake)'),
     (13019, 'components_native/common/VolumeSlider.tsx', ['default'], 'VolumeSlider (Voice volume boost)'),
+    (15762, 'design/components/TableRow/native/TableSliderRow.native.tsx', ['TableSliderRow'], 'TableSliderRow (Voice volume boost)'),
+    (17875, 'modules/user_settings/defs/native/StreamOutputVolumeSetting.tsx', ['default'], 'StreamOutputVolumeSetting (Voice volume boost)'),
+    ( 9191, 'modules/display_name_styles/native/createDisplayNameStylesMobile.tsx', ['createDisplayNameStylesMobile', 'getDisplayNameFontIdForMobileUser'], 'createDisplayNameStylesMobile (Clean usernames & Hide cosmetics)'),
+    ( 1626, 'modules/media_keyboard/native/MediaKeyboardConstants.tsx', ['MEDIA_PICKER_SEND_BUTTON_SPRING'], 'MediaKeyboardConstants (Animation speed)'),
+    ( 5540, 'design/animation/reanimated/AccessibilityPreferencesSharedValue.native.tsx', ['accessibilityPreferencesSharedValue'], 'AccessibilityPreferencesSharedValue (Animation speed)'),
+    ( 5557, 'modules/action_sheet/native/ActionSheetConstants.tsx', ['ACTION_SHEET_SPRING_CONFIG', 'ACTION_SHEET_SPRING_CONFIG_REDUCED_MOTION'], 'ActionSheetConstants (Animation speed)'),
+    (10030, 'modules/main_tabs_v2/native/MainTabsConstants.tsx', ['MODE_CHANGE_PHYSICS'], 'MainTabsConstants (Animation speed)'),
+    (10897, 'modules/main_tabs_v2/native/sidebar/details/ChannelDetailsConstants.tsx', ['SPRING_CHANNEL_DETAILS', 'SPRING_CHANNEL_HEADER'], 'ChannelDetailsConstants (Animation speed)'),
+    (11986, 'modules/panels/morphable/native/MorphablePanelConstants.tsx', ['SCALE_PHYSICS'], 'MorphablePanelConstants (Animation speed)'),
+    (15749, 'modules/main_tabs_v2/native/shared_components/guild_channels/ChannelAnimationConstants.tsx', ['CHANNEL_SPRING_CONFIG'], 'ChannelAnimationConstants (Animation speed)'),
+    (18647, 'modules/main_tabs_v2/native/NavigationConstants.tsx', ['StackNavigationAnimationSettings'], 'NavigationConstants (Animation speed)'),
+    (18723, 'modules/panels/native/PanelsConfig.tsx', ['SIDE_PANEL_OPEN_DURATION_MS', 'SIDE_PANEL_CLOSE_DURATION_MS', 'DEFAULT_PANELS_ANIMATION_CONFIG', 'ANDROID_PANELS_ANIMATION_CONFIG'], 'PanelsConfig (Animation speed)'),
+    (18741, 'modules/home_drawer/native/HomeDrawerAnimations.tsx', ['HOME_DRAWER_SETTLE_TIMING', 'HOME_DRAWER_FLING_THROW_TIMING', 'HOME_DRAWER_FLING_RETURN_TIMING'], 'HomeDrawerAnimations (Animation speed)'),
+    (18746, 'modules/home_drawer/native/useHomeDrawerGesture.tsx', ['HOME_DRAWER_FLING_PHYSICS'], 'useHomeDrawerGesture (Animation speed)'),
+    (10567, 'modules/collectibles/native/MobileShopButtonCoachmark.tsx', ['default'], 'MobileShopButtonCoachmark (Hide upsells)'),
+    (10673, 'modules/guild_profile/native/components/GuildProfileCreateTagUpsell.tsx', ['default'], 'GuildProfileCreateTagUpsell (Hide upsells)'),
+    (10948, 'modules/favorites/native/FavoritesGuildUpsellSheet.tsx', ['default'], 'FavoritesGuildUpsellSheet (Hide upsells)'),
+    (11378, 'modules/stickers/native/premium/openStickersPremiumUpsellAlert.tsx', ['default'], 'openStickersPremiumUpsellAlert (Hide upsells)'),
+    (11379, 'modules/stickers/native/premium/StickersPremiumUpsellAlert.tsx', ['default'], 'StickersPremiumUpsellAlert (Hide upsells)'),
+    (11388, 'modules/stickers/native/StickerPickerPremiumSearchUpsell.tsx', ['default'], 'StickerPickerPremiumSearchUpsell (Hide upsells)'),
+    (15472, 'modules/collectibles/native/OrbsBadgeCoachmark.tsx', ['default', 'useOrbsBadgeCoachmark'], 'OrbsBadgeCoachmark (Hide upsells)'),
+    (15494, 'modules/collectibles/native/ShopNitroUpsellPromoSheet.tsx', ['default'], 'ShopNitroUpsellPromoSheet (Hide upsells)'),
+    (15647, 'modules/group_dm/native/GroupDMNitroCapCoachmark.tsx', ['default'], 'GroupDMNitroCapCoachmark (Hide upsells)'),
+    (15661, 'modules/saved_messages/native/NitroLimitUpsellBar.tsx', ['default'], 'NitroLimitUpsellBar (Hide upsells)'),
+    (15696, 'modules/collectibles/shop_this_look/native/ShopThisLookMarketingCoachmark.tsx', ['default'], 'ShopThisLookMarketingCoachmark (Hide upsells)'),
+    (15762, 'design/components/TableRow/native/TableSliderRow.native.tsx', ['TableSliderRow'], 'TableSliderRow (Voice volume boost)'),
+    (17875, 'modules/user_settings/defs/native/StreamOutputVolumeSetting.tsx', ['default'], 'StreamOutputVolumeSetting (Voice volume boost)'),
+    ( 9191, 'modules/display_name_styles/native/createDisplayNameStylesMobile.tsx', ['createDisplayNameStylesMobile', 'getDisplayNameFontIdForMobileUser'], 'createDisplayNameStylesMobile (Clean usernames & Hide cosmetics)'),
     (15316, 'modules/app_icons/native/AppIconUtils.tsx', ['fetchCurrentAppIcon', 'useCurrentAppIcon', 'setAppIcon'], 'AppIconUtils (App icons)'),
     (15656, 'design/components/Icon/native/redesign/generated/VideoDenyIcon.tsx', ['VideoDenyIcon'], 'VideoDenyIcon (Remove anything)'),
     (15776, 'modules/user_profile/notes/NoteStore.tsx', ['default'], 'NoteStore (Note indicators)'),
@@ -717,11 +751,25 @@ def main():
         print("  OK: every module ID in bootstrap.js is checked above.")
 
     print("\n=== 5. Exact Export & Icon Contract Audit (bootstrap.js vs HBC) ===")
+    import re
+    bs_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../patches/src/main/resources/bettercord/bootstrap.js')
     bad_exports = audit_bootstrap_exports(B)
+    bs_src = open(bs_path, encoding='utf-8').read()
+    for mid_s, body in re.findall(r'case\s+(\d+)\s*:([^\n]+(?:\n(?!\s*case\s+\d+:|\s*default:)[^\n]+){0,6})', bs_src):
+        mid = int(mid_s)
+        ex = set(B.exports(mid))
+        for km in re.finditer(r'(?<!===\s"function"\)\s)(?<!&&\s)hookExport\(\s*exports\s*,\s*"([^"]+)"', body):
+            key = km.group(1)
+            if f'typeof exports.{key} === "function"' not in body and key not in ex:
+                bad_exports.append(f"Module {mid} switch case hookExport(exports, {key!r}) missing in HBC exports {sorted(ex)[:6]}")
+        if any(tok in body for tok in ('hookExport', 'hookComponent', 'hookSmooth')):
+            strs = B.strs(mid)
+            if 'PureComponent' in strs or 'isReactComponent' in strs:
+                bad_exports.append(f"Module {mid} is a React class component (PureComponent/isReactComponent); cannot wrap with hookExport/hookComponent")
     for msg in bad_exports:
         print("  [BAD EXPORT]", msg)
     if not bad_exports:
-        print("  OK: Every inspectedExport / bcIcon / rowIcon call resolves in the HBC export table.")
+        print("  OK: Every inspectedExport / bcIcon / rowIcon call resolves in the HBC export table (0 class-component hooks).")
 
     print("\n=== 6. selectModules <-> activatePlugins & DiscordPatches.kt Parity ===")
     parity_errs = audit_select_and_kotlin_parity()
@@ -766,6 +814,17 @@ def audit_bootstrap_exports(B):
         exps = B.exports(mid)
         if exps and exp not in exps:
             errs.append(f"#{mid}.{exp} not in exports {exps[:8]}")
+    for m in re.finditer(r'\b(?:link|linkRow)\([^;\n]*?(\d{4,5}),\s*"([A-Za-z0-9_]+Icon)"', src):
+        mid, exp = int(m.group(1)), m.group(2)
+        if (mid, exp) in seen:
+            continue
+        seen.add((mid, exp))
+        if mid not in B.modules:
+            errs.append(f"link(#{mid}.{exp}): module not in bundle")
+            continue
+        exps = B.exports(mid)
+        if exps and exp not in exps:
+            errs.append(f"link(#{mid}.{exp}) not in exports {exps[:8]}")
     for m in re.finditer(r'(?<![\w.])serverStore\((\d{2,5})\)', src):
         mid = int(m.group(1))
         if (mid, "default") in seen:
@@ -884,6 +943,43 @@ def audit_select_and_kotlin_parity():
         for km in re.finditer(r'\b([a-zA-Z0-9_]+)\s*:\s*("[^"]*"|\d+(?:\.\d+)?)', m_def.group(1)):
             if f'"{km.group(1)}"' not in m_set.group(1):
                 errs.append(f"defaultSettings non-boolean {km.group(1)!r} missing from setSetting() before !!value")
+    # Static safety invariants across bootstrap.js & extensions
+    if re.search(r'"VOICE_STATE_UPDATE"', bsrc):
+        errs.append('bootstrap.js subscribes to singular "VOICE_STATE_UPDATE" (Discord Flux event is "VOICE_STATE_UPDATES")')
+    if '"documentsDirectory"' in bsrc:
+        errs.append('bootstrap.js contains typo "documentsDirectory" (@react-native-documents/picker requires "documentDirectory")')
+    if m_act:
+        seen_cases = set()
+        for ch in re.split(r'(?=^\s*case \d+:)', m_act.group(1), flags=re.M):
+            cm = re.match(r'^\s*case (\d+):', ch)
+            if not cm:
+                continue
+            cid = cm.group(1)
+            if cid in seen_cases:
+                errs.append(f"activatePlugins has duplicate case {cid}")
+            seen_cases.add(cid)
+            for line in ch.splitlines():
+                st = line.strip()
+                if st.startswith('//'):
+                    continue
+                if re.search(r'\bexports(?:\.default)?\.[A-Za-z0-9_$]+\s*=(?!=)', st):
+                    errs.append(f"activatePlugins case {cid} directly mutates exports (use replaceValue/hookExport): {st[:90]}")
+    # HBC runtime contract invariants for 355.10 props & single-argument hooks
+    m_cc = re.search(r'function charCounterComposerProps\([^)]*\)\s*\{([\s\S]*?)\n    \}', bsrc)
+    if m_cc and 'onSelectionOrTextChange' not in m_cc.group(1):
+        errs.append('charCounterComposerProps must hook onSelectionOrTextChange (#13808 ChatInputNativeComponent lacks onChangeText)')
+    m_tn = re.search(r'function typingNamesTextHook\([^)]*\)\s*\{([\s\S]*?)\n    \}', bsrc)
+    if m_tn and 'typingUserIds' not in m_tn.group(1):
+        errs.append('typingNamesTextHook must read args[0].typingUserIds (#14580 useTypingText takes single options object)')
+    m_cf = re.search(r'function callConfirmHook\([^)]*\)\s*\{([\s\S]*?)\n    \}', bsrc)
+    if m_cf and 'typeof opts === "function"' not in m_cf.group(1):
+        errs.append('callConfirmHook must support direct callback function args[0] (#15638 confirmStartCall)')
+    import glob as _glob
+    for kfp in sorted(_glob.glob(os.path.join(here, '../../extensions/**/src/main/kotlin/**/*.kt'), recursive=True)):
+        for lno, kl in enumerate(open(kfp, encoding='utf-8'), 1):
+            ks = kl.strip()
+            if not ks.startswith('//') and not ks.startswith('*') and '!!' in ks:
+                errs.append(f"{os.path.relpath(kfp, here)}:{lno} uses unsafe '!!' null-assertion operator")
     return errs
 
 

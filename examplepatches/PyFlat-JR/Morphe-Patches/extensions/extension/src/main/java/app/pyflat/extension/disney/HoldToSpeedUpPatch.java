@@ -35,7 +35,8 @@ public final class HoldToSpeedUpPatch {
                     () -> player.get(),
                     HoldToSpeedUpPatch::cancelDetectors,
                     getSpeed(),
-                    getHoldDelayMs()
+                    getHoldDelayMs(),
+                    getLockEnabled()
             );
         }
         scaleDetector = scale;
@@ -64,5 +65,10 @@ public final class HoldToSpeedUpPatch {
     // Overridden by patch options.
     private static long getHoldDelayMs() {
         return 400L;
+    }
+
+    // Overridden by patch options.
+    private static boolean getLockEnabled() {
+        return true;
     }
 }

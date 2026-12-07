@@ -16,6 +16,7 @@ namespace PatchLab {
   export let bootReadyMs = 0;
 
   const pendingHttp = new Map<string, (res: any) => void>();
+  const pendingOAuthRefresh = new Map<string, (res: any) => void>();
   const activeStreams = new Map<string, { onLine: (line: string) => void; onDone: (ev: any) => void }>();
 
   export function redact(text: string): string {
@@ -184,12 +185,35 @@ namespace PatchLab {
     }
   }
 
+  export function ensureFreshOAuthToken(provider: "gdrive" | "onedrive"): Promise<{ ok: boolean; refreshed?: boolean; status?: any; error?: string }> {
+    return new Promise((resolve) => {
+      if (!hasNative()) {
+        resolve({ ok: true, refreshed: false });
+        return;
+      }
+      const reqId = "oauth_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      pendingOAuthRefresh.set(reqId, resolve);
+      const r = callNative("ensureFreshOAuthToken", reqId, provider);
+      if (!r.ok) {
+        pendingOAuthRefresh.delete(reqId);
+        resolve({ ok: false, error: r.error });
+      }
+    });
+  }
+
   export function initBridgeCallbacks(): void {
     (window as any).__patchlabOnHttpResult = (reqId: string, json: string) => {
       const cb = pendingHttp.get(reqId);
       if (cb) {
         pendingHttp.delete(reqId);
         try { cb(JSON.parse(json)); } catch (e) { cb({ ok: false, status: 0, error: String(e) }); }
+      }
+    };
+    (window as any).__patchlabOnOAuthRefresh = (reqId: string, json: string) => {
+      const cb = pendingOAuthRefresh.get(reqId);
+      if (cb) {
+        pendingOAuthRefresh.delete(reqId);
+        try { cb(JSON.parse(json)); } catch (e) { cb({ ok: false, error: String(e) }); }
       }
     };
     (window as any).__patchlabOnStreamEvent = (reqId: string, json: string) => {
@@ -228,6 +252,24 @@ namespace PatchLab {
     const app = getApp();
     if (!ev || !ev.type) return;
     log("NativeEvent", "Received " + ev.type);
+    if (ev.type === "oauth_device_code") {
+      notify(`GitHub code: ${ev.userCode} (enter it in browser)`);
+      try { window.dispatchEvent(new CustomEvent("patchlab-oauth-updated", { detail: ev })); } catch {}
+      return;
+    }
+
+    if (ev.type === "oauth_result") {
+      if (ev.ok) {
+        const who = ev.email || ev.displayName || ev.provider;
+        const label = ev.provider === "gdrive" ? "Google Drive" : (ev.provider === "github" ? "GitHub" : "OneDrive");
+        notify(`Signed in to ${label} (${who})`);
+      } else {
+        notify(`Sign-in error (${ev.provider}): ${ev.error || "failed"}`);
+      }
+      try { window.dispatchEvent(new CustomEvent("patchlab-oauth-updated", { detail: ev })); } catch {}
+      return;
+    }
+
     if (!app || !app.vault) return;
 
     if (ev.type === "quick_note") {

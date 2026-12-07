@@ -53,6 +53,7 @@ import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSize
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomKeySoundsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsLifecyclePatch
+import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeySoundsBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardAssetsPatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardCapturePatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardFeatureMarkerPatch
@@ -979,6 +980,7 @@ val gboardCustomKeySoundsPatch = gboardDirectResourcePatch(
         gboardPatchesSettingsPatch,
         gboardCustomKeySoundsFeatureMarkerPatch,
         gboardKeyEffectsLifecyclePatch,
+        gboardKeySoundsBytecodePatch,
     )
 }
 

@@ -8,6 +8,8 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_INT_GET
+import app.morphe.patches.telegram.misc.localcontrols.configInt
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
@@ -17,6 +19,7 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -32,8 +35,9 @@ private const val FILE_LOADER = "Lorg/telegram/messenger/FileLoader;"
 private const val PRIORITY_QUEUE = "Lorg/telegram/messenger/FileLoaderPriorityQueue;"
 private const val SMALL_QUEUES = "$FILE_LOADER->smallFilesQueue:[$PRIORITY_QUEUE"
 private const val LARGE_QUEUES = "$FILE_LOADER->largeFilesQueue:[$PRIORITY_QUEUE"
-private const val SMALL_LIMIT = "Lorg/telegram/messenger/MessagesController;->smallQueueMaxActiveOperations:I"
-private const val LARGE_LIMIT = "Lorg/telegram/messenger/MessagesController;->largeQueueMaxActiveOperations:I"
+/** The queues' limits, which 13.4 keeps in AppGlobalConfig. */
+private val SMALL_LIMIT = configInt("smallQueueMaxActiveOperations")
+private val LARGE_LIMIT = configInt("largeQueueMaxActiveOperations")
 
 /** Why this build's queues can't be held to one download. */
 private class Unqueued(val why: String) : Exception(why)
@@ -97,9 +101,9 @@ internal fun BytecodePatchContext.requireDownloadManagerRuntime() {
  * data center, so every download of the account lands in one queue. The register that held the
  * array is a scratch there and must be dead.
  *
- * FileLoaderPriorityQueue.checkLoadingOperationInternal reads the queue's limit from
- * MessagesController into one register, large queue by a jump and small by falling through, and the
- * join is where the limit is replaced by 1.
+ * FileLoaderPriorityQueue.checkLoadingOperationInternal reads the queue's limit holder from
+ * AppGlobalConfig into one register, large queue by falling through and small by a jump to the one
+ * get() both share, and right after that get()'s answer the limit is replaced by 1.
  */
 internal fun BytecodePatchContext.resolveDownloadManager(): DownloadManagerPlan = try {
     plan()
@@ -149,15 +153,23 @@ private fun BytecodePatchContext.plan(): DownloadManagerPlan {
     val count = check.single()
     val countBody = count.controlBody()
     val countFlow = ControlFlow.of(count)
-    val largeLimit = countBody.indices.filter { countBody[it].opcode == Opcode.IGET && countBody[it].controlRef() == LARGE_LIMIT }
-    val smallLimit = countBody.indices.filter { countBody[it].opcode == Opcode.IGET && countBody[it].controlRef() == SMALL_LIMIT }
+    val largeLimit = countBody.indices.filter { countBody[it].opcode == Opcode.IGET_OBJECT && countBody[it].controlRef() == LARGE_LIMIT }
+    val smallLimit = countBody.indices.filter { countBody[it].opcode == Opcode.IGET_OBJECT && countBody[it].controlRef() == SMALL_LIMIT }
     need(largeLimit.size == 1 && smallLimit.size == 1, "the queue's limit is no longer read once for each queue")
-    val big = largeLimit.single()
-    val little = smallLimit.single()
-    val limit = (countBody[little] as TwoRegisterInstruction).registerA
-    val countJoin = little + 1
-    need((countBody[big] as TwoRegisterInstruction).registerA == limit && countBody.getOrNull(big + 1)?.opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) &&
-        countFlow.normal[big + 1].toSet() == setOf(countJoin), "the two limits no longer meet in one place")
+    val holders = listOf(largeLimit.single(), smallLimit.single())
+    // Each way goes on to a get() on its holder, straight or by a goto; R8 lets both share one.
+    val gets = holders.map { holder ->
+        if (countBody.getOrNull(holder + 1)?.opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) countFlow.normal[holder + 1].singleOrNull()
+        else holder + 1
+    }.toSet()
+    val get = gets.singleOrNull()
+    val holder = (countBody[holders.first()] as TwoRegisterInstruction).registerA
+    need(get != null && countBody.getOrNull(get)?.let { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef() == CONFIG_INT_GET &&
+        it.namedRegisters() == listOf(holder) } == true && countBody.getOrNull(get + 1)?.opcode == Opcode.MOVE_RESULT &&
+        holders.all { (countBody[it] as TwoRegisterInstruction).registerA == holder }, "the two limits no longer meet in one place")
+    val limit = (countBody[get!! + 1] as OneRegisterInstruction).registerA
+    val countJoin = get + 2
+    need(countJoin < countBody.size, "the two limits no longer meet in one place")
     need(limit <= 15, "the limit register moved past the short instruction forms")
     return DownloadManagerPlan(pick, join, chosen, scratch, self, count, countJoin, limit, null)
 }

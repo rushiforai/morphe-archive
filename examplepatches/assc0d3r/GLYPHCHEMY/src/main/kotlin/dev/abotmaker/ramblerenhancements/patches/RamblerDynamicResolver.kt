@@ -136,6 +136,13 @@ internal data class CommitPipelineTargets(
 internal data class VoiceLifecycleTargets(
     val onVoiceStartMethod: MutableMethod,
     val onListeningStopMethod: MutableMethod,
+    val onVoiceStopMethod: MutableMethod,
+    val onVoiceErrorMethod: MutableMethod,
+    val abortVoiceSessionMethod: MutableMethod,
+)
+
+internal data class VoiceSoundManagerTargets(
+    val playSoundMethod: MutableMethod,
 )
 
 internal data class AccessPointTargets(
@@ -739,10 +746,48 @@ internal object RamblerDynamicResolver {
         } ?: throw PatchException(
             "Could not uniquely locate onListeningStop()V on ${extensionClass.type}",
         )
+        val onVoiceStop = extensionClass.methods.singleOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.containsString("onVoiceStop")
+        } ?: throw PatchException(
+            "Could not uniquely locate onVoiceStop()V on ${extensionClass.type}",
+        )
+        val onVoiceError = extensionClass.methods.singleOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.containsString("onVoiceError")
+        } ?: throw PatchException(
+            "Could not uniquely locate onVoiceError()V on ${extensionClass.type}",
+        )
+        val abortVoiceSession = extensionClass.methods.singleOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.containsString("abortVoiceSession")
+        } ?: throw PatchException(
+            "Could not uniquely locate abortVoiceSession()V on ${extensionClass.type}",
+        )
         return VoiceLifecycleTargets(
             onVoiceStartMethod = onVoiceStart,
             onListeningStopMethod = onListeningStop,
+            onVoiceStopMethod = onVoiceStop,
+            onVoiceErrorMethod = onVoiceError,
+            abortVoiceSessionMethod = abortVoiceSession,
         )
+    }
+
+    fun resolveVoiceSoundManagerTargets(context: BytecodePatchContext): VoiceSoundManagerTargets {
+        val vsmClassDef = context.classDefByOrNull(VOICE_SOUND_MANAGER_TYPE)
+            ?: throw PatchException("Could not locate $VOICE_SOUND_MANAGER_TYPE in target APK")
+        val vsmClass = context.mutableClassDefBy(vsmClassDef.type)
+        val playSound = vsmClass.methods.singleOrNull { method ->
+            method.name == "playSound" &&
+                method.parameterTypes.map { it.toString() } == listOf("I") &&
+                method.returnType == "V"
+        } ?: throw PatchException(
+            "Could not locate playSound(I)V on $VOICE_SOUND_MANAGER_TYPE",
+        )
+        return VoiceSoundManagerTargets(playSoundMethod = playSound)
     }
 
     private fun resolveSurroundingTextBeforeAfter(pdxClass: ClassDef): Pair<String, String>? {

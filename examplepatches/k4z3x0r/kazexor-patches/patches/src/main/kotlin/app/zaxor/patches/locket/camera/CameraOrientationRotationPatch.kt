@@ -1,0 +1,44 @@
+// patches/src/main/kotlin/app/zaxor/patches/locket/camera/CameraOrientationRotationPatch.kt
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Unlock camera orientation rotation support
+
+package app.zaxor.patches.locket.camera
+
+import app.morphe.patcher.patch.patch
+import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
+import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
+import app.zaxor.patches.locket.shared.Constants.CATEGORY_CAMERA_MEDIA
+import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.PatchFeatureId
+import app.zaxor.patches.locket.shared.hermes.HbcOpcodes
+import app.zaxor.patches.locket.shared.hermes.HermesMutation
+import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
+import app.zaxor.patches.locket.shared.queueBundleMutations
+
+/**
+ * Unlocks `androidOrientationRotationEnabled` so camera controls and captured photo orientation
+ * adapt smoothly when holding the phone sideways in landscape orientation.
+ */
+@Suppress("unused")
+val cameraOrientationRotationPatch = patch(
+    name = "Camera orientation rotation",
+    description = "Unlocks automatic camera control rotation and orientation handling when holding the phone sideways. [Toggle in Settings: Restart]",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_CAMERA_MEDIA)
+
+    dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
+
+    execute {
+        markFeatureAppliedInMainApplication(PatchFeatureId.CAMERA_ORIENTATION_ROTATION)
+
+        queueBundleMutations(
+            "Camera orientation rotation",
+            HermesMutation.GuardWithRNFBConfig(
+                functionName = "androidOrientationRotationEnabled",
+                configKey = "android_orientation_rotation_enabled",
+                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_TRUE,
+            ),
+        )
+    }
+}

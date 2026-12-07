@@ -174,7 +174,7 @@ public final class XFilter extends Filter {
         if (rule != null) return "channel rule " + rule.channel.label() + " " + rule.kind;
         if (place == Place.HOME && XSettings.HIDE_HOME_COURSES.get() && Metadata.isCourse(item.text)) return "home course";
         if (place == Place.HOME && XSettings.HIDE_HOME_PODCASTS.get() && Metadata.isPodcast(item.text)) return "home podcast";
-        if (place == Place.HOME && XSettings.HIDE_HOME_PLAYLISTS.get() && item.playlist) return "home playlist";
+        if (place == Place.HOME && XSettings.HIDE_HOME_PLAYLISTS.get() && (item.playlist || item.mix)) return item.mix ? "home mix" : "home playlist";
         if ((place == Place.HOME || place == Place.RELATED) && XSettings.hideHomeLive() && item.live && !item.playlist) return place == Place.HOME ? "home live stream" : "related live stream";
         if (XSettings.HIDE_PAST_STREAMS.get() && !item.live && !item.shorts && item.text != null
                 && VideoItem.PAST_STREAM.matcher(item.text).find()) return "past stream";

@@ -145,11 +145,12 @@ val hideAdsPatch = bytecodePatch(
 private enum class AdRequest { CHANNEL, VIDEO, SEARCH }
 
 /**
- * Puts [hook] in front of the `new-instance` of `contacts.getSponsoredPeers`. Telegram only
- * branches to that instruction: right above it sits the `goto` a Premium user with ads turned off
- * takes past the request. On true the hook jumps to that `goto`, so search skips the request
+ * Puts [hook] in front of the `new-instance` of `contacts.getSponsoredPeers`. Right above it sits
+ * the way a Premium user with ads turned off takes past the request: up to 13.3 a `goto` Telegram
+ * only branches around, from 13.4 the test itself, which jumps past the request and falls into it.
+ * On true the hook jumps to that `goto`, or where that test jumps, so search skips the request
  * exactly as Telegram does for them. The code goes in under the instruction's own label, so both
- * branches that led to the request now reach the hook first.
+ * ways that led to the request now reach the hook first.
  *
  * @return why the method couldn't be hooked, or null once it has been
  */
@@ -166,11 +167,18 @@ private fun MutableMethod.skipSearchAdsWhen(hook: String): String? {
     }
     val skip = request - 1
     val flow = ControlFlow.of(this)
-    val past = if (getInstruction(skip).opcode in GOTOS) flow.normal[skip].singleOrNull() else null
+    val above = getInstruction(skip).opcode
+    val past = when (above) {
+        in GOTOS -> flow.normal[skip].singleOrNull()
+        Opcode.IF_NEZ, Opcode.IF_EQZ -> flow.normal[skip].filter { it != request }.singleOrNull()
+        else -> null
+    }
     if (send < 0 || past == null || past <= send) {
         return "search builds $GET_SPONSORED_PEERS without Telegram's own way past the request just above it"
     }
-    val answer = freeLocalsAt(PATCH, request, 1, targets = listOf(skip), highest = 255).single()
+    // Back into a test would only fall into the request again.
+    val landing = if (above in GOTOS) skip else past
+    val answer = freeLocalsAt(PATCH, request, 1, targets = listOf(landing), highest = 255).single()
     addInstructionsAtControlFlowLabel(
         request,
         """
@@ -178,7 +186,7 @@ private fun MutableMethod.skipSearchAdsWhen(hook: String): String? {
             move-result v$answer
             if-nez v$answer, :hush_skip
         """,
-        ExternalLabel("hush_skip", getInstruction(skip)),
+        ExternalLabel("hush_skip", getInstruction(landing)),
     )
     return null
 }

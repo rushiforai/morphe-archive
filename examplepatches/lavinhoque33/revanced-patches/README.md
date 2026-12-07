@@ -91,12 +91,13 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Disable scrolling speed limit` | Adds an option to remove limits of how fast the home and subscription feed can be scrolled. | 21.39.525 ~ 20.05.46 |
 | `Disable sign in to TV popup` | Adds an option to disable the popup asking to sign into a TV on the same local network. | 21.39.525 ~ 20.05.46 |
 | `Download post images` | Adds a button and a menu item to download the images and GIFs of posts. | 21.39.525 ~ 20.05.46 |
+| `Enable Shorts scrolling in incognito` | Adds an option to scroll through Shorts while in incognito mode. | 21.39.525 ~ 20.05.46 |
 | `Enable debug logging` | Adds debugging, log export and a Feature flags manager with Binary search. | 21.39.525 ~ 20.05.46 |
 | `Enable gradient loading screen` | Adds an option to enable the gradient loading screen. | 21.39.525 ~ 20.05.46 |
 | `Feed card layout` | Adds an option to show or hide the card layout of feed videos, which YouTube sends as an A/B test. | 21.39.525 ~ 20.05.46 |
 | `Feed video actions` | Adds a Watch later button to video thumbnails in feeds, and opens the video menu by tapping and holding anywhere on a video. | 21.39.525 ~ 20.05.46 |
 | `Feed view count` | Adds options to hide view counts or upload dates below feed videos and show view counts on thumbnails. | 21.39.525 ~ 20.05.46 |
-| `Force animations` | Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions. | 21.39.525 ~ 20.05.46 |
+| `Force animations` | Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus. | 21.39.525 ~ 20.05.46 |
 | `Force original audio` | Adds an option to disable audio tracks from being automatically enabled. | 21.39.525 ~ 20.05.46 |
 | `Force system font` | Adds an option to show the app with the device system font instead of YouTube Sans. | 21.39.525 ~ 20.05.46 |
 | `Fullscreen components` | Adds options to hide or change components related to fullscreen. | 21.39.525 ~ 20.05.46 |
@@ -134,7 +135,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Playback in feeds` | Adds the 'Playback in feeds' setting of YouTube to the RVX settings, where it is always available even if YouTube hides it. | 21.39.525 ~ 20.05.46 |
 | `Player components` | Adds options to hide or change components related to the video player. | 21.39.525 ~ 20.05.46 |
 | `Player icon style` | Adds an option to change the style of the player button icons. | 21.39.525 ~ 20.05.46 |
-| `Playlist improvements` | Adds options to widen playlist drag handles, reorder videos by long press, and hide removal confirmations. | 21.39.525 ~ 20.05.46 |
+| `Playlist improvements` | Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player. | 21.39.525 ~ 20.05.46 |
 | `PoToken provider` | Adds option to get PoToken using the built-in PoToken provider. | 21.39.525 ~ 20.05.46 |
 | `Preferred caption language` | Adds an option to automatically select captions in your preferred language. | 21.39.525 ~ 20.05.46 |
 | `Reload video` | Adds an option to display a button in the video player to reload the current video. | 21.39.525 ~ 20.05.46 |

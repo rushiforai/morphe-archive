@@ -18,16 +18,27 @@ package io.github.ryuuseiakira.locket.patches.shared.hermes
  */
 internal object HbcValidator {
 
+    @JvmOverloads
     fun validateFunction(
         doc: HbcDocument,
         code: ByteArray,
         frameSize: Int,
         highestReadCacheIndex: Int,
         exceptionHandlers: List<Triple<Int, Int, Int>> = emptyList(),
+        highestWriteCacheIndex: Int = -1,
     ) {
+        require(highestReadCacheIndex in 0..0xff) {
+            "Function highestReadCacheIndex ($highestReadCacheIndex) out of 8-bit range [0, 255]."
+        }
+        if (highestWriteCacheIndex >= 0) {
+            require(highestWriteCacheIndex in 0..0xff) {
+                "Function highestWriteCacheIndex ($highestWriteCacheIndex) out of 8-bit range [0, 255]."
+            }
+        }
         val validPcs = HashSet<Int>(code.size / 2 + 1)
         val jumpTargets = ArrayList<Pair<Int, Int>>()
         var maxReadCache = -1
+        var maxWriteCache = -1
         var pos = 0
 
         while (pos < code.size) {
@@ -36,6 +47,9 @@ internal object HbcValidator {
             val opId = opByte.toInt() and 0xff
             require(opId in HbcOpcodes.OPCODE_LENGTHS.indices) {
                 "Invalid HBC v96 opcode 0x${opId.toString(16)} at +$pos."
+            }
+            require(opId != (HbcOpcodes.OP_SWITCH_IMM.toInt() and 0xff)) {
+                "SwitchImm (0x85) at +$pos carries an IP-relative jump table and cannot be validated/relocated safely."
             }
             val len = HbcOpcodes.OPCODE_LENGTHS[opId]
             require(pos + len <= code.size) {
@@ -54,6 +68,13 @@ internal object HbcValidator {
                 }
             }
 
+            val strId = HbcDecoder.extractStringId(code, pos, code.size)
+            if (strId != null) {
+                require(strId in 0 until doc.stringCount) {
+                    "String operand stringId=$strId on opcode 0x${opId.toString(16)} at +$pos exceeds stringCount ${doc.stringCount}."
+                }
+            }
+
             val identId = HbcDecoder.extractRequiredIdentifierId(code, pos, code.size)
             if (identId != null) {
                 require(identId in 0 until doc.stringCount) {
@@ -69,6 +90,11 @@ internal object HbcValidator {
                 maxReadCache = getById.cacheIdx
             }
 
+            val putById = HbcDecoder.decodePutById(code, pos, code.size)
+            if (putById != null && putById.cacheIdx > maxWriteCache) {
+                maxWriteCache = putById.cacheIdx
+            }
+
             val jmp = HbcDecoder.decodeJump(code, pos, code.size)
             if (jmp != null) {
                 jumpTargets.add(pos to jmp.targetRelPc)
@@ -78,6 +104,17 @@ internal object HbcValidator {
             if (closure != null) {
                 require(closure.funcIdx in 0 until doc.functionCount) {
                     "Closure target fn#${closure.funcIdx} at +$pos exceeds functionCount ${doc.functionCount}."
+                }
+            }
+
+            if (opByte == HbcOpcodes.OP_CALL_DIRECT || opByte == HbcOpcodes.OP_CALL_DIRECT_LONG_INDEX) {
+                val callDirectIdx = if (opByte == HbcOpcodes.OP_CALL_DIRECT) {
+                    HbcOpcodes.readU16Le(code, pos + 3)
+                } else {
+                    HbcOpcodes.readU32Le(code, pos + 3).toInt()
+                }
+                require(callDirectIdx in 0 until doc.functionCount) {
+                    "CallDirect target fn#$callDirectIdx at +$pos exceeds functionCount ${doc.functionCount}."
                 }
             }
 
@@ -125,9 +162,14 @@ internal object HbcValidator {
             }
         }
 
-        if (maxReadCache >= 0) {
+        if (maxReadCache > 0) {
             require(highestReadCacheIndex >= maxReadCache) {
                 "Function highestReadCacheIndex ($highestReadCacheIndex) < max used read cache ($maxReadCache)."
+            }
+        }
+        if (highestWriteCacheIndex >= 0 && maxWriteCache > 0) {
+            require(highestWriteCacheIndex >= maxWriteCache) {
+                "Function highestWriteCacheIndex ($highestWriteCacheIndex) < max used write cache ($maxWriteCache)."
             }
         }
     }

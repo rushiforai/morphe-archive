@@ -49,12 +49,11 @@ class LightReelsTabBarsFixtureTest {
      * bar to the helper.
      */
     private val darkPaints = mapOf(
-        "588.0.0.42.55" to mapOf(
+        "589.0.0.103.55" to mapOf(
             "arm64-v8a" to (setOf(DarkPaint.TOP_BAR) to true),
             "armeabi-v7a" to (setOf(DarkPaint.TOP_BAR) to true),
             "arm64-v8a-minapi28-storeless" to (setOf(DarkPaint.TOP_BAR) to true),
         ),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to (setOf(DarkPaint.TOP_BAR) to true)),
     )
 
     private fun bundles(version: String) = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }

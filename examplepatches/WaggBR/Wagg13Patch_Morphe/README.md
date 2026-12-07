@@ -3,6 +3,7 @@
 </div>
 
 <h1 align="center">Wagg13 Morphe Patches</h1>
+<p align="center">it's back 👻</h1>
 
 <p align="center">
   Independent Android patches focused on useful feature changes, cleaner interfaces and better control over supported apps.
@@ -179,7 +180,7 @@ Open this link on your Android device with Morphe Manager installed:
 The list below contains the complete patch-level index, including exact supported versions and short descriptions. Expand an app to inspect its patches.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.7.0](https://github.com/WaggBR/Wagg13Patch_Morphe/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;53 patches total
+> **[v1.0.1](https://github.com/WaggBR/Wagg13Patch_Morphe/releases/tag/v1.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;52 patches total
 <details open>
 <summary>📦 BuzzCast&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
 <br>
@@ -308,22 +309,6 @@ The list below contains the complete patch-level index, including exact supporte
 </details>
 
 <details open>
-<summary>📦 Car Scanner&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 2.1.50 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Remove ads](#remove-ads) | Disables ads (banner, interstitial, open, rewarded) and the consent pop-up. |  |
-| [Unlock Pro](#unlock-pro) | Unlocks Car Scanner Pro features. |  |
-
-</details>
-
-<details open>
 <summary>📦 Notifications Simulator&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -410,6 +395,21 @@ The list below contains the complete patch-level index, including exact supporte
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Premium](#unlock-premium) | Unlocks premium camera features and removes license verification. |  |
+
+</details>
+
+<details open>
+<summary>📦 Car Scanner&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.2.52 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Pro](#unlock-pro) | Enables Car Scanner Pro on 2.2.52 (arm64) and keeps the app working after patching. |  |
 
 </details>
 
@@ -798,10 +798,22 @@ If these patches save you time, consider supporting development:
 
 **🪙 Crypto donations:**
 
-| Network | Address |
-|---|---|
-| 🔷 Ethereum (ETH) | `0x17d312Effe6Ba2A208b10D142736636f50D4a02E` |
-| 🟠 Bitcoin (BTC) | `bc1qwppr0ymjas0q6ww3fw982rx2u8r3yzfg9kwmuu` |
-| 🟣 Solana (SOL) | `3REozV2tdDgeiCQsUPgg64RSSUGMDhXy6LqBZtZQKKFu` |
+| Network    | Address                          |
+| ---------- | -------------------------------- |
+| 🔷         | `                                |
+|            | 0x17d312Effe6Ba2A208b10D14273663 |
+|            | 6f                               |
+| Ethereum   | 50D4a02E`                        |
+| (ETH)      |                                  |
+| 🟠         | `                                |
+|            | bc1qwppr0ymjas0q6ww3fw982rx2u8r3 |
+|            | yz                               |
+| Bitcoin    | fg9kwmuu`                        |
+| (BTC)      |                                  |
+| 🟣         | `                                |
+|            | 3REozV2tdDgeiCQsUPgg64RSSUGMDhXy |
+|            | 6L                               |
+| Solana     | qBZtZQKKFu`                      |
+| (SOL)      |                                  |
 
 > ⚠️ Double-check every character before sending — crypto transfers can't be reversed, and a single wrong character sends funds to an address no one controls.

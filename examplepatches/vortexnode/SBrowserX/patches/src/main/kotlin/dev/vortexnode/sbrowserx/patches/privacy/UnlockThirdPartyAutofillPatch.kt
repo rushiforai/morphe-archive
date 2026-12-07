@@ -51,7 +51,8 @@ val unlockThirdPartyAutofillPatch = bytecodePatch(
             """
                 invoke-virtual {p0}, Lorg/chromium/components/autofill/AutofillManagerWrapper;->isDisabled()Z
                 move-result v0
-                xor-int/lit8 v0, v0, 0x1
+                invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldEnableAutofillManagerWrapper(Z)Z
+                move-result v0
                 return v0
             """.trimIndent(),
         )

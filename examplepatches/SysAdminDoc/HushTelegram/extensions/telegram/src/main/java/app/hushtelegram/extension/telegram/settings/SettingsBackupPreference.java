@@ -59,8 +59,10 @@ import app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceF
 import app.hushtelegram.extension.shared.settings.preference.LogBufferManager;
 import app.hushtelegram.extension.shared.settings.preference.QuickSetups;
 import app.hushtelegram.extension.telegram.misc.ChatListAvatar;
+import app.hushtelegram.extension.telegram.misc.IgnoredUsers;
 import app.hushtelegram.extension.telegram.misc.KeepRemoved;
 import app.hushtelegram.extension.telegram.misc.LinkPreviewRules;
+import app.hushtelegram.extension.telegram.misc.PickedFilters;
 import app.hushtelegram.extension.telegram.misc.Bookmarks;
 import app.hushtelegram.extension.telegram.misc.ChatListBanner;
 import app.hushtelegram.extension.telegram.misc.ListBackground;
@@ -487,6 +489,14 @@ public class SettingsBackupPreference extends Preference {
                 // How many, not which: the names are the person's own.
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Names given on this phone"),
                         nameCount(Settings.LOCAL_NAME_LIST.savedValue()), nameCount((String) change.getValue())));
+            } else if (change.getKey() == Settings.IGNORED_USERS) {
+                // How many, not who.
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Ignored users"),
+                        ignoredCount(Settings.IGNORED_USERS.savedValue()), ignoredCount((String) change.getValue())));
+            } else if (change.getKey() == Settings.PICKED_FILTERS) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Hidden stickers and sources"),
+                        PickedFilters.quantity(PickedFilters.count(Settings.PICKED_FILTERS.savedValue())),
+                        PickedFilters.quantity(PickedFilters.count((String) change.getValue()))));
             } else if (change.getKey() == Settings.KEPT_REMOVED_CHATS) {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Chats you were removed from"),
                         keptCount(Settings.KEPT_REMOVED_CHATS.savedValue()), keptCount((String) change.getValue())));
@@ -551,6 +561,12 @@ public class SettingsBackupPreference extends Preference {
     private static String nameCount(String saved) {
         int count = LocalNames.count(saved);
         return L10n.quantity(count, "%1$d name", "%1$d names", count);
+    }
+
+    /** "2 people" for the people the ignore list [saved] holds. */
+    private static String ignoredCount(String saved) {
+        int count = IgnoredUsers.count(saved);
+        return L10n.quantity(count, "%1$d person", "%1$d people", count);
     }
 
     /** "2 chats" for the chats Keep chats you're removed from kept that [saved] holds. */

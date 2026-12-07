@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.returnEarly
 import app.tvpatches.patches.youtubetv.misc.gms.CobaltActivityOnCreateFingerprint
@@ -27,7 +28,9 @@ internal object PatchedValuesFingerprint : Fingerprint(
 private val nativeShimPatch = resourcePatch {
     execute {
         val engine = get(ENGINE)
-        if (!engine.exists()) throw IllegalStateException("$ENGINE not found in the APK")
+        if (!engine.exists()) {
+            throw IllegalStateException("Spoof device requires the armeabi-v7a YouTube TV APK ($ENGINE not found in the APK)")
+        }
 
         val elf = Elf32(engine.readBytes())
         elf.renameNeeded("libandroid.so", "libytvshim.so")
@@ -41,6 +44,17 @@ private val nativeShimPatch = resourcePatch {
         val bundled = object {}.javaClass.classLoader.getResourceAsStream("youtubetv/native/$ABI/libytvshim.so")
             ?: throw IllegalStateException("bundled libytvshim.so missing")
         bundled.use { input -> shim.outputStream().use { input.copyTo(it) } }
+
+        // Morphe repacks newly added .so files compressed (DEFLATE). When AndroidManifest.xml has
+        // extractNativeLibs="false" (default on merged split bundles and newer YouTube TV APKs),
+        // Android rejects installation with INSTALL_FAILED_INVALID_APK (res=-2) because compressed
+        // libraries cannot be mmap'd directly from the APK. Enabling extractNativeLibs="true"
+        // lets PackageManager extract libytvshim.so alongside libchrobalt.so cleanly.
+        resourceXml("AndroidManifest.xml").use { manifest ->
+            val app = manifest.root.children("application").firstOrNull()
+                ?: throw IllegalStateException("<application> missing in AndroidManifest.xml")
+            app.setAttribute("android:extractNativeLibs", "true")
+        }
     }
 }
 

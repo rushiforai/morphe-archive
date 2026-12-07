@@ -827,11 +827,33 @@
         <item>@string/morphe_app_refresh_rate_default</item>
         <item>@string/morphe_fullscreen_video_scale_entry_stretch</item>
         <item>@string/morphe_fullscreen_video_scale_entry_zoom</item>
+        <item>@string/morphe_fullscreen_video_scale_entry_custom</item>
     </string-array>
     <string-array name="morphe_fullscreen_video_scale_entry_values">
         <item>DEFAULT</item>
         <item>STRETCH</item>
         <item>ZOOM</item>
+        <item>CUSTOM</item>
+    </string-array>
+    <string-array name="morphe_fullscreen_video_scale_custom_target_entries">
+        <item>@string/morphe_fullscreen_video_scale_custom_target_entry_percent</item>
+        <item>@string/morphe_fullscreen_video_scale_custom_target_entry_ratio_16_10</item>
+        <item>@string/morphe_fullscreen_video_scale_custom_target_entry_ratio_3_2</item>
+    </string-array>
+    <string-array name="morphe_fullscreen_video_scale_custom_target_entry_values" translatable="false">
+        <item>PERCENT</item>
+        <item>RATIO_16_10</item>
+        <item>RATIO_3_2</item>
+    </string-array>
+    <string-array name="morphe_fullscreen_video_alignment_entries">
+        <item>@string/morphe_fullscreen_video_alignment_entry_top</item>
+        <item>@string/morphe_fullscreen_video_alignment_entry_center</item>
+        <item>@string/morphe_fullscreen_video_alignment_entry_bottom</item>
+    </string-array>
+    <string-array name="morphe_fullscreen_video_alignment_entry_values" translatable="false">
+        <item>TOP</item>
+        <item>CENTER</item>
+        <item>BOTTOM</item>
     </string-array>
     <string-array name="morphe_playback_in_feeds_entries">
         <item>@string/morphe_playback_in_feeds_entry_always_on</item>
@@ -854,6 +876,18 @@
         <item>CLASSIC</item>
         <item>CARDS</item>
         <item>CARDS_WITH_ACTION_BUTTONS</item>
+    </string-array>
+    <string-array name="morphe_ryd_feed_counts_position_entries">
+        <item>@string/morphe_ryd_feed_counts_position_entry_0</item>
+        <item>@string/morphe_ryd_feed_counts_position_entry_1</item>
+        <item>@string/morphe_ryd_feed_counts_position_entry_2</item>
+        <item>@string/morphe_ryd_feed_counts_position_entry_3</item>
+    </string-array>
+    <string-array name="morphe_ryd_feed_counts_position_entry_values">
+        <item>ABOVE_DURATION</item>
+        <item>NEXT_TO_VIEW_COUNT</item>
+        <item>MIDDLE_RIGHT</item>
+        <item>TOP_LEFT</item>
     </string-array>
     <string-array name="morphe_splash_screen_animation_style_entries">
         <item>@string/revanced_exit_fullscreen_entry_1</item>
@@ -1645,6 +1679,16 @@
         <item>500</item>
         <item>2000</item>
         <item>0</item>
+    </string-array>
+    <string-array name="morphe_ghost_play_external_links_entries">
+        <item>@string/morphe_ghost_play_external_links_entry_normal</item>
+        <item>@string/morphe_ghost_play_external_links_entry_ask</item>
+        <item>@string/morphe_ghost_play_external_links_entry_ghost</item>
+    </string-array>
+    <string-array name="morphe_ghost_play_external_links_entry_values" translatable="false">
+        <item>NORMAL</item>
+        <item>ASK</item>
+        <item>GHOST</item>
     </string-array>
     <string-array name="revanced_settings_menu_icon_entries">
         <item>@string/revanced_settings_menu_icon_entry_extension</item>

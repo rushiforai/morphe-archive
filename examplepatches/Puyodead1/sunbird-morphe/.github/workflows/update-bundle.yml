@@ -1,0 +1,41 @@
+name: Update Morphe Patches Bundle
+
+on:
+    schedule:
+        - cron: "7 * * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: morphe-bundle-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    sync-release:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Generate patches bundle
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: python3 scripts/update_bundle.py
+
+            - name: Commit and push if updated
+              run: |
+                  git add patches-bundle.json
+
+                  if git diff --cached --quiet; then
+                    echo "Bundle is already up to date."
+                    exit 0
+                  fi
+
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git commit -m "chore: update patches-bundle.json"
+                  git push

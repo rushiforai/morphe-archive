@@ -130,6 +130,8 @@ final class WazeOverlayIcons {
             case 64: return "bigpin_personal_safety_a.png";
             case 70: case 71: return "no_right_and_u_turn.png";
             case 75: return "bigpin_traffic_light.png";
+            case 1001: return "no_stopping_and_parking.png";
+            case 1002: return "no_parking.png";
             default: return null;
         }
     }

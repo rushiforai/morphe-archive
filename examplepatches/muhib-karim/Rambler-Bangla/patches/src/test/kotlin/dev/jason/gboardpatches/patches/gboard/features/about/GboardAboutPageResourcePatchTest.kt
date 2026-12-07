@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,6 +81,54 @@ class GboardAboutPageResourcePatchTest {
             targetClass = "dev.abotmaker.ramblerenhancements.RamblerEnhancementsActivity",
             extraName = "section",
             extraValue = "updates",
+        )
+    }
+
+    @Test
+    fun `standalone Gboard build without RamblerEnhancementsActivity omits app auto-updates row`() {
+        val manifestWithout = parse(
+            """
+            <manifest xmlns:android="$ANDROID_NS" package="com.aidev2024.ramblerbangla">
+                <application>
+                    <activity android:name="com.google.android.libraries.inputmethod.launcher.LauncherActivity" />
+                </application>
+            </manifest>
+            """.trimIndent().toByteArray(StandardCharsets.UTF_8),
+        )
+        val manifestWith = parse(
+            """
+            <manifest xmlns:a="$ANDROID_NS" package="com.aidev2024.ramblerbangla">
+                <application>
+                    <activity a:name="dev.abotmaker.ramblerenhancements.RamblerEnhancementsActivity" a:exported="false" />
+                </application>
+            </manifest>
+            """.trimIndent().toByteArray(StandardCharsets.UTF_8),
+        )
+        assertFalse(hasRamblerEnhancementsActivity(manifestWithout))
+        assertTrue(hasRamblerEnhancementsActivity(manifestWith))
+
+        val document = parse(readFixture())
+        applyGboardAboutPagePatch(
+            aboutDocument = document,
+            targetPackage = "com.aidev2024.ramblerbangla",
+            includeAppUpdates = false,
+        )
+
+        val children = document.documentElement.childElements().toList()
+        assertEquals(6, children.size)
+        assertEquals("gboard_about_author", androidAttribute(children[4], "key"))
+        assertEquals("gboard_about_patch_version", androidAttribute(children[5], "key"))
+        assertTrue(children.none { androidAttribute(it, "key") == "gboard_about_app_updates" })
+
+        // Re-running with includeAppUpdates=true then false removes any stale row cleanly.
+        applyGboardAboutPagePatch(document, "com.aidev2024.ramblerbangla", includeAppUpdates = true)
+        assertEquals(7, document.documentElement.childElements().count())
+        applyGboardAboutPagePatch(document, "com.aidev2024.ramblerbangla", includeAppUpdates = false)
+        assertEquals(6, document.documentElement.childElements().count())
+        assertTrue(
+            document.documentElement.childElements().none {
+                androidAttribute(it, "key") == "gboard_about_app_updates"
+            },
         )
     }
 

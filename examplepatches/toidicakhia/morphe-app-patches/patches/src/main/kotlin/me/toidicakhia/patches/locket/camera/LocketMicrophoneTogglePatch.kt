@@ -20,7 +20,7 @@ private const val MIC_MODULE = "Lme/toidicakhia/extension/locket/camera/LocketMi
  * recorder read the Extra setting when it prepares the next video.
  *
  * <p>[locketMicrophoneViewCodePatch] adds the button at the top-right of the
- * camera preview, level with the flash button.
+ * camera preview, below the zoom button.
  * The button reads and writes [MIC_MODULE], so the UI is a normal React
  * component and is not mounted by an Activity.
  *

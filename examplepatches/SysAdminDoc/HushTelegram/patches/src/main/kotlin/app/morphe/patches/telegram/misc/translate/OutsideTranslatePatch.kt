@@ -372,7 +372,8 @@ private fun BytecodePatchContext.requireTranslateHostMembers() {
     controlMembers(TL_MESSAGE, "message:Ljava/lang/String;", "entities:$LIST", "translatedText:$TL_TEXT", "translatedToLanguage:Ljava/lang/String;")
     controlMembers(TL_TEXT, "text:Ljava/lang/String;", "entities:$LIST")
     controlMembers(TRANSLATE_CONTROLLER, "static isTranslatable($MESSAGE_OBJECT)Z", "getDialogTranslateTo(J)Ljava/lang/String;")
-    controlMembers(MESSAGES, "static getInstance(I)$MESSAGES", "getTranslateController()$TRANSLATE_CONTROLLER")
+    // 13.4's R8 inlines getTranslateController() away, so the stub reads the field it returned.
+    controlMembers(MESSAGES, "static getInstance(I)$MESSAGES", "translateController:$TRANSLATE_CONTROLLER")
     controlMembers(NOTIFICATIONS, "static getInstance(I)$NOTIFICATIONS", "postNotificationName(I[Ljava/lang/Object;)V",
         "static messageTranslated:I", "static dialogTranslate:I")
     controlMembers(ACCOUNT_CONFIG, "static selectedAccount:I", "static getInstance(I)$ACCOUNT_CONFIG", "getClientUserId()J")
@@ -496,8 +497,7 @@ internal fun BytecodePatchContext.writeOutsideTranslateStubs(site: OutsideTransl
         iget v0, p0, $MESSAGE_OBJECT->currentAccount:I
         invoke-static {v0}, $MESSAGES->getInstance(I)$MESSAGES
         move-result-object v0
-        invoke-virtual {v0}, $MESSAGES->getTranslateController()$TRANSLATE_CONTROLLER
-        move-result-object v0
+        iget-object v0, v0, $MESSAGES->translateController:$TRANSLATE_CONTROLLER
         invoke-virtual {p0}, $MESSAGE_OBJECT->getDialogId()J
         move-result-wide v1
         invoke-virtual {v0, v1, v2}, $TRANSLATE_CONTROLLER->getDialogTranslateTo(J)Ljava/lang/String;

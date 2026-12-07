@@ -308,6 +308,12 @@
     <string name="gboard_patches_multiglide_smart_tap_swipe_split_enabled_summary">
         <translation locale="en">Insert a space instead of combining when a 1–3 letter tap prefix and the following swipe make more sense as separate words</translation>
         </string>
+    <string name="gboard_patches_multiglide_smart_continuation_split_enabled_title">
+        <translation locale="en">Auto-split fast consecutive words</translation>
+        </string>
+    <string name="gboard_patches_multiglide_smart_continuation_split_enabled_summary">
+        <translation locale="en">Automatically separate two quick MultiGlide words with a space when they score much better apart than combined</translation>
+        </string>
     <string name="gboard_patches_multiglide_spacebar_timer_indicator_title">
         <translation locale="en">Show countdown on spacebar</translation>
         </string>
@@ -385,6 +391,45 @@
         </string>
     <string name="gboard_patches_multiglide_diagnostics_summary">
         <translation locale="en">Record and export logs for troubleshooting</translation>
+        </string>
+    <string name="gboard_patches_multiglide_section_correction_logging">
+        <translation locale="en">Correction replay</translation>
+        </string>
+    <string name="gboard_patches_multiglide_section_trace_logging">
+        <translation locale="en">Debug trace</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_logging_title">
+        <translation locale="en">Correction replay logging</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_logging_summary">
+        <translation locale="en">Save original swipe gestures whenever you correct a MultiGlide word so they can be replayed in unit tests.</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_export_title">
+        <translation locale="en">Export correction log…</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_export_summary">
+        <translation locale="en">Export recorded word corrections and gestures as JSONL.</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_export_empty">
+        <translation locale="en">No recorded word corrections found.</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_export_done">
+        <translation locale="en">Correction log exported.</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_clear_title">
+        <translation locale="en">Clear correction log</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_clear_summary">
+        <translation locale="en">Delete locally stored MultiGlide correction logs.</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_clear_confirm_title">
+        <translation locale="en">Clear correction log?</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_clear_confirm_message">
+        <translation locale="en">Delete all recorded MultiGlide correction log files?</translation>
+        </string>
+    <string name="gboard_patches_multiglide_correction_clear_done">
+        <translation locale="en">Correction log cleared.</translation>
         </string>
     <string name="gboard_patches_multiglide_trace_logging_title">
         <translation locale="en">Debug trace logging</translation>

@@ -155,6 +155,17 @@ screens render after it).
 | AD_ID / install-referrer permissions | `com.google.android.gms.permission.AD_ID`, `BIND_GET_INSTALL_REFERRER_SERVICE` and both `ACCESS_ADSERVICES_*` permissions are removed. |
 | `AppMeasurementService`, `AppMeasurementJobService`, `AppMeasurementReceiver`, `SessionLifecycleService` | The Google Analytics upload paths and the Sessions lifecycle service are disabled so they cannot start or reschedule uploads from the manifest. |
 
+## First-run onboarding
+
+On a TV device the app opens its **setup wizard**, which is exactly the surface the setup patch
+unlocks: before the fix its fragments read `sync_internal` as `0` and every paid row rendered
+locked ("Add XMLTV epg (Purchase Sparkle TV Plus)"). With the patch the wizard's rows are
+usable, and the overview's **Add new source** is available when no sources exist.
+
+FILL: the wizard's page order and the button that leaves it for the overview were not recorded
+by label on 2.4.0; the next clean install on the TV emulator should list them, including where
+the EPG source page sits.
+
 ## Verification
 
 Static:

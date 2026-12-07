@@ -1,3 +1,19 @@
+## [2.7.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.6.0...v2.7.0) (2026-12-07)
+
+### ✨ New Features
+
+* add Appearance tab with Dark Gradient App Themes (5 presets + remote color picker) and On-screen TV Clock ([b6e7b3a](https://github.com/BIRDY141/Birdy-Patches/commit/b6e7b3a71f18d464cc82f886a0181bd80ae7ea86))
+* add Auto-scroll Shorts option and fix custom playback speed drawer persistence ([f69cf09](https://github.com/BIRDY141/Birdy-Patches/commit/f69cf0951dc384584b4f4d193c0dfddf468fc608))
+* add custom PNG app icon and TV banner options to Custom branding patch ([cd8c25d](https://github.com/BIRDY141/Birdy-Patches/commit/cd8c25db25f09f85604908dd04cda1bf04c70fb0))
+* add Fix YouTube links setting in About with native Open-with picker on Android TV ([ee90bd5](https://github.com/BIRDY141/Birdy-Patches/commit/ee90bd59435311e27291fc0ad33b1d06f8b7034d))
+* add full-screen translucent Home, Subscriptions & Library in-player overlay with 60fps scrolling and long-press actions ([a990ff1](https://github.com/BIRDY141/Birdy-Patches/commit/a990ff15483b0638bbac5eb00fc00f7acb6519a0))
+* hide QR code and shopping ad overlays in both Shorts and the main video player ([40e43a7](https://github.com/BIRDY141/Birdy-Patches/commit/40e43a778838e7cf77019becf8dd8754b304d93f))
+
+### 🐛 Bug Fixes
+
+* remove duplicate BirdyTV About entries from YouTube's main Settings menu ([1d22bb2](https://github.com/BIRDY141/Birdy-Patches/commit/1d22bb23a48beb5ab846beacec4a1727d9ffa4f9))
+* set extractNativeLibs=true in Spoof device patch for merged split APK compatibility ([690788c](https://github.com/BIRDY141/Birdy-Patches/commit/690788c36d23104f5e6afc00e5e6e23b2f52139c))
+
 ## [2.6.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.5.0...v2.6.0) (2026-12-05)
 
 ### ✨ New Features

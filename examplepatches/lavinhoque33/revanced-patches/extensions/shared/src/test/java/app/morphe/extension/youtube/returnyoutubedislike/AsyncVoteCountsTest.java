@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-20.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.returnyoutubedislike;
@@ -17,11 +18,15 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Looper;
 import android.text.Layout;
@@ -31,7 +36,9 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.facebook.litho.ComponentHost;
@@ -49,6 +56,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.annotation.LooperMode;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.lang.ref.Reference;
 import java.lang.reflect.Field;
@@ -66,13 +74,16 @@ import app.morphe.extension.shared.returnyoutubedislike.requests.RYDVoteData;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch;
+import app.morphe.extension.youtube.patches.feed.FeedEngagementCountsPatch.FeedCountsPosition;
+import app.morphe.extension.youtube.patches.feed.FeedViewCountPatch;
 import app.morphe.extension.youtube.patches.utils.ReturnYouTubeDislikePatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.VideoInformation;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(manifest = Config.NONE, sdk = 34)
+@Config(manifest = Config.NONE, sdk = 34,
+        instrumentedPackages = "app.morphe.extension.youtube.returnyoutubedislike.AsyncVoteCountsTest")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class AsyncVoteCountsTest {
@@ -80,6 +91,12 @@ public class AsyncVoteCountsTest {
     private static final String WATCH_PATH = "video_action_bar.segmented_like_dislike_button.like_count";
     private static final String VIEW_COUNT_PATH = "video_description.rolling_view_count";
     private static final int STOCK_COLOR = 0xff123456;
+    private static final String DURATION_TEXT = "12:34";
+    // Feed card fixtures are laid out in pixels, at the 1x density of the tests, on a card that is 360 wide.
+    private static final Rect FULL_THUMBNAIL = new Rect(0, 0, 360, 203);
+    private static final Rect FULL_DURATION = new Rect(312, 175, 352, 195);
+    private static final Rect INSET_THUMBNAIL = new Rect(12, 12, 348, 201);
+    private static final Rect INSET_DURATION = new Rect(296, 173, 340, 193);
 
     private ActivityController<Activity> activity;
     private FrameLayout root;
@@ -129,6 +146,7 @@ public class AsyncVoteCountsTest {
 
     @After
     public void stop() throws Exception {
+        field(FeedEngagementCountsPatch.class, "configuredPosition").set(null, FeedCountsPosition.ABOVE_DURATION);
         ReturnYouTubeDislikePatch.onRYDStatusChange();
         PlayerType.setFromString("NONE");
         field(VideoInformation.class, "videoId").set(null, "");
@@ -392,6 +410,208 @@ public class AsyncVoteCountsTest {
         assertNull(badge(card));
     }
 
+    @Test
+    public void defaultPositionStaysStackedAboveTheDurationOnFullWidthAndInsetThumbnails() throws Exception {
+        request("B", 42, 4).complete();
+
+        Card full = card(FULL_THUMBNAIL, FULL_DURATION);
+        Rect stacked = place(full, "B", FeedCountsPosition.ABOVE_DURATION);
+        assertEquals(FULL_DURATION.right, stacked.right);
+        assertEquals(FULL_DURATION.top - 4, stacked.bottom);
+        assertTrue(stacked.height() > stacked.width());
+        assertEquals(stacked, renderedBounds(full));
+
+        Card inset = card(INSET_THUMBNAIL, INSET_DURATION);
+        Rect insetStacked = place(inset, "B", FeedCountsPosition.ABOVE_DURATION);
+        assertEquals(INSET_DURATION.right, insetStacked.right);
+        assertEquals(INSET_DURATION.top - 4, insetStacked.bottom);
+    }
+
+    @Test
+    public void rowNextToTheViewCountStartsWhereItWouldStartAndStopsBeforeTheDuration() throws Exception {
+        request("B", 42, 4).complete();
+
+        // The view count badge is not here in the tests, so the row starts where the badge would start:
+        // right of the space between the thumbnail and the duration, plus a little more.
+        Card full = card(FULL_THUMBNAIL, FULL_DURATION);
+        Rect row = place(full, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+        assertEquals(new Rect(10, FULL_DURATION.top, row.right, FULL_DURATION.bottom), row);
+        assertTrue(row.right <= FULL_DURATION.left - 4);
+        assertTrue(row.width() > row.height());
+        assertEquals(row, renderedBounds(full));
+
+        Card inset = card(INSET_THUMBNAIL, INSET_DURATION);
+        Rect insetRow = place(inset, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+        assertEquals(new Rect(22, INSET_DURATION.top, insetRow.right, INSET_DURATION.bottom), insetRow);
+        assertTrue(insetRow.right <= INSET_DURATION.left - 4);
+        assertEquals(insetRow, renderedBounds(inset));
+    }
+
+    @Test
+    public void rowNeverOverlapsTheDurationThatTheHostOfTheThumbnailDraws() throws Exception {
+        request("B", 42, 4).complete();
+        Card card = newCard(360, 250);
+        mount(card, new TextHost(activity.get(), DURATION_TEXT), FULL_THUMBNAIL);
+        Rect estimated = FeedViewCountPatch.estimateDurationBadge(card, FULL_THUMBNAIL, DURATION_TEXT);
+
+        Rect row = place(card, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+
+        assertEquals(estimated.top, row.top);
+        assertEquals(estimated.bottom, row.bottom);
+        assertTrue(row.right <= estimated.left - 4);
+        assertEquals(row, renderedBounds(card));
+
+        // The estimate is only for the row, so the stacked placement is not moved.
+        Rect stacked = place(card, "B", FeedCountsPosition.ABOVE_DURATION);
+        assertEquals(FULL_THUMBNAIL.right - 8, stacked.right);
+        assertEquals(FULL_THUMBNAIL.bottom - 32, stacked.bottom);
+    }
+
+    @Test
+    public void middleRightAndTopLeftClearTheButtonsAtTheTopCorners() throws Exception {
+        request("B", 42, 4).complete();
+        Card full = card(FULL_THUMBNAIL, FULL_DURATION);
+        Rect stacked = place(full, "B", FeedCountsPosition.ABOVE_DURATION);
+
+        // Below the Watch later button, at the same edge, above the duration.
+        Rect middle = place(full, "B", FeedCountsPosition.MIDDLE_RIGHT);
+        assertEquals(stacked.right, middle.right);
+        assertEquals(stacked.height(), middle.height());
+        assertTrue(middle.top >= 48);
+        assertTrue(middle.top < stacked.top);
+        assertTrue(middle.bottom <= stacked.bottom);
+        assertEquals(middle, renderedBounds(full));
+
+        // At the corner of the thumbnail, with the same margin as the buttons.
+        Rect topLeft = place(full, "B", FeedCountsPosition.TOP_LEFT);
+        assertEquals(new Rect(8, 10, 8 + stacked.width(), 10 + stacked.height()), topLeft);
+        assertEquals(topLeft, renderedBounds(full));
+
+        Card inset = card(INSET_THUMBNAIL, INSET_DURATION);
+        Rect insetTopLeft = place(inset, "B", FeedCountsPosition.TOP_LEFT);
+        assertEquals(20, insetTopLeft.left);
+        assertEquals(22, insetTopLeft.top);
+    }
+
+    @Test
+    public void newPositionsFallBackToTheStackedPlacementWhereTheyDoNotFit() throws Exception {
+        request("B", 42, 4).complete();
+
+        // The duration is too high above the bottom for the counts to fit between the buttons and the duration.
+        Card high = newCard(360, 250);
+        mount(high, new ImageView(activity.get()), FULL_THUMBNAIL);
+        mount(high, new TextHost(activity.get(), DURATION_TEXT), new Rect(312, 60, 352, 80));
+        Rect stacked = place(high, "B", FeedCountsPosition.ABOVE_DURATION);
+        assertEquals(352, stacked.right);
+        assertEquals(stacked, place(high, "B", FeedCountsPosition.TOP_LEFT));
+        assertEquals(stacked, place(high, "B", FeedCountsPosition.MIDDLE_RIGHT));
+        assertEquals(stacked, renderedBounds(high));
+
+        // The duration is too far from the left edge for the row to fit before it.
+        Card narrow = newCard(360, 250);
+        mount(narrow, new ImageView(activity.get()), FULL_THUMBNAIL);
+        mount(narrow, new TextHost(activity.get(), DURATION_TEXT), new Rect(130, 175, 250, 195));
+        Rect narrowStacked = place(narrow, "B", FeedCountsPosition.ABOVE_DURATION);
+        assertEquals(250, narrowStacked.right);
+        assertEquals(narrowStacked, place(narrow, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT));
+        assertEquals(narrowStacked, renderedBounds(narrow));
+    }
+
+    @Test
+    public void rightToLeftCardsKeepTheStackedPlacementForEveryPosition() throws Exception {
+        request("B", 42, 4).complete();
+        ApplicationInfo info = RuntimeEnvironment.getApplication().getApplicationInfo();
+        final int flags = info.flags;
+        info.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        try {
+            Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+            card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            assertEquals(View.LAYOUT_DIRECTION_RTL, card.getLayoutDirection());
+
+            Rect stacked = place(card, "B", FeedCountsPosition.ABOVE_DURATION);
+            for (FeedCountsPosition position : FeedCountsPosition.values()) {
+                assertEquals(position.name(), stacked, place(card, "B", position));
+            }
+        } finally {
+            info.flags = flags;
+        }
+    }
+
+    @Test
+    public void smallThumbnailsShowOnlyTheLikeCountInTheRow() throws Exception {
+        request("B", 42, 4).complete();
+
+        Card small = newCard(120, 100);
+        mount(small, new ImageView(activity.get()), new Rect(0, 0, 120, 68));
+        mount(small, new TextHost(activity.get(), DURATION_TEXT), new Rect(80, 45, 114, 63));
+        place(small, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+        assertEquals("42", badgeText(small));
+        assertNull(badgeRatioText(small));
+
+        Card wide = card(FULL_THUMBNAIL, FULL_DURATION);
+        place(wide, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+        assertNotNull(badgeRatioText(wide));
+    }
+
+    @Test
+    public void recycledCardNeverShowsThePreviousVideoCountsInTheRow() throws Exception {
+        Request b = request("B", 42, 4);
+        b.complete();
+        Request a = request("A", 31, 6);
+        Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+        Rect rowOfB = place(card, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+        assertEquals("42", badgeText(card));
+        assertEquals(rowOfB, renderedBounds(card));
+
+        FeedEngagementCountsPatch.onCardLaidOut(card, "A");
+
+        // Video A has no counts yet, so nothing of video B stays on the card.
+        assertNull(badgeText(card));
+        assertTrue(renderedBounds(card).isEmpty());
+        assertEquals(0, listenerCount(b.data));
+
+        a.complete();
+        publish();
+        publish();
+        assertEquals("31", badgeText(card));
+        assertEquals(new Rect(badge(card).getBounds()), renderedBounds(card));
+    }
+
+    @Test
+    public void localVoteRendersTheRowAgainOnceThroughTheRevisionOfTheFetch() throws Exception {
+        Request request = request("B", 42, 4);
+        request.complete();
+        Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+        Rect row = place(card, "B", FeedCountsPosition.NEXT_TO_VIEW_COUNT);
+        assertEquals("42", badgeText(card));
+        assertEquals(1, listenerCount(request.data));
+
+        request.data.setUserVote(Vote.LIKE);
+        publish();
+
+        assertEquals("43", badgeText(card));
+        assertEquals(1, listenerCount(request.data));
+        Rect rendered = new Rect(badge(card).getBounds());
+        assertEquals(row.left, rendered.left);
+        assertEquals(row.top, rendered.top);
+        assertEquals(rendered, renderedBounds(card));
+    }
+
+    @Test
+    public void pendingAndFailedFetchesDrawNothingInAnyPosition() throws Exception {
+        request("F", 0, -1).complete();
+        request("P", 31, -1);
+
+        for (FeedCountsPosition position : FeedCountsPosition.values()) {
+            for (String id : List.of("F", "P")) {
+                Card card = card(FULL_THUMBNAIL, FULL_DURATION);
+                place(card, id, position);
+                assertNull(position + " " + id, badgeText(card));
+                assertTrue(position + " " + id, renderedBounds(card).isEmpty());
+            }
+        }
+    }
+
     private Request request(String id, long likes, long dislikes) throws Exception {
         RYDVoteData votes = dislikes < 0 ? null : new RYDVoteData(new JSONObject()
                 .put("id", id).put("viewCount", 100).put("likes", likes).put("dislikes", dislikes));
@@ -463,6 +683,55 @@ public class AsyncVoteCountsTest {
         return card;
     }
 
+    private Card newCard(int width, int height) {
+        Card card = new Card(activity.get());
+        root.addView(card, new FrameLayout.LayoutParams(width, height));
+        measureWindow();
+        assertEquals("Fixtures are laid out in pixels at 1x density",
+                1f, card.getResources().getDisplayMetrics().density, 0f);
+        return card;
+    }
+
+    /** A card with the image of the thumbnail, and the host of the duration over it. */
+    private Card card(Rect thumbnail, Rect duration) {
+        Card card = newCard(360, 250);
+        mount(card, new ImageView(activity.get()), thumbnail);
+        mount(card, new TextHost(activity.get(), DURATION_TEXT), duration);
+        return card;
+    }
+
+    private static void mount(Card parent, View child, Rect bounds) {
+        parent.addView(child, new ViewGroup.LayoutParams(bounds.width(), bounds.height()));
+        child.layout(bounds.left, bounds.top, bounds.right, bounds.bottom);
+    }
+
+    /** Lays the counts out at the position, as when the card is laid out again. */
+    private static Rect place(Card card, String id, FeedCountsPosition position) throws Exception {
+        field(FeedEngagementCountsPatch.class, "configuredPosition").set(null, position);
+        FeedEngagementCountsPatch.onCardLaidOut(card, id);
+        return new Rect(badge(card).getBounds());
+    }
+
+    /** The smallest rectangle that has everything that is drawn over the card by its overlay. */
+    private static Rect renderedBounds(Card card) {
+        View overlay = ReflectionHelpers.getField(card.getOverlay(), "mOverlayViewGroup");
+        Bitmap bitmap = Bitmap.createBitmap(card.getWidth(), card.getHeight(), Bitmap.Config.ARGB_8888);
+        try {
+            overlay.draw(new Canvas(bitmap));
+            Rect bounds = new Rect();
+            for (int y = 0; y < bitmap.getHeight(); y++) {
+                for (int x = 0; x < bitmap.getWidth(); x++) {
+                    if (Color.alpha(bitmap.getPixel(x, y)) != 0) {
+                        bounds.union(x, y, x + 1, y + 1);
+                    }
+                }
+            }
+            return bounds;
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
     private static void publish() {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(150));
     }
@@ -494,6 +763,11 @@ public class AsyncVoteCountsTest {
     private static String badgeText(Card card) throws Exception {
         Drawable badge = badge(card);
         return (String) field(badge.getClass(), "countText").get(badge);
+    }
+
+    private static String badgeRatioText(Card card) throws Exception {
+        Drawable badge = badge(card);
+        return (String) field(badge.getClass(), "ratioText").get(badge);
     }
 
     private static int listenerCount(ReturnYouTubeDislike request) throws Exception {
@@ -577,6 +851,19 @@ public class AsyncVoteCountsTest {
         }
 
         @Override public TextContent getTextContent() { return List::of; }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {}
+    }
+
+    private static final class TextHost extends ComponentHost {
+        private final List<CharSequence> text;
+
+        TextHost(Context context, CharSequence text) {
+            super(context);
+            this.text = List.of(text);
+        }
+
+        @Override public TextContent getTextContent() { return () -> text; }
 
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {}
     }

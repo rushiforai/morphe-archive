@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 
 import com.akshaykadam.pixelboard.extension.settings.GboardEmojiSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardGoogleSansSettings;
+import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardRoundedKeysSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardUndoSettings;
 
@@ -172,8 +173,8 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
     public void roundedKeysFlagsEnforceTrueWhenEnabledAndLogDiagnostics() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         staticField("applicationContext").set(null, context);
-        SharedPreferences preferences = GboardRoundedKeysSettings.preferences(context);
-        GboardRoundedKeysSettings.writeEnabled(preferences, false);
+        SharedPreferences preferences = GboardExpressiveLookSettings.preferences(context);
+        GboardExpressiveLookSettings.writeEnabled(preferences, false);
 
         RoundedKeysFlagReceiver receiver = new RoundedKeysFlagReceiver();
 
@@ -184,7 +185,7 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 "flag=belka_rounded_keyboard, original=Boolean(false), enforced=Boolean(true)"));
 
         // 2. When enabled, Boolean.FALSE is overridden to Boolean.TRUE with diagnostics log
-        GboardRoundedKeysSettings.writeEnabled(preferences, true);
+        GboardExpressiveLookSettings.writeEnabled(preferences, true);
         ShadowLog.clear();
 
         Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
@@ -908,7 +909,12 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         Assert.assertTrue(prefs.getBoolean("enable_auto_paste_chips", false));
         Assert.assertTrue(prefs.getBoolean("enable_screenshot_in_clipboard", false));
         Assert.assertTrue(prefs.getBoolean("clipboard_screenshot_enabled_at_least_once", false));
-        Assert.assertTrue(prefs.getBoolean("enable_entity_extraction", false));
+        Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
+
+        prefs.edit().putBoolean("enable_entity_extraction", true).commit();
+        staticField("applicationContext").set(null, null);
+        GboardAiWritingToolsRuntime.resolveContext();
+        Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
     }
 
     private static final class MinCharNumLimitFlagReceiver {

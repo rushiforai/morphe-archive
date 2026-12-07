@@ -3,12 +3,12 @@ package dev.filmcraft.patches.neofilm.colorlab
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
-import dev.filmcraft.patches.neofilm.shared.pairIpCompatibilityPatch
+import dev.filmcraft.patches.neofilm.shared.featureCompatibility
+import dev.filmcraft.patches.neofilm.shared.featureDependencies
 import dev.filmcraft.patches.neofilm.settings.filmcraftSettingsPatch
 import dev.filmcraft.patches.neofilm.shared.setFilmCraftConfigBoolean
 import dev.filmcraft.patches.neofilm.shared.setFilmCraftConfigInt
 import dev.filmcraft.patches.neofilm.shared.setFilmCraftConfigString
-import dev.filmcraft.patches.shared.Constants
 
 @Suppress("unused")
 val colorLabPatch = patch(
@@ -16,8 +16,8 @@ val colorLabPatch = patch(
     description = "Adds five original film looks to the native Camera and Darkroom selectors: Amber Dusk, Rain Glass, Soft Jade, Dune Print and Silver Salt. Adjust strength, warmth and fade and save up to three recipes in NeoFilm Settings → FilmCraft → Color Lab. Turn Color Lab off or hide its native film cards at any time.",
     default = false,
 ) {
-    compatibleWith(Constants.COMPATIBILITY_NEOFILM)
-    dependsOn(pairIpCompatibilityPatch, filmcraftSettingsPatch)
+    compatibleWith(featureCompatibility)
+    dependsOn(*featureDependencies(filmcraftSettingsPatch))
 
     val looks = mapOf(
         "Off" to "OFF",

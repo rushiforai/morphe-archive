@@ -30,6 +30,36 @@ import app.morphe.util.names.origType
 import app.morphe.util.names.tgClassDefByOrNull
 import app.morphe.util.names.tgMutableClassDefByOrNull
 
+/**
+ * 13.4 moved the server's limits and lists off MessagesController into AppGlobalConfig, one typed
+ * holder each, which MessagesController keeps as config. A ConfigInt is read through get(); R8
+ * inlines a ConfigBoolean's and a ConfigStringSet's get() into a read of the holder's value.
+ */
+internal const val APP_GLOBAL_CONFIG = "Lorg/telegram/messenger/AppGlobalConfig;"
+internal const val CONFIG_INT = "Lorg/telegram/messenger/AppGlobalConfig\$ConfigInt;"
+internal const val CONFIG_BOOLEAN = "Lorg/telegram/messenger/AppGlobalConfig\$ConfigBoolean;"
+internal const val CONFIG_STRING_SET = "Lorg/telegram/messenger/AppGlobalConfig\$ConfigStringSet;"
+internal const val CONTROLLER_CONFIG = "Lorg/telegram/messenger/MessagesController;->config:$APP_GLOBAL_CONFIG"
+internal const val CONFIG_INT_GET = "$CONFIG_INT->get()I"
+internal const val CONFIG_BOOLEAN_VALUE = "$CONFIG_BOOLEAN->value:Z"
+internal const val CONFIG_SET_VALUE = "$CONFIG_STRING_SET->value:Ljava/util/Set;"
+internal fun configInt(name: String) = "$APP_GLOBAL_CONFIG->$name:$CONFIG_INT"
+internal fun configBoolean(name: String) = "$APP_GLOBAL_CONFIG->$name:$CONFIG_BOOLEAN"
+internal fun configSet(name: String) = "$APP_GLOBAL_CONFIG->$name:$CONFIG_STRING_SET"
+
+/** Smali that reads the ConfigInt [holder] (a [configInt]) of the MessagesController in [controller] into [into]. */
+internal fun readConfigInt(into: String, controller: String, holder: String) = listOf(
+    "iget-object $into, $controller, $CONTROLLER_CONFIG",
+    "iget-object $into, $into, $holder",
+    "invoke-virtual {$into}, $CONFIG_INT_GET",
+    "move-result $into",
+).joinToString("\n")
+
+/** Throws unless a stub can read the ConfigInt [holders] off a MessagesController: each public, as config and get() are. */
+internal fun BytecodePatchContext.requireConfigInts(vararg holders: String) {
+    for (reference in listOf(CONTROLLER_CONFIG, CONFIG_INT_GET) + holders) requireReachable(reference, false)
+}
+
 internal fun controlShape(ok: Boolean, why: String) {
     if (!ok) throw PatchException("Local controls: $why (before editing)")
 }

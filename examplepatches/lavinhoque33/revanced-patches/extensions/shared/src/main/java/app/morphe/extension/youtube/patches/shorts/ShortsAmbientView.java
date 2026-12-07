@@ -1,7 +1,12 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-01.
+ *
+ * The glow of the bars of the system follows the Shorts ambient mode of Morphe:
+ * Copyright 2026 Morphe, https://github.com/MorpheApp/morphe-patches/pull/5946
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.extension.youtube.patches.shorts;
@@ -31,8 +36,8 @@ import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
- * Fills the empty areas around the picture of a Short that does not fill the screen, such as a wide video, with a soft
- * glow in the colors of the video. There are two kinds of empty areas, and both are handled:
+ * Fills the empty areas around the picture of a Short, such as a wide video, and the bars of the system around the
+ * page, with a soft glow in the colors of the video. There are three kinds of areas, and all are handled:
  * <ul>
  * <li>Bars of the page: the video surface is smaller than the page. This view is the first child of the Shorts page,
  * under the video, the controls and everything else. The video is a SurfaceView, which punches a hole in the window,
@@ -41,16 +46,20 @@ import app.morphe.extension.youtube.settings.Settings;
  * into the frame. {@link ShortsBakedBars} finds them in the copy of the frame. The glow of these bars is drawn by
  * {@link BakedLayer}, the child of the page right above the player and below the controls, only over the bars. The
  * captions are drawn by the player, so the layer leaves the windows of the captions free.
+ * <li>Bars of the window: the status bar above the page, and the navigation bar of the app and the area behind the
+ * system navigation buttons below it. The page cannot draw there, so {@link ShortsAmbientEdges} does, with the same
+ * glow: it is made for the whole window and this view hands it over. It is also drawn for a Short that fills the
+ * page, which has no empty areas but still has these bars.
  * </ul>
  * Neither view takes touches.
  * <p>
  * Battery use is kept low:
  * <ul>
- * <li>Nothing runs while the page is hidden or the app is in the background.
+ * <li>Nothing runs while the page is hidden or the app is in the background, and nothing of the glow stays then.
  * <li>The video is copied as a small picture four times a second while the glow follows it, less often once the
- * picture stands still, as while a Short is paused, and once a second while the video has no bars.
+ * picture stands still, as while a Short is paused, and once a second while there is nothing to fill.
  * <li>The glow is drawn again only when its colors visibly change, and nothing is allocated for it after the first
- * capture. Redraws invalidate the two glow views only, never the layout.
+ * capture. Redraws invalidate the glow views and the window only, never the layout.
  * </ul>
  * Main thread only, apart from the blocking copy request, which is made on a worker thread.
  */
@@ -71,7 +80,6 @@ final class ShortsAmbientView extends View {
     private static final int FAILURES_BEFORE_BACKOFF = 5;
     private static final long MIN_CAPTURE_GAP_MS = 200;
     private static final long CAPTURE_TIMEOUT_MS = 2_000;
-    private static final long FADE_MS = 300;
     private static final long STATS_INTERVAL_MS = 5_000;
     /**
      * The glow of bars in the picture stops this many rows of the copy short of the picture. A row of the copy that is
@@ -95,6 +103,7 @@ final class ShortsAmbientView extends View {
     private final Runnable copyFailed = () -> onCopied(PixelCopy.ERROR_UNKNOWN);
     private final PixelCopy.OnPixelCopyFinishedListener copyListener = this::onCopied;
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::onLayoutPass;
+    private final Runnable animationFrame = this::onAnimationFrame;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect glowBounds = new Rect();
     private final Rect captionBounds = new Rect();
@@ -110,15 +119,17 @@ final class ShortsAmbientView extends View {
     private int[] copyPixels = new int[0];
     private int captureWidth;
     private int captureHeight;
+    /** The glow of the whole window, which this view and the bars of the window draw. */
+    final ShortsAmbientEdges.Glow glow = new ShortsAmbientEdges.Glow();
+    /** The window the glow is handed to, while this view runs. */
     @Nullable
-    private Bitmap glow;
-    private int[] glowPixels = new int[0];
+    private View window;
 
     @Nullable
     private ViewTreeObserver observer;
     private boolean running;
     private boolean hasColours;
-    private boolean glowReady;
+    private boolean animationPosted;
 
     /** The video, and where its surface is on the page. The surface may reach over the edges of the page. */
     @Nullable
@@ -133,6 +144,9 @@ final class ShortsAmbientView extends View {
     private int pictureRight;
     private int pictureBottom;
     private boolean barsVisible;
+    /** Whether the bars of the window have rows to fill around the picture. */
+    private boolean edgesVisible;
+    private boolean layoutChanged;
     /** Where the caption windows were when the glow of the bars was drawn last. */
     private int captionSignature;
 
@@ -143,17 +157,12 @@ final class ShortsAmbientView extends View {
     private int failures;
     private int quietCaptures;
 
-    /** How much of the glow shows, from 0 to 1, and where it is going. */
-    private float fade;
-    private float fadeTarget;
-    private long fadeTime;
-
     private long statsSince;
     private int statsCaptures;
     private int statsRedraws;
     private long statsCopyMs;
 
-    private ShortsAmbientView(Context context, View player) {
+    ShortsAmbientView(Context context, View player) {
         super(context);
         this.player = player;
         this.bakedLayer = new BakedLayer(context);
@@ -238,6 +247,8 @@ final class ShortsAmbientView extends View {
         running = true;
         failures = 0;
         quietCaptures = 0;
+        window = getRootView();
+        ShortsAmbientEdges.claim(window, glow);
         observer = getViewTreeObserver();
         observer.addOnGlobalLayoutListener(layoutListener);
         scheduleTick(0);
@@ -248,8 +259,23 @@ final class ShortsAmbientView extends View {
 
         running = false;
         mainHandler.removeCallbacks(tick);
+        removeCallbacks(animationFrame);
+        animationPosted = false;
         if (observer != null && observer.isAlive()) observer.removeOnGlobalLayoutListener(layoutListener);
         observer = null;
+        forgetGlow();
+    }
+
+    /** The colors of a Short must not show when the page comes back, nor in the window the page is no longer in. */
+    private void forgetGlow() {
+        ShortsAmbientEdges.release(window, glow);
+        window = null;
+        glow.clear();
+        hasColours = false;
+        barsVisible = false;
+        edgesVisible = false;
+        invalidate();
+        bakedLayer.invalidate();
     }
 
     private void scheduleTick(long delayMs) {
@@ -276,7 +302,6 @@ final class ShortsAmbientView extends View {
 
         if (!canRun()) {
             stop();
-            updateFadeTarget();
             return;
         }
 
@@ -394,7 +419,7 @@ final class ShortsAmbientView extends View {
             }
         }
 
-        boolean changed = geometryChanged || (barsVisible && move >= ShortsAmbientLight.VISIBLE_CHANGE);
+        boolean changed = geometryChanged || (showsGlow() && move >= ShortsAmbientLight.VISIBLE_CHANGE);
         if (changed) redrawGlow();
         return changed;
     }
@@ -406,8 +431,7 @@ final class ShortsAmbientView extends View {
 
         if (event == ShortsBakedBars.RELEASED) {
             // The picture reaches into the bars that were covered: stop covering it now, not after a fade.
-            fade = 0f;
-            fadeTime = SystemClock.uptimeMillis();
+            glow.restartFade(SystemClock.uptimeMillis());
         }
         layoutPicture();
         Logger.printDebug(() -> "Shorts ambient: bars in the picture "
@@ -419,7 +443,7 @@ final class ShortsAmbientView extends View {
 
     private long nextInterval(boolean changed) {
         if (failures >= FAILURES_BEFORE_BACKOFF) return STILL_INTERVAL_MS;
-        if (!barsVisible && !bars.isWatching()) return SCAN_INTERVAL_MS;
+        if (!showsGlow() && !bars.isWatching()) return SCAN_INTERVAL_MS;
         if (bars.isWatching() && !bars.isLocked()) return ACTIVE_INTERVAL_MS;
 
         if (changed) {
@@ -467,24 +491,26 @@ final class ShortsAmbientView extends View {
     // region Video and glow
 
     /**
-     * Finds the video, where its surface and its picture are on the page, and whether they leave empty areas.
+     * Finds the video, where its surface and its picture are on the page and in the window, and whether they leave
+     * rows to fill.
      *
      * @param findAgain false to keep the video that was found before, if it is still there.
      * @return true if the glow has to be drawn again.
      */
     private boolean refreshGeometry(boolean findAgain) {
-        boolean wasVisible = barsVisible;
-        int oldLeft = pictureLeft;
-        int oldTop = pictureTop;
-        int oldRight = pictureRight;
-        int oldBottom = pictureBottom;
+        boolean wasShowing = showsGlow();
+        layoutChanged = false;
 
         if (findAgain || !isUsable(video)) video = findVideo(player, null);
         measureSurface();
         layoutPicture();
 
-        return barsVisible != wasVisible || (barsVisible && (oldLeft != pictureLeft || oldTop != pictureTop
-                || oldRight != pictureRight || oldBottom != pictureBottom));
+        return showsGlow() != wasShowing || (showsGlow() && layoutChanged);
+    }
+
+    /** True if there is anything to fill: empty areas of the page, or rows of the bars of the window. */
+    private boolean showsGlow() {
+        return barsVisible || edgesVisible;
     }
 
     private static boolean isUsable(@Nullable View view) {
@@ -524,8 +550,13 @@ final class ShortsAmbientView extends View {
         }
     }
 
-    /** The picture is the surface, less the bars in it, and the empty areas are what the picture leaves of the page. */
     private void layoutPicture() {
+        placePicture();
+        layoutWindow();
+    }
+
+    /** The picture is the surface, less the bars in it, and the empty areas are what the picture leaves of the page. */
+    private void placePicture() {
         pictureLeft = surfaceLeft;
         pictureTop = surfaceTop;
         pictureRight = surfaceRight;
@@ -553,6 +584,28 @@ final class ShortsAmbientView extends View {
         return rows == 0 ? 0 : Math.round((rows - SAFETY_ROWS) * step);
     }
 
+    /** Places the page, the picture and the bars of the system in the window, which the glow is made for. */
+    private void layoutWindow() {
+        View root = getRootView();
+        int windowWidth = root.getWidth();
+        int windowHeight = root.getHeight();
+        getLocationInWindow(windowLocation);
+        int pageLeft = windowLocation[0];
+        int pageTop = windowLocation[1];
+
+        int topBarEnd = ShortsAmbientLight.topBarEnd(pageTop, ShortsSystemBars.statusBarHeight(root));
+        int navigationBarHeight = ShortsSystemBars.navigationBarHeight(root);
+        int bottomBarStart = ShortsAmbientLight.bottomBarStart(pageTop + getHeight(), windowHeight,
+                navigationBarHeight);
+        int systemNavStart = ShortsAmbientLight.systemNavStart(windowHeight, navigationBarHeight);
+        boolean hasPicture = video != null && pictureRight > pictureLeft && pictureBottom > pictureTop;
+        edgesVisible = hasPicture && ShortsAmbientLight.hasBarRows(windowHeight, topBarEnd, bottomBarStart);
+
+        layoutChanged |= glow.setLayout(windowWidth, windowHeight, pageLeft, pageTop, pageLeft + pictureLeft,
+                pageTop + pictureTop, pageLeft + pictureRight, pageTop + pictureBottom, topBarEnd, bottomBarStart,
+                systemNavStart);
+    }
+
     /** The largest shown video view in the player. Plain SurfaceView subclasses draw something besides the video. */
     @Nullable
     private static View findVideo(View view, @Nullable View best) {
@@ -574,7 +627,7 @@ final class ShortsAmbientView extends View {
 
     /** Draws the glow again for the colors and the place of the picture that are known now. */
     private void redrawGlow() {
-        if (hasColours && barsVisible && getWidth() > 0 && getHeight() > 0) {
+        if (hasColours && showsGlow() && glow.windowWidth > 0 && glow.windowHeight > 0) {
             renderGlow();
         }
         updateFadeTarget();
@@ -582,36 +635,29 @@ final class ShortsAmbientView extends View {
     }
 
     private void renderGlow() {
-        int width = getWidth();
-        int height = getHeight();
+        int width = glow.windowWidth;
+        int height = glow.windowHeight;
         int longest = Math.max(width, height);
         int glowWidth = ShortsAmbientLight.glowEdge(width, longest);
         int glowHeight = ShortsAmbientLight.glowEdge(height, longest);
+        int[] pixels = glow.beginPicture(glowWidth, glowHeight);
 
-        if (glow == null || glow.getWidth() != glowWidth || glow.getHeight() != glowHeight) {
-            glow = Bitmap.createBitmap(glowWidth, glowHeight, Bitmap.Config.ARGB_8888);
-            glowPixels = new int[glowWidth * glowHeight];
-        }
-
-        ShortsAmbientLight.renderGlow(colours, width, height, pictureLeft, pictureTop, pictureRight, pictureBottom,
-                glowPixels, glowWidth, glowHeight);
-        glow.setPixels(glowPixels, 0, glowWidth, 0, 0, glowWidth, glowHeight);
-        glowReady = true;
+        Rect picture = glow.picture;
+        ShortsAmbientLight.renderGlow(colours, width, height, picture.left, picture.top, picture.right,
+                picture.bottom, glow.topBarEnd, glow.bottomBarStart, pixels, glowWidth, glowHeight);
+        glow.finishPicture();
     }
 
     private void updateFadeTarget() {
-        float wanted = barsVisible && hasColours && Settings.SHORTS_AMBIENT_MODE.get() ? 1f : 0f;
-        if (wanted == fadeTarget) return;
-
-        fadeTarget = wanted;
-        fadeTime = SystemClock.uptimeMillis();
-        invalidateLayers();
+        float wanted = showsGlow() && hasColours && Settings.SHORTS_AMBIENT_MODE.get() ? 1f : 0f;
+        if (glow.setFadeTarget(wanted, SystemClock.uptimeMillis())) invalidateLayers();
     }
 
-    /** Only the two glow views are invalidated: the redraw does not reach the layout or the other views. */
+    /** Only the glow views and the window are invalidated: the redraw does not reach the layout. */
     private void invalidateLayers() {
         invalidate();
         bakedLayer.invalidate();
+        ShortsAmbientEdges.invalidate(window);
     }
 
     // endregion
@@ -619,43 +665,44 @@ final class ShortsAmbientView extends View {
     // region Drawing
 
     private void stepFade() {
-        if (fade == fadeTarget) return;
+        if (!glow.stepFade(SystemClock.uptimeMillis()) || animationPosted) return;
 
-        long now = SystemClock.uptimeMillis();
-        float step = (now - fadeTime) / (float) FADE_MS;
-        fadeTime = now;
-        fade = fadeTarget > fade ? Math.min(fadeTarget, fade + step) : Math.max(fadeTarget, fade - step);
+        animationPosted = true;
+        postOnAnimation(animationFrame);
     }
 
-    private boolean canDrawGlow() {
-        return fade > 0f && glowReady && glow != null;
+    private void onAnimationFrame() {
+        animationPosted = false;
+        invalidateLayers();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         stepFade();
-        if (fade != fadeTarget) postInvalidateOnAnimation();
-        if (!canDrawGlow()) return;
+        if (!glow.isShowing()) return;
 
-        paint.setAlpha(Math.round(fade * 255f));
-        glowBounds.set(0, 0, getWidth(), getHeight());
-        canvas.drawBitmap(glow, null, glowBounds, paint);
+        // The glow is made for the whole window. Only the part of it that is over the page is drawn here.
+        paint.setAlpha(glow.alpha());
+        glow.windowBounds(glowBounds, glow.pageLeft, glow.pageTop);
+        canvas.save();
+        canvas.clipRect(0, 0, getWidth(), getHeight());
+        canvas.drawBitmap(glow.bitmap, null, glowBounds, paint);
+        canvas.restore();
     }
 
     /** Draws the glow over the bars in the picture, and over nothing else. */
-    private void drawBakedBars(Canvas canvas, View layer) {
+    private void drawBakedBars(Canvas canvas) {
         stepFade();
-        if (fade != fadeTarget) layer.postInvalidateOnAnimation();
-        if (!bars.isLocked() || !canDrawGlow()) return;
+        if (!bars.isLocked() || !glow.isShowing()) return;
 
-        paint.setAlpha(Math.round(fade * 255f));
-        glowBounds.set(0, 0, layer.getWidth(), layer.getHeight());
+        paint.setAlpha(glow.alpha());
+        glow.windowBounds(glowBounds, glow.pageLeft, glow.pageTop);
         canvas.save();
         canvas.clipRect(surfaceLeft, surfaceTop, surfaceRight, surfaceBottom);
         canvas.clipOutRect(pictureLeft, pictureTop, pictureRight, pictureBottom);
         getLocationInWindow(windowLocation);
         captionSignature = scanCaptions(canvas, player);
-        canvas.drawBitmap(glow, null, glowBounds, paint);
+        canvas.drawBitmap(glow.bitmap, null, glowBounds, paint);
         canvas.restore();
     }
 
@@ -710,7 +757,7 @@ final class ShortsAmbientView extends View {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            drawBakedBars(canvas, this);
+            drawBakedBars(canvas);
         }
     }
 

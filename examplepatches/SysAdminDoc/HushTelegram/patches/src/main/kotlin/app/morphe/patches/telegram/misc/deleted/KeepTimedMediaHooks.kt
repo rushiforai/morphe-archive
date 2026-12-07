@@ -25,6 +25,7 @@ import app.morphe.patches.telegram.misc.localcontrols.forEachClassMentioning
 import app.morphe.patches.telegram.misc.localcontrols.requireReachable
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -215,15 +216,18 @@ private fun BytecodePatchContext.contentRead(): TimedMediaSite {
 
 /**
  * The stored media emptying's arm of a merged runnable, asked at the arm's own start with the chat
- * ID the runnable holds in [chat]. [holder] and [pair] are locals nothing reads there: the runnable
- * goes in [holder], the chat ID in [pair] and the one above it, and the answer in [holder].
+ * ID the runnable holds in [chat]. [holder] is a local nothing reads there, and the answer goes in it.
+ * When [read] is true, the runnable goes in [holder] and the chat ID is read into [pair] and the one
+ * above it, also free. Otherwise [pair] already holds the chat ID: 13.4's R8 reads the runnable's
+ * fields into registers ahead of the switch, and the low locals with them.
  */
 private class TimedEmptyingArm(method: MutableMethod, private val start: Int, private val chat: String, private val holder: Int,
-                               private val pair: Int) : TimedMediaSite(method, "stored media emptying", "p0", stored = true) {
+                               private val pair: Int, private val read: Boolean) :
+    TimedMediaSite(method, "stored media emptying", "p0", stored = true) {
     override fun insert(target: MutableMethod) {
+        val load = if (read) "move-object/from16 v$holder, p0\niget-wide v$pair, v$holder, $chat" else ""
         target.addInstructionsAtControlFlowLabel(start, """
-            move-object/from16 v$holder, p0
-            iget-wide v$pair, v$holder, $chat
+            $load
             invoke-static/range {v$pair .. v${pair + 1}}, $TIMED_KEEP_STORED
             move-result v$holder
             if-eqz v$holder, :hush_stock
@@ -261,11 +265,42 @@ private fun BytecodePatchContext.emptyMedia(): TimedMediaSite {
     timedNeed((start!! until query).all { body[it] !is OffsetInstruction && body[it].opcode.canContinue() } &&
         body.indices.none { from -> from !in start until query && (flow.normal[from] + flow.exceptional[from]).any { it in start + 1..query } },
         "the stored media emptying's arm doesn't run straight to its query")
-    val free = (0 until minOf(method.localRegisterCount(), 16)).toSet() - method.liveAcrossInjection(start)
+    val field = "${runnable.type}->${chat.single().name}:J"
+    val live = method.liveAcrossInjection(start)
+    val free = (0 until minOf(method.localRegisterCount(), 16)).toSet() - live
     val pair = free.sorted().firstOrNull { it + 1 in free }
     val holder = free.sorted().firstOrNull { pair != null && it != pair && it != pair + 1 }
-    timedNeed(pair != null && holder != null, "the stored media emptying's arm has no three free locals for the question")
-    return TimedEmptyingArm(method, start, "${runnable.type}->${chat.single().name}:J", holder!!, pair!!)
+    if (pair != null && holder != null) return TimedEmptyingArm(method, start, field, holder, pair, read = true)
+    val held = heldChat(method, switches.single(), start, field)
+    val answer = (0 until minOf(method.localRegisterCount(), 256)).firstOrNull { it !in live }
+    timedNeed(held != null && answer != null, "the stored media emptying's arm has no three free locals for the question")
+    return TimedEmptyingArm(method, start, field, answer!!, held!!, read = false)
+}
+
+/**
+ * The register pair holding the runnable's chat ID when the switch sends run() to [start]: one
+ * read of [field] from the runnable itself in the straight run of code ahead of [switch], with
+ * nothing writing either half after it, and the switch the only way into [start]. Null otherwise.
+ */
+private fun heldChat(method: MutableMethod, switch: Int, start: Int, field: String): Int? {
+    val body = method.controlBody()
+    val flow = ControlFlow.of(method)
+    if ((0 until switch).any { body[it] is OffsetInstruction || !body[it].opcode.canContinue() || flow.exceptional[it].isNotEmpty() }) return null
+    if (body.indices.any { from -> from != switch && start in flow.normal[from] + flow.exceptional[from] }) return null
+    val self = method.implementation!!.registerCount - 1
+    fun writes(at: Int, register: Int) = body[at].opcode.setsRegister() && body[at].namedRegisters().firstOrNull().let { first ->
+        first == register || (body[at].opcode.setsWideRegister() && first == register - 1)
+    }
+    val reads = (0 until switch).filter { body[it].opcode == Opcode.IGET_WIDE && body[it].controlRef() == field }
+    val at = reads.singleOrNull() ?: return null
+    val (pair, holder) = body[at].namedRegisters().let { it[0] to it[1] }
+    // The runnable: p0 itself, or a register whose last write ahead of the read copied p0.
+    val copied = (at - 1 downTo 0).firstOrNull { writes(it, holder) }
+    val runnable = holder == self && copied == null || copied != null && body[copied].opcode in
+        setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) && body[copied].namedRegisters() == listOf(holder, self) &&
+        (copied + 1 until at).none { writes(it, self) }
+    if (!runnable || (at + 1..switch).any { writes(it, pair) || writes(it, pair + 1) }) return null
+    return pair
 }
 
 private fun Method.isRun() = name == "run" && parameterTypes.isEmpty() && returnType == "V" && !AccessFlags.STATIC.isSet(accessFlags)

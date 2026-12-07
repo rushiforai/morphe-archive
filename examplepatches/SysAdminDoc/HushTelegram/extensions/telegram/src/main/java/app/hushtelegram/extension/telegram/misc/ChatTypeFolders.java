@@ -837,7 +837,7 @@ public final class ChatTypeFolders {
     /** {@code dialogFilters.get(index).color}: 0 and up for a tag color, -1 for none. */
     public static int folderColor(int account, int index) { return -1; }
 
-    /** {@code dialogFiltersLimitPremium - 1} with Premium, {@code dialogFiltersLimitDefault} without. */
+    /** AppGlobalConfig's {@code dialogFiltersLimitPremium - 1} with Premium, {@code dialogFiltersLimitDefault} without. */
     public static int folderLimit(int account) { return 0; }
 
     /** {@code org.telegram.tgnet.RequestDelegate}, the callback Telegram's requests take. */

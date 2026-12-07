@@ -256,14 +256,17 @@ class HideStoriesFixtureTest {
                 ((instructions[it] as ReferenceInstruction).reference as FieldReference).origDefiningClass == bar.origDefiningClass }
             val self = instructions[stores[0]].namedRegisters()[0]
             val visible = instructions[stores[2]].namedRegisters()[0]
+            // The merge's 0: the write of the combined value that a goto takes past the 1 (fifth in 13.3's merge, fourth in 13.4's).
+            val zero = (stores[0] + 1 until stores[1]).single { instructions[it].namedRegisters().firstOrNull() == self &&
+                instructions[it].opcode.setsRegister() && instructions[it + 1].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) }
             when (mutation) {
                 "self" -> bar.addInstruction(stores[0] + 1, "const/16 v$self, 0x1")
                 "visible" -> bar.addInstructionsAtControlFlowLabel(stores[2], "const/16 v$visible, 0x1")
                 "wide" -> bar.addInstructionsAtControlFlowLabel(stores[2], "const-wide/16 v${visible - 1}, 0x1")
-                "merge" -> bar.replaceInstruction(stores[0] + 5, "const/16 v$self, 0x1")
+                "merge" -> bar.replaceInstruction(zero, "const/16 v$self, 0x1")
                 "constant" -> {
                     // Telegram 13.0 copies the merge's 0 from a register loaded near the top of the method.
-                    val copy = instructions[stores[0] + 5]
+                    val copy = instructions[zero]
                     assertEquals("${build.name}: merge copies its 0", Opcode.MOVE, copy.opcode)
                     val source = copy.namedRegisters()[1]
                     val load = (0 until stores[0]).last { instructions[it].opcode == Opcode.CONST_4 && instructions[it].namedRegisters() == listOf(source) }

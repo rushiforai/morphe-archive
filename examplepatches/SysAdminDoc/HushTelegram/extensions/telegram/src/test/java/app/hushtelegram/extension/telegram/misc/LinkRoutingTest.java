@@ -56,6 +56,9 @@ public class LinkRoutingTest {
         Settings.STRIP_LINK_TRACKING.resetToDefault();
         Settings.SKIP_AUTOLOGIN.resetToDefault();
         Settings.STRIP_LINK_COPY_PASTE.resetToDefault();
+        Settings.CLEAN_SENT_LINKS.resetToDefault();
+        Settings.CLEARURLS_RULES.resetToDefault();
+        Settings.UNWRAP_REDIRECTS.resetToDefault();
         HookStatus.clear();
         while (shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity() != null) { }
     }
@@ -70,6 +73,211 @@ public class LinkRoutingTest {
         Settings.SKIP_AUTOLOGIN.resetToDefault();
         HookStatus.clear();
         Settings.STRIP_LINK_COPY_PASTE.resetToDefault();
+        SettingReadsForTests.mend(Settings.CLEAN_SENT_LINKS);
+        SettingReadsForTests.mend(Settings.CLEARURLS_RULES);
+        SettingReadsForTests.mend(Settings.UNWRAP_REDIRECTS);
+        Settings.CLEAN_SENT_LINKS.resetToDefault();
+        Settings.CLEARURLS_RULES.resetToDefault();
+        Settings.UNWRAP_REDIRECTS.resetToDefault();
+    }
+
+    // ---- The ClearURLs list, redirects and sent messages (#142) -------------------------------------
+
+    @Test public void theClearUrlsListDecidesWhatOpenedSharedAndCopiedLinksLose() {
+        String mixed = "https://example.com/a?id=7&utm_source=x";
+        Uri uri = Uri.parse(mixed);
+        Settings.STRIP_LINK_TRACKING.save(true);
+        Settings.STRIP_LINK_COPY_PASTE.save(true);
+        assertFalse(Settings.CLEARURLS_RULES.get());
+        assertSame("the built-in list leaves a link with another tag", uri, LinkRouting.cleanOpenedUri(uri, false, new boolean[1]));
+        Intent share = share(mixed);
+        assertSame(share, LinkRouting.cleanShareIntent(share));
+        assertSame(mixed, LinkRouting.cleanCopiedLink(mixed));
+        assertNoCount();
+
+        Settings.CLEARURLS_RULES.save(true);
+        assertEquals("https://example.com/a?id=7", LinkRouting.cleanOpenedUri(uri, false, new boolean[1]).toString());
+        assertEquals("https://example.com/a?id=7", LinkRouting.cleanShareIntent(share).getStringExtra(Intent.EXTRA_TEXT));
+        assertEquals("https://example.com/a?id=7", LinkRouting.cleanCopiedLink(mixed).toString());
+        assertEquals("a site's own tags go too", "https://www.youtube.com/watch?v=abc",
+                LinkRouting.cleanOpenedUri(Uri.parse("https://www.youtube.com/watch?v=abc&si=XYZ"), false, new boolean[1]).toString());
+        Uri exempt = Uri.parse("https://github.com/a/b?utm_source=x");
+        assertSame("a site the list exempts keeps its tags", exempt, LinkRouting.cleanOpenedUri(exempt, false, new boolean[1]));
+    }
+
+    @Test public void redirectLinksBecomeWhereTheyLeadOnlyWithTheSwitch() {
+        Settings.STRIP_LINK_TRACKING.save(true);
+        Uri redirect = Uri.parse("https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa%3Futm_source%3Dx&sa=D");
+        assertSame(redirect, LinkRouting.cleanOpenedUri(redirect, false, new boolean[1]));
+        Settings.UNWRAP_REDIRECTS.save(true);
+        assertEquals("the redirect goes and so do the tags where it leads", "https://example.com/a",
+                LinkRouting.cleanOpenedUri(redirect, false, new boolean[1]).toString());
+        assertEquals("https://example.com/b", LinkRouting.cleanShareIntent(
+                share("https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com%2Fb&h=AT0")).getStringExtra(Intent.EXTRA_TEXT));
+        Uri toTelegram = Uri.parse("https://www.google.com/url?q=https://t.me/durov&sa=D");
+        assertSame("a redirect into Telegram's own sites stays", toTelegram, LinkRouting.cleanOpenedUri(toTelegram, false, new boolean[1]));
+        Uri notWeb = Uri.parse("https://www.youtube.com/redirect?q=intent%3A%2F%2Fx");
+        assertSame(notWeb, LinkRouting.cleanOpenedUri(notWeb, false, new boolean[1]));
+        HostProtection.protectedLink = true;
+        Settings.CLEARURLS_RULES.save(true);
+        assertSame("a link Telegram protects never changes", redirect, LinkRouting.cleanOpenedUri(redirect, false, new boolean[1]));
+    }
+
+    @Test public void theListAndRedirectSwitchesCleanNothingOnTheirOwn() {
+        Settings.CLEARURLS_RULES.save(true);
+        Settings.UNWRAP_REDIRECTS.save(true);
+        assertStock();
+        String mixed = "https://example.com/a?id=7&utm_source=x";
+        assertSame(mixed, LinkRouting.cleanCopiedLink(mixed));
+        Send send = new Send("see " + mixed);
+        String typed = send.text;
+        LinkRouting.cleanSent(send);
+        assertSame(typed, send.text);
+        assertNoCount();
+    }
+
+    @Test public void sentLinksKeepTheirTagsUntilTheSwitchIsOn() {
+        Send send = new Send("look https://example.com/a?utm_source=x&fbclid=y now");
+        String typed = send.text;
+        assertFalse(Settings.CLEAN_SENT_LINKS.get());
+        LinkRouting.cleanSent(send);
+        assertSame(typed, send.text);
+        assertNoCount();
+
+        Settings.CLEAN_SENT_LINKS.save(true);
+        LinkRouting.cleanSent(send);
+        assertEquals("look https://example.com/a now", send.text);
+        assertTrue(HookStatus.report().toString(), HookStatus.report().toString().contains("sent URLs cleaned 1"));
+        Send twoLinks = new Send("https://example.com/a?gclid=1, then (https://example.org/b?utm_medium=m).");
+        LinkRouting.cleanSent(twoLinks);
+        assertEquals("punctuation after a link isn't part of it", "https://example.com/a, then (https://example.org/b).", twoLinks.text);
+        Send plain = new Send("no links here, utm_source=x");
+        typed = plain.text;
+        LinkRouting.cleanSent(plain);
+        assertSame(typed, plain.text);
+    }
+
+    @Test public void formattingMovesWithTheTextItCovers() {
+        Settings.CLEAN_SENT_LINKS.save(true);
+        String link = "https://example.com/a?utm_source=x";
+        Send send = new Send("hi " + link + " bye");
+        Bold before = send.add(new Bold(0, 2));
+        Bold around = send.add(new Bold(3, link.length()));
+        Bold after = send.add(new Bold(3 + link.length() + 1, 3));
+        Bold whole = send.add(new Bold(0, send.text.length()));
+        LinkRouting.cleanSent(send);
+        assertEquals("hi https://example.com/a bye", send.text);
+        int shrink = link.length() - "https://example.com/a".length();
+        assertEquals(0, before.offset);
+        assertEquals(2, before.length);
+        assertEquals(3, around.offset);
+        assertEquals("https://example.com/a".length(), around.length);
+        assertEquals(3 + link.length() + 1 - shrink, after.offset);
+        assertEquals(3, after.length);
+        assertEquals("bye", send.text.substring(after.offset, after.offset + after.length));
+        assertEquals(0, whole.offset);
+        assertEquals(send.text.length(), whole.length);
+    }
+
+    @Test public void aFormatThatStartsOrEndsInsideALinkLeavesTheMessageAsTyped() {
+        Settings.CLEAN_SENT_LINKS.save(true);
+        String link = "https://example.com/a?utm_source=x";
+        Send send = new Send("hi " + link + " bye");
+        String typed = send.text;
+        Bold inside = send.add(new Bold(10, 40));
+        TL_messageEntityTextUrl hidden = send.add(new TL_messageEntityTextUrl(0, 2, "https://example.com/b?fbclid=1"));
+        LinkRouting.cleanSent(send);
+        assertSame(typed, send.text);
+        assertEquals(10, inside.offset);
+        assertEquals(40, inside.length);
+        assertEquals("nothing is half done", "https://example.com/b?fbclid=1", hidden.url);
+        assertNoCount();
+    }
+
+    @Test public void aLinkBehindWordsIsCleanedAndThePickedPreviewFollowsItsLink() {
+        Settings.CLEAN_SENT_LINKS.save(true);
+        Send send = new Send("click here");
+        String typed = send.text;
+        TL_messageEntityTextUrl hidden = send.add(new TL_messageEntityTextUrl(0, 5, "https://example.com/b?fbclid=1"));
+        send.preview = "https://example.com/b?fbclid=1";
+        LinkRouting.cleanSent(send);
+        assertSame("the words stay as typed", typed, send.text);
+        assertEquals("https://example.com/b", hidden.url);
+        assertEquals("https://example.com/b", send.preview);
+
+        Send other = new Send("see https://example.com/c?id=2&utm_medium=m");
+        other.preview = "https://example.org/unrelated?utm_source=x";
+        Settings.CLEARURLS_RULES.save(true);
+        LinkRouting.cleanSent(other);
+        assertEquals("see https://example.com/c?id=2", other.text);
+        assertEquals("a preview of another link is left alone", "https://example.org/unrelated?utm_source=x", other.preview);
+    }
+
+    @Test public void pauseSettingsFailuresAndOtherSendsLeaveTheMessageAsTyped() {
+        Settings.CLEAN_SENT_LINKS.save(true);
+        Send send = new Send("https://example.com/a?utm_source=x");
+        String typed = send.text;
+        for (HushTelegramPause.Reason reason : HushTelegramPause.Reason.values()) {
+            if (reason == HushTelegramPause.Reason.NONE) continue;
+            PauseForTests.pause(reason);
+            LinkRouting.cleanSent(send);
+            assertSame(reason.name(), typed, send.text);
+            PauseForTests.resume();
+        }
+        SettingsContextRule.withoutContext(() -> LinkRouting.cleanSent(send));
+        assertSame(typed, send.text);
+        SettingReadsForTests.breakReads(Settings.CLEAN_SENT_LINKS);
+        LinkRouting.cleanSent(send);
+        assertSame(typed, send.text);
+        SettingReadsForTests.mend(Settings.CLEAN_SENT_LINKS);
+        // A media send, a retry or a rich message has no text here, and anything else isn't a send.
+        Send noText = new Send(null);
+        LinkRouting.cleanSent(noText);
+        LinkRouting.cleanSent(new Object());
+        LinkRouting.cleanSent(null);
+        assertEquals(null, noText.text);
+        assertNoCount();
+    }
+
+    /** A send as LinkRouting's stubs read one. */
+    static final class Send implements LinkRouting.Sent {
+        String text;
+        final java.util.ArrayList<Object> entities = new java.util.ArrayList<>();
+        String preview;
+
+        Send(String text) { this.text = text; }
+
+        <T> T add(T entity) {
+            entities.add(entity);
+            return entity;
+        }
+
+        @Override public String text() { return text; }
+        @Override public void text(String value) { text = value; }
+        @Override public java.util.ArrayList<?> entities() { return entities; }
+        @Override public String preview() { return preview; }
+        @Override public void preview(String url) { preview = url; }
+    }
+
+    /** A format over part of the text, with Telegram's MessageEntity fields. */
+    public static class Bold {
+        public int offset;
+        public int length;
+
+        Bold(int offset, int length) {
+            this.offset = offset;
+            this.length = length;
+        }
+    }
+
+    /** Words with a link behind them, named like Telegram's own. */
+    public static class TL_messageEntityTextUrl extends Bold {
+        public String url;
+
+        TL_messageEntityTextUrl(int offset, int length, String url) {
+            super(offset, length);
+            this.url = url;
+        }
     }
 
     @Test public void signInTokensStayAsTelegramAddsThemUntilTheSwitchIsOn() {

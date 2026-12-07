@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import smoke  # noqa: E402
@@ -43,6 +44,23 @@ class Ledger(unittest.TestCase):
             self.assertEqual({}, smoke.ledger(apk))
 
 
+class LeftOut(unittest.TestCase):
+    def test_a_ledger_with_nothing_left_out_passes(self):
+        self.assertEqual([], smoke.left_out({"twitch": "32.2.0", "applied": {"a": []}, "skipped": {}}))
+
+    def test_a_feature_left_out_for_a_hook_another_holds_fails(self):
+        # Two features' hooks on one method leave the later one out instead of stopping the patches, so on
+        # the supported version the gate is what still catches it.
+        ledger = {"twitch": "32.2.0", "applied": {"ads.a": ["SkipIf LApp;->run()V"]},
+                  "skipped": {"chat.b": "chat.b hooks LApp;->run()V, which ads.a already hooks; share one hook"}}
+        problems = smoke.left_out(ledger)
+        self.assertEqual(1, len(problems))
+        self.assertIn("ads.a already hooks", problems[0])
+
+    def test_a_missing_ledger_fails(self):
+        self.assertEqual(["the patched app holds no ledger (Applied.json)"], smoke.left_out({}))
+
+
 class PastStartScreen(unittest.TestCase):
     PACKAGE = "tv.twitch.android.app"
 
@@ -58,6 +76,56 @@ class PastStartScreen(unittest.TestCase):
         self.assertFalse(smoke.past_start_screen("mCurrentFocus=Window{1 u0 com.android.launcher3/.Launcher}", self.PACKAGE))
         self.assertFalse(smoke.past_start_screen("", self.PACKAGE))
 
+
+class Launch(unittest.TestCase):
+    """The launch check on a phone that keeps its install (--keep-data), with a device that answers adb."""
+
+    PACKAGE = "tv.twitch.android.app"
+    MAIN = "  mCurrentFocus=Window{d09 u0 tv.twitch.android.app/tv.twitch.android.feature.viewer.landing.ViewerLandingActivity}"
+    SETTINGS = "  mCurrentFocus=Window{d09 u0 tv.twitch.android.app/io.github.sabopura.violatv.ui.SettingsActivity}"
+
+    def launch(self, ledger_text, logged):
+        calls = []
+        # The kept install keeps its task: started without clearing it, the screen left open there comes back.
+        state = {"top": self.SETTINGS}
+
+        def adb(serial, *args, timeout=300):
+            args = tuple(map(str, args))
+            calls.append(args)
+            if args[:1] == ("install",):
+                return "Success"
+            if args[:4] == ("shell", "cmd", "package", "resolve-activity"):
+                return f"priority=0 preferredOrder=0\n{self.PACKAGE}/.core.LandingActivity"
+            if args[:3] == ("shell", "am", "start"):
+                state["top"] = self.MAIN if "--activity-clear-task" in args else state["top"]
+            if args == ("logcat", "-d"):
+                return f"11-25 07:00:00.000  1 1 I ViolaTV : started in {self.PACKAGE}; patches: {logged}\n"
+            if args[:2] == ("shell", "pidof"):
+                return "1234"
+            if args == ("shell", "dumpsys", "window"):
+                return state["top"]
+            return ""
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(smoke, "adb", side_effect=adb), \
+                mock.patch.object(smoke, "package_of", return_value=self.PACKAGE), mock.patch.object(smoke.time, "sleep"):
+            apk = apk_with(ledger_text, d)
+            code = smoke.main(["smoke.py", "emulator-5578", str(apk), str(pathlib.Path(d) / "out"), "--keep-data",
+                               "--expect", "ViewerLandingActivity"])
+        return code, calls
+
+    def test_a_ledger_longer_than_a_log_line_is_read_from_the_app(self):
+        # logcat cuts a line at about 4 KB, and the phone's longer ledger failed the check (2026-11-25).
+        applied = {f"feature.{i}": ["Manifest x@y: " + "a" * 60 + " -> " + "b" * 60] for i in range(40)}
+        text = json.dumps({"twitch": "32.2.0", "applied": applied, "skipped": {}}, separators=(",", ":"))
+        code, _ = self.launch(text, text[:4000])
+        self.assertEqual(0, code)
+
+    def test_the_app_starts_with_its_task_cleared(self):
+        # A screen left open in the kept task stood in for the signed-in home (ViolaTV's settings, 2026-11-25).
+        text = '{"twitch":"32.2.0","applied":{},"skipped":{}}'
+        code, calls = self.launch(text, text)
+        self.assertEqual(0, code)
+        self.assertTrue(any(call[:3] == ("shell", "am", "start") and "--activity-clear-task" in call for call in calls))
 
 
 if __name__ == "__main__":

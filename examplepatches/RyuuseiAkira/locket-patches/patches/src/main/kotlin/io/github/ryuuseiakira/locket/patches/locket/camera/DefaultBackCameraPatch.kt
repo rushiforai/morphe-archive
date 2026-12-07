@@ -16,7 +16,7 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 @Suppress("unused")
 val defaultBackCameraPatch = patch(
     name = "Default back camera",
-    description = "Starts the main camera on the back lens instead of the front selfie camera. [Toggle in Settings: Restart]",
+    description = "Starts the main camera on the back lens instead of the front selfie camera. [Toggle in Settings: Restart, default OFF]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

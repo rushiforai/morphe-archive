@@ -11,6 +11,7 @@ import org.junit.Test;
 import java.util.List;
 
 import io.github.sabopura.violatv.core.Features;
+import io.github.sabopura.violatv.core.Patched;
 import io.github.sabopura.violatv.core.Switches;
 
 /** The chat's preview follows each chat feature as the chat itself draws it. */
@@ -30,8 +31,8 @@ public class ChatSampleTest {
 
     @Test
     public void asTwitchDrawsItWhileEveryFeatureIsOff() {
-        for (int feature : new int[] {Features.CHAT_FILTERS, Features.CHAT_LOOK, Features.CHAT_FIRST_MESSAGE, Features.CHAT_DELETED_MESSAGES,
-                Features.EMOTES_THIRD_PARTY}) {
+        for (int feature : new int[] {Features.CHAT_FILTERS, Features.CHAT_LOOK, Features.CHAT_FIRST_MESSAGE,
+                Features.CHAT_DELETED_MESSAGES, Features.EMOTES_THIRD_PARTY}) {
             Switches.set(feature, false);
         }
         List<ChatSample.Line> lines = ChatSample.lines(true, TEXT);

@@ -63,6 +63,8 @@ private const val OBJECT = "Ljava/lang/Object;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val TLOBJECT = "Lorg/telegram/tgnet/TLObject;"
 private const val OUTPUT_DATA = "Lorg/telegram/tgnet/OutputSerializedData;"
+/** The login screen's mode reads: an int in the source, which 13.4's R8 narrows to a byte, with each one's type. */
+private val MODE_READS = mapOf(Opcode.IGET to "I", Opcode.IGET_SHORT to "S", Opcode.IGET_BYTE to "B")
 private const val INPUT_DATA = "Lorg/telegram/tgnet/InputSerializedData;"
 private const val AUTHORIZATION = "Lorg/telegram/tgnet/TLRPC\$TL_auth_authorization;"
 private const val ANY_AUTHORIZATION = "Lorg/telegram/tgnet/TLRPC\$auth_Authorization;"
@@ -97,6 +99,8 @@ internal class BotSignInSites(
     val loginType: String,
     val loginField: String,
     val modeField: String,
+    /** How the mode is read: an int in the source, a byte since 13.4's R8 narrowed it. */
+    val modeRead: Opcode,
     val syncField: String,
     val ending: String,
     val account: String,
@@ -184,15 +188,16 @@ internal fun BytecodePatchContext.resolveBotSignIn(): BotSignInSites {
     val modeFields = body.indices.mapNotNull { index ->
         val read = body[index]
         val test = body.getOrNull(index + 1)
-        val field = read.takeIf { it.opcode == Opcode.IGET }?.controlField()
-        if (field == null || field.definingClass != loginType || field.type != "I" || test?.opcode != Opcode.IF_NEZ ||
+        val field = read.takeIf { it.opcode in MODE_READS }?.controlField()
+        if (field == null || field.definingClass != loginType || field.type != MODE_READS[read.opcode] || test?.opcode != Opcode.IF_NEZ ||
             (test as OneRegisterInstruction).registerA != (read as TwoRegisterInstruction).registerA) null else field
     }.distinctBy { it.toString() }
     val modeField = modeFields.controlSingle("the login screen's mode")
+    val modeRead = MODE_READS.entries.single { it.value == modeField.type }.key
 
     val login = tgMutableClassDefByOrNull(loginType)
     controlShape(login != null && AccessFlags.PUBLIC.isSet(login.accessFlags), "the login screen isn't reachable from the extension")
-    controlShape(login!!.fields.any { it.name == modeField.name && it.type == "I" && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+    controlShape(login!!.fields.any { it.name == modeField.name && it.type == modeField.type && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
         !AccessFlags.STATIC.isSet(it.accessFlags) }, "the login screen's mode isn't reachable")
 
     // The sign-in ending every code, password and passkey sign-in reaches: it takes the authorization
@@ -237,8 +242,11 @@ internal fun BytecodePatchContext.resolveBotSignIn(): BotSignInSites {
         CURRENT_USER to false, USER_IS_BOT to false, READ_AUTHORIZATION to true)) {
         requireReachable(reference, static)
     }
-    // The extension reads the app's API ID and hash at run time, the pair Telegram signs in with.
-    controlMembers(BUILD_SETTINGS, "static APP_ID:I", "static APP_HASH:Ljava/lang/String;")
+    // The extension reads the app's API ID and hash at run time, the pair Telegram signs in with. Its getInt
+    // also reads the byte or short 13.4's R8 narrows the ID to, until sign-in help gives the int back.
+    controlMembers(BUILD_SETTINGS, "static APP_HASH:Ljava/lang/String;")
+    controlShape(tgClassDefByOrNull(BUILD_SETTINGS)!!.fields.any { it.origName == "APP_ID" && it.origType in setOf("I", "S", "B") &&
+        AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) }, "$BUILD_SETTINGS no longer has static APP_ID")
     val authorization = tgClassDefByOrNull(AUTHORIZATION)
     controlShape(authorization != null && authorization.superclass == TelegramNames.of(this).type(ANY_AUTHORIZATION) &&
         tgClassDefByOrNull(ANY_AUTHORIZATION)?.superclass == TelegramNames.of(this).type(TLOBJECT),
@@ -269,7 +277,7 @@ internal fun BytecodePatchContext.resolveBotSignIn(): BotSignInSites {
 
     val gate = resolveSendRequestGate(BOT_SIGN_IN_DROP)
     controlShape(gate.missing == null, "a bot account's requests can't be answered: ${gate.missing}")
-    return BotSignInSites(constructor, end, view.origType, login.origType, loginField.origString(), modeField.origString(),
+    return BotSignInSites(constructor, end, view.origType, login.origType, loginField.origString(), modeField.origString(), modeRead,
         syncField!!.origString(), ending.origString(), account, request, superCall, gate)
 }
 
@@ -345,7 +353,7 @@ private fun BytecodePatchContext.writeBotSignInStubs(sites: BotSignInSites) {
     """)
     writeStub(BOT_SIGN_IN, "mode", 2, """
         check-cast p0, ${sites.loginType}
-        iget v0, p0, ${sites.modeField}
+        ${sites.modeRead.name} v0, p0, ${sites.modeField}
         return v0
     """)
     writeStub(BOT_SIGN_IN, "account", 2, """

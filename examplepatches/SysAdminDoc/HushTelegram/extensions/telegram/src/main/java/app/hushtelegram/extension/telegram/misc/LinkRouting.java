@@ -25,6 +25,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
@@ -150,6 +152,163 @@ public final class LinkRouting {
         return text.substring(0, start) + cleaned + text.substring(start + link.length());
     }
 
+    // ---- Sent messages (#142) ---------------------------------------------------------------------
+
+    /** An http or https link in a message's text, up to the first space or quote. */
+    private static final Pattern WRITTEN_LINK = Pattern.compile("(?i)\\bhttps?://[^\\s<>\"]+");
+
+    /**
+     * Telegram's send of a typed message, before it reads anything from [params]. With Clean links in
+     * messages you send on, every link written in the text loses its tracking tags the way an opened
+     * link does, a hidden link behind formatted words too, and a picked preview of a cleaned link
+     * follows it. Formatting moves with the text it covers. When a format starts or ends inside a
+     * link, or anything goes wrong, the message goes as it was typed.
+     */
+    public static void cleanSent(Object params) {
+        if (!enabled(Settings.CLEAN_SENT_LINKS, FamilyNames.STRIP_LINK_TRACKING)) return;
+        try {
+            String text = sentText(params);
+            if (text == null || text.isEmpty()) return;
+            List<?> entities = sentEntities(params);
+            List<int[]> spans = new ArrayList<>();
+            List<String> written = new ArrayList<>();
+            List<String> cleaned = new ArrayList<>();
+            Matcher matcher = WRITTEN_LINK.matcher(text);
+            while (matcher.find()) {
+                int end = trimmedEnd(text, matcher.start(), matcher.end());
+                String link = text.substring(matcher.start(), end);
+                String clean = clean(Uri.parse(link));
+                if (clean == null) continue;
+                spans.add(new int[]{matcher.start(), end});
+                written.add(link);
+                cleaned.add(clean);
+            }
+            int links = spans.size();
+            // Everything is read and worked out first, so nothing is written unless all of it can be.
+            Map<Object, int[]> places = new LinkedHashMap<>();
+            Map<Object, String> hidden = new LinkedHashMap<>();
+            if (entities != null) {
+                for (Object entity : entities) {
+                    if (entity == null) continue;
+                    int offset = entityInt(entity, "offset");
+                    int length = entityInt(entity, "length");
+                    int newOffset = offset;
+                    int newLength = length;
+                    for (int i = 0; i < links; i++) {
+                        int[] span = spans.get(i);
+                        int shrink = (span[1] - span[0]) - cleaned.get(i).length();
+                        if (span[1] <= offset) newOffset -= shrink;
+                        else if (span[0] >= offset && span[1] <= offset + length) newLength -= shrink;
+                        else if (span[0] < offset + length) return;
+                    }
+                    if (newOffset != offset || newLength != length) places.put(entity, new int[]{newOffset, newLength});
+                    String url = hiddenUrl(entity);
+                    String clean = url == null ? null : clean(Uri.parse(url));
+                    if (clean != null) {
+                        hidden.put(entity, clean);
+                        written.add(url);
+                        cleaned.add(clean);
+                    }
+                }
+            }
+            if (links == 0 && hidden.isEmpty()) return;
+            StringBuilder out = new StringBuilder(text);
+            for (int i = links - 1; i >= 0; i--) out.replace(spans.get(i)[0], spans.get(i)[1], cleaned.get(i));
+            for (Map.Entry<Object, int[]> entry : places.entrySet()) {
+                setEntityInt(entry.getKey(), "offset", entry.getValue()[0]);
+                setEntityInt(entry.getKey(), "length", entry.getValue()[1]);
+            }
+            for (Map.Entry<Object, String> entry : hidden.entrySet()) entry.getKey().getClass().getField("url").set(entry.getKey(), entry.getValue());
+            if (links > 0) setSentText(params, out.toString());
+            String preview = sentPreview(params);
+            int picked = preview == null ? -1 : written.indexOf(preview);
+            if (picked >= 0) setSentPreview(params, cleaned.get(picked));
+            HookStatus.counted(FamilyNames.STRIP_LINK_TRACKING, "sent URLs cleaned");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STRIP_LINK_TRACKING, "sent URL", failure);
+        }
+    }
+
+    /** Where a link written from [start] to [end] really ends: closing punctuation after it isn't part of it. */
+    static int trimmedEnd(String text, int start, int end) {
+        while (end > start + 8) {
+            char last = text.charAt(end - 1);
+            if (".,;:!?'".indexOf(last) >= 0) {
+                end--;
+                continue;
+            }
+            if (last == ')' || last == ']') {
+                char open = last == ')' ? '(' : '[';
+                int opens = 0;
+                int closes = 0;
+                for (int i = start; i < end; i++) {
+                    if (text.charAt(i) == open) opens++;
+                    else if (text.charAt(i) == last) closes++;
+                }
+                if (closes > opens) {
+                    end--;
+                    continue;
+                }
+            }
+            break;
+        }
+        return end;
+    }
+
+    private static int entityInt(Object entity, String name) throws Exception {
+        return entity.getClass().getField(name).getInt(entity);
+    }
+
+    private static void setEntityInt(Object entity, String name, int value) throws Exception {
+        entity.getClass().getField(name).setInt(entity, value);
+    }
+
+    /** The address behind formatted words (Telegram's text URL entity), or null for any other format. */
+    private static String hiddenUrl(Object entity) {
+        if (!entity.getClass().getSimpleName().contains("TextUrl")) return null;
+        try {
+            Object url = entity.getClass().getField("url").get(entity);
+            return url instanceof String ? (String) url : null;
+        } catch (Exception none) {
+            return null;
+        }
+    }
+
+    // Stubs: bodies written when you patch, which name Telegram's send parameters. Until then they
+    // read a Sent, which is how the tests stand in for a send.
+
+    /** A send as the tests make one. */
+    interface Sent {
+        String text();
+        void text(String value);
+        ArrayList<?> entities();
+        String preview();
+        void preview(String url);
+    }
+
+    /** The text of a send that's a plain new message, or null for anything else. */
+    static String sentText(Object params) {
+        return params instanceof Sent ? ((Sent) params).text() : null;
+    }
+
+    static void setSentText(Object params, String text) {
+        if (params instanceof Sent) ((Sent) params).text(text);
+    }
+
+    /** The text's formatting, Telegram's message entities. */
+    static ArrayList<?> sentEntities(Object params) {
+        return params instanceof Sent ? ((Sent) params).entities() : null;
+    }
+
+    /** The address of the preview picked in the message bar, or null when there is none. */
+    static String sentPreview(Object params) {
+        return params instanceof Sent ? ((Sent) params).preview() : null;
+    }
+
+    static void setSentPreview(Object params, String url) {
+        if (params instanceof Sent) ((Sent) params).preview(url);
+    }
+
     /**
      * Telegram adds the account's sign-in token to a link whose site its server lists for automatic
      * sign-in; {@code listed} is that check's answer. With the switch on the token is left off, so the
@@ -252,8 +411,67 @@ public final class LinkRouting {
         return result;
     }
 
-    /** Null means no change. URI parsing validates syntax but never normalizes the returned URL. */
+    /**
+     * Null means no change. With Skip redirect links on, a link the ClearURLs list says only redirects
+     * becomes the link it leads to first; then Use the ClearURLs list picks which tags go, the list's
+     * or the short built-in one. A link Telegram or a sign-in, payment or signed address protects is
+     * never changed, and neither is the link a redirect leads to when it's one of those.
+     */
     private static String clean(Uri uri) throws Exception {
+        if (uri == null) return null;
+        String original = uri.toString();
+        String link = original;
+        if (option(Settings.UNWRAP_REDIRECTS)) {
+            String target = unwrapped(link);
+            if (target != null) link = target;
+        }
+        String cleaned = option(Settings.CLEARURLS_RULES) ? listed(link) : builtIn(Uri.parse(link));
+        if (cleaned != null) link = cleaned;
+        return link.equals(original) ? null : link;
+    }
+
+    /** Where a redirect link goes, when both it and where it goes may be changed; otherwise null. */
+    private static String unwrapped(String link) {
+        if (!ClearUrls.web(link) || telegramHost(link) || protectedByTelegram(Uri.parse(link))) return null;
+        String target = ClearUrls.target(link);
+        if (target == null || telegramHost(target) || protectedByTelegram(Uri.parse(target))) return null;
+        return target;
+    }
+
+    /** [link] without the tags the ClearURLs list names for its site, or null when it can't or needn't change. */
+    private static String listed(String link) {
+        Uri uri = Uri.parse(link);
+        if (!ordinaryHttp(uri) || protectedByTelegram(uri)) return null;
+        return ClearUrls.clean(link);
+    }
+
+    /** Telegram's own sites and TON addresses, which no switch here changes. */
+    private static boolean telegramHost(String link) {
+        try {
+            String host = new URI(link).getHost();
+            if (host == null) return true;
+            host = host.toLowerCase(Locale.ROOT);
+            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+            for (String domain : new String[]{"t.me", "telegram.me", "telegram.dog", "telegram.org", "fragment.com"}) {
+                if (host.equals(domain) || host.endsWith("." + domain)) return true;
+            }
+            return host.endsWith(".ton") || host.endsWith(".adnl");
+        } catch (Exception malformed) {
+            return true;
+        }
+    }
+
+    /** A switch that changes how links are cleaned, not whether. Off when settings can't be read or HushTelegram is paused. */
+    private static boolean option(BooleanSetting setting) {
+        try {
+            return Utils.settingsReady() && setting.get();
+        } catch (Throwable failure) {
+            return false;
+        }
+    }
+
+    /** The short built-in list: only when every tag is one it names. Null means no change. */
+    private static String builtIn(Uri uri) throws Exception {
         if (!ordinaryHttp(uri) || protectedByTelegram(uri)) return null;
         String original = uri.toString();
         String query = new URI(original).getRawQuery();

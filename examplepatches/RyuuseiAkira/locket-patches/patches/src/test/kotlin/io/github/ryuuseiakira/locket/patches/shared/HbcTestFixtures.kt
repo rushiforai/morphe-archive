@@ -34,16 +34,22 @@ internal object HbcTestFixtures {
         strings: List<String>,
         functions: List<SyntheticFunction>,
         nonIdentifierStrings: Set<String> = emptySet(),
+        nonIdentifierIndices: Set<Int> = emptySet(),
         includeStringKindTable: Boolean = true,
         includeDebugTrailer: Boolean = false,
     ): ByteArray {
         val storage = ByteArrayOutputStream()
         val smallStrings = ByteArray(strings.size * 4)
         for ((idx, value) in strings.withIndex()) {
-            val encoded = value.toByteArray(StandardCharsets.ISO_8859_1)
+            val isUtf16 = value.any { it.code > 0xff }
+            val encoded = if (isUtf16) {
+                value.toByteArray(StandardCharsets.UTF_16LE)
+            } else {
+                value.toByteArray(StandardCharsets.ISO_8859_1)
+            }
             val off = storage.size()
             storage.write(encoded)
-            val entry = (off shl 1) or (encoded.size shl 24)
+            val entry = (if (isUtf16) 1 else 0) or (off shl 1) or (value.length shl 24)
             writeI32Le(smallStrings, idx * 4, entry)
         }
         val storageBytes = storage.toByteArray()
@@ -52,10 +58,10 @@ internal object HbcTestFixtures {
         val stringKinds = ArrayList<Int>()
         val identifierHashes = ArrayList<Int>()
         if (includeStringKindTable && strings.isNotEmpty()) {
-            var runIsIdent = strings[0] !in nonIdentifierStrings
+            var runIsIdent = (strings[0] !in nonIdentifierStrings) && (0 !in nonIdentifierIndices)
             var runCount = 0
-            for (s in strings) {
-                val isIdent = s !in nonIdentifierStrings
+            for ((idx, s) in strings.withIndex()) {
+                val isIdent = (s !in nonIdentifierStrings) && (idx !in nonIdentifierIndices)
                 if (isIdent) identifierHashes.add(HermesPatcher.hermesIdentifierHash(s))
                 if (isIdent == runIsIdent) {
                     runCount++

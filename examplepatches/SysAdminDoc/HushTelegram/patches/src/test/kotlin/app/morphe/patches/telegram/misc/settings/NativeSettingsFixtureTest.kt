@@ -23,7 +23,6 @@ import app.morphe.patches.telegram.misc.commerce.readsWalletAvailable
 import app.morphe.patches.telegram.misc.commerce.resolveCommerceHooks
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterKinds
 import app.morphe.util.namedRegisters
@@ -60,8 +59,9 @@ class NativeSettingsFixtureTest {
             val context = context(build)
             val plan = context.resolveNativeSettings()!!
             if (change.endsWith("clobber")) {
-                val input = plan.click.parameterRegisterNumber(if (change == "item clobber") 1 else 0)
-                plan.click.addInstruction(plan.clickIndex - 1, "const/16 v$input, 0x0")
+                val input = if (change == "item clobber") plan.click.nativeArgumentRegister() else plan.click.nativePageRegister()
+                // At the entry: 13.4 reaches the ID read only by a branch, which an insert in front of it would miss.
+                plan.click.addInstruction(0, "const/16 v$input, 0x0")
             } else {
                 val tap = classes(context).flatMap { it.methods.toList() }.single { method -> tapsInto(method, plan.click) }
                 val mutable = context.tgMutableClassDefBy(tap.definingClass).methods.single { it.toString() == tap.toString() }
@@ -81,7 +81,8 @@ class NativeSettingsFixtureTest {
             val context = context(build)
             val plan = context.resolveNativeSettings()!!
             val originals = methods(context).associate { it.toString() to operations(it) }
-            val observers = context.resolveSettingsObserverFix(plan.builder.definingClass)!!.method.toString()
+            // Null on 13.4, whose Settings already observes its own center and keeps its onFragmentCreate.
+            val observers = context.resolveSettingsObserverFix(plan.builder.definingClass)?.method?.toString()
             val stock = plan.builder.body()
             val account = plan.rowIndex
             assertEquals(label("Account"), stock[account].ref())
@@ -159,7 +160,7 @@ class NativeSettingsFixtureTest {
                     }
                 }
             }
-            val changed = setOf(plan.builder.toString(), plan.click.toString(), observers) +
+            val changed = setOfNotNull(plan.builder.toString(), plan.click.toString(), observers) +
                 SettingsPatchHosts.all().flatMap { it.methods.toList() }.map { it.toString() }
             for (method in methods(context).filter { it.toString() in originals && it.toString() !in changed })
                 assertEquals("retains $method", originals.getValue(method.toString()), operations(method))
@@ -176,7 +177,25 @@ class NativeSettingsFixtureTest {
             val context = context(build)
             val owner = context.resolveNativeSettings()!!.builder.definingClass
             val fix = context.resolveSettingsObserverFix(owner)
-            assertNotNull("$build: Settings' observer set on the global center", fix)
+            if (fix == null) {
+                // 13.4 builds the observer set on the page's own center already, which the patch leaves alone.
+                val create = context.tgMutableClassDefBy(owner).methods.single {
+                    it.origName == "onFragmentCreate" && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+                val self = create.implementation!!.registerCount - 1
+                val body = create.body()
+                val own = body.indices.single { at -> body[at].opcode == Opcode.INVOKE_VIRTUAL &&
+                    ((body[at] as ReferenceInstruction).reference as? MethodReference)?.let { it.name == "getNotificationCenter" && it.parameterTypes.isEmpty() } == true }
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, body[own + 1].opcode)
+                assertTrue("$build: Settings' observer set on its own center", (own + 2 until minOf(body.size, own + 5)).any {
+                    body[it].opcode == Opcode.INVOKE_DIRECT && body[it].namedRegisters().drop(1) == listOf(body[own + 1].namedRegisters().single(), self) })
+                val center = ((body[own] as ReferenceInstruction).reference as MethodReference).returnType
+                assertTrue("$build: no global center in onFragmentCreate", body.none { it.opcode == Opcode.INVOKE_STATIC &&
+                    ((it as ReferenceInstruction).reference as? MethodReference)?.let { ref -> ref.parameterTypes.isEmpty() && ref.returnType == center } == true })
+                val before = operations(create)
+                assertEquals(emptyList<String>(), PatchLogCapture.warnings { settingsPatch.execute(context) })
+                assertEquals("$build: onFragmentCreate stays stock", before, operations(context.tgMutableClassDefBy(owner).methods.single { it.toString() == create.toString() }))
+                continue
+            }
             val center = fix!!.getter.returnType
             val self = fix.method.implementation!!.registerCount - 1
             val stock = fix.method.body()
@@ -323,7 +342,7 @@ class NativeSettingsFixtureTest {
                     factory.replaceInstruction(6, "iput-object v6, v0, $text")
                 }
                 "renderer title" -> renderer(context.tgMutableClassDefBy(rowFactory.definingClass).methods, rowFactory.returnType)
-                    .replaceInstruction(45, "nop")
+                    .let { it.replaceInstruction(binding(it.body(), 7, 10), "nop") }
                 else -> {
                     val entry = context.tgMutableClassDefBy(ENTRY)
                     val name = change.substringAfter(' ')
@@ -387,8 +406,8 @@ class NativeSettingsFixtureTest {
                     renderer.replaceInstruction(10, "iget-object v$title, v$view, ${code[11].ref()}")
                     renderer.replaceInstruction(11, "iget-object v$subtitle, v$view, ${code[10].ref()}")
                 }
-                "title clobber" -> renderer.replaceInstruction(44, "const/16 v$title, 0x0")
-                else -> renderer.replaceInstruction(53, "const/16 v$subtitle, 0x0")
+                "title clobber" -> renderer.replaceInstruction(binding(code, 7, 10) - 1, "const/16 v$title, 0x0")
+                else -> renderer.replaceInstruction(binding(code, 8, 11) - 1, "const/16 v$subtitle, 0x0")
             }
             refusesUnchanged("$build $change", context)
         }
@@ -429,16 +448,18 @@ class NativeSettingsFixtureTest {
             val cell = context.tgMutableClassDefBy(renderer.body()[5].ref()!!)
             val constructor = cell.methods.single { it.origName == "<init>" }
             val body = constructor.body()
+            // 13.4 starts the text column one instruction sooner than 13.3.
+            val column = nativeCellColumnAt(body)
             when (change) {
-                "title store" -> constructor.replaceInstruction(28, "iput-object v2, v11, ${body[41].ref()}")
-                "subtitle store" -> constructor.replaceInstruction(41, "iput-object v2, v11, ${body[52].ref()}")
+                "title store" -> constructor.replaceInstruction(column + 4, "iput-object v2, v11, ${body[column + 17].ref()}")
+                "subtitle store" -> constructor.replaceInstruction(column + 17, "iput-object v2, v11, ${body[column + 28].ref()}")
                 "column orientation" -> constructor.replaceInstruction(1, "const/4 v0, 0x0")
                 "column clobber" -> constructor.replaceInstruction(4, "const/4 v0, 0x0")
-                "append argument" -> constructor.replaceInstruction(39, "invoke-static {v1, v0, v4, v12}, ${body[39].ref()}")
-                "private title" -> cell.fields.single { it.toString() == body[28].ref() }.accessFlags =
+                "append argument" -> constructor.replaceInstruction(column + 15, "invoke-static {v1, v0, v4, v12}, ${body[column + 15].ref()}")
+                "private title" -> cell.fields.single { it.toString() == body[column + 4].ref() }.accessFlags =
                     AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
                 else -> {
-                    val ref = (body[if (change == "append return") 39 else 24] as ReferenceInstruction).reference as MethodReference
+                    val ref = (body[if (change == "append return") column + 15 else column] as ReferenceInstruction).reference as MethodReference
                     val helper = context.tgMutableClassDefBy(ref.definingClass).methods.single { it.toString() == ref.origString() }
                     helper.replaceInstruction(3, "return-object v1")
                 }
@@ -520,6 +541,11 @@ class NativeSettingsFixtureTest {
     private fun lastWrite(body: List<Instruction>, register: Int, before: Int) = (before - 1 downTo 0).first {
         body[it].opcode.setsRegister() && body[it].namedRegisters().firstOrNull() == register
     }
+    /** The renderer's one call that hands the value read at [source] to the view read at [receiver]. */
+    private fun binding(code: List<Instruction>, source: Int, receiver: Int) = code.indices.single {
+        it > 11 && code[it].opcode == Opcode.INVOKE_VIRTUAL &&
+            code[it].namedRegisters() == listOf(code[receiver].namedRegisters().first(), code[source].namedRegisters().first())
+    }
     private fun tapsInto(method: Method, click: Method) = method.returnType == "V" && method.parameterTypes.size == 5 &&
         method.body().any { it.ref() == click.origString() }
     private fun fills(method: Method, builder: Method) = method.returnType == "V" && method.parameterTypes.size == 2 &&
@@ -535,8 +561,12 @@ class NativeSettingsFixtureTest {
 internal object NativeSettingsFixtures {
     private val cached = mutableMapOf<File, SoftReference<List<ClassDef>>>()
     fun hosts(build: File): List<ClassDef> = cached[build]?.get() ?: run {
+        // 13.3 builds the rows in a static (page, list) method, 13.4 in an instance (list) one.
+        fun buildsRows(method: Method) = method.parameterTypes.map { it.toString() } ==
+            if (AccessFlags.STATIC.isSet(method.accessFlags)) listOf(method.definingClass, "Ljava/util/ArrayList;")
+            else listOf("Ljava/util/ArrayList;")
         val owners = FixtureDex.classesWhere(build, { true }) { method ->
-            method.parameterTypes.map { it.toString() } == listOf(method.definingClass, "Ljava/util/ArrayList;") &&
+            buildsRows(method) &&
                 method.implementation?.instructions?.any { instruction ->
                     instruction.origRef() ==
                         "Lorg/telegram/messenger/R\$string;->SettingsAccount:I"
@@ -545,7 +575,7 @@ internal object NativeSettingsFixtures {
         check(owners.size == 1) { "$build has no unique self-settings owner" }
         val owner = owners.single()
         val builder = owner.methods.single { method ->
-            method.parameterTypes.map { it.toString() } == listOf(owner.type, "Ljava/util/ArrayList;") &&
+            buildsRows(method) &&
                 method.implementation?.instructions?.any {
                     it.origRef() ==
                         "Lorg/telegram/messenger/R\$string;->SettingsAccount:I"

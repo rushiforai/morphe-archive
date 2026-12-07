@@ -2,7 +2,7 @@ package com.akshaykadam.pixelboard.patches.gboard.registry
 
 import com.google.gson.JsonParser
 import com.akshaykadam.pixelboard.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
-import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD_SIGNATURE_BYPASS
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -27,7 +27,7 @@ class GboardSignatureBypassPatchContractTest {
 
         val compatibilities = checkNotNull(patch.compatibility)
         assertEquals(1, compatibilities.size)
-        assertSame(COMPATIBILITY_GBOARD, compatibilities.single())
+        assertSame(COMPATIBILITY_GBOARD_SIGNATURE_BYPASS, compatibilities.single())
         assertEquals(GBOARD_PACKAGE, compatibilities.single().packageName)
         assertEquals(
             listOf(TARGET_VERSION, TARGET_VERSION_1831, TARGET_VERSION_1831_RELEASE, TARGET_VERSION_1841_RELEASE, TARGET_VERSION_1853_RELEASE, TARGET_VERSION_1863_RELEASE),
@@ -73,6 +73,14 @@ class GboardSignatureBypassPatchContractTest {
         assertEquals("18.0.3", profile.get("target_version").asString)
         val bindings = profile.getAsJsonObject("bindings")
         assertFalse(bindings.has("flag_factory"))
+    }
+
+    @Test
+    fun `signature bypass skips gracefully when forced on 18610 or 1883`() {
+        val source = readSource(SIGNATURE_PATCH_PATH)
+        assertTrue(source.contains("GBOARD_18610_RELEASE"))
+        assertTrue(source.contains("GBOARD_1883_RELEASE"))
+        assertTrue(source.contains("return@execute"))
     }
 
     private fun readSource(relativePath: String): String = Files.readString(

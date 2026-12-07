@@ -1,0 +1,134 @@
+// patches/src/main/kotlin/app/zaxor/patches/locket/shared/hermes/HbcValidator.kt
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Static HBC v96 VM-invariant bytecode verifier
+
+package app.zaxor.patches.locket.shared.hermes
+
+/**
+ * Verifies Hermes HBC v96 VM invariants on every relocated or synthesized function before it is
+ * committed into the bundle:
+ *
+ * 1. Every instruction decodes cleanly to exact `code.size` boundaries.
+ * 2. Every register operand is `< frameSize`.
+ * 3. Every `GetById*` / `PutById*` / `PutNewOwnById*` string operand has `StringKind::Identifier`
+ *    when the bundle carries a `stringKindTable` (preventing `libhermes.so` `SIGSEGV`).
+ * 4. Every jump target and exception-handler `(start, end, target)` lands on an exact instruction boundary.
+ * 5. Every `Call1`–`Call4` satisfies `frameSize >= outgoingSlots` AND keeps all call operand
+ *    registers below `frameSize - outgoingSlots` (preventing caller-frame smash).
+ * 6. `highestReadCacheIndex >= maxUsedReadCacheIndex`.
+ */
+internal object HbcValidator {
+
+    fun validateFunction(
+        doc: HbcDocument,
+        code: ByteArray,
+        frameSize: Int,
+        highestReadCacheIndex: Int,
+        exceptionHandlers: List<Triple<Int, Int, Int>> = emptyList(),
+    ) {
+        val validPcs = HashSet<Int>(code.size / 2 + 1)
+        val jumpTargets = ArrayList<Pair<Int, Int>>()
+        var maxReadCache = -1
+        var pos = 0
+
+        while (pos < code.size) {
+            validPcs.add(pos)
+            val opByte = code[pos]
+            val opId = opByte.toInt() and 0xff
+            require(opId in HbcOpcodes.OPCODE_LENGTHS.indices) {
+                "Invalid HBC v96 opcode 0x${opId.toString(16)} at +$pos."
+            }
+            val len = HbcOpcodes.OPCODE_LENGTHS[opId]
+            require(pos + len <= code.size) {
+                "Truncated instruction 0x${opId.toString(16)} at +$pos (len=$len, size=${code.size})."
+            }
+
+            val access = HbcOpcodes.instructionRegAccess(code, pos, code.size)
+            for (r in access.writes) {
+                require(r in 0 until frameSize) {
+                    "Write register r$r out of frameSize $frameSize at +$pos."
+                }
+            }
+            for (r in access.reads) {
+                require(r in 0 until frameSize) {
+                    "Read register r$r out of frameSize $frameSize at +$pos."
+                }
+            }
+
+            val identId = HbcDecoder.extractRequiredIdentifierId(code, pos, code.size)
+            if (identId != null) {
+                require(identId in 0 until doc.stringCount) {
+                    "Identifier stringId=$identId at +$pos exceeds stringCount ${doc.stringCount}."
+                }
+                require(doc.isIdentifier(identId)) {
+                    "Opcode 0x${opId.toString(16)} at +$pos requires StringKind::Identifier, but stringId=$identId is StringKind::String."
+                }
+            }
+
+            val getById = HbcDecoder.decodeGetById(code, pos, code.size)
+            if (getById != null && getById.cacheIdx > maxReadCache) {
+                maxReadCache = getById.cacheIdx
+            }
+
+            val jmp = HbcDecoder.decodeJump(code, pos, code.size)
+            if (jmp != null) {
+                jumpTargets.add(pos to jmp.targetRelPc)
+            }
+
+            val closure = HbcDecoder.decodeCreateClosure(code, pos, code.size, generatorsOnly = null)
+            if (closure != null) {
+                require(closure.funcIdx in 0 until doc.functionCount) {
+                    "Closure target fn#${closure.funcIdx} at +$pos exceeds functionCount ${doc.functionCount}."
+                }
+            }
+
+            val outgoingSlots = HbcOpcodes.fixedCallOutgoingSlots(opByte)
+            if (outgoingSlots > 0) {
+                require(frameSize >= outgoingSlots) {
+                    "Call opcode 0x${opId.toString(16)} at +$pos requires frameSize >= $outgoingSlots (got $frameSize)."
+                }
+                val safeLocalLimit = frameSize - outgoingSlots
+                for (r in access.reads) {
+                    require(r < safeLocalLimit) {
+                        "Call opcode 0x${opId.toString(16)} at +$pos reads r$r inside outgoing StackFrameLayout [$safeLocalLimit, $frameSize)."
+                    }
+                }
+                val safeResultLimit = frameSize - HbcOpcodes.CALL_HEADER_SLOTS
+                for (r in access.writes) {
+                    require(r < safeResultLimit) {
+                        "Call opcode 0x${opId.toString(16)} at +$pos writes r$r inside CallerExtraRegistersAtEnd [$safeResultLimit, $frameSize)."
+                    }
+                }
+            }
+
+            pos += len
+        }
+
+        for ((srcPc, tgtPc) in jumpTargets) {
+            require(tgtPc in validPcs) {
+                "Jump at +$srcPc targets +$tgtPc which is not a valid instruction boundary (codeSize=${code.size})."
+            }
+        }
+
+        for ((idx, eh) in exceptionHandlers.withIndex()) {
+            val (start, end, target) = eh
+            require(start <= end) {
+                "Exception handler #$idx start (+$start) exceeds end (+$end)."
+            }
+            require(start in validPcs) {
+                "Exception handler #$idx start +$start is not on an instruction boundary."
+            }
+            require(end == code.size || end in validPcs) {
+                "Exception handler #$idx end +$end is not on an instruction boundary."
+            }
+            require(target in validPcs) {
+                "Exception handler #$idx target +$target is not on an instruction boundary."
+            }
+        }
+
+        if (maxReadCache >= 0) {
+            require(highestReadCacheIndex >= maxReadCache) {
+                "Function highestReadCacheIndex ($highestReadCacheIndex) < max used read cache ($maxReadCache)."
+            }
+        }
+    }
+}

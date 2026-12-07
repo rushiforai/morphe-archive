@@ -8,7 +8,10 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.writeStub
+import app.morphe.patches.telegram.misc.localcontrols.configInt
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
+import app.morphe.patches.telegram.misc.localcontrols.readConfigInt
+import app.morphe.patches.telegram.misc.localcontrols.requireConfigInts
 import app.morphe.patches.telegram.misc.localcontrols.requireReachable
 
 internal const val ADMIN_FOLDER = "$EXTENSION_PACKAGE/misc/AdminFolder;"
@@ -22,8 +25,8 @@ private const val ADMIN_FOLDER_DEACTIVATED = "$ADMIN_FOLDER_CHAT->deactivated:Z"
 private const val ADMIN_FOLDER_MONOFORUM = "$ADMIN_FOLDER_CHAT->monoforum:Z"
 private const val ADMIN_FOLDER_CREATOR = "$ADMIN_FOLDER_CHAT->creator:Z"
 private const val ADMIN_FOLDER_RIGHTS = "$ADMIN_FOLDER_CHAT->admin_rights:Lorg/telegram/tgnet/TLRPC\$TL_chatAdminRights;"
-private const val ADMIN_FOLDER_CHATS_DEFAULT = "$MESSAGES_CONTROLLER->dialogFiltersChatsLimitDefault:I"
-private const val ADMIN_FOLDER_CHATS_PREMIUM = "$MESSAGES_CONTROLLER->dialogFiltersChatsLimitPremium:I"
+private val ADMIN_FOLDER_CHATS_DEFAULT = configInt("dialogFiltersChatsLimitDefault")
+private val ADMIN_FOLDER_CHATS_PREMIUM = configInt("dialogFiltersChatsLimitPremium")
 private const val ADMIN_FOLDER_INCLUDE = "$SERVER_FILTER->include_peers:Ljava/util/ArrayList;"
 private const val ADMIN_FOLDER_INPUT_PEER = "$MESSAGES_CONTROLLER->getInputPeer(J)Lorg/telegram/tgnet/TLRPC\$InputPeer;"
 private const val ADMIN_FOLDER_RELOAD = "$MESSAGES_CONTROLLER->loadRemoteFilters(ZLorg/telegram/messenger/Utilities\$Callback;)V"
@@ -43,10 +46,11 @@ internal fun BytecodePatchContext.resolveAdminFolder() {
     controlHook(ADMIN_FOLDER, "saveAdminFolder", listOf("I", "I", "Ljava/lang/String;", "[J", "Ljava/lang/Object;"), "V")
     controlHook(ADMIN_FOLDER, "reloadFolders", listOf("I"), "V")
     for (reference in listOf(ADMIN_FOLDER_ALL_DIALOGS, ADMIN_FOLDER_DIALOG_ID, ADMIN_FOLDER_GET_CHAT, ADMIN_FOLDER_LEFT,
-        ADMIN_FOLDER_DEACTIVATED, ADMIN_FOLDER_MONOFORUM, ADMIN_FOLDER_CREATOR, ADMIN_FOLDER_RIGHTS, ADMIN_FOLDER_CHATS_DEFAULT,
-        ADMIN_FOLDER_CHATS_PREMIUM, ADMIN_FOLDER_INCLUDE, ADMIN_FOLDER_INPUT_PEER, ADMIN_FOLDER_RELOAD)) {
+        ADMIN_FOLDER_DEACTIVATED, ADMIN_FOLDER_MONOFORUM, ADMIN_FOLDER_CREATOR, ADMIN_FOLDER_RIGHTS,
+        ADMIN_FOLDER_INCLUDE, ADMIN_FOLDER_INPUT_PEER, ADMIN_FOLDER_RELOAD)) {
         requireReachable(reference, false)
     }
+    requireConfigInts(ADMIN_FOLDER_CHATS_DEFAULT, ADMIN_FOLDER_CHATS_PREMIUM)
 }
 
 internal fun BytecodePatchContext.writeAdminFolderStubs() {
@@ -107,10 +111,10 @@ internal fun BytecodePatchContext.writeAdminFolderStubs() {
         invoke-virtual {p0}, $IS_PREMIUM
         move-result p0
         if-eqz p0, :hush_free
-        iget p0, v0, $ADMIN_FOLDER_CHATS_PREMIUM
+        ${readConfigInt("p0", "v0", ADMIN_FOLDER_CHATS_PREMIUM)}
         return p0
         :hush_free
-        iget p0, v0, $ADMIN_FOLDER_CHATS_DEFAULT
+        ${readConfigInt("p0", "v0", ADMIN_FOLDER_CHATS_DEFAULT)}
         return p0
     """)
     writeStub(ADMIN_FOLDER, "folderChats", 3, """

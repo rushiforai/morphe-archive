@@ -3019,6 +3019,9 @@ Sort loaded videos in collections	จัดเรียงวิดีโอท�
 Same as Favorites grids	เหมือนกับตารางรายการโปรด
 Hide the summary on LIVE previews	ซ่อนสรุปในตัวอย่าง LIVE
 A LIVE in the feed can show a Summary card that sums up the stream. This keeps it hidden.	LIVE ในฟีดอาจแสดงการ์ดสรุปที่บอกว่าไลฟ์นั้นเกี่ยวกับอะไร การตั้งค่านี้จะซ่อนการ์ดดังกล่าวไว้
+# context: Playback > LIVE controls: a switch that has a LIVE preview in the feed play the stream as it is now instead of the highlight clip TikTok picked from earlier in it (#625)
+Show the LIVE itself, not its highlight	แสดง LIVE จริง ไม่ใช่ไฮไลต์
+A LIVE in the feed can play a highlight from earlier in the stream, with a label over it, until you open it. This plays what's on the LIVE right now instead.	LIVE ในฟีดอาจเล่นไฮไลต์จากช่วงก่อนหน้าของการถ่ายทอดสด พร้อมป้ายกำกับทับอยู่ จนกว่าคุณจะเปิด ตัวเลือกนี้จะเล่นสิ่งที่เกิดขึ้นใน LIVE ตอนนี้แทน
 Look up a commenter's country	ค้นหาประเทศของผู้แสดงความคิดเห็น
 Press and hold a comment to find Show account country in its menu. It asks TikTok where that account is based, or where its latest videos were posted from.	กดค้างที่ความคิดเห็นเพื่อค้นหา "แสดงประเทศของบัญชี" ในเมนู ระบบจะถาม TikTok ว่าบัญชีนั้นอยู่ที่ไหน หรือวิดีโอล่าสุดของบัญชีนั้นโพสต์จากที่ไหน
 Show account country	แสดงประเทศของบัญชี
@@ -3876,7 +3879,7 @@ The circles in the trays at the top of the Inbox and the Following feed. The nam
 # context: Inbox page: title of a pick for the color of the ring TikTok draws around a story the viewer hasn't watched yet (#449)
 Story ring color	สีวงแหวนสตอรี่
 # context: Inbox page, note under Story ring color: only the ring of an unwatched story changes, watched ones keep TikTok's gray ring, and the pick takes effect after a restart (#449)
-The ring around a story you haven't watched yet. Rings around stories you've seen stay gray. Restart TikTok to apply this.	วงแหวนรอบสตอรี่ที่คุณยังไม่ได้ดู วงแหวนรอบสตอรี่ที่ดูแล้วยังเป็นสีเทา รีสตาร์ท TikTok เพื่อนำการเปลี่ยนแปลงนี้ไปใช้
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.	วงแหวนรอบสตอรี่ที่คุณยังไม่ได้ดู วงแหวนรอบสตอรี่ที่ดูแล้วยังเป็นสีเทา
 # context: Inbox page: switch that hides the Thoughts circles (accounts' note bubbles) in the stories tray at the top of the Inbox (#449). Thoughts is TikTok's feature name; follow the existing 'Hide Thoughts on profiles' entry
 Hide Thoughts in the Inbox	ซ่อน Thoughts ในกล่องขาเข้า
 # context: Inbox page: note under 'Hide Thoughts in the Inbox' (#449). 'Hide Thoughts on profiles' is another Hushfeed switch's title; use its translation

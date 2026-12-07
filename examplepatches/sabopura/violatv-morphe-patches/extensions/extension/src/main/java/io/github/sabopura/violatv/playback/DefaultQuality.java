@@ -5,6 +5,9 @@ import android.content.Context;
 import android.net.ConnectivityManager;
 
 import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,6 +37,15 @@ public final class DefaultQuality {
      * list marks the quality that plays; on a video without it, [given] is resolved again.
      */
     private static volatile String resolved;
+    /**
+     * The keys (live, video, ...) whose last read gave ViolaTV's default (nothing was saved), and the quality each
+     * other key's last read gave the viewer's own. A name is resolved only while some key took the default, and a name
+     * resolved before never again when the viewer saved it for any key: the player picks by name, not by key (QA 1.1.0,
+     * Q6-R1-10: a saved 1080p60 turned into a better quality on the next stream; Q13b: one key's default made another's
+     * saved quality ViolaTV's).
+     */
+    static final Set<String> DEFAULTED = ConcurrentHashMap.newKeySet();
+    static final Map<String, String> SAVED = new ConcurrentHashMap<>();
 
     private DefaultQuality() {
     }
@@ -41,6 +53,7 @@ public final class DefaultQuality {
     /** Hook (ReplaceCalls of the store's read where the player reads a saved quality). */
     public static String read(Object store, String key, String fallback) {
         String wanted = fallback;
+        String offered = null;
         try {
             if (AUTO.equals(fallback) && key != null && key.startsWith("video_quality") && on()) {
                 String chosen = chosen(metered());
@@ -48,12 +61,33 @@ public final class DefaultQuality {
                     given = chosen;
                     resolved = null;
                 }
-                wanted = resolved != null ? resolved : chosen;
+                // A string of its own: the store (Android's preferences) hands this very one back only when nothing is saved.
+                // Not a name resolved before that the viewer saved for another key: that one is never resolved again,
+                // and the default would stay at it on every stream (QA 1.1.0, Q13c).
+                String last = resolved;
+                offered = new String(last != null && !savedElsewhere(last, key) ? last : chosen);
+                wanted = offered;
             }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
-        return stored(store, key, wanted);
+        String got = stored(store, key, wanted);
+        if (offered != null) {
+            if (got == offered) {
+                DEFAULTED.add(key);
+                SAVED.remove(key);
+            } else {
+                DEFAULTED.remove(key);
+                if (got != null) SAVED.put(key, got);
+            }
+        }
+        return got;
+    }
+
+    /** Whether the viewer saved [name] for another key than [key]. */
+    static boolean savedElsewhere(String name, String key) {
+        for (Map.Entry<String, String> saved : SAVED.entrySet()) if (!saved.getKey().equals(key) && saved.getValue().equals(name)) return true;
+        return false;
     }
 
     /** The quality to start at: the one for mobile data on a metered network when it is set, else the main one. */
@@ -71,7 +105,9 @@ public final class DefaultQuality {
         String name = null;
         try {
             String token = given;
-            if (wanted != null && token != null && (wanted.equals(token) || wanted.equals(resolved)) && on()) {
+            // The default itself resolves to the best at or below it, which never passes a quality saved by that name.
+            if (!DEFAULTED.isEmpty() && wanted != null && token != null
+                    && (wanted.equals(token) || wanted.equals(resolved) && !SAVED.containsValue(wanted)) && on()) {
                 name = best(qualities(player(choice)), token);
                 if (name != null) resolved = name;
             }

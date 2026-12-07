@@ -25,6 +25,8 @@ public final class GboardMultiGlideSettings {
             "pref_multiglide_tap_to_multiglide_delay_ms";
     public static final String PREF_KEY_SMART_TAP_SWIPE_SPLIT_ENABLED =
             "pref_multiglide_smart_tap_swipe_split_enabled";
+    public static final String PREF_KEY_SMART_CONTINUATION_SPLIT_ENABLED =
+            "pref_multiglide_smart_continuation_split_enabled";
     public static final String PREF_KEY_SPACEBAR_TIMER_INDICATOR =
             "pref_multiglide_spacebar_timer_indicator";
     public static final String PREF_KEY_WORD_READY_VIBRATION =
@@ -47,6 +49,8 @@ public final class GboardMultiGlideSettings {
     public static final String PREF_KEY_ADAPTIVE_TUNING_BUFFER =
             "pref_multiglide_adaptive_tuning_buffer";
     public static final String PREF_KEY_TRACE_LOGGING = "pref_multiglide_trace_logging_enabled";
+    public static final String PREF_KEY_CORRECTION_LOGGING =
+            "pref_multiglide_correction_logging_enabled";
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_AUTO_SPACE = true;
     public static final boolean DEFAULT_AUTO_SPACE_BEFORE_WORD = true;
@@ -62,6 +66,7 @@ public final class GboardMultiGlideSettings {
     public static final int MAX_TAP_TO_MULTIGLIDE_DELAY_MS = 500;
     public static final int DEFAULT_TAP_TO_MULTIGLIDE_DELAY_MS = 150;
     public static final boolean DEFAULT_SMART_TAP_SWIPE_SPLIT_ENABLED = true;
+    public static final boolean DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED = true;
     public static final boolean DEFAULT_SPACEBAR_TIMER_INDICATOR = true;
     public static final boolean DEFAULT_WORD_READY_VIBRATION = false;
     public static final int MIN_BEAM_WIDTH = 32;
@@ -78,6 +83,7 @@ public final class GboardMultiGlideSettings {
     public static final float DEFAULT_BEAM_FREQ_WEIGHT = 0.50f;
     public static final boolean DEFAULT_ADAPTIVE_TUNING_ENABLED = false;
     public static final boolean DEFAULT_TRACE_LOGGING = false;
+    public static final boolean DEFAULT_CORRECTION_LOGGING = false;
     public static final int MIN_TRACE_EXPORT_MINUTES = 1;
     public static final int MAX_TRACE_EXPORT_MINUTES = 1440;
 
@@ -165,6 +171,12 @@ public final class GboardMultiGlideSettings {
             editor.putBoolean(
                     PREF_KEY_SMART_TAP_SWIPE_SPLIT_ENABLED, DEFAULT_SMART_TAP_SWIPE_SPLIT_ENABLED);
         }
+        if (!preferences.contains(PREF_KEY_SMART_CONTINUATION_SPLIT_ENABLED)) {
+            if (editor == null) editor = preferences.edit();
+            editor.putBoolean(
+                    PREF_KEY_SMART_CONTINUATION_SPLIT_ENABLED,
+                    DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED);
+        }
         if (!preferences.contains(PREF_KEY_SPACEBAR_TIMER_INDICATOR)) {
             if (editor == null) editor = preferences.edit();
             editor.putBoolean(PREF_KEY_SPACEBAR_TIMER_INDICATOR, DEFAULT_SPACEBAR_TIMER_INDICATOR);
@@ -201,6 +213,10 @@ public final class GboardMultiGlideSettings {
             if (editor == null) editor = preferences.edit();
             editor.putBoolean(PREF_KEY_TRACE_LOGGING, DEFAULT_TRACE_LOGGING);
         }
+        if (!preferences.contains(PREF_KEY_CORRECTION_LOGGING)) {
+            if (editor == null) editor = preferences.edit();
+            editor.putBoolean(PREF_KEY_CORRECTION_LOGGING, DEFAULT_CORRECTION_LOGGING);
+        }
         if (editor != null) {
             editor.apply();
         }
@@ -221,6 +237,9 @@ public final class GboardMultiGlideSettings {
                     .putBoolean(
                             PREF_KEY_SMART_TAP_SWIPE_SPLIT_ENABLED,
                             DEFAULT_SMART_TAP_SWIPE_SPLIT_ENABLED)
+                    .putBoolean(
+                            PREF_KEY_SMART_CONTINUATION_SPLIT_ENABLED,
+                            DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED)
                     .putBoolean(PREF_KEY_SPACEBAR_TIMER_INDICATOR, DEFAULT_SPACEBAR_TIMER_INDICATOR)
                     .putBoolean(PREF_KEY_WORD_READY_VIBRATION, DEFAULT_WORD_READY_VIBRATION)
                     .putString(PREF_KEY_BACKSPACE_MODE, DEFAULT_BACKSPACE_MODE)
@@ -233,6 +252,7 @@ public final class GboardMultiGlideSettings {
                     .remove(PREF_KEY_ADAPTIVE_FREQ_WEIGHT_FLOOR)
                     .remove(PREF_KEY_ADAPTIVE_TUNING_BUFFER)
                     .putBoolean(PREF_KEY_TRACE_LOGGING, DEFAULT_TRACE_LOGGING)
+                    .putBoolean(PREF_KEY_CORRECTION_LOGGING, DEFAULT_CORRECTION_LOGGING)
                     .commit();
             MultiGlideAdaptiveTuner.getInstance().clearHistory(null);
             syncDecoderConstants(preferences);
@@ -457,6 +477,26 @@ public final class GboardMultiGlideSettings {
             SharedPreferences preferences, boolean enabled) {
         return GboardBooleanFlagSettings.writeEnabled(
                 preferences, PREF_KEY_SMART_TAP_SWIPE_SPLIT_ENABLED, enabled);
+    }
+
+    public static boolean readSmartContinuationSplitEnabled(Context context) {
+        return GboardBooleanFlagSettings.readEnabled(
+                resolvePreferences(context),
+                PREF_KEY_SMART_CONTINUATION_SPLIT_ENABLED,
+                DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED);
+    }
+
+    public static boolean readSmartContinuationSplitEnabled(SharedPreferences preferences) {
+        return GboardBooleanFlagSettings.readEnabled(
+                preferences,
+                PREF_KEY_SMART_CONTINUATION_SPLIT_ENABLED,
+                DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED);
+    }
+
+    public static boolean writeSmartContinuationSplitEnabled(
+            SharedPreferences preferences, boolean enabled) {
+        return GboardBooleanFlagSettings.writeEnabled(
+                preferences, PREF_KEY_SMART_CONTINUATION_SPLIT_ENABLED, enabled);
     }
 
     public static String readBackspaceMode(Context context) {
@@ -821,6 +861,22 @@ public final class GboardMultiGlideSettings {
 
     public static boolean writeTraceLoggingEnabled(SharedPreferences preferences, boolean enabled) {
         return writeBoolean(preferences, PREF_KEY_TRACE_LOGGING, enabled);
+    }
+
+    public static boolean isCorrectionLoggingEnabled(Context context) {
+        try {
+            return readCorrectionLoggingEnabled(resolvePreferences(context));
+        } catch (Throwable ignored) {
+            return DEFAULT_CORRECTION_LOGGING;
+        }
+    }
+
+    public static boolean readCorrectionLoggingEnabled(SharedPreferences preferences) {
+        return readBoolean(preferences, PREF_KEY_CORRECTION_LOGGING, DEFAULT_CORRECTION_LOGGING);
+    }
+
+    public static boolean writeCorrectionLoggingEnabled(SharedPreferences preferences, boolean enabled) {
+        return writeBoolean(preferences, PREF_KEY_CORRECTION_LOGGING, enabled);
     }
 
     private static boolean readBoolean(SharedPreferences preferences, String key, boolean fallback) {

@@ -1,0 +1,315 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "Morphe Google Photos Independent Media Scanner",
+  "generatedAt": "2026-11-21T10:10:00+08:00",
+  "upstreamRepositories": {
+    "morphe-patches-template": {
+      "url": "https://github.com/MorpheApp/morphe-patches-template",
+      "commitHash": "e00dc144a0afda98fa6fdc52e5113e4d7f6a7198",
+      "branch": "main"
+    },
+    "morphe-patcher": {
+      "url": "https://github.com/MorpheApp/morphe-patcher",
+      "commitHash": "0aed87c4e3264cf9233feab7ed26cf2543a08b96",
+      "v1_8_0_commitHash": "026b0b741eb9f8b75a26db416cb170a9ec999166",
+      "branch": "main"
+    },
+    "rushiranpise-morphe-patches": {
+      "url": "https://github.com/rushiranpise/morphe-patches",
+      "commitHash": "13b8a3d714ab048101da69a358f42ac7932c34e9",
+      "releaseTag": "v1.23.1",
+      "patcherVersion": "1.8.0",
+      "gradlePluginVersion": "1.3.3"
+    }
+  },
+  "verifiedTargetApks": [
+    {
+      "fileName": "Photos_Morphe-v7.92.0.977185651-patches-v1.23.0-dev.1.apk",
+      "packageName": "app.morphe.android.apps.photos",
+      "originalPackageName": "com.google.android.apps.photos",
+      "versionName": "7.92.0.977185651",
+      "versionCode": 52372370,
+      "minSdkVersion": 24,
+      "targetSdkVersion": 37,
+      "sha256": "fc6f161a0bb28bf719b834132f026ebe692dc6bc633a559d11db412694ed472e",
+      "certificateSha256": "ca3b2be970b13bef0e566a9eb692653ff4abc7041d235f68419734383cdff820",
+      "supportedAbis": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"],
+      "dexCount": 10
+    },
+    {
+      "fileName": "GooglePhotos-v7.96.0.996044120-mod.apk",
+      "packageName": "app.morphe.android.apps.photos",
+      "originalPackageName": "com.google.android.apps.photos",
+      "versionName": "7.96.0.996044120",
+      "versionCode": 52514927,
+      "minSdkVersion": 24,
+      "targetSdkVersion": 37,
+      "sha256": "8cb9098fa2b9db2fea73588189606c0ec787902d0125e806524a63b0d20fe259",
+      "certificateSha256": "d091034cc4cdbe34f8ac6d7acebd84f8230e61ffb56ddb91ccfb84b8309fb288",
+      "supportedAbis": ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"],
+      "dexCount": 10
+    }
+  ],
+  "upstreamGooglePhotosPatches": [
+    {
+      "file": "patches/src/main/kotlin/app/template/patches/googlephotos/DcimBackupControlPatch.kt",
+      "patchProperty": "googlePhotosDcimBackupControlPatch",
+      "patchName": "Enable DCIM folders backup control",
+      "type": "bytecodePatch",
+      "default": true,
+      "extensionArchive": null,
+      "extensionClasses": [],
+      "fingerprintsUsed": [
+        {
+          "name": "IsDcimFolderBackupControlDisabledFingerprint",
+          "predicate": "returnType = 'Z', strings = ['/dcim', '/mars_files/']",
+          "resolvedMethod_v7_92": "Lahpt;->d(Ljava/lang/String;Z)Z",
+          "resolvedMethod_v7_96": "Laisj;->c(Ljava/lang/String;Z)Z",
+          "modification": "returnEarly(false) (inserts const/4 v0, 0x0; return v0 at index 0)"
+        }
+      ],
+      "resourcesModified": [],
+      "overlapWithIndependentMediaScanner": "NONE",
+      "coexistenceNotes": "Independent Media Scanner does not modify Lahpt;/Laisj;. Furthermore, MediaStoreBridge provides synthetic _data paths preserving '/storage/emulated/0/DCIM/<SubFolder>/<File>' so DCIM backup control rules work seamlessly on scanner-discovered files."
+    },
+    {
+      "file": "patches/src/main/kotlin/app/template/patches/googlephotos/DcimFolderClassificationPatch.kt",
+      "patchProperty": "googlePhotosDcimFolderClassificationPatch",
+      "patchName": "Fix DCIM folder classification",
+      "type": "bytecodePatch",
+      "default": true,
+      "extensionArchive": "extensions/extension.mpe",
+      "extensionClasses": [
+        "Lapp/template/extension/extension/PhotosDcimFolderPatch;"
+      ],
+      "fingerprintsUsed": [
+        {
+          "name": "LocalMediaInCameraFolderSetterFingerprint",
+          "predicate": "returnType = 'V', parameters = ['Z'], class has 'Missing required properties:' and ' inCameraFolder', method references int literal 32",
+          "resolvedMethod_v7_92": "Lxzi;->j(Z)V",
+          "resolvedMethod_v7_96": "Lysr;->j(Z)V",
+          "modification": "addInstructions at index 0: invoke-static {p0, p1}, Lapp/template/extension/extension/PhotosDcimFolderPatch;->fixInCameraFolder(Ljava/lang/Object;Z)Z; move-result p1"
+        },
+        {
+          "name": "LegacyDcimCameraFolderFingerprint",
+          "predicate": "returnType = 'Z', first parameter 'Ljava/lang/String;', references string '/dcim/'",
+          "resolvedMethod_v7_92": "Lahpt;->c(Ljava/lang/String;)Z",
+          "resolvedMethod_v7_96": "Laisj;->b(Ljava/lang/String;)Z",
+          "modification": "addInstructions at index 0: invoke-static {p1}, Lapp/template/extension/extension/PhotosDcimFolderPatch;->isCameraFolderPath(Ljava/lang/String;)Z; move-result p1; return p1"
+        }
+      ],
+      "resourcesModified": [],
+      "overlapWithIndependentMediaScanner": "NONE",
+      "coexistenceNotes": "Independent Media Scanner does not hook Lxzi;/Lysr; or Lahpt;/Laisj;. Instead, it feeds valid MediaStore Cursor rows (including _data, bucket_id, bucket_display_name) into ContentResolverWrapper (Lwba;/Lwtr;) upstream of AllPhotosScanConsumer (Lavvj;/Laxak;), which then populates Lxzi;/Lysr; field 'd' (Optional<String> filepath) so PhotosDcimFolderPatch.fixInCameraFolder() classifies '/DCIM/Camera' vs '/DCIM/<Other>' accurately."
+    },
+    {
+      "file": "patches/src/main/kotlin/app/template/patches/googlephotos/GmsCoreSupportPatch.kt",
+      "patchProperty": "googlePhotosGmsCoreSupportPatch",
+      "patchName": "GmsCore support",
+      "type": "bytecodePatch + resourcePatch",
+      "default": true,
+      "extensionArchive": "extensions/extension.mpe",
+      "extensionClasses": [
+        "Lapp/template/extension/extension/GmsCoreSupportPatch;"
+      ],
+      "fingerprintsUsed": [
+        {
+          "name": "OriginalPackageNameFingerprint",
+          "resolvedMethod_v7_92": "Lapp/template/extension/extension/GmsCoreSupportPatch;->getOriginalPackageName()Ljava/lang/String;",
+          "resolvedMethod_v7_96": "Lapp/template/extension/extension/GmsCoreSupportPatch;->getOriginalPackageName()Ljava/lang/String;",
+          "modification": "addInstructions at index 0 returning 'com.google.android.apps.photos'"
+        },
+        {
+          "name": "GmsCoreVendorGroupFingerprint",
+          "resolvedMethod_v7_92": "Lapp/template/extension/extension/GmsCoreSupportPatch;->getGmsCoreVendorGroupId()Ljava/lang/String;",
+          "resolvedMethod_v7_96": "Lapp/template/extension/extension/GmsCoreSupportPatch;->getGmsCoreVendorGroupId()Ljava/lang/String;",
+          "modification": "addInstructions at index 0 returning 'app.revanced'"
+        },
+        {
+          "name": "GooglePhotosHomeActivityOnCreateFingerprint",
+          "predicate": "definingClass = 'Lcom/google/android/apps/photos/home/HomeActivity;', name = 'onCreate', returnType = 'V', parameters = ['Landroid/os/Bundle;']",
+          "resolvedMethod_v7_92": "Lcom/google/android/apps/photos/home/HomeActivity;->onCreate(Landroid/os/Bundle;)V",
+          "resolvedMethod_v7_96": "Lcom/google/android/apps/photos/home/HomeActivity;->onCreate(Landroid/os/Bundle;)V",
+          "modification": "addInstruction at index 0: invoke-static/range { p0 .. p0 }, Lapp/template/extension/extension/GmsCoreSupportPatch;->checkGmsCore(Landroid/app/Activity;)V"
+        },
+        {
+          "name": "ServiceCheckFingerprint",
+          "predicate": "PUBLIC STATIC, returnType = 'V', parameters = ['L', 'I'], strings = ['Google Play Services not available']",
+          "resolvedMethod_v7_92": "Lbozy;->d(Landroid/content/Context;I)V",
+          "resolvedMethod_v7_96": "Lbqlf;->d(Landroid/content/Context;I)V",
+          "modification": "addInstruction at index 0: return-void"
+        },
+        {
+          "name": "IsGooglePlayServicesAvailableFingerprint",
+          "resolvedMethod_v7_92": "Lbmim;->b(Landroid/content/Context;I)I",
+          "resolvedMethod_v7_96": "Lbqlf;->a(Landroid/content/Context;)I",
+          "modification": "addInstruction at index 0: const/4 v0, 0x0; return v0"
+        },
+        {
+          "name": "AccountValidityMonitorCheckFingerprint",
+          "resolvedMethod_v7_92": "Lahxo;->d()V",
+          "resolvedMethod_v7_96": "Laizv;->d()V",
+          "modification": "addInstruction at index 0: return-void"
+        },
+        {
+          "name": "FrictionlessEligibilityFingerprint",
+          "resolvedMethod_v7_92": "Lahya;->f()Z",
+          "resolvedMethod_v7_96": "Lajai;->f()Z",
+          "modification": "replaceInstruction on accountHandler.o(int) with invoke-virtual {p0}, accountHandler->p()V"
+        }
+      ],
+      "packageNameTransformations": {
+        "originalPackageName": "com.google.android.apps.photos",
+        "defaultPatchedPackageName": "app.morphe.android.apps.photos",
+        "gmsCoreVendorGroup": "app.revanced",
+        "gmsCorePackage": "app.revanced.android.gms",
+        "marsAuthority": "<resolvedPackageName>.api.mars",
+        "rewrittenAuthorities": [
+          "<pkg>.cloudpicker",
+          "<pkg>.contentprovider",
+          "<pkg>.freeable_space",
+          "<pkg>.editor.contentprovider",
+          "<pkg>.fileprovider",
+          "<pkg>.mars.contentprovider.local_locked_media",
+          "<pkg>.memories",
+          "<pkg>.partnercontentprovider",
+          "<pkg>.photoeditor.cachedfileprovider",
+          "<pkg>.photoeditor.localeditcontentprovider",
+          "<pkg>.photoeditor.renderedimagecontentprovider",
+          "<pkg>.photoprovider",
+          "<pkg>.SharouselContentProvider",
+          "<pkg>.mlkitinitprovider",
+          "<pkg>.chime_sdk_file_provider"
+        ],
+        "untouchedAuthorities": [
+          "media (content://media/external/...)"
+        ]
+      },
+      "resourcesModified": [
+        "AndroidManifest.xml"
+      ],
+      "overlapWithIndependentMediaScanner": "NONE",
+      "coexistenceNotes": "GmsCoreSupportPatch hooks HomeActivity.onCreate(Bundle) at index 0. To avoid any index-0 ordering sensitivity on HomeActivity.onCreate, IndependentMediaScannerPatch hooks HomeActivity.onStart()V (and ContentResolverWrapper.<init>(Context)V), which GmsCoreSupportPatch never modifies. Furthermore, GmsCoreSupportPatch never rewrites 'content://media/...' strings."
+    },
+    {
+      "file": "patches/src/main/kotlin/app/template/patches/googlephotos/SpoofFeaturesPatch.kt",
+      "patchProperty": "googlePhotosSpoofFeaturesPatch",
+      "patchName": "Spoof features",
+      "type": "bytecodePatch",
+      "default": true,
+      "extensionArchive": null,
+      "extensionClasses": [],
+      "fingerprintsUsed": [
+        {
+          "name": "InitializeFeaturesEnumFingerprint",
+          "predicate": "strings = ['com.google.android.apps.photos.NEXUS_PRELOAD']",
+          "modification": "Replaces CONST_STRING feature names in feature enum initializer, plus replaces SGET_OBJECT/SGET on Landroid/os/Build; and Landroid/os/Build$VERSION; and invoke-static on Landroid/os/SystemProperties;->get across DEX classes."
+        }
+      ],
+      "resourcesModified": [],
+      "overlapWithIndependentMediaScanner": "NONE",
+      "coexistenceNotes": "SpoofFeaturesPatch only replaces Build/Build$VERSION field reads and SystemProperties.get calls. IndependentMediaScannerPatch hooks ContentResolverWrapper methods and ContentResolver media invocations; neither touches the other's instructions."
+    },
+    {
+      "file": "patches/src/main/kotlin/app/template/patches/googlephotos/ChangePackageNamePatch.kt",
+      "patchProperty": "googlePhotosChangePackageNamePatch",
+      "patchName": "Change package name",
+      "type": "resourcePatch",
+      "default": true,
+      "extensionArchive": null,
+      "extensionClasses": [],
+      "fingerprintsUsed": [],
+      "resourcesModified": [
+        "AndroidManifest.xml",
+        "res/values/strings.xml"
+      ],
+      "overlapWithIndependentMediaScanner": "NONE",
+      "coexistenceNotes": "IndependentMediaScannerPatch does not add duplicate manifest providers or hardcoded package authorities; it operates in-process via bytecode hooks and stores its private SQLite index in context.getDatabasePath('morphe_gphotos_media_scanner.db'), which automatically adapts to any renamed package."
+    },
+    {
+      "file": "patches/src/main/kotlin/app/template/patches/googlephotos/AmoledDarkThemePatch.kt",
+      "patchProperty": "googlePhotosAmoledDarkThemePatch",
+      "patchName": "AMOLED dark theme",
+      "type": "resourcePatch",
+      "default": false,
+      "extensionArchive": null,
+      "extensionClasses": [],
+      "fingerprintsUsed": [],
+      "resourcesModified": [
+        "res/values*/colors.xml",
+        "res/values*/styles.xml",
+        "res/drawable*/*.xml",
+        "res/color*/*.xml"
+      ],
+      "overlapWithIndependentMediaScanner": "NONE",
+      "coexistenceNotes": "Resource-only theme patch; zero overlap with bytecode hooks."
+    },
+    {
+      "file": "patches/src/main/kotlin/app/template/patches/googlephotos/CustomBrandingPatch.kt",
+      "patchProperty": "googlePhotosCustomBrandingPatch",
+      "patchName": "Custom branding",
+      "type": "resourcePatch",
+      "default": false,
+      "extensionArchive": null,
+      "extensionClasses": [],
+      "fingerprintsUsed": [],
+      "resourcesModified": [
+        "AndroidManifest.xml",
+        "res/mipmap-*/*"
+      ],
+      "overlapWithIndependentMediaScanner": "NONE",
+      "coexistenceNotes": "Resource-only icon patch; zero overlap with bytecode hooks."
+    }
+  ],
+  "independentMediaScannerPatch": {
+    "patchName": "Independent media scanner",
+    "patchPackage": "app.morphe.patches.googlephotos",
+    "extensionArchive": "extensions/gphotos-mediascanner.mpe",
+    "extensionNamespace": "app.morphe.extension.gphotos.mediascanner",
+    "resourcesModified": [
+      "AndroidManifest.xml (idempotently ensures <uses-permission android:name=\"android.permission.MANAGE_EXTERNAL_STORAGE\"/> for optional Android 11-15+ FUSE visibility of unindexed files)"
+    ],
+    "hookTargets": [
+      {
+        "target": "ContentResolverWrapper.<init>(Landroid/content/Context;)V",
+        "resolvedMethod_v7_92": "Lwba;-><init>(Landroid/content/Context;)V",
+        "resolvedMethod_v7_96": "Lwtr;-><init>(Landroid/content/Context;)V",
+        "purpose": "Initializes MediaStoreBridge with application Context and triggers initial non-blocking background scan even when started from background sync workers."
+      },
+      {
+        "target": "ContentResolverWrapper.o(Landroid/net/Uri;)Z (Read permission guard)",
+        "resolvedMethod_v7_92": "Lwba;->o(Landroid/net/Uri;)Z",
+        "resolvedMethod_v7_96": "Lwtr;->o(Landroid/net/Uri;)Z",
+        "purpose": "Allows MediaStore queries to proceed when either standard storage permissions or SAF persisted URI permissions are granted, while still returning false if all permissions are revoked."
+      },
+      {
+        "target": "MediaStoreReadPermissionCheck (arek.b / apzp.a)",
+        "resolvedMethod_v7_92": "Lapzp;->a(Landroid/content/Context;)Z",
+        "resolvedMethod_v7_96": "Larek;->b(Landroid/content/Context;)Z",
+        "purpose": "Allows MediaStoreSync (Lakbo;/Lalch;) observer notification loop to run when SAF persisted URI permissions are active even if legacy storage permission is absent."
+      },
+      {
+        "target": "HomeActivity.onStart()V",
+        "resolvedMethod_v7_92": "Lcom/google/android/apps/photos/home/HomeActivity;->onStart()V",
+        "resolvedMethod_v7_96": "Lcom/google/android/apps/photos/home/HomeActivity;->onStart()V",
+        "purpose": "Triggers incremental background media scan on app start/resume and registers manual refresh / SAF configuration broadcast receiver without touching HomeActivity.onCreate index 0 (used by GmsCoreSupportPatch)."
+      },
+      {
+        "target": "Call-site redirection of Landroid/content/ContentResolver; media query and stream operations across DEX classes (excluding Lapp/morphe/extension/gphotos/mediascanner/*)",
+        "redirectedMethods": [
+          "Landroid/content/ContentResolver;->query(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
+          "Landroid/content/ContentResolver;->query(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/database/Cursor;",
+          "Landroid/content/ContentResolver;->query(Landroid/net/Uri;[Ljava/lang/String;Landroid/os/Bundle;Landroid/os/CancellationSignal;)Landroid/database/Cursor;",
+          "Landroid/content/ContentResolver;->openInputStream(Landroid/net/Uri;)Ljava/io/InputStream;",
+          "Landroid/content/ContentResolver;->openFileDescriptor(Landroid/net/Uri;Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;",
+          "Landroid/content/ContentResolver;->openFileDescriptor(Landroid/net/Uri;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/os/ParcelFileDescriptor;",
+          "Landroid/content/ContentResolver;->openAssetFileDescriptor(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/res/AssetFileDescriptor;",
+          "Landroid/content/ContentResolver;->openAssetFileDescriptor(Landroid/net/Uri;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/content/res/AssetFileDescriptor;",
+          "Landroid/content/ContentResolver;->getType(Landroid/net/Uri;)Ljava/lang/String;"
+        ],
+        "purpose": "Intercepts all MediaStore queries (ContentResolverWrapper Lwba;/Lwtr;, D8 API outline ExternalSyntheticApiModelOutline, UploadUtils Lbwqb;/Lbylm;, Lbyjh;, Lcaat;, Lakst;) and stream opens (ContentResolverWrapper, Glide thumbnail loaders, Exif/DedupKey hashing Lakvb;, Backup Upload preprocessor Lbxwp;/Lbyjh;/Lbylm;) with 1-to-1 invoke-static replacement and zero extra registers."
+      }
+    ],
+    "conflictCount": 0
+  }
+}

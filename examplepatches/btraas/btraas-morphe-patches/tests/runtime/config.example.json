@@ -1,0 +1,9 @@
+{
+  "device": "emulator-5554",
+  "java": "java",
+  "cli": "/path/to/morphe-desktop-all.jar",
+  "keystore": "/path/to/test.keystore",
+  "keystorePassword": "changeme",
+  "signedInPackage": "com.myfitnesspal.android.morphe",
+  "signedOutPackage": "com.myfitnesspal.android.morphetest"
+}

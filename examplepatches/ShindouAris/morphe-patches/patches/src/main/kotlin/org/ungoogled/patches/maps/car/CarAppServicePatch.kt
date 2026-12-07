@@ -112,7 +112,7 @@ private val carAppManifestPatch = resourcePatch(
             // permission screen (Android 11+ package visibility), and opens that screen from the phone.
             val queries = manifest.createElement("queries")
             for (name in listOf(WAZE_MOD_BIND, WAZE_MOD_REQUEST_ACCESS,
-                "vn.vietmap.live.sharealerts.BIND", "vn.vietmap.live.sharealerts.REQUEST_ACCESS")) {
+                "com.wynauto.wyn.sharealerts.BIND", "com.wynauto.wyn.sharealerts.REQUEST_ACCESS")) {
                 val intent = manifest.createElement("intent")
                 val intentAction = manifest.createElement("action")
                 intentAction.setAttribute("android:name", name)
@@ -120,7 +120,8 @@ private val carAppManifestPatch = resourcePatch(
                 queries.appendChild(intent)
             }
             // Waze Mod itself, so Maps can tell "not installed" from "installed without the Data API".
-            for (name in listOf("com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh", "vn.vietmap.live")) {
+            for (name in listOf("com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh",
+                "vn.vietmap.live", "com.wynauto.wyn")) {
                 val wazePackage = manifest.createElement("package")
                 wazePackage.setAttribute("android:name", name)
                 queries.appendChild(wazePackage)
@@ -189,12 +190,15 @@ private val carAppManifestPatch = resourcePatch(
                 }
             }
         }
-        // Only the Car App Library is announced: no `projection` (the legacy path above).
+        // Advertise the navigation template alone. The legacy notification capability can put a
+        // messaging tile in the launcher when the host cannot use the navigation service.
         document("res/xml/automotive_description.xml").use { description ->
             val app = description.documentElement
-            val projection = (0 until app.childNodes.length).map { app.childNodes.item(it) }
-                .filterIsInstance<Element>().filter { it.tagName == "uses" && it.getAttribute("name") == "projection" }
-            projection.forEach { app.removeChild(it) }
+            val legacyCapabilities = setOf("projection", "notification")
+            val legacy = (0 until app.childNodes.length).map { app.childNodes.item(it) }
+                .filterIsInstance<Element>()
+                .filter { it.tagName == "uses" && it.getAttribute("name") in legacyCapabilities }
+            legacy.forEach { app.removeChild(it) }
         }
     }
 }
@@ -211,6 +215,24 @@ private object ProjectionCallerCheckFingerprint : Fingerprint(
 )
 
 private object ExtensionResource
+
+/** Map guidance already publishes a guided route (null when stopped) before notifying its own listeners. */
+private fun BytecodePatchContext.forwardCarGuidance() {
+    val publish = mutableClassDefBy("Lblrr;").methods.singleOrNull {
+        it.name == "b" && it.parameterTypes.map(CharSequence::toString) == listOf("Lblqy;") && it.returnType == "V"
+    } ?: throw PatchException("Maps' guidance state publisher was not found")
+    val instructions = publish.implementation!!.instructions.toList()
+    val lookup = instructions.indices.singleOrNull { index ->
+        val ref = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == "Lcagw;" && ref.name == "br" && ref.returnType == "Lbmgp;" &&
+            ref.parameterTypes.map(CharSequence::toString) == listOf("Lblqy;")
+    } ?: throw PatchException("Maps' guidance publisher no longer reads the guided route")
+    val result = instructions.getOrNull(lookup + 1)
+    if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("Maps' guided route result was not found")
+    val route = (result as OneRegisterInstruction).registerA
+    publish.addInstructions(lookup + 2,
+        "invoke-static/range {v$route .. v$route}, Lorg/ungoogled/car/MapsCarNavigation;->publish(Ljava/lang/Object;)V")
+}
 
 /**
  * Maps carries its own copy of the Car App Library: most of it renamed by R8, but 217 classes of the
@@ -250,7 +272,9 @@ private fun BytecodePatchContext.useBundledCarAppLibrary() {
 val carAppServicePatch = bytecodePatch(
     name = "Android Auto Car App Library",
     description = "Adds a Car App Library service so Android Auto lists Maps as a navigation app and shows " +
-        "Maps' own car UI on it, with Waze Mod and xADAS overlays. Off by default.",
+        "Maps' own car UI on it. Sends directions to supported vehicle displays. " +
+        "Adds speed and alert overlays from Waze Mod, the stock VIETMAP LIVE 3.4.3 widget, or WYN, " +
+        "plus xADAS distance on Android Auto. Off by default.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -259,6 +283,7 @@ val carAppServicePatch = bytecodePatch(
     execute {
         markPatched("phoneSpeedLimitPatched")
         useBundledCarAppLibrary()
+        forwardCarGuidance()
 
         // AppInfo.create reads the library version from a string resource of the Car App Library's AAR.
         // The extension carries code only, so that resource id does not exist in Maps and the host's

@@ -18,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 val taskModeSwitchPatch = bytecodePatch(
     name = "Show Chat / Task switch",
     description = "Lets Gemini render the native Chat / Task switch when Task mode is available for the account.",
-    default = false
+    default = true
 ) {
     compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox", hook = HookId.GEMINI_TASK_SWITCH))
     execute {

@@ -1,7 +1,12 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-01.
+ *
+ * The dark and rich colors of the system bars are adapted from the Shorts ambient mode of Morphe:
+ * Copyright 2026 Morphe, https://github.com/MorpheApp/morphe-patches/pull/5946
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.extension.youtube.patches.shorts;
@@ -11,7 +16,9 @@ package app.morphe.extension.youtube.patches.shorts;
  * <p>
  * A video frame is reduced to a grid of {@link #BLOCKS} by {@link #BLOCKS} average colors. The grid follows the
  * video smoothly. The glow is the grid stretched over the rectangle of the video, with its outermost colors continued
- * outwards over the empty area, and getting darker with the distance to the video.
+ * outwards over the empty area, and getting darker with the distance to the video. It is made for the whole window,
+ * so the page and the system bars above and below it get one continuous glow. The rows of the system bars are darker
+ * and richer, so that the icons the system draws over them stay readable.
  */
 final class ShortsAmbientLight {
     private ShortsAmbientLight() {
@@ -53,6 +60,17 @@ final class ShortsAmbientLight {
     private static final float NEAR_STRENGTH = 0.9f;
     private static final float FAR_STRENGTH = 0.35f;
 
+    /**
+     * The glow over the system bars is made as rich as this, and no brighter than this, out of 1. The values are
+     * those of the glow of Morphe's Shorts ambient mode, without its lower limit, so black stays black.
+     */
+    private static final float BAR_SATURATION_SCALE = 1.25f;
+    private static final float BAR_MAX_SATURATION = 0.85f;
+    private static final float BAR_VALUE_SCALE = 0.75f;
+    private static final float BAR_MAX_VALUE = 0.5f;
+    /** Over this share of the longest window edge, from a system bar into the page, the dark colors fade out. */
+    private static final float BAR_FEATHER_SHARE = 0.04f;
+
     /** Edge of the copy of a video with this edge, given the longest edge of the video. It keeps the aspect ratio. */
     static int captureEdge(int videoEdge, int longestVideoEdge) {
         return Math.max(BLOCKS, Math.round((float) videoEdge * CAPTURE_LONG_EDGE / longestVideoEdge));
@@ -74,6 +92,36 @@ final class ShortsAmbientLight {
         int minHeight = Math.max(1, Math.round(pageHeight * MIN_BAR_SHARE));
         return left >= minWidth || pageWidth - right >= minWidth
                 || top >= minHeight || pageHeight - bottom >= minHeight;
+    }
+
+    /**
+     * @return The end of the top system bar in the window. It is where the status bar ends or where the page starts,
+     *         whichever is lower, so the room that the app keeps above the page is included. It is 0 while the
+     *         status bar is hidden.
+     */
+    static int topBarEnd(int pageTop, int statusBarHeight) {
+        return statusBarHeight <= 0 ? 0 : Math.max(pageTop, statusBarHeight);
+    }
+
+    /**
+     * @return The start of the bottom system bar in the window: the navigation bar of the app and the area behind the
+     *         navigation buttons of the system, or only that area when the page reaches under it.
+     */
+    static int bottomBarStart(int pageBottom, int windowHeight, int navigationBarHeight) {
+        return Math.max(0, Math.min(pageBottom, windowHeight - Math.max(0, navigationBarHeight)));
+    }
+
+    /**
+     * @return The start of the area behind the navigation buttons of the system, which is the window's own and is
+     *         where the navigation bars inset begins. It is the height of the window when there is no such inset.
+     */
+    static int systemNavStart(int windowHeight, int navigationBarHeight) {
+        return Math.max(0, windowHeight - Math.max(0, navigationBarHeight));
+    }
+
+    /** True if the window has rows of bars to fill, so it is more than the page. */
+    static boolean hasBarRows(int windowHeight, int topBarEnd, int bottomBarStart) {
+        return windowHeight > 0 && (topBarEnd > 0 || bottomBarStart < windowHeight);
     }
 
     /**
@@ -147,20 +195,25 @@ final class ShortsAmbientLight {
     }
 
     /**
-     * Draws the glow of a page into {@code glow}, a picture of {@code glowWidth} by {@code glowHeight} pixels that is
-     * stretched over the whole page. The video lies at {@code left, top, right, bottom} in the page and shows over the
-     * glow, so what it covers matters only to the colors next to it.
+     * Draws the glow of a window into {@code glow}, a picture of {@code glowWidth} by {@code glowHeight} pixels that
+     * is stretched over the whole window. The video lies at {@code left, top, right, bottom} in the window and shows
+     * over the glow, so what it covers matters only to the colors next to it. The rows above {@code topBarEnd} and
+     * from {@code bottomBarStart} are the system bars. They get the colors of {@link #toBarTone(float[])}, which
+     * fade to the colors of the page over {@link #BAR_FEATHER_SHARE} of the window.
      */
     static void renderGlow(float[] grid, int pageWidth, int pageHeight, int left, int top, int right, int bottom,
-                           int[] glow, int glowWidth, int glowHeight) {
+                           int topBarEnd, int bottomBarStart, int[] glow, int glowWidth, int glowHeight) {
         float videoWidth = right - left;
         float videoHeight = bottom - top;
         float reach = REACH_SHARE * Math.max(pageWidth, pageHeight);
+        float feather = Math.max(1f, BAR_FEATHER_SHARE * Math.max(pageWidth, pageHeight));
+        float[] color = new float[CHANNELS];
 
         for (int row = 0; row < glowHeight; row++) {
             float pageY = (row + 0.5f) * pageHeight / glowHeight;
             float nearestY = Math.min(Math.max(pageY, top), bottom);
             float v = (nearestY - top) / videoHeight;
+            float barShare = barShareAt(pageY, topBarEnd, bottomBarStart, pageHeight, feather);
 
             for (int column = 0; column < glowWidth; column++) {
                 float pageX = (column + 0.5f) * pageWidth / glowWidth;
@@ -170,8 +223,46 @@ final class ShortsAmbientLight {
                 float dx = pageX - nearestX;
                 float dy = pageY - nearestY;
                 float distance = dx == 0f && dy == 0f ? 0f : (float) Math.sqrt(dx * dx + dy * dy);
-                glow[row * glowWidth + column] = shade(grid, u, v, strengthAt(distance / reach));
+                glow[row * glowWidth + column] = shade(grid, u, v, strengthAt(distance / reach), barShare, color);
             }
+        }
+    }
+
+    /**
+     * @return How much of the dark colors of the system bars a row of the window gets, from 0 in the page to 1 in a
+     *         system bar, with a ramp of {@code feather} rows into the page.
+     */
+    static float barShareAt(float y, int topBarEnd, int bottomBarStart, int windowHeight, float feather) {
+        float share = 0f;
+        if (topBarEnd > 0) {
+            share = Math.max(share, clamp01((topBarEnd + feather - y) / feather));
+        }
+        if (bottomBarStart < windowHeight) {
+            share = Math.max(share, clamp01((y - (bottomBarStart - feather)) / feather));
+        }
+        return share;
+    }
+
+    private static float clamp01(float value) {
+        return Math.min(1f, Math.max(0f, value));
+    }
+
+    /**
+     * Makes a color, red, green and blue out of 255, richer and darker in place, keeping its hue. A gray video leaves
+     * a gray, a black one leaves black, and nothing gets brighter than half.
+     */
+    static void toBarTone(float[] rgb) {
+        float max = Math.max(rgb[0], Math.max(rgb[1], rgb[2]));
+        float min = Math.min(rgb[0], Math.min(rgb[1], rgb[2]));
+        if (max <= 0f) return;
+
+        float value = Math.min(BAR_MAX_VALUE, max / 255f * BAR_VALUE_SCALE);
+        float saturation = Math.min(BAR_MAX_SATURATION, (max - min) / max * BAR_SATURATION_SCALE);
+        float range = max - min;
+        for (int channel = 0; channel < CHANNELS; channel++) {
+            // 1 for the strongest channel, 0 for the weakest: where the channel lies on the hue.
+            float position = range > 0f ? (rgb[channel] - min) / range : 1f;
+            rgb[channel] = 255f * value * (1f - saturation * (1f - position));
         }
     }
 
@@ -182,8 +273,13 @@ final class ShortsAmbientLight {
         return NEAR_STRENGTH + (FAR_STRENGTH - NEAR_STRENGTH) * smooth;
     }
 
-    /** The color of the grid at {@code u, v}, both from 0 to 1, as opaque ARGB scaled by {@code strength}. */
-    private static int shade(float[] grid, float u, float v, float strength) {
+    /**
+     * The color of the grid at {@code u, v}, both from 0 to 1, as opaque ARGB scaled by {@code strength}, with the
+     * dark colors of the system bars for {@code barShare} of it.
+     *
+     * @param color scratch for the three channels.
+     */
+    private static int shade(float[] grid, float u, float v, float strength, float barShare, float[] color) {
         float x = Math.min(Math.max(u * BLOCKS - 0.5f, 0f), BLOCKS - 1);
         float y = Math.min(Math.max(v * BLOCKS - 0.5f, 0f), BLOCKS - 1);
         int x0 = (int) x;
@@ -197,14 +293,28 @@ final class ShortsAmbientLight {
         int bottomLeft = (y1 * BLOCKS + x0) * CHANNELS;
         int bottomRight = (y1 * BLOCKS + x1) * CHANNELS;
 
-        int color = 0xFF000000;
         for (int channel = 0; channel < CHANNELS; channel++) {
             float upper = grid[topLeft + channel] + (grid[topRight + channel] - grid[topLeft + channel]) * shareX;
             float lower = grid[bottomLeft + channel]
                     + (grid[bottomRight + channel] - grid[bottomLeft + channel]) * shareX;
-            int value = Math.min(255, Math.max(0, Math.round((upper + (lower - upper) * shareY) * strength)));
-            color |= value << (16 - 8 * channel);
+            color[channel] = upper + (lower - upper) * shareY;
         }
-        return color;
+
+        if (barShare > 0f) {
+            float red = color[0];
+            float green = color[1];
+            float blue = color[2];
+            toBarTone(color);
+            color[0] = red + (color[0] - red) * barShare;
+            color[1] = green + (color[1] - green) * barShare;
+            color[2] = blue + (color[2] - blue) * barShare;
+        }
+
+        int result = 0xFF000000;
+        for (int channel = 0; channel < CHANNELS; channel++) {
+            int value = Math.min(255, Math.max(0, Math.round(color[channel] * strength)));
+            result |= value << (16 - 8 * channel);
+        }
+        return result;
     }
 }

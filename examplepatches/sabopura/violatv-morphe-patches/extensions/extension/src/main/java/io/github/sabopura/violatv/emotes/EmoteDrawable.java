@@ -11,13 +11,22 @@ import android.graphics.drawable.Animatable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.view.View;
 import android.widget.TextView;
 
+import io.github.sabopura.violatv.core.Features;
+import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Retry;
+
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -25,26 +34,40 @@ import java.util.WeakHashMap;
 /**
  * An emote in a chat message: [height] tall, as wide as its image allows once the image has come; until
  * then an empty square. One image is shared by every message showing the emote, and an animated one moves
- * in each of their views.
+ * in each of their views while [moving] (Twitch's Animated Emotes), else shows its first frame.
  */
 final class EmoteDrawable extends Drawable {
+    private static final int FEATURE = Features.EMOTES_THIRD_PARTY;
     private static final int KEPT = 300;
-    /** Loaded images by address, the least used ones let go first. */
-    static final Map<String, Image> IMAGES = Collections.synchronizedMap(new LinkedHashMap<String, Image>(64, 0.75f, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, Image> eldest) {
-            return size() > KEPT;
-        }
-    });
-
-    /** Addresses whose image couldn't be had this time the app runs. */
-    static final Set<String> FAILED = Collections.synchronizedSet(new java.util.HashSet<>());
+    /**
+     * By address, under one lock: the images come (the least used let go first), and the emotes waiting for one (an
+     * emote whose message is gone is let go with it). Taking the waiting emotes off and putting the image in are one
+     * step, so an emote asking meanwhile either waits for the read or takes the image (QA 1.1.0, Q13c).
+     */
+    static final Map<String, Image> IMAGES = kept();
+    static final Map<String, Map<EmoteDrawable, Boolean>> WAITING = kept();
+    /**
+     * Which address is being read, one at a time however many messages show it before it comes (QA 1.1.0, Q6-R2-44),
+     * on two threads of their own, so a burst of images never pushes a list out of its line (Q13d); asked again after
+     * a failure that may pass, never one refused (gone, too big, an image that can't be decoded).
+     */
+    static final Retry NETWORK = new Retry(2);
 
     private final int height;
     /** The image's address, which feature E10 shows when the emote is tapped. */
     final String url;
     private final WeakReference<TextView> view;
+    private final boolean moving;
     private volatile Image image;
     private int width;
+
+    private static <V> Map<String, V> kept() {
+        return new LinkedHashMap<String, V>(64, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<String, V> eldest) {
+                return size() > KEPT;
+            }
+        };
+    }
 
     /** An image, and the views that show it. */
     static final class Image implements Drawable.Callback {
@@ -56,69 +79,180 @@ final class EmoteDrawable extends Drawable {
             drawable.setCallback(this);
         }
 
+        /** From Android's drawing of an animation, as each of the three below: an error stops the feature (QA 1.1.0, Q13d). */
         @Override
         public void invalidateDrawable(Drawable who) {
-            synchronized (views) {
-                for (View view : views) view.invalidate();
+            try {
+                synchronized (views) {
+                    for (View view : views) if (showing(view)) view.invalidate();
+                }
+            } catch (Throwable error) {
+                Guard.failed(FEATURE, error);
             }
+        }
+
+        /**
+         * Whether [view] is on screen now: attached, in a window that shows. The next frame is asked of such a view
+         * only, so an animation stops when the chat is left or the app goes to the background (no view would draw
+         * it), and starts again when a view showing it draws (an animated drawable asks for its next frame as it is
+         * drawn). On the main thread only.
+         */
+        static boolean showing(View view) {
+            return view.isAttachedToWindow() && view.getWindowVisibility() == View.VISIBLE;
         }
 
         @Override
         public void scheduleDrawable(Drawable who, Runnable what, long when) {
-            synchronized (views) {
-                for (View view : views) {
-                    view.postDelayed(what, Math.max(0, when - android.os.SystemClock.uptimeMillis()));
-                    return;
+            try {
+                synchronized (views) {
+                    for (View view : views) {
+                        if (!showing(view)) continue;
+                        view.postDelayed(what, Math.max(0, when - android.os.SystemClock.uptimeMillis()));
+                        return;
+                    }
                 }
+            } catch (Throwable error) {
+                Guard.failed(FEATURE, error);
             }
         }
 
         @Override
         public void unscheduleDrawable(Drawable who, Runnable what) {
-            synchronized (views) {
-                for (View view : views) view.removeCallbacks(what);
+            try {
+                synchronized (views) {
+                    for (View view : views) view.removeCallbacks(what);
+                }
+            } catch (Throwable error) {
+                Guard.failed(FEATURE, error);
             }
         }
     }
 
-    EmoteDrawable(String url, int height, TextView view) {
+    EmoteDrawable(String url, int height, TextView view, boolean moving) {
         this.url = url;
         this.height = height;
         this.view = new WeakReference<>(view);
+        this.moving = moving;
         width = height;
-        Image known = IMAGES.get(url);
-        if (known != null) {
-            show(known, view);
-        } else if (!FAILED.contains(url)) {
-            Emotes.run(() -> {
-                Image loaded = load(url);
-                if (loaded == null) return;
-                IMAGES.put(url, loaded);
-                TextView shown = this.view.get();
-                if (shown != null) shown.post(() -> {
-                    show(loaded, shown);
-                    // The width changed: lay the text out again around it.
-                    shown.setText(shown.getText());
-                });
-            });
-        }
+        ask(false);
         setBounds(0, 0, width, height);
     }
 
-    /** The image at [url], or null when it can't be had (no network, gone, not an image): then it stays an empty square, and isn't asked for again. */
-    static Image load(String url) {
-        try {
-            return new Image(decode(Emotes.fetch(url)));
-        } catch (java.io.IOException failed) {
-            FAILED.add(url);
-            return null;
+    /**
+     * Takes the image when it came ([relayout]: the row is laid out again around it), else waits for it and asks for
+     * it, unless it is being read, it was refused, or its wait after a failure did not go by: then the next time this
+     * is drawn asks again. Its read is let go when no emote waits for it any more ([Retry]).
+     */
+    private void ask(boolean relayout) {
+        Image known;
+        synchronized (IMAGES) {
+            known = IMAGES.get(url);
+            if (known == null) {
+                Map<EmoteDrawable, Boolean> waiting = WAITING.get(url);
+                if (waiting == null) WAITING.put(url, waiting = new WeakHashMap<>());
+                waiting.put(this, Boolean.TRUE);
+            }
+        }
+        TextView in = view.get();
+        if (known == null) {
+            NETWORK.read(url, FEATURE, () -> waits(url), () -> read(url));
+        } else if (in != null) {
+            show(known, in);
+            if (relayout) in.post(() -> relayout(in));
         }
     }
 
-    private void show(Image loaded, TextView shown) {
+    /** Whether an emote waits for the image at [url]. */
+    static boolean waits(String url) {
+        synchronized (IMAGES) {
+            Map<EmoteDrawable, Boolean> waiting = WAITING.get(url);
+            if (waiting != null && waiting.isEmpty()) WAITING.remove(url);
+            return waiting != null && !waiting.isEmpty();
+        }
+    }
+
+    /**
+     * Reads the image at [url] (off the main thread, where no view is touched) and hands it to the emotes waiting for
+     * it, by their rows: the main thread shows it in each. An image that can't be decoded is refused alone; an answer
+     * that is no image (a Wi-Fi's login page) may pass.
+     */
+    static void read(String url) throws java.io.IOException {
+        byte[] read = Emotes.fetch(url);
+        Image loaded;
+        try {
+            loaded = new Image(decode(read));
+        } catch (java.io.IOException notAnImage) {
+            throw new Retry.Unexpected(url + " is no image");
+        } catch (RuntimeException broken) {
+            throw new Retry.Refused(url + " can't be decoded: " + broken);
+        }
+        List<EmoteDrawable> waiting;
+        synchronized (IMAGES) {
+            IMAGES.put(url, loaded);
+            Map<EmoteDrawable, Boolean> left = WAITING.remove(url);
+            waiting = left == null ? Collections.emptyList() : new ArrayList<>(left.keySet());
+        }
+        Map<TextView, List<EmoteDrawable>> byView = new HashMap<>();
+        for (EmoteDrawable emote : waiting) {
+            TextView shown = emote.view.get();
+            if (shown == null) continue;
+            List<EmoteDrawable> emotes = byView.get(shown);
+            if (emotes == null) byView.put(shown, emotes = new ArrayList<>());
+            emotes.add(emote);
+        }
+        for (Map.Entry<TextView, List<EmoteDrawable>> each : byView.entrySet()) {
+            TextView shown = each.getKey();
+            shown.post(() -> loaded(loaded, shown, each.getValue()));
+        }
+    }
+
+    /**
+     * On the main thread: the image came for [emotes] of [shown], shown in those its text still holds (a row bound
+     * again meanwhile shows another message), and the row laid out again around them, once. A row off the screen
+     * takes it as it is drawn.
+     */
+    static void loaded(Image loaded, TextView shown, List<EmoteDrawable> emotes) {
+        try {
+            if (!shown.isAttachedToWindow()) return;
+            CharSequence text = shown.getText();
+            boolean any = false;
+            for (EmoteDrawable emote : emotes) {
+                if (!holds(text, emote)) continue;
+                emote.show(loaded, shown);
+                any = true;
+            }
+            if (any) shown.setText(text);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
+    /** Lays [shown]'s text out again around an image come. */
+    static void relayout(TextView shown) {
+        try {
+            shown.setText(shown.getText());
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
+    /** Whether [text] shows [emote] (as an image, or over the emote before it). */
+    static boolean holds(CharSequence text, EmoteDrawable emote) {
+        if (!(text instanceof Spanned)) return false;
+        Spanned spanned = (Spanned) text;
+        for (ImageSpan span : spanned.getSpans(0, spanned.length(), ImageSpan.class)) if (span.getDrawable() == emote) return true;
+        for (Overlay over : spanned.getSpans(0, spanned.length(), Overlay.class)) if (over.image == emote) return true;
+        return false;
+    }
+
+    void show(Image loaded, TextView shown) {
         image = loaded;
         loaded.views.add(shown);
-        if (loaded.drawable instanceof Animatable && !((Animatable) loaded.drawable).isRunning()) ((Animatable) loaded.drawable).start();
+        if (loaded.drawable instanceof Animatable) {
+            Animatable animation = (Animatable) loaded.drawable;
+            if (moving && !animation.isRunning()) animation.start();
+            else if (!moving && animation.isRunning()) animation.stop();
+        }
         int w = loaded.drawable.getIntrinsicWidth(), h = loaded.drawable.getIntrinsicHeight();
         width = widthFor(w, h, height);
         setBounds(0, 0, width, height);
@@ -146,12 +280,24 @@ final class EmoteDrawable extends Drawable {
         return Build.VERSION.SDK_INT;
     }
 
+    /**
+     * Draws the image; while it hasn't come, the emote is an empty square that asks for it again (its row is on screen
+     * now), or takes it when another message's read brought it meanwhile.
+     */
     @Override
     public void draw(Canvas canvas) {
-        Image shown = image;
-        if (shown == null) return;
-        shown.drawable.setBounds(getBounds());
-        shown.drawable.draw(canvas);
+        try {
+            Image shown = image;
+            if (shown == null) {
+                // Not while the switch is off: each frame would ask again for a read that is let go.
+                if (Emotes.on()) ask(true);
+                return;
+            }
+            shown.drawable.setBounds(getBounds());
+            shown.drawable.draw(canvas);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
     }
 
     @Override

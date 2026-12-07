@@ -13,4 +13,4 @@ Locket's `Home` component initializes its camera state via `useState("front")` b
 - Injects a runtime-guarded trampoline (`GuardInitialCameraFacing`) before that `useState("front")` call inside `Home`, checking `RNFBConfigModule["cameraPosition"]`.
 - When enabled, swaps the initial argument to `"back"`; when disabled or paused in **Locket Patches**, leaves `"front"` untouched.
 - The camera flip button (`front` <-> `back`), Dual Camera, and QR Scanner behavior remain untouched.
-- Enabled by default (`default: true`), toggleable in **Locket Patches** (`Restart` required).
+- Enabled by default in Morphe (`default: true`); **defaults OFF in Locket Patches Settings** (`Restart` required to apply).

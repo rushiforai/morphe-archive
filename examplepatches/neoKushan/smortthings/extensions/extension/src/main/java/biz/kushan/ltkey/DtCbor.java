@@ -78,6 +78,10 @@ final class DtCbor {
                     case 21: return Boolean.TRUE;
                     case 22: return null;                   // null
                     case 23: return null;                   // undefined
+                    case 24: u8(); return null;             // 1-byte simple value
+                    case 25: readBytes(2); return null;     // IEEE 754 half-precision float
+                    case 26: readBytes(4); return null;     // IEEE 754 single-precision float
+                    case 27: readBytes(8); return null;     // IEEE 754 double-precision float
                     default: throw new IllegalStateException("unsupported simple/float: " + minor);
                 }
             default: throw new IllegalStateException("bad major type");

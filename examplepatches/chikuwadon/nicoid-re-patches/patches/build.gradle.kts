@@ -44,7 +44,7 @@ dependencies {
     add(nicoidTestJson.name, "org.json:json:20260814")
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
-    add(nicoidD8.name, "com.android.tools:r8:9.5.29")
+    add(nicoidD8.name, "com.android.tools:r8:9.5.33")
     add(nicoidSmali.name, "org.smali:smali:2.5.2")
     add(nicoidBaksmali.name, "org.smali:baksmali:2.5.2")
 }

@@ -4,12 +4,17 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.Match
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.PackedSwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -169,10 +174,14 @@ fun BytecodePatchContext.firstUseOf(constant: String): Pair<MutableMethod, Metho
  * `Lowner;->name:Ltype;` of the field the matched toString prints after [label] (Kotlin's data classes print
  * each field after its name). R8 loads labels early and prints through shared helpers (label, value, label,
  * value...), so the toString is followed register by register: what each call prints, in order, skipping the
- * StringBuilder it passes along; the value printed right after the label is the field.
+ * StringBuilder it passes along; the value printed right after the label is the field. A helper of Twitch's that
+ * takes its labels and values in another order (32.1.0's `("ChatMessageUser(userId=", ", username=", id, name)`)
+ * prints them in the order it appends them, read from its code.
  */
-fun Match.fieldAfter(label: String): String {
-    val code = originalMethod.implementation?.instructions?.toList().orEmpty()
+fun Match.fieldAfter(label: String): String = fieldAfter(originalMethod, label, ::classDefByOrNull)
+
+internal fun fieldAfter(toString: Method, label: String, classes: (String) -> ClassDef?): String {
+    val code = toString.implementation?.instructions?.toList().orEmpty()
     val held = HashMap<Int, Any>()  // register -> label String, FieldReference, or BUILDER
     val printed = ArrayList<Any?>()
     var lastCallBuilds = false
@@ -187,7 +196,9 @@ fun Match.fieldAfter(label: String): String {
                     is RegisterRangeInstruction -> (i.startRegister until i.startRegister + i.registerCount).toList()
                     else -> emptyList()
                 }
-                registers.filter { held[it] !== BUILDER }.forEach { printed += held[it] }
+                val order = if (i.opcode == Opcode.INVOKE_STATIC || i.opcode == Opcode.INVOKE_STATIC_RANGE) appendOrder(reference, classes) else null
+                val arguments = if (order == null) registers else argumentRegisters(reference, registers).let { at -> order.map { at[it] } }
+                arguments.filter { held[it] !== BUILDER }.forEach { printed += held[it] }
                 lastCallBuilds = reference.returnType == "Ljava/lang/StringBuilder;" ||
                     (reference.definingClass == "Ljava/lang/StringBuilder;" && reference.name == "<init>")
                 if (reference.definingClass == "Ljava/lang/StringBuilder;" && reference.name == "<init>") held[registers.first()] = BUILDER
@@ -197,13 +208,77 @@ fun Match.fieldAfter(label: String): String {
         }
     }
     val at = printed.indexOf(label)
-    if (at < 0) throw PatchException("${originalMethod.definingClass} does not print \"$label\"")
+    if (at < 0) throw PatchException("${toString.definingClass} does not print \"$label\"")
     val field = printed.getOrNull(at + 1) as? FieldReference
-        ?: throw PatchException("${originalMethod.definingClass} prints no field after \"$label\"")
+        ?: throw PatchException("${toString.definingClass} prints no field after \"$label\"")
     return "${field.definingClass}->${field.name}:${field.type}"
 }
 
 private val BUILDER = Any()
+
+/** The moves of one register's value to another (a long or double's take two and are not followed). */
+private val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/** The first register of each of [call]'s arguments among [registers] (a long or double takes two). */
+private fun argumentRegisters(call: MethodReference, registers: List<Int>): List<Int> =
+    call.parameterTypes.runningFold(0) { at, type -> at + if (type == "J" || type == "D") 2 else 1 }.dropLast(1).map { registers[it] }
+
+/**
+ * For a static method of Twitch's that only appends its parameters to a StringBuilder (R8's outlined string
+ * helpers), the indexes of its parameters in the order it appends them; null for any other method, which prints its
+ * arguments in their order. Each parameter but a StringBuilder must be appended once, and passed to nothing else (an int
+ * may instead size the builder, and then prints nothing).
+ */
+private fun appendOrder(call: MethodReference, classes: (String) -> ClassDef?): List<Int>? {
+    if (!inTwitch(call.definingClass)) return null
+    val params = call.parameterTypes.map(CharSequence::toString)
+    val method = classes(call.definingClass)?.methods?.firstOrNull {
+        it.name == call.name && it.parameterTypes.map(CharSequence::toString) == params && it.returnType == call.returnType
+    } ?: return null
+    if (!AccessFlags.STATIC.isSet(method.accessFlags)) return null
+    val implementation = method.implementation ?: return null
+    val widths = params.map { if (it == "J" || it == "D") 2 else 1 }
+    val first = implementation.registerCount - widths.sum()
+    val parameterAt = widths.runningFold(first) { at, width -> at + width }.dropLast(1).withIndex()
+        .associateTo(HashMap()) { (index, register) -> register to index }
+    val order = ArrayList<Int>()
+    val sized = HashSet<Int>()  // parameters a builder is made with as its capacity
+    for (i in implementation.instructions) {
+        val reference = (i as? ReferenceInstruction)?.reference
+        if (reference is MethodReference) {
+            val registers = when (i) {
+                is FiveRegisterInstruction -> listOf(i.registerC, i.registerD, i.registerE, i.registerF, i.registerG).take(i.registerCount)
+                is RegisterRangeInstruction -> (i.startRegister until i.startRegister + i.registerCount).toList()
+                else -> emptyList()
+            }
+            if (reference.definingClass != "Ljava/lang/StringBuilder;") {
+                if (registers.any { it in parameterAt }) return null
+                continue
+            }
+            // The first register is the builder; the one after it is what is appended (or, for its toString, nothing).
+            // A builder made from text starts with it; one made with a capacity (an int) prints nothing of it.
+            val passed = registers.drop(1)
+            val made = reference.name == "<init>"
+            val takes = reference.parameterTypes.map(CharSequence::toString)
+            when {
+                reference.name == "append" || (made && (takes == listOf("Ljava/lang/String;") || takes == listOf("Ljava/lang/CharSequence;"))) ->
+                    passed.forEach { register -> parameterAt[register]?.let(order::add) }
+                made && takes == listOf("I") -> passed.forEach { register -> parameterAt[register]?.let(sized::add) }
+                passed.any { it in parameterAt } -> return null
+            }
+        } else if (i.opcode in MOVES) {
+            // A parameter moved to another register is still that parameter there.
+            val move = i as TwoRegisterInstruction
+            val from = parameterAt[move.registerB]
+            if (from != null) parameterAt[move.registerA] = from else parameterAt.remove(move.registerA)
+        } else if (i.opcode.setsRegister() && i is OneRegisterInstruction) {
+            // Written over (D8 reuses a parameter's register for the result): no longer that parameter.
+            parameterAt.remove(i.registerA)
+        }
+    }
+    val printed = params.indices.filter { params[it] != "Ljava/lang/StringBuilder;" && it !in sized }
+    return order.takeIf { it.sorted() == printed }
+}
 
 /**
  * The key of the matched method's packed switch whose case holds the instruction at [index]: the case

@@ -1,0 +1,1 @@
+-keep class io.github.zhou13.tradingview.local.** { *; }

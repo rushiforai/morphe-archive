@@ -18,6 +18,7 @@ import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.util.ControlFlow
 import app.morphe.util.definitionReaches
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -96,7 +97,8 @@ class QuietContactsNagFixtureTest {
                 assertEquals("$name: the badge stays stock", badgeStock.map(::operation), badgeAfter.map(::operation))
                 assertFalse("$name: no mark", badgeStock.any { it.string() == "!" })
                 val sets = badgeStock.indices.filter { badgeStock[it].reference() == badgeStock[clearCall].reference() }
-                assertEquals("$name: the badge's two text calls", 2, sets.size)
+                // Plus 13.4.3.0 adds a third, earlier arm that clears it the same way before the flag is read.
+                assertEquals("$name: the badge's two text calls after the flag", 2, sets.count { it > badgeGate })
                 val zero = (badgeGate - 1 downTo 0).first { badgeStock[it].opcode.setsRegister() && badgeStock[it].namedRegisters()[0] == clearText }
                 assertTrue("$name: the shared text is null", badgeStock[zero].opcode == Opcode.CONST_4 &&
                     (badgeStock[zero] as NarrowLiteralInstruction).narrowLiteral == 0)
@@ -112,9 +114,10 @@ class QuietContactsNagFixtureTest {
                     ControlFlow.of(sites.badge).normal[badgeGate + 4].toSet())
                 val mark = badgeAfter.indexOfFirst { it.string() == "!" }
                 assertFalse("$name: the mark is reached around the gate", mark in reachable(ControlFlow.of(sites.badge), 0, badgeGate + 4))
-                // The clear passes null where the mark passes "!".
-                assertTrue("$name: the clear passes null", badgeStock[clearCall - 1].let { it.opcode == Opcode.CONST_4 &&
-                    it.namedRegisters()[0] == clearText && (it as NarrowLiteralInstruction).narrowLiteral == 0 })
+                // The clear passes null where the mark passes "!". 13.4 loads that null at the method's top.
+                val nulls = ControlFlow.of(badge).writesReaching(clearCall, clearText)
+                assertTrue("$name: the clear passes null", nulls.isNotEmpty() && nulls.all { at -> at >= 0 && badgeStock[at].let {
+                    it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0 } })
             }
 
             val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "quietContactsNag" }.instructions()

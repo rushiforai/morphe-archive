@@ -26,6 +26,8 @@ public final class BrowsingHistory {
     private static final ThreadLocal<Boolean> folding=new ThreadLocal<>();
     private static final LinkedHashMap<String,DeletedHistory> deletedHistory=new LinkedHashMap<>();
     private static final LinkedHashMap<String,DeletedHistory> archivedThreads=new LinkedHashMap<>();
+    // Access under archivedThreads, since adapter construction can run off the UI thread.
+    private static final Map<Object,String> postKeys=new java.util.WeakHashMap<>();
     private static final ThreadLocal<HistoryDelete> HISTORY_DELETE=new ThreadLocal<>();
     private static final class HistoryDelete {
         final Object fragment;final int mode;final long id,visited;final String board;
@@ -72,19 +74,23 @@ public final class BrowsingHistory {
             // The native delete caller still holds adapter positions until it
             // returns. Mutating its source in that stack can remove the next
             // row or leave a stale selection after the final starred row.
-            try{HiddenDroppedThreads.removeRememberedHistoryThread(board,threadId);}
+            markArchived(board,threadId);
+            try{HiddenDroppedThreads.removeRememberedThread(board,threadId,true);}
             catch(RuntimeException error){Log.w("Haiagaru","Deleted history source update unavailable",error);}
             try{removeDeletedHistoryThread(board,threadId,removedVisited);}
             catch(RuntimeException error){Log.w("Haiagaru","Deleted history display update unavailable",error);}
-            // Favorites/unread also retain display copies. The same short-lived
-            // removal guard used after archiving prevents their stale source
-            // from restoring a deleted row before the next native reload.
-            markArchived(board,threadId);
-            List<Activity> homes=GlobalSearchHome.activitiesForLabels();
-            for(Activity home:homes)refreshVisible(home);
-            if(homes.isEmpty()){
-                List<Legacy> tracked;synchronized(legacyFragments){tracked=new ArrayList<>(legacyFragments);}
-                for(Legacy entry:tracked){Object fragment=entry.fragment.get();if(fragment!=null)applyLegacy(fragment,entry.mode);}
+            // A covered HOME fragment can still own the live adapter in tablet
+            // mode and when a separate thread Activity is closing.
+            if (context != null && !"0.8.10.242 dev".equals(RuntimeVersion.get(context))) {
+                List<Legacy> tracked;
+                synchronized (legacyFragments) { tracked = new ArrayList<>(legacyFragments); }
+                for (Legacy entry : tracked) {
+                    Object fragment = entry.fragment.get();
+                    if (fragment != null && (fullDeleteMode(entry.mode) || Math.abs(entry.mode)==104))
+                        applyLegacy(fragment, entry.mode);
+                }
+            } else {
+                for (Activity home : GlobalSearchHome.activitiesForLabels()) refreshVisible(home);
             }
         };
         new android.os.Handler(android.os.Looper.getMainLooper()).post(update);
@@ -223,9 +229,16 @@ public final class BrowsingHistory {
             while(archivedThreads.size()>512)archivedThreads.remove(archivedThreads.keySet().iterator().next());
         }
     }
+    static boolean fullDeleteMode(int mode) {
+        int screen = HomeThreadOrder.logicalMode(mode);
+        return screen == 100 || screen == 101 || screen == 102 || screen == 103
+                || screen == 108 || screen == 109;
+    }
     static List<?> withoutArchivedThreads(List<?> rows,int mode){
-        int screen=Math.abs(mode);
-        if(rows==null||(screen!=100&&screen!=101&&screen!=102&&screen!=103&&screen!=108&&screen!=109))return rows;
+        boolean posts=Math.abs(mode)==104;
+        if(rows==null||!posts&&!fullDeleteMode(mode))return rows;
+        String version=posts?RuntimeVersion.get(context):null;
+        if(posts&&!"0.8.10.191 dev".equals(version)&&!"0.8.10.226 dev".equals(version))return rows;
         synchronized(archivedThreads){
             if(archivedThreads.isEmpty())return rows;
             long now=System.currentTimeMillis();
@@ -234,14 +247,44 @@ public final class BrowsingHistory {
             List<Object> kept=null;
             for(int i=0;i<rows.size();i++){
                 Object row=rows.get(i);
-                DeletedHistory archive=archivedThreads.get(HomeThreadOrder.key(row));
-                if(archive!=null&&historyVisited(row)<=archive.visited){
+                if(posts?deletedPost(row,version):archivedRow(row)){
                     if(kept==null)kept=new ArrayList<>(rows.subList(0,i));
                 }else if(kept!=null)kept.add(row);
             }
+            if(posts&&kept!=null)HiddenDroppedThreads.removeEmptyPostHeadings(kept);
             return kept==null?rows:kept;
         }
     }
+
+    private static boolean archivedRow(Object row) {
+        DeletedHistory deletion=archivedThreads.get(HomeThreadOrder.key(row));
+        return deletion!=null&&historyVisited(row)<=deletion.visited;
+    }
+
+    /** Post rows have a native URL rather than the board/thread fields of HOME rows. */
+    private static boolean deletedPost(Object row,String version) {
+        try {
+            Object post=HiddenDroppedThreads.postData(row);
+            if(post==null)return false;
+            long posted=HiddenDroppedThreads.postedAt(post);
+            if(posted<=0)return false; // A saved draft is independent of the deleted log.
+            String key=postKeys.get(post);
+            if(key==null){
+                Object info=OpenTabsRefresh.parseInfo(context,HiddenDroppedThreads.postUrl(post));
+                if(info==null)return false;
+                Object board=RefreshTargets.nativeBoard(info,version);
+                Object number=field(info,version.contains("226")?"c":"e").get(info);
+                if(board==null||!(number instanceof Long))return false;
+                key=OpenTabsRefresh.identity(board.toString(),(Long)number);
+                postKeys.put(post,key);
+            }
+            DeletedHistory deletion=archivedThreads.get(key);
+            return deletion!=null&&posted<=deletion.visited;
+        }catch(Exception unavailable){
+            return false;
+        }
+    }
+
     private static List<?> withoutRecentlyDeleted(List<?> rows){
         if(rows==null)return null;
         long now=System.currentTimeMillis();

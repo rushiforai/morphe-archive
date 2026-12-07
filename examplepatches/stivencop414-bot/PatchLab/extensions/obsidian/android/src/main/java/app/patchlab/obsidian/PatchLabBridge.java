@@ -126,6 +126,38 @@ public final class PatchLabBridge {
     }
 
     @JavascriptInterface
+    public String startOAuthSignIn(String provider, String clientId, String scopes) {
+        try {
+            return ok(PatchLabOAuthManager.startInteractiveSignIn(activity, webView, provider, clientId, scopes));
+        } catch (Throwable t) { return err(t); }
+    }
+
+    @JavascriptInterface
+    public String cancelOAuthSignIn() {
+        PatchLabOAuthManager.cancelActiveFlow();
+        return ok(true);
+    }
+
+    @JavascriptInterface
+    public String ensureFreshOAuthToken(String reqId, String provider) {
+        try {
+            PatchLabOAuthManager.ensureFreshTokenAsync(reqId, provider, webView);
+            return ok(reqId);
+        } catch (Throwable t) { return err(t); }
+    }
+
+    @JavascriptInterface
+    public String getOAuthStatus(String provider) {
+        return ok(PatchLabOAuthManager.getStatus(provider));
+    }
+
+    @JavascriptInterface
+    public String signOutOAuth(String provider) {
+        PatchLabOAuthManager.signOut(provider);
+        return ok(PatchLabOAuthManager.getStatus(provider));
+    }
+
+    @JavascriptInterface
     public String httpRequest(String reqId, String specJson) {
         try {
             PatchLabHttpClient.executeAsync(reqId, specJson, webView);

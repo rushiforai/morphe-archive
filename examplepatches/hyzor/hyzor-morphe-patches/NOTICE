@@ -30,7 +30,7 @@ additional Calm 7.6.1 support.
 The chess.com patches (patches/src/main/kotlin/dev/hyzor/patches/chesscom and
 extensions/chesscom) are derived from Noam's Morphe Patches
 (https://github.com/ImNoammm/Noams-Morphe-Patches), GPLv3, with additional
-chess.com 4.10.27 support. The chess.com clone patch is derived from
+chess.com 4.10.27 and 4.10.33 support. The chess.com clone patch is derived from
 PrathxmOp/Prathxm-Patches (https://github.com/PrathxmOp/Prathxm-Patches), GPL-3.0.
 
 The Sleep as Android patches (patches/src/main/kotlin/dev/hyzor/patches/sleep) descend from

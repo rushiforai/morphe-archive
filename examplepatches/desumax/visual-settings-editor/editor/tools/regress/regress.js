@@ -9049,6 +9049,104 @@ const CHECKS = [
     },
   },
   {
+    name: "turning-on-a-button-card-shows-the-button",
+    report: "Dec 6 (Max): Show Replay slower button turned on (or off) only played its story and the button was nowhere in the preview; turned on, the story should stop and the player show the button, and a tap on the card or turning it off should play the story again",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const out = [];
+      // (and the other cards that add a button on a screen their tab's preview draws: Max chose that scope, Dec 6)
+      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search"]) {
+        await p.evaluate(async K => { setPicker(false); setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
+        const st = () => p.evaluate(K => ({ story: $("canvas").classList.contains("show"), btn: !!document.querySelector(`#stage [data-k="${K}"]`), on: !!state[K] }), K);
+        const sw = async () => { await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .side > :is(.sw, .lt7)`).click(), K); await sleep(900); };
+        const card = async () => { const xy = await p.evaluate(K => { const q = document.querySelector(`#list [data-row="${K}"] .sum`).getBoundingClientRect(); return [q.x + 20, q.y + q.height / 2]; }, K); await p.touchscreen.tap(xy[0], xy[1]); await sleep(900); };
+        const s0 = await st(); if (!s0.story) out.push(`${K}: setup: its story does not play when its card is chosen`);
+        await sw(); const s1 = await st();
+        if (!s1.on) out.push(`${K}: setup: did not turn on`);
+        else if (s1.story || !s1.btn) out.push(`${K}: turned on, the preview ${s1.story ? "still plays the story" : ""}${!s1.btn ? " and the player has no such button" : ""}`);
+        await card(); const s2 = await st(); if (!s2.story) out.push(`${K}: a tap on its card again does not play the story`);
+        await sw(); const s3 = await st(); if (s3.on || !s3.story) out.push(`${K}: turned off, the story does not play`);
+      }
+      ok(!out.length, out.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "pressed-glass-moves-nothing-under-it",
+    report: "Dec 6 (Max): pressing the sub-options pill of Player controls background (sub-options unfolded) made the pill flicker between three places, and the tap did nothing; the glass's own drawing made the list fit the title again every frame",
+    async run() {
+      // The glass draws into the page every frame of a press (its bubble, its lens copies after the part, its classes):
+      // the list must not take that for a change (it fitted the title again every frame, and the pill's corner place
+      // needed it to be its line's last child, which the lens copy following it broke). Held on the pill, the pill stays
+      // where it is and the tap folds the sub-options; held on a toggle, the list sees no change but the glass's.
+      const K = "morphe_hide_player_control_buttons_background", out = [];
+      for (const width of [384, 360]) {
+        const { p, ctx, errors } = await open("app/index.html", { touch: true, viewport: { width, height: 896 } });
+        await p.evaluate(async K => { uiPick("glass"); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1500));
+          const b = () => document.querySelector(`#list [data-row="${K}"] .kidbtn:not(.kidin)`);
+          if (b() && b().getAttribute("aria-expanded") !== "true") { b().click(); await new Promise(r => setTimeout(r, 900)); }
+          document.querySelector(`#list [data-row="${K}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 900)); }, K);
+        const xy = await p.evaluate(K => { const k = document.querySelector(`#list [data-row="${K}"] .kidbtn:not(.kidin)`); if (!k || k.getAttribute("aria-expanded") !== "true") return null; const q = k.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, K);
+        if (!xy) { out.push(`${width}: setup: the sub-options pill is missing or folded`); await ctx.close(); continue; }
+        // where the pill is in its card each frame, and every change the list sees that is not the glass's own
+        await p.evaluate(K => { const W = window; W.__pl = []; W.__rec = [];
+          W.__mo = new MutationObserver(rs => rs.forEach(r => { if (!(typeof glassOwns === "function" && glassOwns(r))) W.__rec.push(r.type + ":" + (r.attributeName || "") + ":" + (r.target.className || r.target.nodeName)); }));
+          W.__mo.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
+          const t0 = performance.now(), f = () => { const r = document.querySelector(`#list [data-row="${K}"]`), k = r && r.querySelector(".kidbtn:not(.kidin)"); if (k) { const q = k.getBoundingClientRect(), rr = r.getBoundingClientRect(); W.__pl.push([Math.round(q.x - rr.x), Math.round(q.y - rr.y)].join()); } if (performance.now() - t0 < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); }, K);
+        await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await sleep(500);
+        const held = await p.evaluate(() => { __mo.disconnect(); return { places: [...new Set(__pl)], glass: liquidSessions.size, rec: __rec.slice(0, 6) }; });
+        await p.mouse.up(); await sleep(1200);
+        const exp = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .kidbtn:not(.kidin)`)?.getAttribute("aria-expanded"), K);
+        if (!held.glass) out.push(`${width}: setup: no glass on the held pill`);
+        if (held.places.length > 1) out.push(`${width}: the held sub-options pill of Player controls background moved between ${held.places.join(" / ")}`);
+        if (held.rec.length) out.push(`${width}: the list took the pill's glass for a change: ${held.rec.join(", ")}`);
+        if (exp !== "false") out.push(`${width}: the tap on the sub-options pill did not fold the sub-options (aria-expanded ${exp})`);
+        // a toggle held: the list sees no change but the glass's
+        if (width === 384) {
+          const t = await p.evaluate(async K => { const e = document.querySelector(`#list [data-row="${K}"] .side > .lt7`); if (!e) return null; e.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 600)); const q = e.getBoundingClientRect(); return [q.x + q.width * .25, q.y + q.height / 2]; }, K);
+          if (!t) out.push("setup: no toggle on Player controls background");
+          else {
+            await p.evaluate(() => { window.__rec = []; __mo.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true }); });
+            await p.mouse.move(t[0], t[1]); await p.mouse.down(); await sleep(450);
+            const r = await p.evaluate(() => { __mo.disconnect(); return { glass: liquidSessions.size, rec: __rec.slice(0, 6) }; });
+            await p.mouse.up(); await sleep(900);
+            if (!r.glass) out.push("setup: no glass on the held toggle");
+            if (r.rec.length) out.push(`the list took a held toggle's glass for a change: ${r.rec.join(", ")}`);
+          }
+        }
+        if (errors.length) out.push(`${width}: ${errors.join("; ")}`);
+        await ctx.close();
+      }
+      ok(!out.length, out.join("; "));
+    },
+  },
+  {
+    name: "big-moving-parts-keep-their-layer",
+    report: "Dec 6 (Max): in Watch page, switching to Ambient mode flashed everything in the settings list (one blank frame on the phone as the list's slide-in ended and its layer was dropped); other cards may be affected",
+    async run() {
+      // every card with tabs, every tab: during the slide-in and once it has ended, the list stays promoted (will-change),
+      // so the end of the slide-in never makes the browser draw the whole list again into the page
+      const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); setPicker(false); quickSection("watch"); await new Promise(r => setTimeout(r, 900)); });
+      const bad = await p.evaluate(async () => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+        const promoted = () => /opacity/.test(getComputedStyle($("list")).willChange) && /transform/.test(getComputedStyle($("list")).willChange);
+        for (const g of GROUPS.filter(g => g.tabs && g.tabs.length > 1)) for (const [id] of g.tabs) {
+          if (!SECTIONS.some(s => s.id === id)) continue;
+          switchSection(id); let mid = null; await wait(200); mid = promoted(); await wait(700);
+          if (section !== id) { out.push(`${id}: setup: not shown`); continue; }
+          if (!mid || !promoted()) out.push(`${g.title} > ${id}: the list has no layer of its own ${mid ? "after" : "during"} its slide-in`); }
+        // (Dec 6 code review) the other big parts that move keep theirs at rest too, on the menu and on a screen: the
+        // screen (card growth, Back swipe), the card menu (its growth out of the Back arrow) and the preview (tab slides)
+        const big = where => { for (const [sel, need] of [[".editor", /transform/], ["#picker", /transform/], ["#stage", /transform/]]) { const e = document.querySelector(sel); if (!e || !need.test(getComputedStyle(e).willChange)) out.push(`${where}: ${sel} has no layer of its own at rest (will-change ${e && getComputedStyle(e).willChange})`); } };
+        big("a screen"); setPicker(true); await wait(1500); big("the card menu"); setPicker(false); await wait(1500); big("back on a screen");
+        return out; });
+      ok(!bad.length, bad.slice(0, 10).join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-held-has-no-seam-and-tabs-swell-less",
     report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
     async run() {

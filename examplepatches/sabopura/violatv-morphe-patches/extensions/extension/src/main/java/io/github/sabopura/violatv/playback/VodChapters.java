@@ -1,5 +1,6 @@
 package io.github.sabopura.violatv.playback;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.view.View;
@@ -17,6 +18,7 @@ import org.json.JSONObject;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.ScreenDialogs;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
@@ -83,11 +85,25 @@ final class VodChapters {
             }
             Gql.ask(FEATURE, QUERY, "id", id, VodChapters::read, chapters -> {
                 KNOWN.put(id, chapters);
-                show(context, player, chapters);
-            }, () -> Notice.show(context, "Couldn't load the chapters", "チャプターを読み込めませんでした"));
+                if (waiting(player, id, context)) show(context, player, chapters);
+            }, () -> {
+                if (waiting(player, id, context)) Notice.show(context, "Couldn't load the chapters", "チャプターを読み込めませんでした");
+            });
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
+    }
+
+    /**
+     * Whether the viewer still waits for the chapters of video [id] asked for from [player]: a slow answer, or a failure,
+     * may come after the video was closed or another opened, the screen finishing or gone to picture in picture, or the
+     * switch turned off. The list or the note shows only over its own video on a screen still there (QA 1.1.0, R1-7 and
+     * Q6-V9): a dialog on a finished screen throws, and the throw turned the chapters off.
+     */
+    static boolean waiting(Object player, String id, Context context) {
+        if (!on() || OnScreen.presenter() != player || !id.equals(videoOnScreen())) return false;
+        Activity screen = Landscape.activityOf(context);
+        return screen != null && !screen.isFinishing() && !screen.isDestroyed() && !screen.isInPictureInPictureMode();
     }
 
     /** The id of the video on screen, or null: no player on screen, or a live stream's or a clip's. */
@@ -114,13 +130,13 @@ final class VodChapters {
         }
         String[] labels = new String[chapters.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = time(chapters.get(i).startMillis) + "   " + chapters.get(i).name;
-        new AlertDialog.Builder(context)
+        ScreenDialogs.keep(new AlertDialog.Builder(context)
                 .setTitle(label())
                 .setSingleChoiceItems(labels, playing(chapters, position(player)), (dialog, which) -> {
                     dialog.dismiss();
                     seek(player, chapters.get(which).startMillis);
                 })
-                .show();
+                .show(), FEATURE);
     }
 
     /** The chapters in GQL's answer, in order; null when the answer has no video. */

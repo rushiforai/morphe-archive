@@ -13,8 +13,10 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
@@ -80,9 +82,13 @@ final class RamblerStripManagerDialog {
         }
     }
 
-    static void show(Activity activity, Runnable onChanged) {
+    static AlertDialog show(Activity activity, Runnable onChanged) {
+        return show(activity, onChanged, null);
+    }
+
+    static AlertDialog show(Activity activity, Runnable onChanged, Runnable onDismiss) {
         if (activity == null) {
-            return;
+            return null;
         }
         final RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
         final List<RamblerAtMentionStore.Entry> entries = new ArrayList<RamblerAtMentionStore.Entry>();
@@ -237,6 +243,21 @@ final class RamblerStripManagerDialog {
         LinearLayout listBox = new LinearLayout(activity);
         listBox.setOrientation(LinearLayout.VERTICAL);
         listScroll.addView(listBox, matchWrap());
+        listScroll.setOnTouchListener((v, event) -> {
+            ViewParent parent = v.getParent();
+            if (parent != null && event != null) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                    if (listScroll.canScrollVertically(1) || listScroll.canScrollVertically(-1)) {
+                        parent.requestDisallowInterceptTouchEvent(true);
+                    }
+                } else if (action == MotionEvent.ACTION_UP
+                        || action == MotionEvent.ACTION_CANCEL) {
+                    parent.requestDisallowInterceptTouchEvent(false);
+                }
+            }
+            return false;
+        });
         root.addView(listScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 310)));
 
@@ -282,14 +303,17 @@ final class RamblerStripManagerDialog {
             styleChip(activity, selectBtn, pal, multiSelectMode[0]);
             if (addMode[0] == ADD_MODE_NONE) {
                 addPanel.setVisibility(View.GONE);
+                listScroll.setVisibility(View.VISIBLE);
             } else if (addMode[0] == ADD_MODE_SNIPPET) {
                 addPanel.setVisibility(View.VISIBLE);
+                listScroll.setVisibility(View.GONE);
                 addPanelTitle.setText("Add /snippet (trigger → expansion)");
                 primaryInput.setHint("Trigger (e.g. /sig or /addr)");
                 expansionInput.setVisibility(View.VISIBLE);
                 pinNewBox.setVisibility(View.VISIBLE);
             } else {
                 addPanel.setVisibility(View.VISIBLE);
+                listScroll.setVisibility(View.GONE);
                 addPanelTitle.setText("Add @handle, #hashtag, /cmd, email, or phone");
                 primaryInput.setHint("@user #project /plan name@mail.com +88017...");
                 expansionInput.setVisibility(View.GONE);
@@ -554,6 +578,9 @@ final class RamblerStripManagerDialog {
                 syncAddPanel.run();
                 reloadEntries.run();
                 activeTab[0] = TAB_SLASH;
+                if (searchInput.getText() != null && searchInput.getText().length() > 0) {
+                    searchInput.setText("");
+                }
                 rebuildRef[0].run();
                 if (onChanged != null) {
                     onChanged.run();
@@ -575,6 +602,10 @@ final class RamblerStripManagerDialog {
                     addMode[0] = ADD_MODE_NONE;
                     syncAddPanel.run();
                     reloadEntries.run();
+                    activeTab[0] = TAB_ALL;
+                    if (searchInput.getText() != null && searchInput.getText().length() > 0) {
+                        searchInput.setText("");
+                    }
                     rebuildRef[0].run();
                     if (onChanged != null) {
                         onChanged.run();
@@ -609,9 +640,13 @@ final class RamblerStripManagerDialog {
         reloadEntries.run();
         syncAddPanel.run();
 
+        ScrollView outerScroll = new ScrollView(activity);
+        outerScroll.setFillViewport(true);
+        outerScroll.addView(root, matchWrap());
+
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Personalized strip (" + entries.size() + ")")
-                .setView(root)
+                .setView(outerScroll)
                 .setPositiveButton("Done", null)
                 .setNeutralButton("Clear all", null)
                 .create();
@@ -648,8 +683,12 @@ final class RamblerStripManagerDialog {
                 });
             }
         });
+        if (onDismiss != null) {
+            dialog.setOnDismissListener(d -> onDismiss.run());
+        }
         rebuildRef[0].run();
         dialog.show();
+        return dialog;
     }
 
     private static TextView actionChip(

@@ -14,6 +14,8 @@ import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -22,6 +24,7 @@ import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_FEED_PRIV
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_SETTINGS_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
+import io.github.ryuuseiakira.locket.patches.shared.delegateOriginalBodyToSyntheticHelper
 import io.github.ryuuseiakira.locket.patches.shared.guardBooleanReturnEarly
 import io.github.ryuuseiakira.locket.patches.shared.guardNullReturnEarly
 import io.github.ryuuseiakira.locket.patches.shared.guardPromiseBooleanEarly
@@ -333,18 +336,31 @@ val disableTrackingPatch = patch(
             returnValue = false,
         )
 
-        val analyticsEnableMethod = firebaseSetAnalyticsCollectionEnabledFingerprint.method
-        val p1Reg = analyticsEnableMethod.implementation!!.registerCount - 1
+        val rawAnalyticsEnable = firebaseSetAnalyticsCollectionEnabledFingerprint.method
+        val analyticsEnableMethod = if (rawAnalyticsEnable.localRegisterCount() < 1) {
+            rawAnalyticsEnable.delegateOriginalBodyToSyntheticHelper(1)
+        } else {
+            rawAnalyticsEnable
+        }
+        val p1Reg = (analyticsEnableMethod.implementation?.registerCount ?: 2) - 1
+        val forceAnalyticsFalseSmali = if (p1Reg <= 15) {
+            "const/4 p1, 0x0"
+        } else {
+            """
+                const/4 v0, 0x0
+                move/16 p1, v0
+            """.trimIndent()
+        }
         analyticsEnableMethod.addInstructions(
             0,
-            if (p1Reg <= 15) {
-                "const/4 p1, 0x0"
-            } else {
-                """
-                    const/4 v0, 0x0
-                    move/16 p1, v0
-                """.trimIndent()
-            },
+            """
+                const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :cond_allow_analytics_bool
+                $forceAnalyticsFalseSmali
+                :cond_allow_analytics_bool
+            """.trimIndent(),
         )
 
         for (params in firebaseVoidHookParamLists) {
@@ -395,18 +411,88 @@ val disableTrackingPatch = patch(
                     method.parameterTypes == listOf(CONTEXT_TYPE)
             }
             val helperInstructions = helperInitMethod?.implementation?.instructions
+            var sdkFields: List<FieldReference> = emptyList()
             if (helperInitMethod != null && helperInstructions != null) {
-                val superInitIndex = helperInstructions.indexOfFirst { insn ->
+                val insnList = helperInstructions.toList()
+                val p0Raw = helperInitMethod.localRegisterCount()
+                val superInitIndex = insnList.indexOfFirst { insn ->
                     insn.opcode == Opcode.INVOKE_DIRECT &&
                         ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.name == "<init>"
                 }
+                val ctxIputIdx = insnList.indexOfFirst { insn ->
+                    insn.opcode == Opcode.IPUT_OBJECT &&
+                        (insn as? TwoRegisterInstruction)?.registerB == p0Raw &&
+                        ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let { ref ->
+                            ref.definingClass == helperClassType && ref.type == CONTEXT_TYPE
+                        } == true
+                }
                 if (superInitIndex >= 0) {
-                    helperInitMethod.addInstructions(superInitIndex + 1, "return-void")
+                    val insertIndex = maxOf(superInitIndex, ctxIputIdx) + 1
+                    sdkFields = insnList.drop(insertIndex)
+                        .filter { insn ->
+                            insn.opcode == Opcode.IPUT_OBJECT &&
+                                (insn as? TwoRegisterInstruction)?.registerB == p0Raw
+                        }
+                        .mapNotNull { insn ->
+                            ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf { ref ->
+                                ref.definingClass == helperClassType &&
+                                    ref.type.startsWith("L") &&
+                                    ref.type != CONTEXT_TYPE
+                            }
+                        }
+                        .distinctBy { "${it.name}:${it.type}" }
+
+                    if (helperInitMethod.localRegisterCount() < 1) {
+                        throw PatchException(
+                            "$helperClassType-><init>($CONTEXT_TYPE)V needs >= 1 local register for live tracking init guard.",
+                        )
+                    }
+                    helperInitMethod.addInstructions(
+                        insertIndex,
+                        """
+                            const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                            invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                            move-result v0
+                            if-eqz v0, :cond_allow_tracking_init
+                            return-void
+                            :cond_allow_tracking_init
+                        """.trimIndent(),
+                    )
                 }
             }
 
-            for (virtualMethod in helperClassDef.virtualMethods) {
-                if (virtualMethod.returnType == "V" && virtualMethod.implementation != null) {
+            // Guard every void virtual method on the helper both on `isActive(DISABLE_TRACKING)`
+            // AND against uninitialized SDK fields if tracking was toggled OFF live mid-session.
+            for (origVirtual in helperClassDef.virtualMethods.toList()) {
+                if (origVirtual.returnType == "V" && origVirtual.implementation != null) {
+                    val virtualMethod = if (origVirtual.localRegisterCount() < 1) {
+                        origVirtual.delegateOriginalBodyToSyntheticHelper(1)
+                    } else {
+                        origVirtual
+                    }
+                    if (sdkFields.isNotEmpty()) {
+                        val nullChecks = if (virtualMethod.localRegisterCount() in 1..15) {
+                            buildString {
+                                sdkFields.forEachIndexed { idx, field ->
+                                    appendLine("iget-object v0, p0, $helperClassType->${field.name}:${field.type}")
+                                    appendLine("if-nez v0, :cond_sdk_ready_$idx")
+                                    appendLine("return-void")
+                                    appendLine(":cond_sdk_ready_$idx")
+                                }
+                            }.trimEnd()
+                        } else {
+                            buildString {
+                                sdkFields.forEachIndexed { idx, field ->
+                                    appendLine("move-object/from16 v0, p0")
+                                    appendLine("iget-object v0, v0, $helperClassType->${field.name}:${field.type}")
+                                    appendLine("if-nez v0, :cond_sdk_ready_$idx")
+                                    appendLine("return-void")
+                                    appendLine(":cond_sdk_ready_$idx")
+                                }
+                            }.trimEnd()
+                        }
+                        virtualMethod.addInstructions(0, nullChecks)
+                    }
                     virtualMethod.guardVoidEarly(PatchFeatureId.DISABLE_TRACKING)
                 }
             }
@@ -437,7 +523,7 @@ val disableTrackingPatch = patch(
         } ?: throw PatchException("Could not locate onCreate()Z on $RN_CRASHLYTICS_INIT_PROVIDER_CLASS.")
         providerOnCreate.addInstructions(
             0,
-            "invoke-static {p0}, $LOCKET_PATCHES_SETTINGS_CLASS->initFromProvider(Landroid/content/ContentProvider;)V",
+            "invoke-static/range {p0 .. p0}, $LOCKET_PATCHES_SETTINGS_CLASS->initFromProvider(Landroid/content/ContentProvider;)V",
         )
 
         for (anchor in crashlyticsInitConfigAnchors) {
@@ -457,67 +543,69 @@ val disableTrackingPatch = patch(
             matches.single().guardBooleanReturnEarly(PatchFeatureId.DISABLE_TRACKING, returnValue = false)
         }
 
-        val crashlyticsSetBool = Fingerprint(
+        val rawCrashlyticsSetBool = Fingerprint(
             definingClass = FIREBASE_CRASHLYTICS_CLASS,
             name = "setCrashlyticsCollectionEnabled",
             parameters = listOf("Z"),
             returnType = "V",
         ).method
-        if (crashlyticsSetBool.localRegisterCount() >= 1) {
-            val p1Raw = (crashlyticsSetBool.implementation?.registerCount ?: 2) - 1
-            val forceFalseSmali = if (p1Raw <= 15) {
-                "const/4 p1, 0x0"
-            } else {
-                """
-                    const/4 v0, 0x0
-                    move/16 p1, v0
-                """.trimIndent()
-            }
-            crashlyticsSetBool.addInstructions(
-                0,
-                """
-                    const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
-                    invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                    move-result v0
-                    if-eqz v0, :cond_allow_crashlytics_bool
-                    $forceFalseSmali
-                    :cond_allow_crashlytics_bool
-                """.trimIndent(),
-            )
+        val crashlyticsSetBool = if (rawCrashlyticsSetBool.localRegisterCount() < 1) {
+            rawCrashlyticsSetBool.delegateOriginalBodyToSyntheticHelper(1)
         } else {
-            crashlyticsSetBool.addInstructions(0, "const/4 p1, 0x0")
+            rawCrashlyticsSetBool
         }
+        val p1Raw = (crashlyticsSetBool.implementation?.registerCount ?: 2) - 1
+        val forceFalseSmali = if (p1Raw <= 15) {
+            "const/4 p1, 0x0"
+        } else {
+            """
+                const/4 v0, 0x0
+                move/16 p1, v0
+            """.trimIndent()
+        }
+        crashlyticsSetBool.addInstructions(
+            0,
+            """
+                const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :cond_allow_crashlytics_bool
+                $forceFalseSmali
+                :cond_allow_crashlytics_bool
+            """.trimIndent(),
+        )
 
-        val crashlyticsSetBoxedBool = Fingerprint(
+        val rawCrashlyticsSetBoxedBool = Fingerprint(
             definingClass = FIREBASE_CRASHLYTICS_CLASS,
             name = "setCrashlyticsCollectionEnabled",
             parameters = listOf("Ljava/lang/Boolean;"),
             returnType = "V",
         ).method
-        if (crashlyticsSetBoxedBool.localRegisterCount() >= 1) {
-            val p1Raw = (crashlyticsSetBoxedBool.implementation?.registerCount ?: 2) - 1
-            val forceBoxedFalseSmali = if (p1Raw <= 15) {
-                "sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
-            } else {
-                """
-                    sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                    move-object/16 p1, v0
-                """.trimIndent()
-            }
-            crashlyticsSetBoxedBool.addInstructions(
-                0,
-                """
-                    const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
-                    invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
-                    move-result v0
-                    if-eqz v0, :cond_allow_crashlytics_boxed
-                    $forceBoxedFalseSmali
-                    :cond_allow_crashlytics_boxed
-                """.trimIndent(),
-            )
+        val crashlyticsSetBoxedBool = if (rawCrashlyticsSetBoxedBool.localRegisterCount() < 1) {
+            rawCrashlyticsSetBoxedBool.delegateOriginalBodyToSyntheticHelper(1)
         } else {
-            crashlyticsSetBoxedBool.addInstructions(0, "sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;")
+            rawCrashlyticsSetBoxedBool
         }
+        val boxedP1Raw = (crashlyticsSetBoxedBool.implementation?.registerCount ?: 2) - 1
+        val forceBoxedFalseSmali = if (boxedP1Raw <= 15) {
+            "sget-object p1, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
+        } else {
+            """
+                sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+                move-object/16 p1, v0
+            """.trimIndent()
+        }
+        crashlyticsSetBoxedBool.addInstructions(
+            0,
+            """
+                const-string v0, "${PatchFeatureId.DISABLE_TRACKING}"
+                invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :cond_allow_crashlytics_boxed
+                $forceBoxedFalseSmali
+                :cond_allow_crashlytics_boxed
+            """.trimIndent(),
+        )
 
         Fingerprint(
             definingClass = FIREBASE_CRASHLYTICS_CLASS,

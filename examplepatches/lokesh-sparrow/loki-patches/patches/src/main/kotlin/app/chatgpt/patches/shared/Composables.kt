@@ -34,10 +34,22 @@ internal fun composable(tag: String, parameterCount: Int, static: Boolean = true
     },
 )
 
-/** Makes each composable draw nothing. A missing one fails the patch rather than half-applying it. */
+/**
+ * Makes each composable draw nothing.
+ *
+ * A composable the build no longer has is skipped, not failed: ChatGPT removes screens between releases, and the
+ * patch's job is to hide what is there. Only when none of them resolve does the mechanism itself count as broken.
+ */
 internal fun BytecodePatchContext.hideComposables(switch: String, vararg composables: Fingerprint) {
-    composables.forEach { fingerprint ->
-        val method = fingerprint.method
+    var found = 0
+    val missing = mutableListOf<String>()
+    for (fingerprint in composables) {
+        val method = runCatching { fingerprint.method }.getOrNull()
+        if (method == null) {
+            missing += fingerprint.strings?.firstOrNull() ?: "?"
+            continue
+        }
+        found++
         val implementation = method.implementation!!
         val parameterRegisters = method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
             if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
@@ -53,6 +65,10 @@ internal fun BytecodePatchContext.hideComposables(switch: String, vararg composa
             """,
             ExternalLabel("loki_keep", method.getInstruction(0)),
         )
+    }
+    if (found == 0) throw PatchException("ChatGPT: none of the composables were found (${missing.joinToString()})")
+    if (missing.isNotEmpty()) {
+        println("chatgpt composables: not in this build: " + missing.joinToString())
     }
 }
 

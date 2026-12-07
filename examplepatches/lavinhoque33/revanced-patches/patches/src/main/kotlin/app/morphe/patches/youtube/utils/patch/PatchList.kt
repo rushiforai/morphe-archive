@@ -134,6 +134,10 @@ internal enum class PatchList(
         "Enable gradient loading screen",
         "Adds an option to enable the gradient loading screen."
     ),
+    ENABLE_SHORTS_INCOGNITO_SCROLLING(
+        "Enable Shorts scrolling in incognito",
+        "Adds an option to scroll through Shorts while in incognito mode."
+    ),
     FEED_CARD_LAYOUT(
         "Feed card layout",
         "Adds an option to show or hide the card layout of feed videos, which YouTube sends as an A/B test."
@@ -157,7 +161,8 @@ internal enum class PatchList(
     ),
     FORCE_ANIMATIONS(
         "Force animations",
-        "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions."
+        "Adds an option to always turn on or off the app animations that YouTube can turn off, " +
+            "such as the player transitions, and to animate the floating menus."
     ),
     FORCE_ORIGINAL_AUDIO(
         "Force original audio",
@@ -343,7 +348,7 @@ internal enum class PatchList(
     PLAYLIST_IMPROVEMENTS(
         "Playlist improvements",
         "Adds options to widen playlist drag handles, reorder videos by long press, " +
-                "and hide removal confirmations."
+                "hide removal confirmations, and restore the old button that opens the playlist below the player."
     ),
     SAVE_TO_WATCH_LATER(
         "Save to Watch later",

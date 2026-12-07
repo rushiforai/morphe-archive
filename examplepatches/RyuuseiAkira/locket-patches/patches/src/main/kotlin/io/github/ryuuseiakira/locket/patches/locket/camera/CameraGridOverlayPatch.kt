@@ -19,7 +19,9 @@ import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
 import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.ensureMainActivityTouchHooked
 import io.github.ryuuseiakira.locket.patches.shared.ensurePreviewGridDrawableHooked
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
+import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 /**
  * Attachment: `HybridPreviewViewManager.createViewInstance(...)View`,
@@ -52,9 +54,9 @@ val cameraGridOverlayPatch = patch(
             "Center crosshair" to "crosshair",
         ),
         title = "Default grid layout",
-        description = "Composition guide style drawn over the live camera preview (can be changed live in Locket Patches settings).",
+        description = "Composition guide style drawn over the live camera preview (can be changed live in Akira Patches settings).",
         required = false,
-    ) { value -> value in setOf("thirds", "grid4", "golden", "crosshair") }
+    ) { value -> value == null || value in setOf("thirds", "grid4", "golden", "crosshair") }
 
     val gridOpacityPct by intOption(
         key = "gridOpacityPct",
@@ -62,7 +64,7 @@ val cameraGridOverlayPatch = patch(
         title = "Default grid opacity (%)",
         description = "Initial grid line opacity over the camera preview (15-90%, live customizable in settings).",
         required = false,
-    ) { value -> value in 15..90 }
+    ) { value -> value == null || value in 15..90 }
 
     val showQuickToggle by booleanOption(
         key = "showQuickToggle",
@@ -70,7 +72,7 @@ val cameraGridOverlayPatch = patch(
         title = "Show viewfinder quick toggle button",
         description = "Displays a compact grid toggle button in the bottom-right corner of the camera viewfinder (tap to toggle, hold to switch style).",
         required = false,
-    )
+    ) { value -> value == null || value == true || value == false }
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CAMERA_GRID_OVERLAY)
@@ -89,5 +91,11 @@ val cameraGridOverlayPatch = patch(
 
         // 2. Intercept viewfinder quick-toggle button touches in MainActivity.dispatchTouchEvent (idempotent).
         ensureMainActivityTouchHooked(mutableClassDefBy(MAIN_ACTIVITY_CLASS))
+
+        // 3. Sync Home captureStage to LocketGridDrawable so the arrow drawer hides over selected/captured media.
+        queueBundleMutations(
+            "Camera grid overlay",
+            HermesMutation.ViewfinderDrawerStageSync,
+        )
     }
 }

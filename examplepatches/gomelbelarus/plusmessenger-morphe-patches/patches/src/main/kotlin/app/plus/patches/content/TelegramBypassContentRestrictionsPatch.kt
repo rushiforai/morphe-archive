@@ -26,7 +26,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
  */
 @Suppress("unused")
 val telegramBypassContentRestrictionsPatch = bytecodePatch(
-    name = "Bypass content restrictions",
+    name = "07 Bypass content restrictions",
     description = "Убирает ограничения запрета пересылки (no-forwards): предикаты isChatNoForwards, " +
             "isUserNoForwards, MessageObject.v5/w и прямые чтения Message.noforwards фиксируются в false.",
     default = false,

@@ -13,6 +13,7 @@ object HbcOpcodes {
     const val OP_NEW_ARRAY: Byte = 0x07
     const val OP_MOV: Byte = 0x08
     const val OP_MOV_LONG: Byte = 0x09
+    const val OP_NOT: Byte = 0x0b
     const val OP_TYPEOF: Byte = 0x0d
     const val OP_STRICT_EQ: Byte = 0x0f
     const val OP_ADD: Byte = 0x16
@@ -27,6 +28,8 @@ object HbcOpcodes {
     const val OP_LOAD_FROM_ENVIRONMENT_L: Byte = 0x2f
     const val OP_GET_GLOBAL_OBJECT: Byte = 0x30
     const val OP_CREATE_ENVIRONMENT: Byte = 0x32
+    const val OP_DECLARE_GLOBAL_VAR: Byte = 0x34
+    const val OP_THROW_IF_HAS_RESTRICTED_GLOBAL_PROPERTY: Byte = 0x35
     const val OP_GET_BY_ID_SHORT: Byte = 0x36
     const val OP_GET_BY_ID: Byte = 0x37
     const val OP_GET_BY_ID_LONG: Byte = 0x38
@@ -42,6 +45,8 @@ object HbcOpcodes {
     const val OP_PUT_NEW_OWN_NE_BY_ID: Byte = 0x42
     const val OP_PUT_NEW_OWN_NE_BY_ID_LONG: Byte = 0x43
     const val OP_DEFINE_OWN_BY_INDEX: Byte = 0x44
+    const val OP_DEL_BY_ID: Byte = 0x47
+    const val OP_DEL_BY_ID_LONG: Byte = 0x48
     const val OP_GET_BY_VAL: Byte = 0x49
     const val OP_PUT_BY_VAL: Byte = 0x4a
     const val OP_CALL: Byte = 0x4f
@@ -58,12 +63,16 @@ object HbcOpcodes {
     const val OP_CALL_BUILTIN_LONG: Byte = 0x5a
     const val OP_RET: Byte = 0x5c
     const val OP_CATCH: Byte = 0x5d
+    const val OP_THROW: Byte = 0x5f
     const val OP_ASYNC_BREAK_CHECK: Byte = 0x62
     const val OP_CREATE_CLOSURE: Byte = 0x64
     const val OP_CREATE_CLOSURE_LONG_INDEX: Byte = 0x65
     const val OP_CREATE_GENERATOR_CLOSURE: Byte = 0x66
     const val OP_CREATE_GENERATOR_CLOSURE_LONG_INDEX: Byte = 0x67
+    const val OP_CREATE_ASYNC_CLOSURE: Byte = 0x68
+    const val OP_CREATE_ASYNC_CLOSURE_LONG_INDEX: Byte = 0x69
     const val OP_LOAD_PARAM: Byte = 0x6c
+    const val OP_LOAD_PARAM_LONG: Byte = 0x6d
     const val OP_LOAD_CONST_UINT8: Byte = 0x6e
     const val OP_LOAD_CONST_INT: Byte = 0x6f
     const val OP_LOAD_CONST_DOUBLE: Byte = 0x70
@@ -75,6 +84,7 @@ object HbcOpcodes {
     const val OP_LOAD_CONST_FALSE: Byte = 0x79
     const val OP_LOAD_CONST_ZERO: Byte = 0x7a
     const val OP_REIFY_ARGUMENTS: Byte = 0x83.toByte()
+    const val OP_SWITCH_IMM: Byte = 0x85.toByte()
     const val OP_START_GENERATOR: Byte = 0x86.toByte()
     const val OP_RESUME_GENERATOR: Byte = 0x87.toByte()
     const val OP_COMPLETE_GENERATOR: Byte = 0x88.toByte()
@@ -96,6 +106,7 @@ object HbcOpcodes {
     const val OP_JGREATER_EQUAL_LONG: Byte = 0xb1.toByte()
     const val OP_JEQUAL: Byte = 0xb8.toByte()
     const val OP_JEQUAL_LONG: Byte = 0xb9.toByte()
+    const val OP_JNOT_EQUAL: Byte = 0xba.toByte()
     const val OP_JNOT_EQUAL_LONG: Byte = 0xbb.toByte()
     const val OP_JSTRICT_EQUAL_LONG: Byte = 0xbd.toByte()
     const val OP_JSTRICT_NOT_EQUAL: Byte = 0xbe.toByte()
@@ -168,11 +179,29 @@ object HbcOpcodes {
         return ((shortOp.toInt() and 0xff) + 1).toByte()
     }
 
-    fun instructionRegAccess(bytes: ByteArray, pos: Int, codeEnd: Int): RegAccess {
+    fun instructionRegAccess(
+        bytes: ByteArray,
+        pos: Int,
+        codeEnd: Int,
+        frameSize: Int = -1,
+    ): RegAccess {
         val op = bytes[pos].toInt() and 0xff
         val len = if (op < OPCODE_LENGTHS.size) OPCODE_LENGTHS[op] else 1
         if (pos + len > codeEnd) return RegAccess(IntArray(0), IntArray(0))
         fun r(off: Int): Int = bytes[pos + off].toInt() and 0xff
+        fun withStackTopArgs(baseReads: IntArray, argc: Int): IntArray {
+            if (frameSize <= 0 || argc <= 0) return baseReads
+            val argEnd = (frameSize - CALL_HEADER_SLOTS).coerceAtLeast(0)
+            val argStart = (argEnd - argc).coerceAtLeast(0)
+            val extraCount = (argEnd - argStart).coerceAtLeast(0)
+            if (extraCount == 0) return baseReads
+            val out = IntArray(baseReads.size + extraCount)
+            System.arraycopy(baseReads, 0, out, 0, baseReads.size)
+            for (i in 0 until extraCount) {
+                out[baseReads.size + i] = argStart + i
+            }
+            return out
+        }
 
         return when (op) {
             // No register operands (includes Jmp[Long] 0x8e/0x8f and SaveGenerator[Long] 0x96/0x97)
@@ -180,20 +209,32 @@ object HbcOpcodes {
                 RegAccess(IntArray(0), IntArray(0))
             // Writes r(1) only
             0x01, 0x02, 0x03, 0x05, 0x06, 0x07, 0x29, 0x30, 0x31, 0x32,
-            0x52, 0x58, 0x59, 0x5a, 0x5b, 0x5d, 0x6c, 0x6d, 0x6e, 0x6f,
+            0x5b, 0x5d, 0x6c, 0x6d, 0x6e, 0x6f,
             0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79,
-            0x7a, 0x7c, 0x83, 0x84,
+            0x7a, 0x7c, 0x84,
             -> RegAccess(intArrayOf(r(1)), IntArray(0))
+            // ReifyArguments: reads & writes lazy register r(1)
+            0x83 -> RegAccess(intArrayOf(r(1)), intArrayOf(r(1)))
+            // Stack-top calls reading (frameSize - 6 - argc) until (frameSize - 6)
+            0x4f, 0x50 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(intArrayOf(r(2)), r(3)))
+            0x52, 0x58 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), r(2)))
+            0x56, 0x57 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(intArrayOf(r(2)), readU32Le(bytes, pos + 3).toInt()))
+            0x59 -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), r(3)))
+            0x5a -> RegAccess(intArrayOf(r(1)), withStackTopArgs(IntArray(0), readU32Le(bytes, pos + 3).toInt()))
             // Writes r(1), reads r(2)
             0x04, 0x08, 0x0a, 0x0b, 0x0c, 0x0d, 0x25, 0x26, 0x2e, 0x2f,
-            0x33, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x47, 0x48, 0x4f, 0x50,
-            0x56, 0x57, 0x5e, 0x60, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69,
-            0x7b, 0x7d, 0x7e, 0x7f, 0x80, 0x82, 0x89, 0x8a, 0x8b,
+            0x33, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x47, 0x48,
+            0x5e, 0x60, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69,
+            0x7b, 0x7d, 0x7e, 0x7f, 0x80, 0x82, 0x89, 0x8a,
             -> RegAccess(intArrayOf(r(1)), intArrayOf(r(2)))
+            // IteratorBegin: writes r(1) & r(2), reads r(2)
+            0x8b -> RegAccess(intArrayOf(r(1), r(2)), intArrayOf(r(2)))
+            // IteratorNext: writes r(1) & r(2), reads r(2) & r(3)
+            0x8c -> RegAccess(intArrayOf(r(1), r(2)), intArrayOf(r(2), r(3)))
             // MovLong Reg32, Reg32
             0x09 -> RegAccess(intArrayOf(readU32Le(bytes, pos + 1).toInt()), intArrayOf(readU32Le(bytes, pos + 5).toInt()))
             // Writes r(1), reads r(2) & r(3)
-            in 0x0e..0x24, 0x27, 0x28, 0x49, 0x4b, 0x51, 0x6a, 0x6b, 0x81, 0x8c ->
+            in 0x0e..0x24, 0x27, 0x28, 0x49, 0x4b, 0x51, 0x6a, 0x6b, 0x81 ->
                 RegAccess(intArrayOf(r(1)), intArrayOf(r(2), r(3)))
             // StoreToEnvironment[NP]: reads env=r(1), val=r(3) (slot is u8 at +2)
             0x2a, 0x2c -> RegAccess(IntArray(0), intArrayOf(r(1), r(3)))

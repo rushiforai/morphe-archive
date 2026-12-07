@@ -177,10 +177,15 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
     val rect = ownField(bar, body[at + 15], "Landroid/graphics/Rect;")
     val animate = ownField(bar, body[at + 79], "Z")
     val theme = holiday.check.definingClass
-    val supportFlag = ownField(bar, body[ask - 18], "Z")
-    val searchFlag = ownField(bar, body[ask - 16], "Z")
-    val titleViews = ownField(bar, body[ask - 12], "[$titleType")
-    val overlayFlag = ownField(bar, body[ask - 5], "Z")
+    // 13.1 to 13.3 carry the drawn result to the shared end from a skip block inside the selection,
+    // just before the ask. 13.4 moved that block past the draw, so its selection starts three later.
+    val inline = body.getOrNull(ask - 2)?.opcode == Opcode.MOVE_FROM16
+    val first = ask - if (inline) 18 else 15
+    shape(first >= 0, "the holiday drawable or supported title selection changed")
+    val supportFlag = ownField(bar, body[first], "Z")
+    val searchFlag = ownField(bar, body[first + 2], "Z")
+    val titleViews = ownField(bar, body[first + 6], "[$titleType")
+    val overlayFlag = ownField(bar, body[first + 13], "Z")
     val supports = tgClassDefByOrNull(bar.definingClass)!!.methods.filter { it.origName == "setSupportsHolidayImage" }
     shape(supports.size == 1 && supports.single().parameterTypes.map(CharSequence::toString) == listOf("Z") &&
         supports.single().origReturnType == "V" && AccessFlags.PUBLIC.isSet(supports.single().accessFlags) &&
@@ -201,11 +206,14 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         return-void
         nop
     """.trimIndent(), "holiday support and bounds ownership")
+    val barFlow = ControlFlow.of(bar)
     // The skip carries the drawn result to the shared end: v17 from v3 in 13.1, v23 from v7 in 13.2.
-    val carried = body.getOrNull(ask - 2)?.takeIf { it.opcode == Opcode.MOVE_FROM16 }?.namedRegisters()
+    // 13.4 keeps it after the draw, where the selection's first check goes when it fails.
+    val skip = if (inline) ask - 2 else barFlow.normal[first + 1].singleOrNull { it != first + 2 } ?: -1
+    val carried = body.getOrNull(skip)?.takeIf { it.opcode == Opcode.MOVE_FROM16 }?.namedRegisters()
     shape(carried != null && carried.size == 2 && carried[0] > 15 && carried[1] <= 15, "the holiday title selection no longer carries the drawn result")
     val (stash, drawn) = carried!!
-    val prefix = """
+    val selection = """
         iget-boolean v8, v0, $supportFlag
         if-eqz v8, :skip
         iget-boolean v8, v0, $searchFlag
@@ -221,10 +229,13 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         if-ne v2, v9, :skip
         iget-boolean v9, v0, $overlayFlag
         if-eqz v9, :skip
-        goto :ask
+    """.trimIndent()
+    val carry = """
         :skip
         move/from16 v$stash, v$drawn
         goto/16 :end
+    """.trimIndent()
+    val choice = """
         :ask
         invoke-static {}, ${holiday.check.definingClass}->${holiday.check.name}()$DRAWABLE
         move-result-object v9
@@ -238,22 +249,29 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         check-cast v8, $titleType
         :title
         const/4 v12, 0x2
+    """.trimIndent()
+    val end = """
         :end
         nop
-    """.trimIndent().toInstructions(bar).toList()
-    shape(body.subList(ask - 18, at).map(::operation) == prefix.dropLast(1).map(::operation),
+    """.trimIndent()
+    val parts = if (inline) listOf(selection, "goto :ask", carry, choice, end) else listOf(selection, choice, carry, end)
+    val prefix = parts.joinToString(separator = "\n").toInstructions(bar).toList()
+    val stock = body.subList(first, at) + if (inline) emptyList() else body.subList(skip, minOf(skip + 2, body.size))
+    shape(stock.map(::operation) == prefix.dropLast(1).map(::operation),
         "the holiday drawable or supported title selection changed")
-    val barFlow = ControlFlow.of(bar)
-    val branches = mapOf(-17 to listOf(-16, -2), -15 to listOf(-14, -2), -13 to listOf(-12, -2),
-        -10 to listOf(-9, 0), -8 to listOf(-7, 0), -6 to listOf(-5, -2), -4 to listOf(-3, -2),
-        -3 to listOf(0), 2 to listOf(3, -2), 4 to listOf(5, 7), 6 to listOf(9))
-    branches.forEach { (source, targets) -> shape(barFlow.normal[ask + source].toSet() == targets.map { it + ask }.toSet(),
+    // Each check goes on or leaves for the skip; a title view match goes straight to the ask.
+    val branches = mutableMapOf(first + 1 to listOf(first + 2, skip), first + 3 to listOf(first + 4, skip),
+        first + 5 to listOf(first + 6, skip), first + 8 to listOf(first + 9, ask), first + 10 to listOf(first + 11, ask),
+        first + 12 to listOf(first + 13, skip), first + 14 to listOf(first + 15, skip),
+        ask + 2 to listOf(ask + 3, skip), ask + 4 to listOf(ask + 5, ask + 7), ask + 6 to listOf(ask + 9))
+    if (inline) branches[ask - 3] = listOf(ask)
+    branches.forEach { (source, targets) -> shape(barFlow.normal[source].toSet() == targets.toSet(),
         "the holiday title selection changed a branch") }
     // 13.2 checks a new menu overlay before the draw, so the zero comes later than 13.1's index 21.
     val zero = body.indices.firstOrNull { body[it].writes(6) } ?: refuse("the title array or first-letter bounds operands changed")
     shape(body[13].opcode == Opcode.CONST_4 && body[13].namedRegisters() == listOf(4) && body[13].literal() == 1L &&
         body[zero].opcode == Opcode.CONST_4 && body[zero].namedRegisters() == listOf(6) && body[zero].literal() == 0L &&
-        barFlow.preservesValue(13, ask - 9, 4) && barFlow.preservesValue(zero, ask - 11, 6) &&
+        barFlow.preservesValue(13, first + 9, 4) && barFlow.preservesValue(zero, first + 7, 6) &&
         barFlow.preservesValue(zero, at + 16, 6), "the title array or first-letter bounds operands changed")
     shape(body[ask + 8].reference() == titleType && body[ask + 8].opcode == Opcode.CHECK_CAST,
         "the holiday title no longer has its original type")
@@ -278,11 +296,21 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         else -> refuse("the title geometry field layout changed")
     }
     val (leftDrawable, rightDrawable) = if (heightField.origName == "f0") "w" to "C" else "w" to "E"
-    for ((getter, registers, count) in listOf(Triple(height, 2, 2), Triple(startX, 5, 33), Triple(startY, 2, 8))) {
-        shape(getter.implementation!!.registerCount == registers && getter.body().size == count &&
+    // 13.4's R8 reuses this's register in the getters: the line height reads straight into it (one
+    // register, not two), and the horizontal offset and the vertical start land in it. It also types
+    // the right drawable as the one Drawable subclass Telegram stores there.
+    for ((getter, registers, count) in listOf(Triple(height, setOf(1, 2), 2), Triple(startX, setOf(5), 33), Triple(startY, setOf(2), 8))) {
+        shape(getter.implementation!!.registerCount in registers && getter.body().size == count &&
             getter.implementation!!.tryBlocks.isEmpty(), "the title's ${getter.name} geometry shape changed")
         getter.body().filter { it.field() != null }.forEach { ownField(getter, it, null) }
     }
+    val rightType = startX.body()[14].field()?.type
+    shape(rightType == DRAWABLE || rightType != null && tgClassDefByOrNull(rightType)?.superclass == DRAWABLE,
+        "the title's right drawable is no longer a drawable")
+    val shift = startX.body()[29].namedRegisters().firstOrNull()
+    shape(shift == 2 || shift == startX.implementation!!.registerCount - 1, "the title's horizontal offset changed registers")
+    val y = startY.body()[2].namedRegisters().firstOrNull()
+    shape(y == 0 || y == startY.implementation!!.registerCount - 1, "the title's vertical start changed registers")
     window(height, 0, """
         iget v0, p0, $heightField
         return v0
@@ -305,7 +333,7 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         move-result v0
         add-int/2addr v1, v0
         :right
-        iget-object v0, p0, $titleType->$rightDrawable:$DRAWABLE
+        iget-object v0, p0, $titleType->$rightDrawable:$rightType
         if-eqz v0, :position
         iget v3, p0, $titleType->$rightInside:I
         if-gez v3, :position
@@ -321,8 +349,8 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         invoke-virtual {p0}, $VIEW->getX()F
         move-result v0
         float-to-int v0, v0
-        iget v2, p0, $titleType->$offset:I
-        add-int/2addr v0, v2
+        iget v$shift, p0, $titleType->$offset:I
+        add-int/2addr v0, v$shift
         add-int/2addr v0, v1
         return v0
         nop
@@ -330,13 +358,13 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
     window(startY, 0, """
         iget-object v0, p0, $titleType->c:Landroid/text/StaticLayout;
         if-nez v0, :layout
-        const/4 v0, 0x0
-        return v0
+        const/4 v$y, 0x0
+        return v$y
         :layout
         invoke-virtual {p0}, $VIEW->getY()F
-        move-result v0
-        float-to-int v0, v0
-        return v0
+        move-result v$y
+        float-to-int v$y, v$y
+        return v$y
         nop
     """.trimIndent(), "title vertical placement")
     for (offset in listOf("D1", "E1")) {
@@ -482,48 +510,61 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
         color.origDefiningClass == theme && color.origType == "I" && colorGetter.origName == "getThemedColor",
         "the logo is no longer the chat list's action bar title")
     requireTitleStorage(titleSetter, titleType, titleViews)
-    val a = half
-    val b = left
-    val d = bottom
+    // 13.4 deals the roles out to other registers (the logo loads into v4, the color and the app name
+    // go to v4, the span's drawable to v5), so each role comes from the stock instruction that first
+    // fills it. The builder stays v3, where the emoji hook reads it.
+    val loaded = title[logo].namedRegisters().singleOrNull() ?: refuse("no logo register")
+    val tinted = title[logo + 17].namedRegisters().firstOrNull() ?: refuse("no logo tint register")
+    val tint = title[logo + 18].namedRegisters().singleOrNull() ?: refuse("no logo color register")
+    val porter = title[logo + 22].namedRegisters().singleOrNull() ?: refuse("no logo blend register")
+    val appName = title[logo + 25].namedRegisters().singleOrNull() ?: refuse("no logo app name register")
+    val spanDrawable = title[logo + 30].namedRegisters().firstOrNull() ?: refuse("no logo span drawable register")
+    val spanEnd = title[logo + 33].namedRegisters().singleOrNull() ?: refuse("no logo span end register")
+    val barHolder = title[logo + 35].namedRegisters().firstOrNull() ?: refuse("no logo action bar register")
+    val decorationHolder = title[logo + 36].namedRegisters().firstOrNull() ?: refuse("no logo decoration register")
+    fun apart(vararg registers: Int) = registers.toSet().size == registers.size && registers.all { it in 0..15 && it != 1 }
+    shape(apart(loaded, half, left, width, bottom, 2, 11) && apart(tinted, tint, porter) && apart(3, appName) &&
+        apart(3, span, spanDrawable, 11) && apart(3, span, spanEnd, flagsRegister, 11) && apart(3, barHolder, decorationHolder),
+        "the logo title's registers changed roles")
     window(create, start, """
-        const v3, 0x${Integer.toHexString((title[logo] as WideLiteralInstruction).wideLiteral.toInt())}
-        invoke-static {v2, v3}, $loader
-        move-result-object v3
-        iput-object v3, v1, $logoField
-        const/high16 v$a, 0x40000000
-        invoke-static {v$a}, Lorg/telegram/messenger/AndroidUtilities;->dp(F)I
-        move-result v$b
+        const v$loaded, 0x${Integer.toHexString((title[logo] as WideLiteralInstruction).wideLiteral.toInt())}
+        invoke-static {v2, v$loaded}, $loader
+        move-result-object v$loaded
+        iput-object v$loaded, v1, $logoField
+        const/high16 v$half, 0x40000000
+        invoke-static {v$half}, Lorg/telegram/messenger/AndroidUtilities;->dp(F)I
+        move-result v$left
         iget-object v$width, v1, $logoField
         invoke-virtual {v$width}, $DRAWABLE->getIntrinsicWidth()I
         move-result v$width
-        invoke-static {v$a}, Lorg/telegram/messenger/AndroidUtilities;->dp(F)I
-        move-result v$a
-        iget-object v$d, v1, $logoField
-        invoke-virtual {v$d}, $DRAWABLE->getIntrinsicHeight()I
-        move-result v$d
-        add-int/2addr v$d, v$a
-        invoke-virtual {v3, v11, v$b, v$width, v$d}, $DRAWABLE->setBounds(IIII)V
-        iget-object v3, v1, $logoField
-        sget v$a, $color
-        invoke-virtual {v1, v$a}, $colorGetter
-        move-result v$a
-        iput v$a, v1, $colorStore
-        sget-object v$b, $PORTER_MODE->MULTIPLY:$PORTER_MODE
-        invoke-virtual {v3, v$a, v$b}, $DRAWABLE->setColorFilter(I$PORTER_MODE)V
+        invoke-static {v$half}, Lorg/telegram/messenger/AndroidUtilities;->dp(F)I
+        move-result v$half
+        iget-object v$bottom, v1, $logoField
+        invoke-virtual {v$bottom}, $DRAWABLE->getIntrinsicHeight()I
+        move-result v$bottom
+        add-int/2addr v$bottom, v$half
+        invoke-virtual {v$loaded, v11, v$left, v$width, v$bottom}, $DRAWABLE->setBounds(IIII)V
+        iget-object v$tinted, v1, $logoField
+        sget v$tint, $color
+        invoke-virtual {v1, v$tint}, $colorGetter
+        move-result v$tint
+        iput v$tint, v1, $colorStore
+        sget-object v$porter, $PORTER_MODE->MULTIPLY:$PORTER_MODE
+        invoke-virtual {v$tinted, v$tint, v$porter}, $DRAWABLE->setColorFilter(I$PORTER_MODE)V
         new-instance v3, $BUILDER
-        ${stockHigh(logo + 25)} v$a, 0x${Integer.toHexString((title[logo + 25] as WideLiteralInstruction).wideLiteral.toInt())}
-        invoke-static {v$a}, Lorg/telegram/messenger/LocaleController;->getString(I)Ljava/lang/String;
-        move-result-object v$a
-        invoke-direct {v3, v$a}, $BUILDER-><init>($TEXT)V
+        ${stockHigh(logo + 25)} v$appName, 0x${Integer.toHexString((title[logo + 25] as WideLiteralInstruction).wideLiteral.toInt())}
+        invoke-static {v$appName}, Lorg/telegram/messenger/LocaleController;->getString(I)Ljava/lang/String;
+        move-result-object v$appName
+        invoke-direct {v3, v$appName}, $BUILDER-><init>($TEXT)V
         new-instance v$span, $SPAN
-        iget-object v$b, v1, $logoField
-        invoke-direct {v$span, v$b}, $SPAN-><init>($DRAWABLE)V
+        iget-object v$spanDrawable, v1, $logoField
+        invoke-direct {v$span, v$spanDrawable}, $SPAN-><init>($DRAWABLE)V
         invoke-virtual {v3}, $BUILDER->length()I
-        move-result v$b
-        invoke-virtual {v3, v$span, v11, v$b, v$flagsRegister}, $BUILDER->setSpan(Ljava/lang/Object;III)V
-        iget-object v$a, v1, $actionBar
-        iget-object v$b, v1, $decoration
-        invoke-virtual {v$a, v3, v$b}, $titleSetter
+        move-result v$spanEnd
+        invoke-virtual {v3, v$span, v11, v$spanEnd, v$flagsRegister}, $BUILDER->setSpan(Ljava/lang/Object;III)V
+        iget-object v$barHolder, v1, $actionBar
+        iget-object v$decorationHolder, v1, $decoration
+        invoke-virtual {v$barHolder, v3, v$decorationHolder}, $titleSetter
         nop
     """.trimIndent(), "logo bounds, ImageSpan ownership and title placement")
     val flow = ControlFlow.of(create)
@@ -537,16 +578,21 @@ internal fun BytecodePatchContext.resolveHolidayLogoSites(holiday: HolidayLookSi
     val support = title.indices.singleOrNull { title[it].call()?.origName == "setSupportsHolidayImage" }
         ?: refuse("no unique holiday support call")
     val mode = title[support - 3].field() ?: refuse("no chat list mode gate")
+    // The true handed to the bar: v5 from index 64 in 13.3, v13 from index 17 in 13.4.
+    val yes = title[support].namedRegisters().getOrNull(1) ?: -1
+    val yesAt = (0 until support).lastOrNull { title[it].writes(yes) } ?: -1
     shape(mode.origDefiningClass == create.origDefiningClass && mode.origType == "I" &&
         title[support - 2].opcode == Opcode.IF_NEZ && title[support - 2].namedRegisters() == listOf(3) &&
         flow.normal[support - 2].toSet() == setOf(support - 1, support + 1) &&
-        title[support].namedRegisters() == listOf(3, 5) &&
-        flow.preservesValue(64, support, 5) && title[64].opcode == Opcode.CONST_4 && title[64].literal() == 1L,
+        title[support].namedRegisters() == listOf(3, yes) && yesAt >= 0 &&
+        flow.preservesValue(yesAt, support, yes) && title[yesAt].opcode == Opcode.CONST_4 && title[yesAt].literal() == 1L,
         "holiday support no longer belongs only to the main chat list")
     val modeRead = start - 57
+    // 13.4 reads the mode into v4 here, 13.3 into v3.
+    val modeHolder = title[modeRead].namedRegisters().firstOrNull()
     shape(title[modeRead].opcode == Opcode.IGET && title[modeRead].field()?.toString() == mode.toString() &&
-        title[modeRead].namedRegisters() == listOf(3, 1) && title[modeRead + 1].opcode == Opcode.IF_EQZ &&
-        title[modeRead + 1].namedRegisters() == listOf(3) &&
+        title[modeRead].namedRegisters() == listOf(modeHolder, 1) && title[modeRead + 1].opcode == Opcode.IF_EQZ &&
+        title[modeRead + 1].namedRegisters() == listOf(modeHolder) &&
         flow.normal[modeRead + 1].toSet() == setOf(modeRead + 2, modeRead + 8) &&
         flow.normal[modeRead + 7] == listOf(support - 3) && flow.dominates(modeRead + 1, start),
         "the logo is no longer confined to chat list mode zero")
@@ -642,11 +688,12 @@ private fun BytecodePatchContext.requireTitleStorage(setter: MethodReference, ti
     val nested = wrapper.body().getOrNull(1)?.call() ?: refuse("no logo title storage call")
     shape(nested.origDefiningClass == titleType && nested.parameterTypes.map(CharSequence::toString) == listOf(TEXT, "Z") &&
         nested.origReturnType == "Z", "the logo title storage signature changed")
+    val forwarded = answerParameter(wrapper, 2)
     window(wrapper, 0, """
         const/4 v0, 0x0
         invoke-virtual {p0, p1, v0}, $nested
-        move-result p1
-        return p1
+        move-result $forwarded
+        return $forwarded
         nop
     """.trimIndent(), "logo title forwarding")
     val storage = method(nested)
@@ -656,6 +703,8 @@ private fun BytecodePatchContext.requireTitleStorage(setter: MethodReference, ti
     val refresh = storage.body()[13].call() ?: refuse("no title layout refresh")
     shape(refresh.origDefiningClass == titleType && refresh.parameterTypes.isEmpty() && refresh.origReturnType == "Z",
         "the logo text layout refresh changed")
+    val same = answerParameter(storage, 8)
+    val updated = answerParameter(storage, 14)
     window(storage, 0, """
         iget-object v0, p0, $textField
         if-nez v0, :existing
@@ -667,15 +716,15 @@ private fun BytecodePatchContext.requireTitleStorage(setter: MethodReference, ti
         move-result p2
         if-eqz p2, :update
         :same
-        const/4 p1, 0x0
-        return p1
+        const/4 $same, 0x0
+        return $same
         :update
         iput-object p1, p0, $textField
         const/16 p1, 0x1f4
         iput p1, p0, $refreshField
         invoke-virtual {p0}, $refresh
-        const/4 p1, 0x1
-        return p1
+        const/4 $updated, 0x1
+        return $updated
         nop
     """.trimIndent(), "owned logo CharSequence storage")
     val getter = tgMutableClassDefBy(titleType).methods.single { it.origName == "getText" && it.parameterTypes.isEmpty() }
@@ -726,6 +775,15 @@ private fun window(method: MutableMethod, start: Int, smali: String, what: Strin
     for (i in body.indices) if (i !in start until start + size) {
         shape(stock.normal[i].none { it in start + 1 until start + size }, "$what gained an outside entry")
     }
+}
+
+/**
+ * "p0" when [method]'s instruction at [at] writes this's register, else "p1": 13.4's R8 takes the title
+ * view's answers into this, where 13.3 took them into the text. A window pinned with it still pins the rest.
+ */
+private fun answerParameter(method: MutableMethod, at: Int): String {
+    val self = method.implementation!!.registerCount - method.parameterTypes.size - 1
+    return if (method.body().getOrNull(at)?.namedRegisters()?.firstOrNull() == self) "p0" else "p1"
 }
 
 private fun ControlFlow.dominates(source: Int, use: Int): Boolean {

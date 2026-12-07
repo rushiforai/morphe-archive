@@ -24,7 +24,8 @@ public final class HoldToSpeedUpPatch {
                 () -> findPlayer(webView),
                 () -> cancelWebViewTouch(webView),
                 getSpeed(),
-                getHoldDelayMs()
+                getHoldDelayMs(),
+                getLockEnabled()
         );
 
         webView.setOnTouchListener((view, event) -> controller.onTouchEvent(view, event));
@@ -69,5 +70,10 @@ public final class HoldToSpeedUpPatch {
     // Overridden by patch options.
     private static long getHoldDelayMs() {
         return 400L;
+    }
+
+    // Overridden by patch options.
+    private static boolean getLockEnabled() {
+        return true;
     }
 }

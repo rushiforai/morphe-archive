@@ -1,5 +1,7 @@
 package io.github.sabopura.violatv.chat;
 
+import android.app.Activity;
+import android.app.Application;
 import android.view.View;
 
 import java.util.Arrays;
@@ -9,21 +11,37 @@ import java.util.Set;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.layout.NamedViews;
+import io.github.sabopura.violatv.layout.ScreenWatch;
 
 /**
  * Feature E9. Above the chat, Twitch adds community highlights (hype trains, gift subs, promotions,
- * spender rewards), shows the channel's leaderboards, and the extensions' icons. While the switch is on,
- * those highlights are not added, the leaderboards come with every board off, and the icons stay hidden.
- * Polls, predictions, goals, raids and Drops still show.
+ * spender rewards), shows the channel's leaderboards (or, while one is empty, an offer to gift or cheer to be #1),
+ * and the extensions' icons. While the switch is on, those highlights are not added, and the leaderboards and the
+ * icons stay hidden after each layout, found by their containers' resource names, and come back on the open stream
+ * once the switch is off (see NamedViews). The leaderboards came once with every board off, which Twitch reads once a
+ * stream, so they stayed hidden until the next stream (Q16, 2026-12-03), and the icons were made gone where they are
+ * drawn, which Twitch doesn't make visible again (Q6-R2-39).
+ * Each ticked check hides one more kind of highlight: a pinned message or a shared chat's notice. Polls,
+ * predictions, goals, raids and Drops still show.
  */
 public final class Highlights {
     private static final int FEATURE = Features.CHAT_HIDE_HIGHLIGHTS;
     /** The kinds of highlight that are hidden, by Twitch's ID. */
     static final Set<String> HIDDEN = new HashSet<>(Arrays.asList("hype_train", "hype_train_level_up", "hype_train_approaching",
-            "hype_train_all_time_high", "hype_train_approaching_all_time_high", "gift_sub", "gift_promotion", "spender_rewards"));
+            "hype_train_all_time_high", "hype_train_approaching_all_time_high", "gift_sub", "gift_promotion", "spender_rewards", "subtember"));
 
-    /** Classes the leaderboard lambda makes that are not the leaderboard settings. */
-    private static final Set<Class<?>> OTHERS = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+    /** The kinds of highlight each check hides, by Twitch's ID. */
+    static final String PINNED = "creator_pinned_message";
+    static final String SHARED_CHAT = "shared_chat_started";
+
+    /**
+     * The chat header's parts: the extensions' icons and the leaderboards (with the offers to be #1) in the strip
+     * above the chat; and, where that strip is not drawn (landscape, or a channel without leaderboards), the
+     * extensions' icons in the header's own container and the button that opens the leaderboards.
+     */
+    static final NamedViews HEADER = new NamedViews("leaderboards_extensions_container", "leaderboards_container",
+            "extension_button_container", "leaderboards_icon");
 
     private Highlights() {
     }
@@ -39,42 +57,30 @@ public final class Highlights {
                 return false;
             }
             Object kind = model == null ? null : kindOf(model);
-            return kind != null && HIDDEN.contains(idOf(kind));
+            return kind != null && hidden(idOf(kind));
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
             return false;
         }
     }
 
-    /** Hook (ReplaceReturn of the lambda that makes the leaderboard settings, among others R8 merged): every board off. */
-    public static Object leaderboard(Object made) {
-        try {
-            if (!on() || made == null || OTHERS.contains(made.getClass())) return made;
-            Object board;
-            try {
-                board = boardOf(made);
-            } catch (ClassCastException notTheSettings) {
-                // The lambda makes other things too: their class is remembered, so the cast is tried once each.
-                OTHERS.add(made.getClass());
-                return made;
-            }
-            return settings(board, false, false, false, periodOf(made));
-        } catch (Throwable error) {
-            Guard.failed(FEATURE, error);
-            return made;
-        }
+    /** Whether the highlight of kind [id] is hidden: always for the hidden kinds, and for the others while ticked. */
+    static boolean hidden(String id) {
+        return HIDDEN.contains(id) || (PINNED.equals(id) && Settings.checked(Features.CHECK_CHAT_HIDE_HIGHLIGHTS_PINNED))
+                || (SHARED_CHAT.equals(id) && Settings.checked(Features.CHECK_CHAT_HIDE_HIGHLIGHTS_SHARED_CHAT));
     }
 
-    /** Hook (SkipIf at the entry of the extensions' icons' render): hides them. */
-    public static boolean extensions(Object icons) {
+    /** From the app's start (see AppStart): looks at every screen after its layouts. */
+    public static void start(Application app) {
+        ScreenWatch.add(app, Highlights::hide);
+    }
+
+    static void hide(Activity activity, View decor) {
         try {
-            if (!on()) return false;
-            View root = rootOf(icons);
-            if (root != null) root.setVisibility(View.GONE);
-            return true;
+            HEADER.look(activity, decor, on());
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            return false;
+            HEADER.putBack();
         }
     }
 
@@ -94,26 +100,6 @@ public final class Highlights {
 
     /** A bridge: the patch fills this with a read of a kind's ID. */
     static String idOf(Object kind) {
-        return null;
-    }
-
-    /** A bridge: the patch fills this with a read of the leaderboard settings' default board (a cast that fails for anything else). */
-    static Object boardOf(Object settings) {
-        return null;
-    }
-
-    /** A bridge: the patch fills this with a read of the leaderboard settings' period. */
-    static Object periodOf(Object settings) {
-        return null;
-    }
-
-    /** A bridge: the patch fills this with Twitch's leaderboard settings' constructor (board, cheers, gift subs, clips, period). */
-    static Object settings(Object board, boolean cheers, boolean gifts, boolean clips, Object period) {
-        return null;
-    }
-
-    /** A bridge: the patch fills this with a read of a view's root. */
-    static View rootOf(Object view) {
         return null;
     }
 }

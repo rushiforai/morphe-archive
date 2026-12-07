@@ -68,7 +68,8 @@ private val recommendedDefaults = setOf(
     "favoriteChannels", "recentChannels", "youBarSettings", "experiments", "alwaysDeveloperMode",
     "performanceBoost", "privacyQuickPanel", "achievements", "amoledPreset", "autoMuteNewGuilds",
     "messageHighlight", "wordFilter", "unreadJump", "quickReplies", "invitePreview", "smoothAnimations",
-    "cleanUsernames", "guardLeaveGroup", "noBandwidthKick", "timestampBuilder"
+    "cleanUsernames", "guardLeaveGroup", "noBandwidthKick", "timestampBuilder",
+    "customWallpaper", "customAddons"
 )
 private val pluginCategories = mapOf(
     "startupTimings" to CORE, "experiments" to CORE, "alwaysDeveloperMode" to CORE, "performanceBoost" to CORE, "customAddons" to CORE,
@@ -1451,7 +1452,7 @@ internal fun keepDesktopQuestAgent(method: app.morphe.patcher.util.proxy.mutable
 @Suppress("unused")
 val questCompleter = bytecodePatch(
     name = "Complete Quests automatically",
-    description = "Account risk: Finishes video, Play and Activity Quests in the background using desktop heartbeats. Discord may pause Quests or restrict accounts.",
+    description = "Account risk: Finishes Video Quests on mobile and includes an isolated Web Quest Runner for Play, Stream & Activity Quests without logging out. Discord may pause Quests or restrict accounts.",
     default = false,
 ) {
     compatibleWith(discord)
@@ -1869,9 +1870,156 @@ val quickReplies = bundledPlugin("quickReplies", "Quick reply snippets",
 val invitePreview = bundledPlugin("invitePreview", "Invite link inspector",
     "Inspect any discord.gg or discord.com/invite link from a message's hold menu to view server name, member count, and verification level before joining.")
 
+internal const val ANIM_SPEED = "Lapp/bettercord/anim/AnimationSpeed;"
+
 @Suppress("unused")
-val smoothAnimations = bundledPlugin("smoothAnimations", "Animation speed & smoothness",
-    "Make Discord's UI transitions instant, snappy (0.5x), balanced (0.75x), or silky smooth (1.25x) across sheets, drawers, and lists.")
+val smoothAnimations = bytecodePatch(
+    name = "Animation speed & smoothness",
+    description = "Scales Reanimated 4 UI-thread worklets (sheets, drawers, modals, springs), CSS transitions, RN Animated, and screen/FormSheet transitions (0x, 0.25x, 0.5x, 0.75x, 1.25x, 1.5x) live with no restart."
+) {
+    compatibleWith(discord)
+    section(APPEARANCE)
+    dependsOn(bettercordSettings)
+    extendWith("extensions/anim.mpe")
+    execute {
+        additionalSelections += "smoothAnimations"
+
+        insertAfterAppInit(Fingerprint(
+            definingClass = "Lcom/discord/MainApplication;",
+            name = "onCreate",
+            returnType = "V",
+            parameters = listOf()
+        ).method, "invoke-static {p0}, $ANIM_SPEED->init(Landroid/content/Context;)V")
+
+        // 1. Reanimated 4 Reduced Motion on 0x Instant (no Choreographer/timestamp warping, preventing view ghosting)
+        val getReducedMotion = Fingerprint(
+            definingClass = "Lcom/swmansion/reanimated/NativeProxy;",
+            name = "getIsReducedMotion",
+            returnType = "Z",
+            parameters = listOf()
+        ).method
+        if ((getReducedMotion.implementation?.registerCount ?: 0) < 2) {
+            throw PatchException("NativeProxy.getIsReducedMotion needs at least 2 registers")
+        }
+        getReducedMotion.addInstructions(0, """
+            invoke-static {}, $ANIM_SPEED->isInstant()Z
+            move-result v0
+            if-eqz v0, :bc_orig_rm
+            const/4 v0, 0x1
+            return v0
+            :bc_orig_rm
+            nop
+        """.trimIndent())
+
+        // 2. Reanimated 4 CSS platform transitions
+        val cssScale = Fingerprint(
+            definingClass = "Lcom/swmansion/reanimated/css/DurationScale;",
+            name = "effectiveScale",
+            returnType = "F",
+            parameters = listOf("Landroid/content/Context;")
+        ).method
+        if ((cssScale.implementation?.registerCount ?: 0) < 3) {
+            throw PatchException("DurationScale.effectiveScale needs at least 3 registers")
+        }
+        cssScale.addInstructions(0, """
+            invoke-static {}, $ANIM_SPEED->isActive()Z
+            move-result v0
+            if-eqz v0, :bc_orig_css
+            invoke-static {}, $ANIM_SPEED->getScale()F
+            move-result v0
+            return v0
+            :bc_orig_css
+            nop
+        """.trimIndent())
+
+        // 3. Android Fragment / react-native-screens push & pop transitions (durations clamped >= 1L)
+        val fragAnim = Fingerprint(
+            parameters = listOf("Landroid/content/Context;"),
+            strings = listOf("anim"),
+            custom = { method, _ ->
+                val insns = method.implementation?.instructions ?: return@Fingerprint false
+                var hasLoadAnim = false
+                var hasLoadAnimator = false
+                for (insn in insns) {
+                    if (insn is ReferenceInstruction) {
+                        val ref = insn.reference.toString()
+                        if (ref == "Landroid/view/animation/AnimationUtils;->loadAnimation(Landroid/content/Context;I)Landroid/view/animation/Animation;") hasLoadAnim = true
+                        else if (ref == "Landroid/animation/AnimatorInflater;->loadAnimator(Landroid/content/Context;I)Landroid/animation/Animator;") hasLoadAnimator = true
+                    }
+                }
+                hasLoadAnim && hasLoadAnimator
+            }
+        ).method
+        val fragInsns = fragAnim.implementation?.instructions?.toList()
+            ?: throw PatchException("FragmentAnim loadAnimation method has no code")
+        var replacedFrag = 0
+        for ((idx, insn) in fragInsns.withIndex()) {
+            if (insn.opcode != Opcode.INVOKE_STATIC) continue
+            val ref = (insn as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            val sig = "${ref.definingClass}->${ref.name}(${ref.parameterTypes.joinToString("")})${ref.returnType}"
+            val targetName = when (sig) {
+                "Landroid/view/animation/AnimationUtils;->loadAnimation(Landroid/content/Context;I)Landroid/view/animation/Animation;" ->
+                    "$ANIM_SPEED->loadAnimation(Landroid/content/Context;I)Landroid/view/animation/Animation;"
+                "Landroid/animation/AnimatorInflater;->loadAnimator(Landroid/content/Context;I)Landroid/animation/Animator;" ->
+                    "$ANIM_SPEED->loadAnimator(Landroid/content/Context;I)Landroid/animation/Animator;"
+                else -> continue
+            }
+            val five = insn as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            val regs = listOf(five.registerC, five.registerD).take(five.registerCount)
+            if (regs.any { it > 15 }) throw PatchException("FragmentAnim call uses high register")
+            fragAnim.replaceInstruction(idx, "invoke-static {${regs.joinToString(", ") { "v$it" }}}, $targetName")
+            replacedFrag++
+        }
+        if (replacedFrag == 0) throw PatchException("No loadAnimation/loadAnimator calls replaced in FragmentAnim")
+
+        // 4. Scale programmatic Fragment.onCreateAnimator (react-native-screens FormSheet & modal AnimatorSet)
+        val onCreateAnimIdx = fragInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+            insn is ReferenceInstruction &&
+            (insn.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)?.let {
+                it.returnType == "Landroid/animation/Animator;" && it.parameterTypes == listOf("Z")
+            } == true
+        }
+        if (onCreateAnimIdx < 0 || onCreateAnimIdx + 1 >= fragInsns.size) {
+            throw PatchException("Fragment.onCreateAnimator call not found in FragmentAnim")
+        }
+        val moveAnim = fragInsns[onCreateAnimIdx + 1]
+        if (moveAnim.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Expected move-result-object after Fragment.onCreateAnimator")
+        }
+        val animReg = (moveAnim as OneRegisterInstruction).registerA
+        if (animReg > 15) throw PatchException("Fragment.onCreateAnimator register > 15")
+        fragAnim.addInstructions(onCreateAnimIdx + 2, """
+            invoke-static {v$animReg}, $ANIM_SPEED->wrapAnimator(Landroid/animation/Animator;)Landroid/animation/Animator;
+            move-result-object v$animReg
+        """.trimIndent())
+
+        // 5. Scale native overlay opening/closing AnimatorInflater modals (classes defining getClosingAnimator())
+        val closingClasses = java.util.ArrayList<com.android.tools.smali.dexlib2.iface.ClassDef>()
+        classDefForEach { cls ->
+            if (cls.methods.any { m -> m.name == "getClosingAnimator" && m.returnType == "Landroid/animation/Animator;" }) {
+                closingClasses.add(cls)
+            }
+        }
+        var replacedOverlay = 0
+        for (cls in closingClasses) {
+            val mutCls = mutableClassDefBy(cls)
+            for (pm in mutCls.methods) {
+                val pInsns = pm.implementation?.instructions?.toList() ?: continue
+                for ((idx, insn) in pInsns.withIndex()) {
+                    if (insn.opcode != Opcode.INVOKE_STATIC || insn !is ReferenceInstruction) continue
+                    if (insn.reference.toString() != "Landroid/animation/AnimatorInflater;->loadAnimator(Landroid/content/Context;I)Landroid/animation/Animator;") continue
+                    val five = insn as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+                    val regs = listOf(five.registerC, five.registerD).take(five.registerCount)
+                    if (regs.any { it > 15 }) throw PatchException("OverlayAnimator call uses high register")
+                    pm.replaceInstruction(idx, "invoke-static {${regs.joinToString(", ") { "v$it" }}}, $ANIM_SPEED->loadAnimator(Landroid/content/Context;I)Landroid/animation/Animator;")
+                    replacedOverlay++
+                }
+            }
+        }
+        if (replacedOverlay == 0) throw PatchException("No AnimatorInflater.loadAnimator calls replaced in overlay modals")
+    }
+}
 
 @Suppress("unused")
 val chatExport = bundledPlugin("chatExport", "Chat & channel exporter",
@@ -1911,4 +2059,4 @@ val customWallpaper = bundledPlugin("customWallpaper", "Custom wallpapers",
 
 @Suppress("unused")
 val customAddons = bundledPlugin("customAddons", "Custom & local add-ons",
-    "Opt-in, Safe-Mode-guarded loader to import and run local .js add-ons or scripts in an isolated sandbox.")
+    "Experimental (untested on-device, OFF by default): Safe-Mode-guarded loader to import and run local .js add-ons in an isolated sandbox.")

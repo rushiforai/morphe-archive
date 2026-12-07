@@ -14,6 +14,11 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableEncodedValue.Companion.toMutable
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.telegram.misc.localcontrols.APP_GLOBAL_CONFIG
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_INT
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_INT_GET
+import app.morphe.patches.telegram.misc.localcontrols.CONTROLLER_CONFIG
+import app.morphe.patches.telegram.misc.localcontrols.configInt
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.ControlFlow
@@ -52,7 +57,7 @@ class ChatTypeFoldersFixtureTest {
     private val hosts = setOf(MESSAGES_CONTROLLER, LOCAL_FILTER, USER_CONFIG, CONNECTIONS, SERVER_FILTER, NEW_FILTER, TITLE,
         UPDATE_FILTER, UPDATE_ORDER, STORAGE, NOTIFICATIONS, "Lorg/telegram/messenger/support/LongSparseIntArray;",
         REQUEST_DELEGATE, TL_ERROR, GET_FILTERS, SERVER_FILTERS, CHAT, DIALOG, "Lorg/telegram/tgnet/TLRPC\$InputPeer;",
-        "Lorg/telegram/tgnet/TLRPC\$TL_chatAdminRights;")
+        "Lorg/telegram/tgnet/TLRPC\$TL_chatAdminRights;", APP_GLOBAL_CONFIG, CONFIG_INT)
     private val stubs = listOf("selectedAccount", "signedIn", "userId", "foldersLoaded", "folderCount", "folderId",
         "folderFlags", "folderName", "folderChanges", "folderColor", "folderLimit", "requestDelegate", "errorText",
         "serverFolderColor", "createFolder", "addFolder", "deleteFolder", "dropFolder", "sendFolderOrder", "fetchFolders",
@@ -113,8 +118,10 @@ class ChatTypeFoldersFixtureTest {
         val init = body[call].call()!!
         val passed = body[call].namedRegisters().map { copies[it] ?: it }
         val ints = init.parameterTypes.map { it.toString() }
-        assertEquals("$name: $stub takes one case", 1, ints.count { it == "I" })
-        val keyAt = ints.indexOf("I") + 1
+        // 13.4's R8 passes a merged lambda's case as a byte.
+        val cases = setOf("I", "B", "S")
+        assertEquals("$name: $stub takes one case", 1, ints.count { it in cases })
+        val keyAt = ints.indexOfFirst { it in cases } + 1
         val key = checkNotNull(literals[passed[keyAt]]) { "$name: $stub case isn't a literal" }
         val posted = body[call + 1]
         assertEquals("$name: $stub init", lambda, init.definingClass)
@@ -200,9 +207,10 @@ class ChatTypeFoldersFixtureTest {
         val negate = role.single { it.opcode == Opcode.NEG_LONG } as TwoRegisterInstruction
         // The id is a long, so it takes the last two registers.
         assertEquals("$name: chatRole id", admin("chatRole").implementation!!.registerCount - 2, negate.registerB)
+        // 13.4 reads each limit through MessagesController's AppGlobalConfig and the holder's get().
         assertEquals("$name: chatLimit", listOf(CONTROLLER_INSTANCE, USER_CONFIG_INSTANCE, IS_PREMIUM,
-            "$MESSAGES_CONTROLLER->dialogFiltersChatsLimitPremium:I", "$MESSAGES_CONTROLLER->dialogFiltersChatsLimitDefault:I"),
-            refs("chatLimit"))
+            CONTROLLER_CONFIG, configInt("dialogFiltersChatsLimitPremium"), CONFIG_INT_GET,
+            CONTROLLER_CONFIG, configInt("dialogFiltersChatsLimitDefault"), CONFIG_INT_GET), refs("chatLimit"))
         assertEquals("$name: folderChats", listOf(CONTROLLER_INSTANCE, FILTERS_BY_ID, sparseGet, LOCAL_FILTER, LOCAL_ALWAYS),
             refs("folderChats"))
         // Each chat goes in as Telegram's input peer for it, then the update goes out with the reply handed in.
@@ -279,8 +287,8 @@ class ChatTypeFoldersFixtureTest {
             assertEquals(name, listOf(1, 2, 4, 8, 16), bits.map { (it as NarrowLiteralInstruction).narrowLiteral })
             val result = (changes.last { it.opcode == Opcode.RETURN } as OneRegisterInstruction).registerA
             assertTrue(name, bits.all { it.namedRegisters() == listOf(result, result) })
-            assertEquals(listOf(CONTROLLER_INSTANCE, USER_CONFIG_INSTANCE, IS_PREMIUM, LIMIT_PREMIUM, LIMIT_DEFAULT),
-                context.stub("folderLimit").refs())
+            assertEquals(listOf(CONTROLLER_INSTANCE, USER_CONFIG_INSTANCE, IS_PREMIUM, CONTROLLER_CONFIG, LIMIT_PREMIUM, CONFIG_INT_GET,
+                CONTROLLER_CONFIG, LIMIT_DEFAULT, CONFIG_INT_GET), context.stub("folderLimit").refs())
 
             // The callback the extension's Proxy answers, and the error text it reads from a refusal.
             val callback = context.stub("requestDelegate")

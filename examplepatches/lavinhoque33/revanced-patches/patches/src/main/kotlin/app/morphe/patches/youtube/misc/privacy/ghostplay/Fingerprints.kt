@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -125,4 +125,29 @@ internal object PtrackingSendFingerprint : Fingerprint(
         string("cpn"),
         string("remarketing")
     )
+)
+
+private const val URL_ACTIVITY_CLASS = "Lcom/google/android/apps/youtube/app/application/Shell_UrlActivity;"
+
+/**
+ * The activity that opens the links of other apps resolves its link with this method, before it opens the app.
+ * Present with the same shape in the stock 20.05.46, 21.13.164, 21.39.525 and 21.45.90.
+ */
+internal object UrlActivityResolveLinkFingerprint : Fingerprint(
+    definingClass = URL_ACTIVITY_CLASS,
+    returnType = "Z",
+    parameters = listOf("Z"),
+    filters = listOf(
+        methodCall(smali = "Landroid/content/Intent;->getData()Landroid/net/Uri;")
+    )
+)
+
+/**
+ * The activity that opens the links of other apps opens the app with this method.
+ */
+internal object UrlActivityStartActivityFingerprint : Fingerprint(
+    definingClass = URL_ACTIVITY_CLASS,
+    name = "startActivity",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Intent;")
 )

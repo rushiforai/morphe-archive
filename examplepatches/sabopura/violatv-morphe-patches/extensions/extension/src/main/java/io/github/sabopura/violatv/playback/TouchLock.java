@@ -2,6 +2,8 @@ package io.github.sabopura.violatv.playback;
 
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -24,8 +26,8 @@ import io.github.sabopura.violatv.core.Settings;
 
 /**
  * Feature D21. While the switch is on, the player's settings get two rows:
- *  - Mute: mutes the IVS player itself. Twitch's own mute and its volume per channel only set the volume, so
- *    neither undoes it; it ends when that player loads something else (a raid, another channel).
+ *  - Mute: presses Twitch's own mute button of the player on screen (shown or not), so Twitch's icon, its
+ *    spoken label and its sound always agree with the row, which reads its state from that button.
  *  - Lock the screen: a clear layer over the whole screen takes every touch and the back key, so a pocket or
  *    a child can't change anything while the video plays; holding its lock button unlocks, and it goes when
  *    the player leaves.
@@ -35,38 +37,84 @@ final class TouchLock {
     static final long HOLD_MILLIS = 800;
     /** Android 13 (API 33) and later take the back gesture past views; tests set this. */
     static int sdk = Build.VERSION.SDK_INT;
-    private static WeakReference<Object> mutedMedia = new WeakReference<>(null);
     private static WeakReference<View> layer = new WeakReference<>(null);
 
     private TouchLock() {
     }
 
-    static boolean muted() {
-        Object media = OnScreen.media(OnScreen.presenter());
-        return media != null && PlayerEvents.mutedOf(media);
+    /**
+     * Twitch's mute for the player on screen, read from its button: true muted, false with sound, null when it
+     * can't be told (no button, or a label that is neither of Twitch's two).
+     */
+    static Boolean muted() {
+        View button = muteButton();
+        return button == null ? null : muted(button);
     }
 
+    /**
+     * Twitch's button tells its state by its spoken label: "Mute" while muted, "Unmute" while not (Twitch's
+     * naming). Any other label, or none yet, is not taken for either.
+     */
+    static Boolean muted(View button) {
+        CharSequence label = button.getContentDescription();
+        if (label == null) return null;
+        Context context = button.getContext();
+        String said = label.toString();
+        if (said.equals(text(context, "mute_button_text"))) return Boolean.TRUE;
+        if (said.equals(text(context, "unmute_button_text"))) return Boolean.FALSE;
+        return null;
+    }
+
+    /** Twitch's string [name], or null for a name the app doesn't have. */
+    private static String text(Context context, String name) {
+        int id = context.getResources().getIdentifier(name, "string", context.getPackageName());
+        return id == 0 ? null : context.getString(id);
+    }
+
+    /** The Mute row's text: what a tap does, or both when Twitch's button can't tell its state. */
     static String muteLabel() {
-        return muted() ? Notice.text("Unmute", "消音をやめる") : Notice.text("Mute", "消音する");
-    }
-
-    static void toggleMute() {
-        Object media = OnScreen.media(OnScreen.presenter());
-        if (media == null) return;
-        boolean mute = !PlayerEvents.mutedOf(media);
-        PlayerEvents.setMuted(media, mute);
-        mutedMedia = new WeakReference<>(mute ? media : null);
-    }
-
-    /** A native player is about to load: the player ViolaTV muted plays something else, so it plays with sound. */
-    static void loading(Object player) {
         try {
-            Object muted = mutedMedia.get();
-            if (muted == null) return;
-            Object media = PlayerEvents.mediaOf(player);
-            if (media != muted) return;
-            PlayerEvents.setMuted(media, false);
-            mutedMedia = new WeakReference<>(null);
+            Boolean muted = muted();
+            if (muted != null) return muted ? Notice.text("Unmute", "消音をやめる") : Notice.text("Mute", "消音する");
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+        return Notice.text("Mute or unmute", "消音を切り替える");
+    }
+
+    /** Whether the Mute row shows: the feature is working and the player on screen has Twitch's button. */
+    static boolean muteShown() {
+        try {
+            return on() && muteButton() != null;
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            return false;
+        }
+    }
+
+    /**
+     * Twitch's mute button of the player on screen, or null when the player has none. Only the stream screen's
+     * video container (its video and its controls) is looked in, nearest the video first: the home feed's
+     * preview keeps a mute button of its own in the screen under it, which must never be pressed.
+     */
+    static View muteButton() {
+        return Tools.control("mute_button");
+    }
+
+    /**
+     * The row's tap: presses Twitch's mute button, which works while the controls are hidden too. Twitch's
+     * controls built again (a turn of the phone) forget the mute their button still shows, and their first
+     * press then repeats it: a press that left a known state as it was is pressed again. A state that can't be
+     * told before or after is pressed once only, so a label ViolaTV doesn't know can't undo each tap.
+     */
+    static void toggleMute() {
+        try {
+            if (!on()) return;
+            View button = muteButton();
+            if (button == null) return;
+            Boolean before = muted(button);
+            button.performClick();
+            if (before != null && before.equals(muted(button))) button.performClick();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
@@ -77,8 +125,16 @@ final class TouchLock {
         return shown != null && shown.isAttachedToWindow();
     }
 
-    /** The row's tap: lays the layer over the screen the player is on. */
+    /** The row's tap: lays the layer over the screen the player is on. A lock that fails turns this feature off alone. */
     static void lock() {
+        try {
+            layOver();
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
+    private static void layOver() {
         View player = OnScreen.view();
         Activity activity = player == null ? null : Landscape.activityOf(player.getContext());
         if (activity == null || locked()) return;
@@ -97,13 +153,15 @@ final class TouchLock {
         int pad = Math.round(14 * density);
         unlock.setPadding(pad, Math.round(10 * density), pad, Math.round(10 * density));
         GradientDrawable back = new GradientDrawable();
-        back.setColor(0x99000000);
+        back.setColor(0xD9121118);
+        back.setStroke(Math.max(1, Math.round(density)), 0x40FFFFFF);
         back.setCornerRadius(20 * density);
         unlock.setBackground(back);
-        unlock.setAlpha(0.6f);
+        unlock.setAlpha(0.88f);
         FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        place.bottomMargin = Math.round(48 * density);
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        place.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        place.topMargin = topMargin(activity, density);
         Runnable[] release = new Runnable[1];
         unlock.setOnTouchListener(new View.OnTouchListener() {
             private final Runnable held = () -> release[0].run();
@@ -115,7 +173,7 @@ final class TouchLock {
                     view.postDelayed(held, HOLD_MILLIS);
                 } else if (event.getActionMasked() == MotionEvent.ACTION_UP
                         || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
-                    view.setAlpha(0.6f);
+                    view.setAlpha(0.88f);
                     view.removeCallbacks(held);
                 }
                 return true;
@@ -148,6 +206,14 @@ final class TouchLock {
         cover.requestFocus();
         layer = new WeakReference<>(cover);
         Notice.show(activity, "Screen locked", "画面をロックしました");
+    }
+
+    /** Top margin for the unlock pill so it clears the status bar and avoids bottom chat/banner overlaps (QA 1.1.0, Q20-3). */
+    static int topMargin(Activity activity, float density) {
+        Resources resources = activity.getResources();
+        int id = resources.getIdentifier("status_bar_height", "dimen", "android");
+        int bar = id == 0 ? 0 : resources.getDimensionPixelSize(id);
+        return Math.max(bar, Math.round(28 * density)) + Math.round(12 * density);
     }
 
     /** On Android 13 and later the back gesture skips views: a callback above Twitch's takes it while locked. */

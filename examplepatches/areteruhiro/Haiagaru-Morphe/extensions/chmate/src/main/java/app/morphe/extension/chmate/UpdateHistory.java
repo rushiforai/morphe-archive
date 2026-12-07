@@ -312,7 +312,7 @@ final class UpdateHistory {
             case FUTABA: addSite(content, activity, "futaba"); break;
             case ANIMAN: addSite(content, activity, "animanch"); break;
             case REPORTER_SEARCH:
-                toggle(content, activity, FeatureSwitches.prefs(activity), "記者ID・スレ名の期間指定検索",
+                toggle(content, activity, FeatureSwitches.prefs(activity), ReporterSearchUi.ACTION,
                         ReporterSearchUi.ENABLED, true, null); break;
             case REPORTER_MENU:
                 toggle(content, activity, FeatureSwitches.prefs(activity), "エッヂ・オルグ板の記者IDをレスメニューに表示",
@@ -355,6 +355,7 @@ final class UpdateHistory {
                         () -> StringReplacement.setEnabled(activity,
                                 StringReplacement.prefs(activity).getBoolean("enabled", false))); break;
             case HISTORY_TARGETS:
+                HistoryPopupOptions.addSettings(content,activity);
                 toggle(content, activity, RefreshTargets.prefs(activity),
                         "履歴ポップアップの対象タブ", RefreshTargetHistory.VISIBLE_KEY, false, null); break;
             case WATCH_AFTER_POSTING:

@@ -9,11 +9,14 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.util.Log;
 
 import com.wazemod.api.IWazeModData;
 import com.wazemod.api.IWazeModListener;
+
+import java.util.function.Consumer;
 
 /**
  * Reads speed, speed limit and alerts from Waze Mod (V14+) on the same phone, through its Data API: a bound
@@ -35,6 +38,7 @@ final class WazeModClient implements ServiceConnection {
     private final Listener listener;
     private final HandlerThread thread = new HandlerThread("UA-waze");
     private final Handler worker;
+    private final Handler main = new Handler(Looper.getMainLooper());
     private final SharedPreferences.OnSharedPreferenceChangeListener sourceChanged = (preferences, key) -> {
         if (WazeModSource.KEY.equals(key)) connect();
     };
@@ -43,6 +47,15 @@ final class WazeModClient implements ServiceConnection {
     private boolean bound;
     private IWazeModData service;
     private Updates updates;
+    private WidgetUpdates widgetUpdates;
+
+    private final class WidgetUpdates implements Consumer<WazeData> {
+        @Override public void accept(WazeData data) {
+            worker.post(() -> {
+                if (widgetUpdates == this) listener.onData(data);
+            });
+        }
+    }
 
     private final class Updates extends IWazeModListener.Stub {
         @Override
@@ -76,13 +89,19 @@ final class WazeModClient implements ServiceConnection {
     void connect() {
         worker.post(() -> {
             String nextHost = WazeModSource.host(app);
-            if (bound) {
+            if (bound || widgetUpdates != null) {
                 if (host.equals(nextHost)) return;
                 disconnect();
             }
             host = nextHost;
             if (host == null) {
                 Log.i(TAG, "no Waze Mod with the Data API");
+                return;
+            }
+            if (WazeModSource.VIETMAP.equals(host)) {
+                WidgetUpdates subscription = new WidgetUpdates();
+                widgetUpdates = subscription;
+                main.post(() -> VietmapWidget.get(app).subscribe(subscription));
                 return;
             }
             try {
@@ -96,6 +115,11 @@ final class WazeModClient implements ServiceConnection {
     }
 
     private void disconnect() {
+        if (widgetUpdates != null) {
+            WidgetUpdates subscription = widgetUpdates;
+            widgetUpdates = null;
+            main.post(() -> VietmapWidget.get(app).unsubscribe(subscription));
+        }
         if (service != null) {
             try {
                 service.unregisterListener(updates);

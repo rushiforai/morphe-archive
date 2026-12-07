@@ -5,15 +5,26 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.Test;
 
 public final class GboardTextExpanderTest {
     private static final GboardTextExpander.Variables VARIABLES = new GboardTextExpander.Variables() {
-        @Override public String date() { return "27/11/2026"; }
-        @Override public String time() { return "09:30"; }
+        @Override public Calendar now() {
+            Calendar now = Calendar.getInstance();
+            now.clear();
+            now.set(2026, Calendar.NOVEMBER, 27, 9, 30);
+            return now;
+        }
+        @Override public String date(Date when) { return new SimpleDateFormat("dd/MM/yyyy").format(when); }
+        @Override public String time(Date when) { return new SimpleDateFormat("HH:mm").format(when); }
         @Override public String clipboard() { return "copied"; }
     };
 
@@ -73,10 +84,54 @@ public final class GboardTextExpanderTest {
     }
 
     @Test
+    public void dateAndTimeTakeAShiftAndAFormat() {
+        assertEquals("04/12/2026", GboardTextExpander.expand("{date+7d}", VARIABLES).text);
+        assertEquals("2026-10", GboardTextExpander.expand("{date-1m:yyyy-MM}", VARIABLES).text);
+        assertEquals("11/12/2026", GboardTextExpander.expand("{date+2w}", VARIABLES).text);
+        assertEquals("27/11/2027", GboardTextExpander.expand("{date+1y}", VARIABLES).text);
+        assertEquals("11:30", GboardTextExpander.expand("{time+2h}", VARIABLES).text);
+        assertEquals("10:00", GboardTextExpander.expand("{time+30min:HH:mm}", VARIABLES).text);
+        assertEquals("27/11 09:30", GboardTextExpander.expand("{date:dd/MM} {time}", VARIABLES).text);
+        // A pattern SimpleDateFormat rejects, or an unknown unit, stays as typed.
+        assertEquals("{date:QQ}", GboardTextExpander.expand("{date:QQ}", VARIABLES).text);
+        assertEquals("{date+3x}", GboardTextExpander.expand("{date+3x}", VARIABLES).text);
+    }
+
+    @Test
+    public void appShortcutsWinInTheirAppsOnly() {
+        Map<String, String> stored = new LinkedHashMap<>();
+        stored.put(";hi", "Hello");
+        stored.put(GboardTextExpander.key(";hi", List.of("com.mail", "com.work")), "Dear team");
+        stored.put(GboardTextExpander.key(";sig", List.of("com.mail")), "Regards");
+        assertEquals(Map.of(";hi", "Hello"), GboardTextExpander.forApp(stored, "com.chat"));
+        assertEquals(Map.of(";hi", "Hello"), GboardTextExpander.forApp(stored, null));
+        Map<String, String> mail = GboardTextExpander.forApp(stored, "com.mail");
+        assertEquals("Dear team", mail.get(";hi"));
+        assertEquals("Regards", mail.get(";sig"));
+        assertEquals(List.of(";hi", ";sig"), List.copyOf(mail.keySet()));
+
+        String key = GboardTextExpander.key(";hi", List.of("com.mail", "com.work"));
+        assertEquals(";hi", GboardTextExpander.name(key));
+        assertEquals(Set.of("com.mail", "com.work"), GboardTextExpander.apps(key));
+        assertEquals(";hi", GboardTextExpander.key(";hi", List.of()));
+        assertTrue(GboardTextExpander.apps(";hi").isEmpty());
+        assertEquals(stored, GboardTextExpander.decode(GboardTextExpander.encode(stored)));
+    }
+
+    @Test
+    public void stripAccentsKeepsPlainLetters() {
+        assertEquals("Nguyen Van A", GboardTextExpander.stripAccents("Nguyễn Văn Á"));
+        assertEquals("Duong di Da Lat", GboardTextExpander.stripAccents("Đường đi Đà Lạt"));
+        assertEquals("Hoa thuy, uy - 123!", GboardTextExpander.stripAccents("Hòa thủy, uỷ - 123!"));
+        assertEquals("cafe", GboardTextExpander.stripAccents("café"));
+    }
+
+    @Test
     public void unusedVariablesAreNeverRead() {
         GboardTextExpander.Variables failing = new GboardTextExpander.Variables() {
-            @Override public String date() { throw new AssertionError(); }
-            @Override public String time() { throw new AssertionError(); }
+            @Override public Calendar now() { throw new AssertionError(); }
+            @Override public String date(Date when) { throw new AssertionError(); }
+            @Override public String time(Date when) { throw new AssertionError(); }
             @Override public String clipboard() { throw new AssertionError(); }
         };
         assertEquals("plain", GboardTextExpander.expand("plain", failing).text);

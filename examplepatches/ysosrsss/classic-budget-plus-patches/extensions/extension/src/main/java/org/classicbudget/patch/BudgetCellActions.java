@@ -37,10 +37,14 @@ final class BudgetCellActions {
             tr("Overspending", "Obsługa przekroczenia"),
             tr("Move money to another category", "Przenieś kwotę do innej kategorii"),
             tr("Category goal", "Cel kategorii"),
-            tr("Category activity", "Transakcje kategorii")
+            tr("Category activity", "Transakcje kategorii"),
+            tr("Rename category", "Zmień nazwę kategorii"),
+            tr("Category note", "Notatka kategorii"),
+            tr("Hide category", "Ukryj kategorię")
         };
         Runnable[] actions = {() -> activity.edit(row), () -> suggestions(row), () -> note(row),
-            () -> overspending(row), () -> move(row), () -> goals.edit(row), () -> activity(row)};
+            () -> overspending(row), () -> move(row), () -> goals.edit(row), () -> activity(row),
+            () -> activity.categories.rename(row), () -> activity.categories.note(row), () -> activity.categories.hide(row)};
         new PlusTheme.Alert(activity).setTitle(row.group + " · " + row.name)
             .setItems(labels, (d, which) -> actions[which].run())
             .setNegativeButton(tr("Close", "Zamknij"), null).show();

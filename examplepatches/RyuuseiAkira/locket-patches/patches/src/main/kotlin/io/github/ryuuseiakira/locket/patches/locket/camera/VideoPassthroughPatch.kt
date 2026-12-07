@@ -15,7 +15,7 @@ import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainAppl
 /**
  * Attachment: `VideoTransformer.cropVideo` via shared idempotent `installVideoTransformerAndEncoderHooks()`.
  * Mechanism: Inspects video dimensions (respecting 90/270-degree display rotation) and file size
- * (`<= 5.8 MB`); when the source already matches target square dimensions, stream-copies directly
+ * (`<= 10.0 MB`); when the source already matches target square dimensions, stream-copies directly
  * to the output cache file and resolves React Native's `Promise` without Media3 re-encoding.
  * Constraint: Toggleable live via `Locket Patches` Settings (`ToggleMode.LIVE`); falls back cleanly
  * to stock Media3 transcoding on any mismatch or I/O failure.

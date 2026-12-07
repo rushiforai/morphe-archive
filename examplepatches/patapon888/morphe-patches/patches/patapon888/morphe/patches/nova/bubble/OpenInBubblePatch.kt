@@ -10,30 +10,30 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 // The extension links against obfuscated names, so only the exact version it was built for is supported.
-private val NOVA_LAUNCHER_9_0_0 = Compatibility(
+private val NOVA_LAUNCHER_9_0_5 = Compatibility(
     name = "Nova Launcher",
     packageName = "com.teslacoilsw.launcher",
-    targets = listOf(AppTarget("90000 (9.0.0)", minSdk = 36)),
+    targets = listOf(AppTarget("90500 (9.0.5)", minSdk = 36)),
     appIconColor = 0xDA4624
 )
 
 private const val EXTENSION_CLASS = "Lpatapon888/morphe/extension/nova/bubble/OpenInBubblePatch;"
 
 /**
- * Obfuscated Nova 9.0.0 members the extension links against. Checked before patching
+ * Obfuscated Nova 9.0.5 members the extension links against. Checked before patching
  * so an incompatible Nova version fails to patch instead of crashing at runtime.
  */
 private val requiredMembers = mapOf(
-    "Lma/q;" to listOf("a", "b"),
-    "Lma/s;" to listOf("<init>"),
-    "Lia/e;" to listOf("l"),
-    "Li10/j1;" to listOf("<init>"),
-    "Lz00/h;" to listOf("<init>"),
-    "Lr1/h1;" to listOf(),
-    "Lr1/f1;" to listOf("setValue"),
+    "Lna/q;" to listOf("a", "b"),
+    "Lna/s;" to listOf("<init>"),
+    "Lja/e;" to listOf("l"),
+    "La10/r1;" to listOf("<init>"),
+    "Lr00/h;" to listOf("<init>"),
+    "Lr1/f1;" to listOf(),
+    "Lr1/d1;" to listOf("setValue"),
     "Landroidx/compose/runtime/d;" to listOf("j"),
-    "Lo30/j;" to listOf("r"),
-    "Lcom/teslacoilsw/launcher/NovaLauncher;" to listOf("e1"),
+    "Lnu/a0;" to listOf("l"),
+    "Lcom/teslacoilsw/launcher/NovaLauncher;" to listOf("f1"),
 )
 
 private val openInBubbleResourcePatch = resourcePatch {
@@ -82,9 +82,9 @@ private fun MutableMethod.wrapListResult(index: Int, register: Int, extensionMet
 val openInBubblePatch = bytecodePatch(
     name = "Open in bubble",
     description = "Requires root. Adds an \"Open in bubble\" long-press option that opens apps as Android 17 app bubbles. " +
-        "Can be toggled in Settings > Look & feel > Long-press Menu. Only for Nova Launcher 9.0.0 on Android 16+."
+        "Can be toggled in Settings > Look & feel > Long-press Menu. Only for Nova Launcher 9.0.5 on Android 16+."
 ) {
-    compatibleWith(NOVA_LAUNCHER_9_0_0)
+    compatibleWith(NOVA_LAUNCHER_9_0_5)
 
     dependsOn(openInBubbleResourcePatch)
 
@@ -93,10 +93,10 @@ val openInBubblePatch = bytecodePatch(
     execute {
         requiredMembers.forEach { (type, members) ->
             val classDef = classDefByOrNull(type)
-                ?: throw PatchException("Unsupported Nova Launcher version: $type not found (only 9.0.0 is supported)")
+                ?: throw PatchException("Unsupported Nova Launcher version: $type not found (only 9.0.5 is supported)")
             members.forEach { name ->
                 if (classDef.methods.none { it.name == name }) {
-                    throw PatchException("Unsupported Nova Launcher version: $type->$name not found (only 9.0.0 is supported)")
+                    throw PatchException("Unsupported Nova Launcher version: $type->$name not found (only 9.0.5 is supported)")
                 }
             }
         }

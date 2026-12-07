@@ -24,7 +24,7 @@ import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
 
-/** G2: no gifting and no subscribing unless subscribed, no Turbo offer at start, no label on the Turbo row. */
+/** G2: no gifting and no subscribing unless subscribed, no Turbo offer at start or after signing up, no label on the Turbo row. */
 public class UpsellsTest {
     /** A subscription status: [enabled] subscribing, [gifting], [subscribed]. */
     private static final class Status {
@@ -126,6 +126,34 @@ public class UpsellsTest {
         assertEquals(Arrays.asList(TURBO_OFFER), opened(TURBO_OFFER));
         assertTrue(Guard.failed(Features.INTERFACE_UPSELLS));
         assertEquals(Arrays.asList(true), labels(true));
+    }
+
+    /** The offers the Turbo router is handed right after signing up, for each of [screens]. */
+    private static List<Object> offered(Object... screens) {
+        List<Object> out = new ArrayList<>();
+        try (MockedStatic<Upsells> upsells = mockStatic(Upsells.class, CALLS_REAL_METHODS)) {
+            upsells.when(() -> Upsells.offerTurbo(any(), any(), any(), any(), any(), any())).thenAnswer(call -> out.add(call.getArgument(2)));
+            for (Object screen : screens) Upsells.signup(new Object(), new Object(), screen, null, null, null);
+        }
+        return out;
+    }
+
+    /** Q2b, 2026-12-01: right after signing up, Twitch offered Turbo with the switch on. */
+    @Test
+    public void theTurboOfferAfterSigningUpOpensOnlyWhileOff() throws ReflectiveOperationException {
+        assertEquals(List.of(), offered("signup"));
+        boolean[] values = Features.DEFAULT_ON.clone();
+        values[Features.INTERFACE_UPSELLS] = false;
+        switches(values);
+        assertEquals(List.of("signup"), offered("signup"));
+        // The part fails alone, or the switches can't be read: the offer opens.
+        switches(Features.DEFAULT_ON.clone());
+        Guard.failed(Features.INTERFACE_UPSELLS_SIGNUP, new IllegalStateException("a newer Twitch"));
+        assertEquals(List.of("signup"), offered("signup"));
+        reset();
+        switches(Arrays.copyOf(Features.DEFAULT_ON, Features.INTERFACE_UPSELLS));
+        assertEquals(List.of("signup"), offered("signup"));
+        assertTrue(Guard.failed(Features.INTERFACE_UPSELLS_SIGNUP));
     }
 
     @Test

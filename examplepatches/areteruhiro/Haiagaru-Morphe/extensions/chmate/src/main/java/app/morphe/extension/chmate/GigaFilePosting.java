@@ -167,6 +167,7 @@ public final class GigaFilePosting {
         String share = url;
         if (password != null && password.matches("[A-Za-z0-9]{1,4}"))
             share += "\nダウンロードパスワード：" + password;
+        if (UploadDraftText.appendWhileComposing(body, share)) return;
         if (position > 0 && text.charAt(position-1) != '\n') share = "\n" + share;
         if (position < text.length() && text.charAt(position) != '\n') share += "\n";
         text.insert(position,share);

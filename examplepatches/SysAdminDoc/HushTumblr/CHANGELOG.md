@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.12 (2026-12-05)
 
 * New **Unfold long text** switch on the Posts page, off by default. Long posts show whole in your timelines and on blogs, with no Keep reading or View post to tap. A blog's description under its avatar, Tumblr TV captions and the reply previews under a post show all their text too. If Collapse long posts is also on, a post gets cut only once, at the length you picked there.
 * Morphe Manager lists Share video links under Downloads now, since it saves videos too.

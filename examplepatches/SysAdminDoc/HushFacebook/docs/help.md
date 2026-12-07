@@ -4,7 +4,7 @@ Questions about setting up, or about whether a Facebook build works, go in [Disc
 
 ## Unsupported Version
 
-Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 588.0.0.42.55 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 707615136 for 64-bit phones and 707615135 for 32-bit ones. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build.
+Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 589.0.0.103.55 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 707827137 for 64-bit phones and 707827136 for 32-bit ones. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build.
 
 ## Patching stops on one patch
 
@@ -57,6 +57,10 @@ If Android refuses Facebook some other way, please [report it](https://github.co
 ## Facebook links from other apps don't open in Facebook
 
 Android ties facebook.com links to Meta's signature, so it may stop sending them to a re-signed Facebook. **Supported links** under Links and sharing shows what Android reports and opens the page where you can select Facebook's addresses by hand. If they won't stay selected, another Meta app such as Messenger, Instagram or Meta App Manager holds them. The official Messenger claims facebook.com, www.facebook.com and m.me for itself, which is why those switches turn back off. Tap that app's row under Links and sharing (or open its Open by default page in Android's settings), turn off **Open supported links** there, or on newer Android pick **In your browser**, then select Facebook's addresses again. Links you tap inside Messenger are Messenger's to open, and the official app may keep them in its own browser. From there, share the page (or long-press the link and share it) and pick **Open in Facebook**.
+
+## Instagram links open the wrong Instagram
+
+Facebook sends its Instagram links, a story's profile link included, to the app Android opens instagram.com links in. A copy of Instagram under another package name gets them once Android picks it. If Android still picks the official app or a browser, choose your copy under **Instagram links open in** in Links and sharing. That list only shows installed apps that take Instagram links. A copy that can't open a profile by username gets the profile's web address instead. It comes with Restore screens on re-signed builds, which is on by default.
 
 ## A second Facebook beside the first
 

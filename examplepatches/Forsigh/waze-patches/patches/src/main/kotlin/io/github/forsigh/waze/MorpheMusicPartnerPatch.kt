@@ -186,6 +186,16 @@ val morpheMusicPartnerPatch = bytecodePatch(
  * silently falling back to the SdkConfiguration appends that no longer exist.
  */
 private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
+        // Hotfix in 0.30.74.1: the 5.29 registration in this line writes 5.28 shapes into the aw/av
+        // model, and the verifier then rejects aw.h - the method the Android Auto screen loads, so
+        // the app dies on the car surface. 0.30.75 carries the rewrite; stand down until then.
+        if (hasPartnerModel529()) {
+            println(
+                "morpheMusicPartnerPatch: 5.29 partner model present - row stood down " +
+                    "(hotfix; the real 5.29 registration lands in 0.30.75)",
+            )
+            return
+        }
         // 5.29 replaced SdkConfiguration with the obfuscated com.waze.sdk.aw model; register there
         // and skip the array appends below, which no longer have a class to attach to.
         if (require529) {

@@ -124,7 +124,7 @@ class TestServerSignInFixtureTest {
 
             val before = stock.controlBody()
             val read = before[check.at - 1]
-            assertEquals("$name: hooked right after the country state read", Opcode.IGET, read.opcode)
+            assertTrue("$name: hooked right after the country state read, ${read.opcode}", read.opcode in COUNTRY_STATE_READS)
             assertEquals("$name: the read fills v${check.state}", check.state, (read as OneRegisterInstruction).registerA)
             val expected = mutableListOf<List<Any?>>()
             for ((index, instruction) in before.withIndex()) {

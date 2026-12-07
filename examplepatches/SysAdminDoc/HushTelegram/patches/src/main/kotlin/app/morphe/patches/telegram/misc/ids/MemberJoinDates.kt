@@ -24,6 +24,7 @@ import app.morphe.util.definitionReaches
 import app.morphe.util.namedRegisters
 import app.morphe.util.writesReaching
 import app.morphe.util.names.loadsInt
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.tgClassDefByOrNull
 import app.morphe.util.names.tgMutableClassDefBy
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -143,7 +144,7 @@ private fun ControlFlow.loops(at: Int): Boolean {
     return false
 }
 private fun Instruction.isRoleCall() = isVirtualCall() && call()?.let { c ->
-    c.definingClass.startsWith(JD_CELLS) && c.parameterTypes.map { it.toString() } == JD_ROLE_PARAMETERS && c.returnType == "V"
+    c.definingClass.inTelegramPackage(JD_CELLS) && c.parameterTypes.map { it.toString() } == JD_ROLE_PARAMETERS && c.returnType == "V"
 } == true
 private fun ClassDef.outsideExtension() = !type.startsWith("Lapp/hushtelegram/")
 private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
@@ -175,7 +176,7 @@ private fun BytecodePatchContext.memberJoinDatesPlan(): MemberJoinDatesPlan {
             c.definingClass == method.definingClass && c.parameterTypes.map { it.toString() } == listOf("I") && c.returnType == JD_TL_OBJECT
         } == true && body.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
     }
-    fun rowBefore(body: List<Instruction>, item: Int) = (item downTo 0).firstOrNull { body[it].castType()?.startsWith(JD_CELLS) == true }
+    fun rowBefore(body: List<Instruction>, item: Int) = (item downTo 0).firstOrNull { body[it].castType()?.inTelegramPackage(JD_CELLS) == true }
     // Plus Messenger's member search list reads the same two fields and casts rows too, but it takes its member
     // before it casts the row that shows it, so a list counts only when each member it takes goes to the row cast first.
     fun bindsRowCastFirst(method: Method): Boolean {
@@ -189,7 +190,7 @@ private fun BytecodePatchContext.memberJoinDatesPlan(): MemberJoinDatesPlan {
         .filter { it.outsideExtension() }
         .flatMap { owner -> owner.methods.filter { method -> method.controlBody().let { body ->
             body.any { it.controlRef() == JD_KICKED_BY } && body.any { it.controlRef() == JD_MEMBER_DATE } &&
-                body.any { it.castType()?.startsWith(JD_CELLS) == true }
+                body.any { it.castType()?.inTelegramPackage(JD_CELLS) == true }
         } && bindsRowCastFirst(method) } }
     joinNeeded(pages.size == 1, "the Members page's list is missing or ambiguous")
     val page = pages.single()
@@ -225,8 +226,11 @@ private fun BytecodePatchContext.memberJoinDatesPlan(): MemberJoinDatesPlan {
             val participant = body[read].namedRegisters().last()
             val flow = ControlFlow.of(method)
             // Every earlier read comes before the last on every way there, from the member the last one reads, left in place.
+            // Plus 13.4.3.0 makes its first read conditional; that one still reads the member the last one reads, since the
+            // same writes of the member's register reach both and the list reads it again on every way to the role.
             if (reads.dropLast(1).any { earlier -> val (to, from) = body[earlier].namedRegisters()
-                    from != participant || to == participant || to + 1 == participant || !flow.definitionReaches(earlier, read, participant) })
+                    from != participant || to == participant || to + 1 == participant || !(flow.definitionReaches(earlier, read, participant) ||
+                        flow.writesReaching(earlier, participant) == flow.writesReaching(read, participant)) })
                 return@mapNotNull null
             // A list looking a member up in a loop (the invite link sheet) isn't binding that member.
             if (!flow.definitionReaches(read, roles.single()) || reads.any { flow.loops(it) }) return@mapNotNull null

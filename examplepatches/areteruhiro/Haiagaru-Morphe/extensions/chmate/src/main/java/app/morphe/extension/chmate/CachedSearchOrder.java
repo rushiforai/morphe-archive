@@ -23,7 +23,7 @@ public final class CachedSearchOrder {
         String name=row.getClass().getName();
         String field=name.equals("o.mg")?"b":name.equals("o.createFromParcel")?"e":name.equals("o.startResolutionForResult")?"d":null;
         if(field==null)throw new IllegalArgumentException("Unknown native search row");
-        Field f=row.getClass().getDeclaredField(field);f.setAccessible(true);return (String)f.get(row);
+        return (String)NativeFields.find(row.getClass(),field).get(row);
     }
     static List<?> sorted(List<?> rows,int mode)throws Exception{
         if(mode==0)return rows;
@@ -36,18 +36,19 @@ public final class CachedSearchOrder {
         return copy;
     }
     public static Object project(Object state){
-        Context c=Haiagaru.applicationContextForExtension();if(c==null||mode(c)==0||state==null)return state;
+        Context c=Haiagaru.applicationContextForExtension();if(c==null||state==null)return state;
+        int mode=mode(c);if(mode==0)return state;
         try{
             String name=state.getClass().getName();boolean middle=name.equals("o.createDirectorydefault$IconCompatParcelizer");
             if(!middle&&!name.equals("o.isAfterLast$IconCompatParcelizer"))return state;
             Field rows=field(state,middle?"c":"b"),query=field(state,middle?"b":"c");
             Constructor<?> constructor=state.getClass().getDeclaredConstructor(query.getType(),List.class,int.class,int.class);
             constructor.setAccessible(true);
-            return constructor.newInstance(query.get(state),sorted((List<?>)rows.get(state),mode(c)),
+            return constructor.newInstance(query.get(state),sorted((List<?>)rows.get(state),mode),
                     field(state,middle?"a":"d").getInt(state),field(state,"e").getInt(state));
         }catch(Exception ignored){return state;}
     }
-    private static Field field(Object o,String name)throws Exception{Field f=o.getClass().getDeclaredField(name);f.setAccessible(true);return f;}
+    private static Field field(Object o,String name)throws Exception{return NativeFields.find(o.getClass(),name);}
     public static void beforeLegacyNotify(Object adapter){
         try{
             List<?> rows=(List<?>)field(adapter,"c").get(adapter);LEGACY.put(adapter,new ArrayList<>(rows));
@@ -58,7 +59,8 @@ public final class CachedSearchOrder {
     private static void applyLegacy(Object adapter)throws Exception{
         List base=LEGACY.get(adapter);if(base==null)return;
         Context c=Haiagaru.applicationContextForExtension();if(c==null)return;
-        List rows=(List)field(adapter,"c").get(adapter);List ordered=sorted(base,mode(c));rows.clear();rows.addAll(ordered);
+        List rows=(List)field(adapter,"c").get(adapter);List ordered=sorted(base,mode(c));
+        if (!rows.equals(ordered)) { rows.clear(); rows.addAll(ordered); }
     }
     static void addControl(LinearLayout root,Object fragment,View nativeView){
         Context context=root.getContext();int[] colors=HaiagaruUi.toolTabHeaderColors(context);

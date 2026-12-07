@@ -1,7 +1,12 @@
 package app.aapam.patches.cred
 
 import app.aapam.patches.cred.manifest.manifestFixPatch
+import app.aapam.patches.cred.shared.AppInitActivityValidationFingerprint
+import app.aapam.patches.cred.shared.CardSecurityCoroutineFingerprint
 import app.aapam.patches.cred.shared.Constants
+import app.aapam.patches.cred.shared.MinkasuRootCheckFingerprint
+import app.aapam.patches.cred.shared.TapAndPayFragmentFactoryFingerprint
+import app.aapam.patches.cred.shared.WibmoInstalledAppsFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -16,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 val credPatch = bytecodePatch(
     name = "Disable Spying & Security Checks",
     description = "Removes other app querying & root checks, for NFC support check the our readme file.",
+    default = false,
 ) {
     compatibleWith(Constants.COMPATIBILITY_CRED)
     dependsOn(manifestFixPatch)
@@ -69,7 +75,8 @@ val credPatch = bytecodePatch(
         }
 
         // 3. Stub Minkasu 2FA root check methods (all methods returning boolean)
-        mutableClassDefByOrNull("Lminkasu2fa/w0;")?.let { minkasuClass ->
+        MinkasuRootCheckFingerprint.classDefOrNull?.let { classDef ->
+            val minkasuClass = mutableClassDefBy(classDef)
             minkasuClass.methods.forEach { method ->
                 if (method.returnType == "Z") {
                     method.returnEarly(false)
@@ -78,13 +85,7 @@ val credPatch = bytecodePatch(
         }
 
         // 4. Stub Wibmo 3DS package list dumper
-        mutableClassDefByOrNull("Lcom/wibmo/threeds2/sdk/impl/a;")?.let { wibmoClass ->
-            wibmoClass.methods.forEach { method ->
-                if (method.name == "getTopUpAmountannotations" && method.returnType == "Ljava/lang/Object;") {
-                    method.returnEarly(null)
-                }
-            }
-        }
+        WibmoInstalledAppsFingerprint.methodOrNull?.returnEarly(null)
 
         // 5. Spoof genuine DreamPlug certificate on AppSignatureProvider
         val sigProviderInterface = "Lpl/upaid/module/security/api/hash/AppSignatureProvider;"
@@ -114,7 +115,7 @@ val credPatch = bytecodePatch(
         }
 
         // 6. Stub River SDK app inventory scraper
-        getAllClassesWithString("/dagger/v2/app").forEach { classDef ->
+        classDefByStrings("/dagger/v2/app").forEach { classDef ->
             val mutableClass = mutableClassDefBy(classDef)
             mutableClass.methods.forEach { method ->
                 if (method.parameterTypes.contains("Landroid/content/Context;") && method.returnType == "V") {
@@ -153,13 +154,14 @@ val credPatch = bytecodePatch(
             }
         }
 
-        // 7b. Generic 4-tier structural DexGuard lifecycle trap neutralizer (v6.1.9.205+)
+        // 7b. Generic 4-tier structural DexGuard lifecycle & init trap neutralizer (v6.1.9.205+)
         val lifecycleMethods = setOf(
             "attachBaseContext",
             "onCreate",
             "onReceive",
             "onStartCommand",
             "onBind",
+            "onActivityCreated",
         )
         val agetOpcodes = setOf(
             Opcode.AGET,
@@ -171,121 +173,142 @@ val credPatch = bytecodePatch(
             Opcode.AGET_SHORT,
         )
 
+        fun neutralizeDexGuardTraps(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod) {
+            val instructions = method.instructionsOrNull ?: return
+            if (instructions.isEmpty()) return
+
+            val codeAddresses = ArrayList<Int>(instructions.size)
+            val addressToIndex = HashMap<Int, Int>(instructions.size)
+            var currentAddress = 0
+            for (idx in instructions.indices) {
+                val ins = instructions[idx]
+                addressToIndex[currentAddress] = idx
+                codeAddresses.add(currentAddress)
+                currentAddress += ins.codeUnits
+            }
+
+            val trapIndices = ArrayList<Int>()
+
+            for (i in instructions.indices) {
+                val ins = instructions[i]
+                if (ins.opcode != Opcode.IF_NE) continue
+                val offset = (ins as? OffsetInstruction)?.codeOffset ?: continue
+                if (offset < 20) continue
+
+                val targetAddress = codeAddresses[i] + offset
+                val targetIdx = addressToIndex[targetAddress] ?: continue
+                if (targetIdx <= i) continue
+
+                val startIdx = maxOf(0, i - 7)
+                var hasPrimArrayCast = false
+                var hasArrayLookup = false
+                for (k in startIdx until i) {
+                    val prev = instructions[k]
+                    if (prev.opcode == Opcode.CHECK_CAST) {
+                        val ref = (prev as? ReferenceInstruction)?.reference?.toString()
+                        // Single-dimension primitive array check: [I, [B, [C, [S, [Z, [J, [F, [D
+                        if (ref != null && ref.length == 2 && ref[0] == '[' && ref[1] != 'L') {
+                            hasPrimArrayCast = true
+                        }
+                    }
+                    if (prev.opcode in agetOpcodes) {
+                        hasArrayLookup = true
+                    }
+                }
+                if (!hasPrimArrayCast || !hasArrayLookup) continue
+
+                val searchLimit = minOf(instructions.size, targetIdx + 15)
+                var isTrapBlock = false
+                for (t in targetIdx until searchLimit) {
+                    val ti = instructions[t]
+                    val top = ti.opcode
+
+                    if (top == Opcode.THROW) {
+                        isTrapBlock = true
+                        break
+                    }
+                    if (top == Opcode.DIV_INT ||
+                        top == Opcode.DIV_INT_2ADDR ||
+                        top == Opcode.DIV_INT_LIT8 ||
+                        top == Opcode.REM_INT ||
+                        top == Opcode.REM_INT_2ADDR ||
+                        top == Opcode.REM_INT_LIT8
+                    ) {
+                        isTrapBlock = true
+                        break
+                    }
+                    if (top == Opcode.NEW_INSTANCE && ti is ReferenceInstruction) {
+                        val typeRef = ti.reference.toString()
+                        if (typeRef.contains("RuntimeException") ||
+                            typeRef.contains("Exception") ||
+                            typeRef.contains("Error") ||
+                            typeRef.contains("ArrayList")
+                        ) {
+                            isTrapBlock = true
+                            break
+                        }
+                    }
+                    if (ti is ReferenceInstruction) {
+                        val ref = ti.reference.toString()
+                        if (ref.contains("Toast;->makeText") ||
+                            ref.contains("ContextMenu_android") ||
+                            ref.contains("bringIntoViewlocalRect") ||
+                            ref.contains("VideoFrameReleaseEarlyTimeForecaster") ||
+                            ref.contains("CrashlyticsController$4")
+                        ) {
+                            isTrapBlock = true
+                            break
+                        }
+                    }
+                }
+
+                if (isTrapBlock) {
+                    trapIndices.add(i)
+                }
+            }
+
+            if (trapIndices.isNotEmpty()) {
+                trapIndices.asReversed().forEach { idx ->
+                    method.replaceInstruction(idx, "nop")
+                }
+            }
+        }
+
+        val initCallbackClasses = linkedSetOf<String>()
+        AppInitActivityValidationFingerprint.methodOrNull?.instructionsOrNull?.forEach { ins ->
+            if (ins.opcode == Opcode.INVOKE_STATIC) {
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                if (ref != null && ref.parameterTypes == listOf(ref.definingClass)) {
+                    initCallbackClasses.add(ref.definingClass)
+                }
+            }
+        }
+
         classDefForEach { classDef ->
-            if (classDef.methods.any { it.name in lifecycleMethods }) {
+            val isInitCallback = classDef.type in initCallbackClasses ||
+                classDef.interfaces.contains("Landroid/app/Application\$ActivityLifecycleCallbacks;")
+            if (isInitCallback || classDef.methods.any { it.name in lifecycleMethods }) {
                 val mutableClass = mutableClassDefBy(classDef)
                 mutableClass.methods.forEach { method ->
-                    if (method.name in lifecycleMethods) {
-                        val instructions = method.instructionsOrNull ?: return@forEach
-                        if (instructions.isEmpty()) return@forEach
-
-                        val codeAddresses = ArrayList<Int>(instructions.size)
-                        val addressToIndex = HashMap<Int, Int>(instructions.size)
-                        var currentAddress = 0
-                        for (idx in instructions.indices) {
-                            val ins = instructions[idx]
-                            addressToIndex[currentAddress] = idx
-                            codeAddresses.add(currentAddress)
-                            currentAddress += ins.codeUnits
-                        }
-
-                        val trapIndices = ArrayList<Int>()
-
-                        for (i in instructions.indices) {
-                            val ins = instructions[i]
-                            if (ins.opcode != Opcode.IF_NE) continue
-                            val offset = (ins as? OffsetInstruction)?.codeOffset ?: continue
-                            if (offset < 20) continue
-
-                            val targetAddress = codeAddresses[i] + offset
-                            val targetIdx = addressToIndex[targetAddress] ?: continue
-                            if (targetIdx <= i) continue
-
-                            val startIdx = maxOf(0, i - 7)
-                            var hasPrimArrayCast = false
-                            var hasArrayLookup = false
-                            for (k in startIdx until i) {
-                                val prev = instructions[k]
-                                if (prev.opcode == Opcode.CHECK_CAST) {
-                                    val ref = (prev as? ReferenceInstruction)?.reference?.toString()
-                                    // Single-dimension primitive array check: [I, [B, [C, [S, [Z, [J, [F, [D
-                                    if (ref != null && ref.length == 2 && ref[0] == '[' && ref[1] != 'L') {
-                                        hasPrimArrayCast = true
-                                    }
-                                }
-                                if (prev.opcode in agetOpcodes) {
-                                    hasArrayLookup = true
-                                }
-                            }
-                            if (!hasPrimArrayCast || !hasArrayLookup) continue
-
-                            val searchLimit = minOf(instructions.size, targetIdx + 15)
-                            var isTrapBlock = false
-                            for (t in targetIdx until searchLimit) {
-                                val ti = instructions[t]
-                                val top = ti.opcode
-
-                                if (top == Opcode.THROW) {
-                                    isTrapBlock = true
-                                    break
-                                }
-                                if (top == Opcode.DIV_INT ||
-                                    top == Opcode.DIV_INT_2ADDR ||
-                                    top == Opcode.DIV_INT_LIT8 ||
-                                    top == Opcode.REM_INT ||
-                                    top == Opcode.REM_INT_2ADDR ||
-                                    top == Opcode.REM_INT_LIT8
-                                ) {
-                                    isTrapBlock = true
-                                    break
-                                }
-                                if (top == Opcode.NEW_INSTANCE && ti is ReferenceInstruction) {
-                                    val typeRef = ti.reference.toString()
-                                    if (typeRef.contains("RuntimeException") ||
-                                        typeRef.contains("Exception") ||
-                                        typeRef.contains("Error") ||
-                                        typeRef.contains("ArrayList")
-                                    ) {
-                                        isTrapBlock = true
-                                        break
-                                    }
-                                }
-                                if (ti is ReferenceInstruction) {
-                                    val ref = ti.reference.toString()
-                                    if (ref.contains("Toast;->makeText") ||
-                                        ref.contains("ContextMenu_android") ||
-                                        ref.contains("bringIntoViewlocalRect") ||
-                                        ref.contains("VideoFrameReleaseEarlyTimeForecaster") ||
-                                        ref.contains("CrashlyticsController$4")
-                                    ) {
-                                        isTrapBlock = true
-                                        break
-                                    }
-                                }
-                            }
-
-                            if (isTrapBlock) {
-                                trapIndices.add(i)
-                            }
-                        }
-
-                        if (trapIndices.isNotEmpty()) {
-                            trapIndices.asReversed().forEach { idx ->
-                                method.replaceInstruction(idx, "nop")
-                            }
-                        }
+                    if (isInitCallback || method.name in lifecycleMethods) {
+                        neutralizeDexGuardTraps(method)
                     }
                 }
             }
         }
 
-        // 8. Stub Tap & Pay status holder class (Lo/putByte;)
-        mutableClassDefByOrNull("Lo/putByte;")?.let { putByteClass ->
+        // 8. Stub Tap & Pay status holder class (identified by TnpFragmentParams -> Fragment)
+        TapAndPayFragmentFactoryFingerprint.classDefOrNull?.let { classDef ->
+            val putByteClass = mutableClassDefBy(classDef)
+            val boolSetterNames = putByteClass.methods
+                .filter { it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } == listOf("Z") }
+                .map { it.name }
+                .toSet()
             putByteClass.methods.forEach { method ->
-                if (method.name == "Amount") {
-                    if (method.returnType == "Z") {
+                if (method.name in boolSetterNames) {
+                    if (method.returnType == "Z" && method.parameterTypes.isEmpty()) {
                         method.returnEarly(false)
-                    } else if (method.returnType == "V" && method.parameterTypes == listOf("Z")) {
+                    } else if (method.returnType == "V" && method.parameterTypes.map { p -> p.toString() } == listOf("Z")) {
                         method.returnEarly()
                     }
                 }
@@ -293,21 +316,25 @@ val credPatch = bytecodePatch(
         }
 
         // 9. Stub in-app card tokenization security check coroutine
-        mutableClassDefByOrNull("Lo/TextLinkScopeExternalSyntheticLambda10$1;")?.let { lambdaClass ->
+        CardSecurityCoroutineFingerprint.classDefOrNull?.let { classDef ->
+            val lambdaClass = mutableClassDefBy(classDef)
             lambdaClass.methods.forEach { method ->
-                when (method.name) {
-                    "invokeSuspend" -> {
-                        if (method.returnType == "Ljava/lang/Object;") {
-                            method.returnEarly(null)
-                        }
+                when {
+                    method.name == "invokeSuspend" && method.returnType == "Ljava/lang/Object;" ->
+                        method.returnEarly(null)
+                    method.returnType == "Lkotlin/Unit;" -> {
+                        method.addInstructions(
+                            0,
+                            """
+                                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                                return-object v0
+                            """,
+                        )
                     }
-                    "Amount" -> {
-                        if (method.returnType == "Ljava/lang/Object;") {
-                            method.returnEarly(null)
-                        } else if (method.returnType == "V") {
-                            method.returnEarly()
-                        }
-                    }
+                    method.returnType == "Ljava/lang/Object;" && method.name != "invoke" && method.name != "create" ->
+                        method.returnEarly(null)
+                    method.returnType == "V" && method.name != "<init>" ->
+                        method.returnEarly()
                 }
             }
         }

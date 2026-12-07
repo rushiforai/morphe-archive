@@ -51,6 +51,21 @@ internal object ViewDataHoldersSizeSerializeFingerprint : Fingerprint(
 )
 
 /**
+ * Spotify 9.2.8+: Home's own scroll-restore helper (obfuscated `p.b330` in 9.2.8.2978), which replaced
+ * `viewDataHoldersSize`. This matches its restore method: `containsKey("first_visible_offset_fraction")`, then
+ * `getString("first_visible_item_id")`. Its save method writes the same keys in the opposite order and returns a
+ * Bundle, so it cannot match. Used to find the helper class.
+ */
+internal object ScrollRestoreHelperFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        string("first_visible_offset_fraction"),
+        string("first_visible_item_id"),
+    ),
+)
+
+/**
  * The Home page constructor (obfuscated, `p.zu00.<init>`): finds the `evo_swipe_refresh_layout` SwipeRefreshLayout and
  * enables it (and its refresh listener) only when a remote flag is on. Keys on the unobfuscated androidx calls.
  */

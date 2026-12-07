@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.discordrpc;
@@ -27,7 +27,7 @@ final class DiscordPresence {
     private static final int OPCODE_PRESENCE_UPDATE = 3;
     private static final int ACTIVITY_TYPE_LISTENING = 2;
     private static final String TRACK_URL = "https://music.youtube.com/watch?v=";
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{(song|artist|album)\\.name}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{(song|artist|album)\\.name\\}");
 
     // Field limits of Discord activities.
     private static final int MAX_TEXT_LENGTH = 128;

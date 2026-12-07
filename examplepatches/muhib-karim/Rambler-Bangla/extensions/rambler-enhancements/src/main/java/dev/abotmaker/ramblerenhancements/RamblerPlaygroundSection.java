@@ -469,7 +469,7 @@ final class RamblerPlaygroundSection {
         clearBtn.setOnClickListener(v -> {
             state.inputText = "";
             inputEdit.setText("");
-            renderEmpty.run();
+            scheduleWithDelayRef[0].run(0L);
         });
 
         modePureBtn.setOnClickListener(v -> {

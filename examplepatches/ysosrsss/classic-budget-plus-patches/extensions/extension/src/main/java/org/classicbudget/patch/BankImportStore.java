@@ -752,7 +752,47 @@ final class BankImportStore {
      */
     private Set<?> enterScheduled(Write w) throws Exception {
         BankRow row = w.decision.row;
-        BankImportCore.Scheduled s = w.schedule;
+        String marker = BankImportCore.writtenMarker(row, w.decision.marker);
+        return enterOccurrence(w.schedule, w.accountId, row.date, w.decision.amount, row.pending || w.schedule.reverse ? 0 : 1,
+            memo -> BankImportCore.memo(memo, row, marker), !row.pending);
+    }
+
+    /** The memo of an entered occurrence: the definition's memo with the source's marker. */
+    interface MemoChange { String apply(String scheduledMemo); }
+
+    /**
+     * Enters the occurrence of a schedule that a bank notification reported ("Enter the scheduled one" in To review):
+     * the notification's date, the schedule's amount, not cleared (a notification is not a booked operation), and the
+     * notification marker in the memo, so the same card is recognized as saved. Only plain and outgoing-side
+     * definitions: an incoming scheduled transfer belongs to the other account's definition.
+     */
+    Set<?> enterScheduledFromAlert(BankImportCore.Scheduled s, long accountId, String date, String marker) throws Exception {
+        if (s.reverse) throw new EnableBankingCore.BankException(tr("Enter this transfer from the account it starts in.", "Wprowadź ten transfer z konta, z którego wychodzi."));
+        Set<?> touched;
+        // One DB transaction, as saveOne: the entry and the moved definition are kept together or not at all,
+        // otherwise the scheduler would add the same occurrence a second time.
+        db.beginTransaction();
+        try {
+            try (Cursor c = db.rawQuery("SELECT 1 FROM txnTable WHERE instr(memo, ?) > 0 LIMIT 1", new String[] {marker})) {
+                if (c.moveToFirst()) throw new EnableBankingCore.BankException(tr("This transaction is already in this budget.", "Ta operacja została już dodana do tego budżetu."));
+            }
+            touched = enterOccurrence(s, accountId, date, s.amount, 0,
+                memo -> memo == null || memo.trim().isEmpty() ? marker : memo + " " + marker, false);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        // Same follow-up as save(): budget months (category balances), then observers and sync. Without it the
+        // category of the entered occurrence kept its old balance until another save recalculated the month.
+        Object months = Class.forName(C + "c.m").getMethod("d").invoke(null);
+        call(months, "a", new Class<?>[] {Class.forName(C + "c.f"), Iterable.class}, adapter, touched);
+        no(adapter, "d");
+        queueSync();
+        return touched;
+    }
+
+    private Set<?> enterOccurrence(BankImportCore.Scheduled s, long accountId, String entryDate, long amount, int cleared,
+                                   MemoChange memoChange, boolean clearPeer) throws Exception {
         String frequency;
         int twiceDay;
         String sql = "SELECT date, frequency, twiceAMonthStartDay, amount, accountId, targAccountId, guid FROM scheduledTxnTable WHERE _id = ? AND deleted = 0 AND parentId IS NULL";
@@ -760,7 +800,7 @@ final class BankImportStore {
             String date = c.moveToFirst() ? c.getString(0) : null;
             if (date == null || !date.startsWith(s.date) || !s.guid.equals(c.getString(6))
                 || c.getLong(3) != (s.reverse ? -s.amount : s.amount) || c.getLong(4) != s.sourceAccountId
-                || c.getLong(5) != s.targetAccountId || w.accountId != (s.reverse ? s.targetAccountId : s.sourceAccountId)) {
+                || c.getLong(5) != s.targetAccountId || accountId != (s.reverse ? s.targetAccountId : s.sourceAccountId)) {
                 throw new EnableBankingCore.BankException(tr("The schedule changed meanwhile (already entered?). Download again.", "Zlecenie zmieniło się w międzyczasie (już wprowadzone?). Pobierz ponownie."));
             }
             frequency = c.getString(1);
@@ -769,7 +809,7 @@ final class BankImportStore {
         try (Cursor c = db.rawQuery("SELECT 1 FROM txnTable WHERE guid LIKE ?", new String[] {s.guid + "_" + s.date + "%"})) {
             if (c.moveToFirst()) throw new EnableBankingCore.BankException(tr("This schedule occurrence is already in the register.", "To wystąpienie zlecenia jest już w rejestrze."));
         }
-        if (w.decision.amount != s.amount && !s.simple()) {
+        if (amount != s.amount && !s.simple()) {
             throw new EnableBankingCore.BankException(tr("The amount differs from the schedule (transfer or split): add it as new or fix the schedule.", "Kwota różni się od zlecenia (przelew lub podział): dodaj jako nową albo popraw zlecenie."));
         }
         Class<?> adapterClass = Class.forName(C + "c.f");
@@ -781,28 +821,27 @@ final class BankImportStore {
             throw wrapped.getCause() instanceof Exception ? (Exception) wrapped.getCause() : wrapped;
         }
         String occurrence = BankImportCore.occurrenceGuid(s);
-        date(state, row.date);
+        date(state, entryDate);
         call(state, "c", new Class<?>[] {String.class}, occurrence);
         call(state, "e", new Class<?>[] {String.class}, occurrence + "_T_0");
         call(state, "a", new Class<?>[] {boolean.class}, false);
         Object today = no(Class.forName(C + "app.d").getMethod("k").invoke(null), "a");
         call(state, "a", new Class<?>[] {dateClass}, today);
-        call(state, "d", new Class<?>[] {String.class}, BankImportCore.memo((String) no(state, "A"), row,
-            BankImportCore.writtenMarker(row, w.decision.marker)));
-        if (w.decision.amount != s.amount) call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
-        call(state, "a", new Class<?>[] {int.class}, row.pending || s.reverse ? 0 : 1);
+        call(state, "d", new Class<?>[] {String.class}, memoChange.apply((String) no(state, "A")));
+        if (amount != s.amount) call(state, "e", new Class<?>[] {long.class}, amount);
+        call(state, "a", new Class<?>[] {int.class}, cleared);
         List<Object> one = new ArrayList<>();
         one.add(state);
         Object saver = Class.forName(C + "backend.r").getConstructor(Context.class, List.class, int.class,
             android.location.Location.class, Class.forName(C + "backend.j")).newInstance(context, one, SAVE, null, budget);
         Set<?> touched = (Set<?>) no(saver, "a");
         if (touched == null) throw new EnableBankingCore.BankException(tr("The original save returned no result.", "Oryginalny zapis nie zwrócił wyniku."));
-        if (s.reverse && !row.pending) {
+        if (s.reverse && clearPeer) {
             // The original scheduler enters the source side first. Clear the side actually reported by the bank.
             long peerId;
             try (Cursor peer = db.rawQuery("SELECT b._id FROM txnTable a JOIN txnTable b ON b.guid=a.transferGuid"
                 + " WHERE a.guid=? AND b.accountId=? AND b.amount=? AND b.deleted=0",
-                new String[]{occurrence, Long.toString(w.accountId), Long.toString(w.decision.amount)})) {
+                new String[]{occurrence, Long.toString(accountId), Long.toString(amount)})) {
                 if (!peer.moveToFirst()) throw new EnableBankingCore.BankException(tr("The other side of the schedule was not found.", "Nie znaleziono drugiej strony zlecenia."));
                 peerId = peer.getLong(0);
             }

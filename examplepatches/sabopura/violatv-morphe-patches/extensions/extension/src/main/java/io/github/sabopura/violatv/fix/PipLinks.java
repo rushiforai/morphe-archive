@@ -22,7 +22,11 @@ public final class PipLinks {
     private PipLinks() {
     }
 
-    /** Hook (ReplaceCalls of the theatre's shrink in the theatre screen's shrinkPlayer): asks it, and remembers an ask made in picture in picture. */
+    /**
+     * Hook (ReplaceCalls of the theatre's shrink in the theatre screen's shrinkPlayer): asks it, once, and remembers
+     * an ask made in picture in picture. An error of the theatre's goes on to Twitch as it would without ViolaTV; one
+     * of the remembering stops the feature.
+     */
     public static boolean shrink(Object theatre, Object from) {
         boolean shrunk = false;
         boolean asked = false;
@@ -34,12 +38,17 @@ public final class PipLinks {
                 source = from;
             }
         } catch (Throwable error) {
+            if (!asked) throw error;
             Guard.failed(FEATURE, error);
         }
-        return asked ? shrunk : shrinkTheatre(theatre, from);
+        return shrunk;
     }
 
-    /** Hook (ReplaceCalls of the player's picture in picture change in the theatre's listener): after it ends, the ask that waited. */
+    /**
+     * Hook (ReplaceCalls of the player's picture in picture change in the theatre's listener): tells it, once, and
+     * after it ends, the ask that waited. An error of the player's goes on to Twitch as it would without ViolaTV; one
+     * of the ask stops the feature.
+     */
     public static void pictureInPictureChanged(Object player, boolean inPictureInPicture) {
         boolean told = false;
         try {
@@ -50,9 +59,9 @@ public final class PipLinks {
             pending = new WeakReference<>(null);
             if (waiting != null && on()) shrinkTheatre(waiting, source);
         } catch (Throwable error) {
+            if (!told) throw error;
             Guard.failed(FEATURE, error);
         }
-        if (!told) tell(player, inPictureInPicture);
     }
 
     static boolean on() {

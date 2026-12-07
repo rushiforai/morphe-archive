@@ -41,6 +41,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 internal const val LINK_PREVIEW_PHOTO = "$EXTENSION_PACKAGE/misc/LinkPreviewPhoto;"
@@ -87,7 +88,7 @@ private const val GET_CHAT = "getChat($LONG_OBJECT)$TL_CHAT"
 internal class LinkPreviewSite(
     val constructor: MutableMethod, val added: Int, val pageRegister: Int, val rowRegister: Int,
     val page: String, val chat: String, val pageOuter: String, val sub: String, val subChat: String,
-    val provider: String, val rowType: String, val rowInit: String, val rowTitle: String,
+    val provider: String, val rowType: String, val rowInit: String, val rowContextAt: Int, val rowTitle: String,
     val params: String, val enter: String, val reply: String, val thread: String, val quote: String, val editing: String,
     val dialog: String, val arguments: String, val chatMode: String, val monoPeer: String, val account: String,
     val photoSend: CopySend, val staticPath: Boolean,
@@ -168,6 +169,15 @@ private fun Method.isLinkPreviewPage() = name == "<init>" &&
     body.any { it.controlRef() == DO_NOT_LINK_PREVIEW } && body.any { it.controlRef() == APPLY_CHANGES }
 }
 
+/**
+ * The menu row's constructor takes a number, the context and the theme, then two flags. 13.3 has the
+ * context first and 13.4 the theme, so this says which of parameters 1 and 2 is the context, or null.
+ */
+private fun MethodReference.rowContextAt(): Int? = origParameterTypes.let { types ->
+    if (types.size != 5 || types[0] != "I" || types[3] != "Z" || types[4] != "Z") return null
+    listOf(1, 2).singleOrNull { at -> types[at] == CONTEXT && types[3 - at].startsWith("L") && types[3 - at] != CONTEXT }
+}
+
 /** A read of a field on [owner] with the type [type], by [opcode]. */
 private fun Instruction.reads(opcode: Opcode, owner: String, type: String) = this.opcode == opcode &&
     controlField()?.let { it.origDefiningClass == owner && it.origType == type } == true
@@ -186,13 +196,13 @@ private fun BytecodePatchContext.linkPreviewSite(chat: String): LinkPreviewSite 
 
     // Remove preview's row: made before its label, titled and added after it.
     val rowAt = (0 until label).lastOrNull { i ->
-        body[i].opcode == Opcode.INVOKE_DIRECT_RANGE && body[i].call()?.let { m ->
-            m.name == "<init>" && m.origParameterTypes.let { it.size == 5 && it[0] == "I" && it[1] == CONTEXT && it[3] == "Z" && it[4] == "Z" }
-        } == true
+        body[i].opcode == Opcode.INVOKE_DIRECT_RANGE && body[i].call()?.let { m -> m.name == "<init>" && m.rowContextAt() != null } == true
     } ?: refused("the link preview menu's row constructor is missing")
     val rowInit = body[rowAt].call()!!
     val rowType = rowInit.origDefiningClass
-    val providerRegister = (body[rowAt] as RegisterRangeInstruction).startRegister + 3
+    val rowContextAt = rowInit.rowContextAt()!!
+    // The theme is the one of the two objects that isn't the context; `this` comes first.
+    val providerRegister = (body[rowAt] as RegisterRangeInstruction).startRegister + 1 + (3 - rowContextAt)
     val providerAt = (0 until rowAt).lastOrNull { i ->
         body[i].opcode == Opcode.IGET_OBJECT && (body[i] as TwoRegisterInstruction).registerA == providerRegister
     } ?: refused("the link preview menu's theme is missing")
@@ -210,7 +220,10 @@ private fun BytecodePatchContext.linkPreviewSite(chat: String): LinkPreviewSite 
         body[i].opcode == Opcode.INVOKE_VIRTUAL && body[i].call()?.controlShape(listOf(VIEW, LAYOUT_PARAMS), "V") == true
     } ?: refused("the Remove preview row's add call is missing")
     val listenerAt = (label + 1 until addAt).filter { i ->
-        body[i].opcode == Opcode.INVOKE_DIRECT && body[i].call()?.let { it.name == "<init>" && it.controlShape(listOf(page, "I"), "V") } == true
+        // A merged lambda: the page and which case it is, an int on 13.3 and a byte on 13.4.
+        body[i].opcode == Opcode.INVOKE_DIRECT && body[i].call()?.let { call ->
+            call.name == "<init>" && listOf("I", "B").any { case -> call.controlShape(listOf(page, case), "V") }
+        } == true
     }.controlSingle("the Remove preview row's click listener")
 
     // The page and the row both have to still be in their registers where the hook goes.
@@ -275,7 +288,7 @@ private fun BytecodePatchContext.linkPreviewSite(chat: String): LinkPreviewSite 
     val site = LinkPreviewSite(
         constructor, addAt, pageRegister, rowRegister, page, chat,
         code[outerAt].controlRef()!!, sub, code[chatAt].controlRef()!!, body[providerAt].controlRef()!!,
-        rowType, body[rowAt].controlRef()!!, body[titleAt].controlRef()!!,
+        rowType, body[rowAt].controlRef()!!, rowContextAt, body[titleAt].controlRef()!!,
         code[paramsAt].controlRef()!!, code[enterAt].controlRef()!!,
         messages[0].controlRef()!!, messages[1].controlRef()!!, quote.controlRef()!!, messages[2].controlRef()!!,
         dialog, arguments.origString(), chatMode, monoPeer.origString(), chatAccountGetter(chat),
@@ -303,8 +316,8 @@ private fun BytecodePatchContext.writeLinkPreviewStubs(site: LinkPreviewSite, in
         iget-object v6, p0, ${site.pageOuter}
         new-instance v0, ${site.rowType}
         const/4 v1, 0x1
-        move-object v2, p1
-        iget-object v3, v6, ${site.provider}
+        move-object v${1 + site.rowContextAt}, p1
+        iget-object v${4 - site.rowContextAt}, v6, ${site.provider}
         const/4 v4, 0x0
         const/4 v5, 0x0
         invoke-direct/range {v0 .. v5}, ${site.rowInit}

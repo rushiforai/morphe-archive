@@ -537,6 +537,10 @@ Comments show their replies right away, so there's no View replies to tap.	立�
 Load whole reply threads	載入完整留言回覆
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	展開的留言回覆會隨捲動持續載入，不必點按「查看更多回覆」。
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	顯示隱藏的留言
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Facebook 收在「查看隱藏的留言」後面的留言，會在你捲動到那一列時自動載入，就和點按一樣。隱藏的回覆也是。
 Hide replies button	隱藏回覆按鈕
 An open reply thread gets a Hide replies button, so you can close it again after reading.	展開的回覆串會顯示隱藏回覆按鈕，讀完後可以再次收起。
 Hide replies	隱藏回覆
@@ -843,6 +847,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android 未提供哪些連結會在此開啟的資訊。點按以在 Android 設定中檢查。
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 未提供哪些連結會在此開啟的資訊。點按以開啟此應用程式的設定，再進入「預設開啟」。
 Choose which links open here	選擇在此開啟的連結
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Instagram 連結開啟方式
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	Android 選擇的應用程式
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s（未安裝）
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android 無法驗證修補後的 Facebook 是否可處理 Facebook 連結。手動選取網址後，這些連結便會在此開啟。其他連結設定仍會保留。
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	無法開啟此應用程式的 Android 設定。請從 Facebook 圖示開啟「應用程式資訊」，再進入「預設開啟」。
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -1241,6 +1251,12 @@ Watch history shortcut	觀看紀錄捷徑
 Watch history isn't available in this build.	此建置版本無法使用「觀看紀錄」。
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「觀看紀錄」，顯示你看過的影片與 Reels，並在「設定和隱私」中新增「觀看紀錄」項目。既有捷徑仍會保留。
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「觀看紀錄」，顯示你看過的影片與 Reels。既有捷徑仍會保留。
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	讚和心情
+Likes and reactions shortcut	讚和心情捷徑
+Likes and reactions isn't available in this build.	此建置版本無法使用「讚和心情」。
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「讚和心情」，顯示你按過讚或心情的貼文和留言，並在「設定和隱私」中新增「讚和心情」項目。既有捷徑仍會保留。
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	若有空間，在長按 Facebook 圖示的選單中新增「讚和心情」，顯示你按過讚或心情的貼文和留言。既有捷徑仍會保留。
 # context: The optional matching mode for both post word lists.
 Match whole words	比對完整字詞
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	兩份清單都只比對完整字詞。例如「hat」會符合「hat!」，但不符合「what」或「hats」。
@@ -2927,6 +2943,9 @@ The see-through bars keep %1$s percent of their color.	透明列保留百分之 
 Blur strength	模糊強度
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	透明列對其後方動態消息的模糊程度，以一般模糊的百分比計，範圍 %1$s（不模糊）到 %2$s。留空則使用 %3$s。模糊效果需要 Android 12 或更新版本.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	動態延伸到狀態列後方
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	在首頁上，動態消息會一直延伸到手機狀態列後方，貼文從時間和電量下方捲過，而不是停在一條頂端列顏色的色帶處。開啟透明列後，這條色帶會像其他列一樣變成霧面玻璃。需要 Android 15 或更新版本.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	透明列以一般程度模糊其後方的動態消息。輸入數字即可變更.
 # context: summary of that row when it's 0

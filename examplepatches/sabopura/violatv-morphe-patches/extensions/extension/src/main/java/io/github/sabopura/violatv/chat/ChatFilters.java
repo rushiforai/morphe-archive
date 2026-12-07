@@ -48,17 +48,27 @@ public final class ChatFilters {
     private ChatFilters() {
     }
 
-    /** Hook (SkipIf at the entry of the making of a chat row from a message, which never skips): decides. */
+    /**
+     * Hook (SkipIf at the entry of the making of a chat row from a message, which never skips): decides, and hears the
+     * message's time ([SentClock]). The same hook serves chat.layers, which guards itself.
+     */
     public static boolean message(Object message) {
         try {
-            if (!on()) return false;
-            String id = messageId(message);
-            if (id == null) return false;
-            String verdict = verdict(message);
-            if (verdict == null) DECIDED.remove(id);
-            else DECIDED.put(id, verdict);
+            String id = on() ? messageId(message) : null;
+            if (id != null) {
+                String verdict = verdict(message);
+                if (verdict == null) DECIDED.remove(id);
+                else DECIDED.put(id, verdict);
+            }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
+        }
+        try {
+            // Twitch's clock is learned from each live message as it comes, for the features that tell live from
+            // history; its failure stops the learning alone, never the filters (QA 1.1.0, Q13d).
+            if (SentClock.learns()) SentClock.heard(tagsOf(message));
+        } catch (Throwable error) {
+            SentClock.failed(error);
         }
         return false;
     }
@@ -66,7 +76,7 @@ public final class ChatFilters {
     /** What the lists make of [message]: hide, highlight, or null. */
     static String verdict(Object message) {
         Object sender = sender(message);
-        return verdict(sender == null ? null : username(sender), sender == null ? null : displayName(sender), String.valueOf(tokens(message)));
+        return verdict(sender == null ? null : username(sender), sender == null ? null : displayName(sender), ChatText.matched(tokens(message)));
     }
 
     /** What the lists make of a message from [user] (shown as [name]) that reads [text]. */
@@ -88,20 +98,27 @@ public final class ChatFilters {
         return !hide && list.add(item);
     }
 
-    /** Hook (ReplaceCalls of the making of a chat replay comment's text): notes the comment's verdict by that text. */
+    /**
+     * Hook (ReplaceCalls of the making of a chat replay comment's text): makes it once, and notes the comment's
+     * verdict by that text. An error of Twitch's making goes on to Twitch as it would without ViolaTV; one of the
+     * noting stops the feature.
+     */
     public static SpannedString commentSpans(Object maker, Object comment) {
         SpannedString text = null;
+        boolean made = false;
         try {
             text = spansOf(maker, comment);
+            made = true;
             if (on() && text != null) {
                 String verdict = commentVerdict(comment);
                 if (verdict == null) REPLAY_TEXTS.remove(text);
                 else REPLAY_TEXTS.put(text, verdict);
             }
         } catch (Throwable error) {
+            if (!made) throw error;
             Guard.failed(FEATURE, error);
         }
-        return text != null ? text : spansOf(maker, comment);
+        return text;
     }
 
     /** Hook (ReplaceCalls of TextView.setText where a chat replay row is bound): notes whether the row is highlighted. */
@@ -168,26 +185,31 @@ public final class ChatFilters {
         return text == null ? null : Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
     }
 
-    /** Hook (ReplaceCalls of ArrayList.add where the chat adds its new rows): leaves hidden messages out. */
+    /**
+     * Hook (ReplaceCalls of ArrayList.add where the chat adds its new rows, the batch of history): leaves hidden
+     * messages out; chat.layers lets the history be (it guards itself).
+     */
     public static boolean add(ArrayList<Object> list, Object item) {
-        boolean hide = false;
+        boolean leave = false;
         try {
-            hide = on() && HIDE.equals(decision(item));
+            leave = on() && HIDE.equals(decision(item));
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
-        return !hide && list.add(item);
+        return !leave && list.add(item);
     }
 
-    /** Hook (ReplaceCalls of listOf where the chat hands over a single new row): an empty list for a hidden message. */
+    /**
+     * Hook (ReplaceCalls of listOf where the chat hands over a single new row, a live message): an empty list for a
+     * hidden message.
+     */
     public static List<Object> single(Object item) {
-        List<Object> none = null;
         try {
-            if (on() && HIDE.equals(decision(item))) none = new ArrayList<>();
+            if (on() && HIDE.equals(decision(item))) return new ArrayList<>();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
-        return none != null ? none : listOf(item);
+        return listOf(item);
     }
 
     /** Hook (SkipIf at the entry of a chat row's bind, which never skips): tints a highlighted message. */
@@ -202,10 +224,15 @@ public final class ChatFilters {
 
     /** What was decided for the message of [item], when it is a chat row. */
     static String decision(Object item) {
+        String id = idOfRow(item);
+        return id == null ? null : DECIDED.get(id);
+    }
+
+    /** The message ID of [item], when it is a chat row; null for other items. */
+    static String idOfRow(Object item) {
         if (item == null || NOT_ROWS.containsKey(item.getClass())) return null;
         try {
-            String id = rowId(item);
-            return id == null ? null : DECIDED.get(id);
+            return rowId(item);
         } catch (ClassCastException notARow) {
             NOT_ROWS.put(item.getClass(), Boolean.TRUE);
             return null;
@@ -214,6 +241,11 @@ public final class ChatFilters {
 
     private static boolean on() {
         return Settings.enabled(FEATURE) && !Guard.failed(FEATURE);
+    }
+
+    /** A bridge: the patch fills this with a read of a live message's tags. */
+    static Map<?, ?> tagsOf(Object message) {
+        return null;
     }
 
     /** A bridge: the patch fills this with a read of a message's ID. */

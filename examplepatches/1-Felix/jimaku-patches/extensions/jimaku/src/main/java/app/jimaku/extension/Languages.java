@@ -16,7 +16,11 @@ import java.util.Set;
  * and {@link #languageFor(String)} runs the shared cases in {@code language-for.json}.
  */
 public final class Languages {
-    /** Codes are BCP 47 base languages, except zh-Hans and zh-Hant; each named in its own language. */
+    /**
+     * MAI-Transcribe 2.5's languages, with Chinese and Serbian as two targets each, because the script
+     * matters to readers. Codes are BCP 47 base languages, except zh-Hans, zh-Hant, sr-Cyrl and sr-Latn;
+     * each named in its own language.
+     */
     private static final String[][] LANGUAGES = {
             {"af", "Afrikaans"},
             {"ar", "العربية"},
@@ -27,6 +31,7 @@ public final class Languages {
             {"bs", "Bosanski"},
             {"ca", "Català"},
             {"cs", "Čeština"},
+            {"cy", "Cymraeg"},
             {"da", "Dansk"},
             {"de", "Deutsch"},
             {"el", "Ελληνικά"},
@@ -41,12 +46,14 @@ public final class Languages {
             {"gu", "ગુજરાતી"},
             {"he", "עברית"},
             {"hi", "हिन्दी"},
+            {"hr", "Hrvatski"},
             {"hu", "Magyar"},
             {"hy", "Հայերեն"},
             {"id", "Bahasa Indonesia"},
             {"is", "Íslenska"},
             {"it", "Italiano"},
             {"ja", "日本語"},
+            {"jv", "Jawa"},
             {"kk", "Қазақ тілі"},
             {"kn", "ಕನ್ನಡ"},
             {"ko", "한국어"},
@@ -56,6 +63,7 @@ public final class Languages {
             {"ml", "മലയാളം"},
             {"mr", "मराठी"},
             {"ms", "Bahasa Melayu"},
+            {"my", "မြန်မာ"},
             {"nb", "Norsk bokmål"},
             {"ne", "नेपाली"},
             {"nl", "Nederlands"},
@@ -67,6 +75,8 @@ public final class Languages {
             {"ru", "Русский"},
             {"sk", "Slovenčina"},
             {"sl", "Slovenščina"},
+            {"sr-Cyrl", "Српски (ћирилица)"},
+            {"sr-Latn", "Srpski (latinica)"},
             {"sv", "Svenska"},
             {"sw", "Kiswahili"},
             {"ta", "தமிழ்"},
@@ -110,6 +120,14 @@ public final class Languages {
         TRADITIONAL_REGIONS.add("mo");
     }
 
+    /** Serbian by its script: Latin where the tag says so, else Cyrillic, the official script. */
+    private static String serbian(String[] parts) {
+        for (int i = 1; i < parts.length; i++) {
+            if (parts[i].equals("latn")) return "sr-Latn";
+        }
+        return "sr-Cyrl";
+    }
+
     private Languages() {
     }
 
@@ -130,19 +148,22 @@ public final class Languages {
 
     /**
      * The language's name in English, as the extension's {@code englishName} reads it from
-     * {@code Intl.DisplayNames}: Japanese for ja, Simplified Chinese for zh-Hans.
+     * {@code Intl.DisplayNames}: Japanese for ja, Simplified Chinese for zh-Hans, Serbian (Latin) for
+     * sr-Latn.
      */
     public static String englishName(String code) {
         if (code.equals("zh-Hans")) return "Simplified Chinese";
         if (code.equals("zh-Hant")) return "Traditional Chinese";
+        if (code.equals("sr-Cyrl")) return "Serbian (Cyrillic)";
+        if (code.equals("sr-Latn")) return "Serbian (Latin)";
         String name = Locale.forLanguageTag(code).getDisplayName(Locale.ENGLISH);
         return name.isEmpty() || name.equals(code) ? name(code) : name;
     }
 
     /**
      * The subtitle language for a language tag such as de-AT or zh-TW: its base language when
-     * subtitles can be made in it, Chinese by its script or else its region, and English for
-     * anything else.
+     * subtitles can be made in it, Chinese by its script or else its region, Serbian by its script,
+     * and English for anything else.
      */
     public static String languageFor(String locale) {
         String[] parts = locale.trim().toLowerCase(Locale.ROOT).split("[-_]");
@@ -172,6 +193,7 @@ public final class Languages {
             }
             return "zh-Hans";
         }
+        if (base.equals("sr")) return serbian(parts);
         String alias = ALIASES.get(base);
         String mapped = alias != null ? alias : base;
         return isLanguageCode(mapped) ? mapped : null;

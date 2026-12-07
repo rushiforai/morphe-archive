@@ -1,0 +1,7 @@
+{
+  "java": "java",
+  "cli": "/path/to/morphe-desktop-all.jar",
+  "keystore": "/path/to/test.keystore",
+  "keystorePassword": "changeme",
+  "device": "emulator-5554"
+}

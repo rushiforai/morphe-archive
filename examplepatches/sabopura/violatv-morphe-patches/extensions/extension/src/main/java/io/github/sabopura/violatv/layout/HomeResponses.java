@@ -3,9 +3,6 @@ package io.github.sabopura.violatv.layout;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.json.JSONTokener;
-
-import java.nio.charset.StandardCharsets;
 
 /**
  * The parts of the React Native screens that ViolaTV changes, as they arrive in Twitch's GraphQL answers.
@@ -25,11 +22,6 @@ final class HomeResponses {
     /** The query of Turbo's button, the only one of Turbo's that asks whether an offer is open to you. */
     static final String TURBO_BUTTON = "TurboUpsellButton";
 
-    /** A change to one answer: true when it changed something. */
-    private interface Change {
-        boolean apply(JSONObject answer) throws JSONException;
-    }
-
     private HomeResponses() {
     }
 
@@ -38,59 +30,14 @@ final class HomeResponses {
      * response passes here, so most (feeds, flags, events) come back after a look at their bytes, unparsed.
      */
     static byte[] without(byte[] body) throws JSONException {
-        // Twitch's answers are a JSON object or a list of them.
-        if (body == null || body.length < 2 || body[0] != '{' && body[0] != '[') return body;
-        if (!holds(body, VIDEOS) && !holds(body, OFFLINE)) return body;
-        return changed(body, without(new String(body, StandardCharsets.UTF_8)));
+        if (!GqlAnswers.json(body) || !GqlAnswers.holds(body, VIDEOS) && !GqlAnswers.holds(body, OFFLINE)) return body;
+        return GqlAnswers.each(body, HomeResponses::strip);
     }
 
     /** [body] with no Turbo offer open to you, or [body] itself when it is no answer about Turbo's button. */
     static byte[] withoutTurboOffers(byte[] body) throws JSONException {
-        if (body == null || body.length < 2 || body[0] != '{' && body[0] != '[') return body;
-        if (!holds(body, TURBO_BUTTON)) return body;
-        return changed(body, each(new String(body, StandardCharsets.UTF_8), HomeResponses::noTurboOffer));
-    }
-
-    private static byte[] changed(byte[] body, String changed) {
-        return changed == null ? body : changed.getBytes(StandardCharsets.UTF_8);
-    }
-
-    /** True when [body] has [name] as a quoted word, which every JSON key is. */
-    static boolean holds(byte[] body, String name) {
-        int length = name.length(), last = body.length - length - 2;
-        char first = name.charAt(0);
-        for (int i = 0; i <= last; i++) {
-            if (body[i] != '"' || body[i + 1] != first || body[i + length + 1] != '"') continue;
-            int matched = 1;
-            while (matched < length && body[i + 1 + matched] == name.charAt(matched)) matched++;
-            if (matched == length) return true;
-        }
-        return false;
-    }
-
-    /** [body] without the hidden parts, or null when it holds none of them. */
-    static String without(String body) throws JSONException {
-        return each(body, HomeResponses::strip);
-    }
-
-    /** [body] with [change] made to each answer in it, or null when it changed none. */
-    private static String each(String body, Change change) throws JSONException {
-        JSONTokener text = new JSONTokener(body);
-        Object root = text.nextValue();
-        // More after the first value is not one answer: written back, the rest would be lost.
-        if (text.nextClean() != 0) return null;
-        boolean changed = false;
-        if (root instanceof JSONObject) {
-            changed = change.apply((JSONObject) root);
-        } else if (root instanceof JSONArray) {
-            // Queries sent together are answered as a list.
-            JSONArray answers = (JSONArray) root;
-            for (int i = 0; i < answers.length(); i++) {
-                JSONObject answer = answers.optJSONObject(i);
-                if (answer != null) changed |= change.apply(answer);
-            }
-        }
-        return changed ? root.toString() : null;
+        if (!GqlAnswers.json(body) || !GqlAnswers.holds(body, TURBO_BUTTON)) return body;
+        return GqlAnswers.each(body, HomeResponses::noTurboOffer);
     }
 
     private static boolean strip(JSONObject answer) throws JSONException {
@@ -105,7 +52,7 @@ final class HomeResponses {
             changed |= dropOffline(user.optJSONObject("follows"));
         }
         JSONObject current = data.optJSONObject("currentUser");
-        if (current != null && VIDEO_CARD.equals(operation(answer))) changed |= empty(current.optJSONObject(VIDEOS), "edges");
+        if (current != null && VIDEO_CARD.equals(GqlAnswers.operation(answer))) changed |= empty(current.optJSONObject(VIDEOS), "edges");
         return changed;
     }
 
@@ -114,7 +61,7 @@ final class HomeResponses {
         JSONObject data = answer.optJSONObject("data");
         JSONObject product = data == null ? null : data.optJSONObject("subscriptionProduct");
         JSONArray offers = product == null ? null : product.optJSONArray("offers");
-        if (offers == null || !TURBO_BUTTON.equals(operation(answer))) return false;
+        if (offers == null || !TURBO_BUTTON.equals(GqlAnswers.operation(answer))) return false;
         boolean changed = false;
         for (int i = 0; i < offers.length(); i++) {
             JSONObject offer = offers.optJSONObject(i);
@@ -124,12 +71,6 @@ final class HomeResponses {
             changed = true;
         }
         return changed;
-    }
-
-    /** The name of the query an answer is for, which Twitch's server repeats in every answer. */
-    private static String operation(JSONObject answer) {
-        JSONObject extensions = answer.optJSONObject("extensions");
-        return extensions == null ? null : extensions.optString("operationName", null);
     }
 
     private static boolean empty(JSONObject holder, String list) throws JSONException {

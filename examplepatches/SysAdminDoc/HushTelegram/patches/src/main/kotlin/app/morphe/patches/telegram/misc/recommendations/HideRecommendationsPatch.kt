@@ -37,9 +37,12 @@ import app.morphe.util.literalReads
 import app.morphe.util.namedRegisters
 import app.morphe.util.readsAfter
 import app.morphe.util.refusedByVerifier
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
@@ -242,7 +245,8 @@ private fun MutableMethod.inlinedCacheRead(load: Int): CachedRead? {
     val body = controlBody()
     val map = (body[load] as OneRegisterInstruction).registerA
     // A missing map: answer null and jump past the cast.
-    if (body.getOrNull(load + 1)?.let { it.opcode == Opcode.IF_NEZ && it.namedRegisters() == listOf(map) } != true) return null
+    val check = body.getOrNull(load + 1)?.takeIf { it.opcode in setOf(Opcode.IF_NEZ, Opcode.IF_EQZ) && it.namedRegisters() == listOf(map) }
+        ?: return null
     val get = (load + 2 until minOf(load + 10, body.size)).firstOrNull { body[it].controlRef() == MAP_GET } ?: return null
     if (body[get].namedRegisters().first() != map) return null
     val answer = body.getOrNull(get + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction ?: return null
@@ -255,17 +259,26 @@ private fun MutableMethod.inlinedCacheRead(load: Int): CachedRead? {
     val at = cast + 1
     if (at >= body.size) return null
     val flow = ControlFlow.of(this)
-    // The null answer: the check falls through to a jump to [at], with a write of the result first
-    // unless R8 knows the register already holds null. A map goes on to the get.
-    val empty = load + 2
-    val jump = if (body[empty].opcode in GOTOS) empty else empty + 1
-    if (jump != empty && (!body[empty].opcode.setsRegister() || body[empty].namedRegisters().firstOrNull() != result)) return null
-    val onward = flow.normal[load + 1] - empty
-    if (empty !in flow.normal[load + 1] || onward.size != 1 || onward.single() !in jump + 1..get) return null
-    if (body[jump].opcode !in GOTOS || flow.normal[jump] != listOf(at)) return null
-    // Only the cast and the null answer reach [at].
     val into = flow.normal.indices.filter { at in flow.normal[it] || at in flow.exceptional[it] }
-    if (into.toSet() != setOf(cast, jump)) return null
+    if (check.opcode == Opcode.IF_NEZ) {
+        // 13.3: the null answer, the check falls through to a jump to [at], with a write of the result first
+        // unless R8 knows the register already holds null. A map goes on to the get.
+        val empty = load + 2
+        val jump = if (body[empty].opcode in GOTOS) empty else empty + 1
+        if (jump != empty && (!body[empty].opcode.setsRegister() || body[empty].namedRegisters().firstOrNull() != result)) return null
+        val onward = flow.normal[load + 1] - empty
+        if (empty !in flow.normal[load + 1] || onward.size != 1 || onward.single() !in jump + 1..get) return null
+        if (body[jump].opcode !in GOTOS || flow.normal[jump] != listOf(at)) return null
+        // Only the cast and the null answer reach [at].
+        if (into.toSet() != setOf(cast, jump)) return null
+    } else {
+        // 13.4: a missing map jumps straight to [at], where the result register already holds a null
+        // constant written earlier (R8 shares one across a merged method's cases). A map falls through to the get.
+        if (result == map || flow.normal[load + 1].toSet() != setOf(load + 2, at)) return null
+        val held = flow.writesReaching(load + 1, result)
+        if (held.isEmpty() || held.any { it < 0 || !body[it].isNullConstant() }) return null
+        if (into.toSet() != setOf(cast, load + 1)) return null
+    }
     val scratch = (0 until implementation!!.registerCount).firstOrNull { register ->
         register != result && readsAfter(cast, register).isEmpty()
     } ?: return null
@@ -378,6 +391,9 @@ private fun MutableMethod.featuredRead(featured: Featured): FeaturedRead? {
 private val KEPT = setOf(Opcode.MOVE_RESULT_OBJECT, Opcode.AGET_OBJECT)
 private val MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
+private fun Instruction.isNullConstant() = opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) &&
+    (this as NarrowLiteralInstruction).narrowLiteral == 0
 
 /**
  * What Android's verifier would refuse in a copy of [method] with [added] instructions put in at [at]

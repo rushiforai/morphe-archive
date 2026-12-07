@@ -35,6 +35,8 @@ public final class RamblerToolbarAccessPoint {
     private static final String TAG = "RamblerEnhancements";
     public static final String TOKEN = "rambler_enhancements";
     public static final String LABEL = "Rambler";
+    public static final String VOICE_ORB_TOKEN = "rambler_voice_orb";
+    public static final String VOICE_ORB_LABEL = "Voice Orb";
 
     private static final Map<Object, WeakReference<Context>> CONTROLLERS =
             Collections.synchronizedMap(new WeakHashMap<Object, WeakReference<Context>>());
@@ -52,15 +54,30 @@ public final class RamblerToolbarAccessPoint {
         CONTROLLERS.clear();
     }
 
+    static boolean shouldIncludeRambler(Context context) {
+        return (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                || !RamblerDynamicConfig.FEATURE_VOICE_ORB)
+                && RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
+    }
+
+    static boolean shouldIncludeVoiceOrb(Context context) {
+        // Custom Voice Orb quick-menu entry is retired in v37.3.1 in favor of Gboard's built-in
+        // horizontal & vertical Native Voice Toolbar (with fixed VOICE -> RAMBLER transitions).
+        return false;
+    }
+
     public static Object includeOrderCatalog(Context context, Object original) {
         try {
             if (context == null || !(original instanceof Collection<?> collection)) {
                 return original;
             }
-            if (!RamblerEnhancementsSettings.readToolbarButtonEnabled(context)) {
+            boolean includeRambler = shouldIncludeRambler(context);
+            boolean includeVoiceOrb = shouldIncludeVoiceOrb(context);
+            if (!includeRambler && !includeVoiceOrb) {
                 return original;
             }
-            List<String> values = appendToken(collection);
+            List<String> values = updateCatalogTokens(
+                    collection, includeRambler, includeVoiceOrb, false);
             if (values.size() == collection.size()) {
                 return original;
             }
@@ -127,42 +144,99 @@ public final class RamblerToolbarAccessPoint {
             return;
         }
 
-        boolean enabled = RamblerEnhancementsSettings.readToolbarButtonEnabled(context);
+        boolean includeRambler = shouldIncludeRambler(context);
+        boolean includeVoiceOrb = shouldIncludeVoiceOrb(context);
         Object orderHelper = handles.controllerOrderHelperField.get(controller);
         if (orderHelper != null) {
-            syncOrderHelperCatalog(handles, orderHelper, enabled);
+            syncOrderHelperCatalog(handles, orderHelper, includeRambler, includeVoiceOrb);
         }
-        if (!enabled) {
-            return;
+        if (includeRambler) {
+            registerAccessPoint(
+                    handles,
+                    controller,
+                    TOKEN,
+                    createRamblerToolbarIcon(context),
+                    LABEL,
+                    new OpenRamblerAction(context));
         }
+        if (includeVoiceOrb) {
+            registerAccessPoint(
+                    handles,
+                    controller,
+                    VOICE_ORB_TOKEN,
+                    createVoiceOrbToolbarIcon(context),
+                    VOICE_ORB_LABEL,
+                    new ToggleVoiceOrbAction(context));
+        }
+    }
 
+    private static void registerAccessPoint(
+            Handles handles,
+            Object controller,
+            String token,
+            Icon icon,
+            String label,
+            Runnable action) throws Throwable {
         Object builder = handles.descriptorBuilderFactory.invoke(null);
-        handles.builderTokenMethod.invoke(builder, TOKEN);
-        Icon icon = createRamblerToolbarIcon(context);
+        handles.builderTokenMethod.invoke(builder, token);
         if (icon != null) {
             handles.builderIconField.set(builder, icon);
         }
-        handles.builderLabelField.set(builder, LABEL);
-        handles.builderRunnableMethod.invoke(builder, new OpenRamblerAction(context));
+        handles.builderLabelField.set(builder, label);
+        handles.builderRunnableMethod.invoke(builder, action);
         Object descriptor = handles.builderBuildMethod.invoke(builder);
         handles.controllerRegisterMethod.invoke(controller, descriptor, Boolean.FALSE);
     }
 
     private static void syncOrderHelperCatalog(
-            Handles handles, Object orderHelper, boolean present) throws Throwable {
+            Handles handles,
+            Object orderHelper,
+            boolean includeRambler,
+            boolean includeVoiceOrb) throws Throwable {
         Object original = handles.orderHelperCatalogField.get(orderHelper);
         if (!(original instanceof Collection<?> collection)) {
             return;
         }
-        boolean currentlyPresent = collection.contains(TOKEN);
-        if (currentlyPresent == present) {
+        boolean hasRambler = collection.contains(TOKEN);
+        boolean hasVoiceOrb = collection.contains(VOICE_ORB_TOKEN);
+        if (hasRambler == includeRambler && hasVoiceOrb == includeVoiceOrb) {
             return;
         }
-        List<String> updated = present ? appendToken(collection) : removeToken(collection);
+        List<String> updated = updateCatalogTokens(
+                collection, includeRambler, includeVoiceOrb, true);
         Object replacement = handles.immutableSetCopyMethod.invoke(null, updated);
         if (replacement instanceof Set<?>) {
             handles.orderHelperCatalogField.set(orderHelper, replacement);
         }
+    }
+
+    static List<String> updateCatalogTokens(
+            Collection<?> original,
+            boolean includeRambler,
+            boolean includeVoiceOrb,
+            boolean removeDisabled) {
+        List<String> result = new ArrayList<String>();
+        if (original != null) {
+            for (Object value : original) {
+                if (!(value instanceof String str) || result.contains(str)) {
+                    continue;
+                }
+                if (removeDisabled && !includeRambler && TOKEN.equals(str)) {
+                    continue;
+                }
+                if (removeDisabled && !includeVoiceOrb && VOICE_ORB_TOKEN.equals(str)) {
+                    continue;
+                }
+                result.add(str);
+            }
+        }
+        if (includeRambler && !result.contains(TOKEN)) {
+            result.add(TOKEN);
+        }
+        if (includeVoiceOrb && !result.contains(VOICE_ORB_TOKEN)) {
+            result.add(VOICE_ORB_TOKEN);
+        }
+        return result;
     }
 
     static List<String> appendToken(Collection<?> original) {
@@ -251,6 +325,65 @@ public final class RamblerToolbarAccessPoint {
         }
     }
 
+    /**
+     * Draws a crisp 24dp monochrome circular-orb + mic + sound-wave arcs icon in pure white so
+     * Gboard's toolbar tints it automatically for Light, Dark, and Material You themes.
+     */
+    static Icon createVoiceOrbToolbarIcon(Context context) {
+        try {
+            DisplayMetrics dm = context.getResources().getDisplayMetrics();
+            float density = dm.density > 0f ? dm.density : 2.0f;
+            int sizePx = Math.max(24, Math.round(24f * density));
+            Bitmap bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+            bitmap.setDensity(dm.densityDpi);
+
+            Canvas canvas = new Canvas(bitmap);
+            float scale = sizePx / 24.0f;
+            float cx = 12.0f * scale;
+            float cy = 12.0f * scale;
+
+            Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stroke.setColor(Color.WHITE);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeJoin(Paint.Join.ROUND);
+
+            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fill.setColor(Color.WHITE);
+            fill.setStyle(Paint.Style.FILL);
+
+            // Outer circular orb ring
+            stroke.setStrokeWidth(1.65f * scale);
+            canvas.drawCircle(cx, cy, 9.6f * scale, stroke);
+
+            // Subtle left & right concentric sound-wave arcs inside orb
+            stroke.setStrokeWidth(1.35f * scale);
+            RectF waveRect = new RectF(
+                    cx - 6.7f * scale, cy - 6.7f * scale, cx + 6.7f * scale, cy + 6.7f * scale);
+            canvas.drawArc(waveRect, 152f, 56f, false, stroke);
+            canvas.drawArc(waveRect, -28f, 56f, false, stroke);
+
+            // Centered vector mic silhouette
+            RectF micBody = new RectF(
+                    cx - 1.85f * scale, cy - 4.7f * scale, cx + 1.85f * scale, cy + 0.9f * scale);
+            canvas.drawRoundRect(micBody, 1.85f * scale, 1.85f * scale, fill);
+
+            stroke.setStrokeWidth(1.35f * scale);
+            RectF cradle = new RectF(
+                    cx - 3.6f * scale, cy - 3.2f * scale, cx + 3.6f * scale, cy + 2.8f * scale);
+            canvas.drawArc(cradle, 12f, 156f, false, stroke);
+
+            canvas.drawLine(cx, cy + 2.8f * scale, cx, cy + 5.1f * scale, stroke);
+            canvas.drawLine(
+                    cx - 2.0f * scale, cy + 5.1f * scale, cx + 2.0f * scale, cy + 5.1f * scale, stroke);
+
+            return Icon.createWithBitmap(bitmap);
+        } catch (Throwable err) {
+            logWarningSafely("Failed to render Voice Orb toolbar icon", err);
+            return null;
+        }
+    }
+
     static Intent buildLaunchIntent(Context context) {
         Intent intent = new Intent(context, RamblerEnhancementsActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -274,6 +407,23 @@ public final class RamblerToolbarAccessPoint {
                 context.startActivity(buildLaunchIntent(context));
             } catch (Throwable err) {
                 logWarningSafely("Failed to launch Rambler Enhancements from toolbar", err);
+            }
+        }
+    }
+
+    private static final class ToggleVoiceOrbAction implements Runnable {
+        private final WeakReference<Context> contextRef;
+
+        ToggleVoiceOrbAction(Context context) {
+            this.contextRef = new WeakReference<Context>(context);
+        }
+
+        @Override
+        public void run() {
+            try {
+                RamblerVoiceOrbRuntime.toggleOrbMode(contextRef.get());
+            } catch (Throwable err) {
+                logWarningSafely("Failed to toggle Rambler Voice Orb from toolbar", err);
             }
         }
     }

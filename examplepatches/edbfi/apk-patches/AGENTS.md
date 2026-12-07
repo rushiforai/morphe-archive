@@ -318,8 +318,8 @@ guest installation for the cases below except where the owner checks logged-in b
   checkout's ignored `.rea/install/`, shared by every worktree. `just setup-rea` installs the current checkout's
   pin (`.rea/package.json`) there, fetches its JADX bridge, re-syncs `.agents/skills/reverse-engineer-anything`
   from the installed package, and checks Ghidra and JADX.
-- Machine tools: Homebrew `openjdk@25`, Ghidra 12.2 or later, `apktool`, and `adb`. `scripts/dev/rea.sh` prefers a
-  Homebrew Ghidra installation and accepts an official release extracted under `~/.local/opt` through
+- Machine tools: Homebrew `openjdk` (or `openjdk@25`), Ghidra 12.x starting at 12.2, `apktool`, and native `adb`.
+  `scripts/dev/rea.sh` prefers Homebrew Ghidra and accepts an official release extracted under `~/.local/opt` through
   `GHIDRA_INSTALL_DIR`; on arm64, build its decompiler with `support/gradle/gradlew buildNatives`.
 - On arm64 Linux, x86_64 Android tools such as aapt2 run through `qemu-user-binfmt` with `libc6-amd64-cross`.
 - Bump rea by hand: change `.rea/package.json`, refresh the lock with

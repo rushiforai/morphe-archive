@@ -79,6 +79,7 @@ public final class SettingsStatus {
     public static boolean forwardDates() { return false; }
     public static boolean localNames() { return false; }
     public static boolean profileNamePress() { return false; }
+    public static boolean adminList() { return false; }
     public static boolean chatDoubleTapReaction() { return false; }
     public static boolean previewDoubleTapReaction() { return false; }
     public static boolean reactionRows() { return false; }
@@ -150,6 +151,7 @@ public final class SettingsStatus {
     public static boolean bookmarks() { return false; }
     public static boolean photoEdit() { return false; }
     public static boolean linkPreviewPhoto() { return false; }
+    public static boolean viewJson() { return false; }
     public static boolean silenceNonContacts() { return false; }
     public static boolean disableArchivePull() { return false; }
     public static boolean rearCameraFirst() { return false; }
@@ -241,6 +243,7 @@ public final class SettingsStatus {
     public static boolean skipAutologin() { return false; }
     public static boolean copiedLinkTracking() { return false; }
     public static boolean pastedLinkTracking() { return false; }
+    public static boolean sentLinkTracking() { return false; }
 
     public static boolean disableUpdateChecks() {
         return false;

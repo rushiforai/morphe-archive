@@ -9,7 +9,6 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
@@ -192,15 +191,9 @@ public final class NotificationReviewActivity extends Activity {
     }
 
     private LinearLayout card() {
-        boolean dark = AddonTheme.dark(this);
-        boolean black = dark && "black".equals(getSharedPreferences("cb-plus-ui", 0).getString("dark_style", "gray"));
-        GradientDrawable surface = new GradientDrawable();
-        surface.setCornerRadius(dp(12));
-        surface.setColor(black ? 0xFF000000 : dark ? 0xFF161616 : 0xFFFFFFFF);
-        surface.setStroke(dp(1), dark ? 0xFF535353 : 0xFFD8DDE1);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(surface);
+        card.setBackground(AddonTheme.cardSurface(this));
         LinearLayout.LayoutParams cardSize = new LinearLayout.LayoutParams(-1, -2);
         cardSize.bottomMargin = dp(12);
         rows.addView(card, cardSize);

@@ -36,13 +36,13 @@ All in-app features are configured from the **BirdyTV** section inside YouTube T
   - **Seekbar Colors** — Highlight SponsorBlock segments directly on the player timeline with per-category color toggles.
 
 - **Ads & Promos**
-  - **Hide video ads** — Block video advertisements, Home feed ads, and Shorts ads.
+  - **Hide video ads** — Block video advertisements, Home feed ads, Shorts ads, and QR code / shopping ad overlays in both the main video player and Shorts.
   - **Hide Premium promotions** — Hide YouTube Premium upsell banners and pop-ups.
 
 - **Player Controls**
-  - **Extra Player Buttons** — Add **Picture-in-Picture (PiP)**, **Volume Boost (+100%)**, **Sleep Timer** (`15 / 30 / 60 / 90 min` with live countdown), **Screen Dimming button** (quick app-wide dim toggle), **Screen Dimming menu** (`Off / 10%–100%` inside player Settings), **Video Queue button** (session queue drawer with auto-play next and Next button support), and **Long-press queue menu** (**Play next** and **Add to queue** inside YouTube TV's native long-press menu).
+  - **Extra Player Buttons** — Add **Picture-in-Picture (PiP)**, **Volume Boost (+100%)**, **Sleep Timer** (`15 / 30 / 60 / 90 min` with live countdown), **Screen Dimming button** (quick app-wide dim toggle), **Screen Dimming menu** (`Off / 10%–100%` inside player Settings), **Video Queue button** (session queue drawer with auto-play next and Next button support), **Long-press queue menu** (**Play next** and **Add to queue** inside YouTube TV's native long-press menu), and **Quick actions above suggested** (**Search** overlay + full-screen translucent **Home, Subscriptions & Library** overlay with 60fps scrolling and long-press actions so you can browse, queue, and save to playlists without stopping the video).
   - **Player Overlays** — Hide end-screen cards, channel watermarks, and related videos.
-  - **Hide Control Buttons** — Individual toggles to hide Channel, Description, Subscribe, Join, Like, Comments, Ask, Save, Thanks, Report, and Stats buttons.
+  - **Hide Control Buttons** — Individual toggles to hide Channel, Description, Subscribe, Join, Like, Comments, Ask, Save, Shop, Thanks, Report, and Stats buttons.
 
 - **Video**
   - **Playback & Quality**
@@ -61,11 +61,16 @@ All in-app features are configured from the **BirdyTV** section inside YouTube T
 - **Shorts**
   - **Hide Shorts tab & Home shelf** — Remove Shorts from the sidebar and Home/Subscriptions feeds (off by default).
   - **Hide Shorts everywhere** — Hide Shorts across search results, channel pages, and related videos as well (off by default).
+  - **Auto-scroll Shorts** — Automatically advance to the next Short when the current one finishes playing.
   - **Shorts Playback, Audio & Captions** — Independent quality, speed, original audio/title, and caption preferences for Shorts.
 
 - **UI Tweaks**
   - **Hide topic tabs** — Hide or show individual topic tabs in the sidebar (Gaming, Music, News, Sports, Podcasts, Movies & TV).
   - **Auto-skip startup account picker** — Automatically signs into your last used profile on launch so you go straight to Home, while still letting you switch accounts manually anytime.
+
+- **Appearance**
+  - **Dark Gradient App Themes** — Choose from 5 built-in presets (**Default**, **Pure Black (AMOLED)**, **Midnight Blue**, **Deep Purple**, **Forest Dark**) or **Custom color** with a remote-friendly color picker (12 quick swatches + Hue, Saturation, and Intensity sliders with live preview).
+  - **On-screen TV Clock** — Show a translucent top-right clock across menus and active player controls (automatically hides during fullscreen playback unless **Always show clock** is enabled), with **12-hour** and **24-hour** format options.
 
 - **Return YouTube Dislike**
   - **Restore dislike counts** — Bring back dislike counts in the video details panel.
@@ -75,12 +80,13 @@ All in-app features are configured from the **BirdyTV** section inside YouTube T
 
 - **About**
   - **Language** — Switch the BirdyTV interface language (`Default (System)`, English, Español, Français, العربية).
+  - **Fix YouTube links** — Guided 2-step flow to redirect `youtube.com` and `youtu.be` links to BirdyTV (opens Android 12+ Open-by-default settings directly, or triggers Android TV's native *"Open with → BirdyTV → Always"* picker).
   - **Version & Credits** — Displays the current BirdyTV version, YouTube TV version, and acknowledgments.
 
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.6.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v2.7.0](https://github.com/BIRDY141/Birdy-Patches/releases/tag/v2.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 YouTube for Android TV&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
@@ -96,7 +102,7 @@ All in-app features are configured from the **BirdyTV** section inside YouTube T
 |----------|----------------|-----------|
 | [BirdyTV settings and scripts](#birdytv-settings-and-scripts) | Adds a "BirdyTV" settings menu to YouTube TV. |  |
 | [Change package name](#change-package-name) | Changes the package name so the patched app can be installed next to the original YouTube TV app (most Android TVs will not allow installing it with the default package name) and keeps it running when Google Play Services rejects the new package name. Sign in with an activation code (yt.be/activate). |  |
-| [Custom branding](#custom-branding) | Changes the app name, icon, TV banner and the logo inside the app to BirdyTV's (or another name). | • App name |
+| [Custom branding](#custom-branding) | Changes the app name, icon, TV banner and the logo inside the app to BirdyTV's (or another name). | • App name<br>• Custom app icon (PNG path)<br>• Custom TV banner (PNG path) |
 | [Disable start on boot](#disable-start-on-boot) | Keeps the app (and MicroG-RE) from starting in the background when the TV is switched on. |  |
 | [Fix volume keys](#fix-volume-keys) | Lets Android handle short presses and held volume keys instead of sending them to the web input method. |  |
 | [GmsCore support](#gmscore-support) | Redirects the app's Google Play Services calls to GmsCore (MicroG-RE). Requires MicroG-RE to be installed. Without it, YouTube for Android TV crashes because Google Play Services rejects DroidGuard for the new package name. |  |

@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "backupPlayerTypes": ["embed", "popout", "autoplay", "site"],
+  "backupPlatform": "web",
+  "gqlUrl": "https://gql.twitch.tv/gql",
+  "gqlClientId": "kimne78kx3ncx6brgo4mv6wki5h1ko",
+  "accessTokenQuery": "query PlaybackAccessToken_Template($login: String!, $isLive: Boolean!, $vodID: ID!, $isVod: Boolean!, $playerType: String!, $platform: String!) { streamPlaybackAccessToken(channelName: $login, params: {platform: $platform, playerBackend: \"mediaplayer\", playerType: $playerType}) @include(if: $isLive) { value signature __typename } videoPlaybackAccessToken(id: $vodID, params: {platform: $platform, playerBackend: \"mediaplayer\", playerType: $playerType}) @include(if: $isVod) { value signature __typename } }",
+  "usherUrl": "https://usher.ttvnw.net/api/channel/hls/$channel.m3u8",
+  "usherParams": {
+    "allow_source": "true",
+    "allow_audio_only": "true",
+    "fast_bread": "true",
+    "player_backend": "mediaplayer",
+    "playlist_include_framerate": "true",
+    "reassignments_supported": "true",
+    "supported_codecs": "avc1",
+    "cdm": "wv"
+  },
+  "adSignifiers": ["stitched-ad", "X-TV-TWITCH-AD", "twitch-ad-quartile", "twitch-maf-ad", "pbyp-preflight"],
+  "liveSegmentTitle": "live",
+  "blockedHosts": ["edge.ads.twitch.tv"],
+  "backupCacheSeconds": 600,
+  "refreshHours": 6
+}

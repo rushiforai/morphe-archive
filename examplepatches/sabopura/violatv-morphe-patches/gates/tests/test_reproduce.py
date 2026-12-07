@@ -1,4 +1,6 @@
+import os
 import pathlib
+import stat
 import sys
 import tempfile
 import unittest
@@ -17,6 +19,21 @@ class Signer(unittest.TestCase):
             with zipfile.ZipFile(mpp, "w") as out:
                 out.writestr("a.txt", "a")
             self.assertEqual(reproduce.signer(mpp), "none")
+
+
+class Remove(unittest.TestCase):
+    def test_a_clone_with_read_only_files_is_removed(self):
+        # git marks a clone's object files read-only, which stopped a plain rmtree on Windows and left the clones
+        # behind (2026-11-24).
+        with tempfile.TemporaryDirectory() as folder:
+            clone = pathlib.Path(folder) / "first"
+            objects = clone / ".git" / "objects" / "ab"
+            objects.mkdir(parents=True)
+            packed = objects / "cdef"
+            packed.write_bytes(b"x")
+            os.chmod(packed, stat.S_IREAD)
+            reproduce.remove(clone)
+            self.assertFalse(clone.exists())
 
 
 if __name__ == "__main__":

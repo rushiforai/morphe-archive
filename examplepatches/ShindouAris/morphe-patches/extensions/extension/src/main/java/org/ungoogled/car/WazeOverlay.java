@@ -5,7 +5,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -31,7 +30,8 @@ final class WazeOverlay implements FrameRelay.Overlay {
     private final Paint image = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final WazeOverlayIcons icons;
     private final WazeAlertRail rail;
-    private final SpeedometerPlacement speedometer = new SpeedometerPlacement();
+    private final OverlayPlacement speedometerPlacement = new OverlayPlacement();
+    private final OverlayPlacement railPlacement = new OverlayPlacement();
     private WazeSpeedometer face;
 
     WazeOverlay(AssetManager assets, OverlaySettings settings) {
@@ -54,8 +54,6 @@ final class WazeOverlay implements FrameRelay.Overlay {
     }
 
     private volatile List<Rect> cards = Collections.emptyList();
-    private volatile Rect railBounds;
-    private volatile Point railShift = new Point();
 
     boolean setCards(List<Rect> next) {
         if (cards.equals(next)) return false;
@@ -63,24 +61,11 @@ final class WazeOverlay implements FrameRelay.Overlay {
         return true;
     }
 
-    Rect railBounds() {
-        return railBounds;
-    }
-
-    boolean placeRail(Point shift) {
-        boolean changed = !java.util.Objects.equals(railShift, shift);
-        railShift = shift;
-        return changed;
-    }
-
     @Override
     public void draw(Canvas canvas, Rect area, Rect safe, float density) {
         WazeData data = this.data;
         int leadMeters = settings.xadas ? this.leadMeters : -1;
-        if (data == null && leadMeters < 0 || !settings.enabled) {
-            railBounds = null;
-            return;
-        }
+        if (data == null && leadMeters < 0 || !settings.enabled) return;
         if (data == null) data = WazeData.NONE;
         boolean waze = data != WazeData.NONE;
         if (face == null) face = new WazeSpeedometer(assets);
@@ -129,18 +114,19 @@ final class WazeOverlay implements FrameRelay.Overlay {
         float margin = 12 * density;
         int boxWidth = (int) Math.ceil(width);
         int boxHeight = (int) Math.ceil(used);
-        float leftInset = SpeedometerPlacement.leftInsetDp(safe.width() / density) * density;
+        // Wide Maps layouts put a column of map controls along the left edge.
+        float leftInset = (safe.width() / density >= 720 ? 112 : 12) * density;
         int x = right ? Math.round(viewport.right - margin) - boxWidth : Math.round(viewport.left + leftInset);
         int y = Math.round(viewport.top + (right ? margin : 136 * density));
         Rect requested = new Rect(x, y, x + boxWidth, y + boxHeight);
         // Keep the limit sign large enough to read even when the available gap is very small.
         float minimum = settings.dynamicSpeedometer ? Math.min(1, 36 * density / diameter) : 1;
-        SpeedometerPlacement.Result placement = speedometer.fit(viewport, requested, right, minimum,
+        List<Rect> cards = this.cards;
+        OverlayPlacement.Result placement = speedometerPlacement.fit(viewport, requested, right, minimum,
                 Math.round(8 * density), ignoreSafeZone ? Collections.emptyList() : cards);
         if (useRail && !data.upcoming.isEmpty()) {
-            drawRail(canvas, data.upcoming, area, safe, density, alertScale, right, placement == null ? null : placement.bounds);
-        } else {
-            railBounds = null;
+            drawRail(canvas, data.upcoming, area, safe, density, alertScale, !right, cards,
+                    placement == null ? null : placement.bounds);
         }
         if (placement == null) return;
         int saved = canvas.save();
@@ -181,27 +167,26 @@ final class WazeOverlay implements FrameRelay.Overlay {
     }
 
     private void drawRail(Canvas canvas, List<WazeData.Alert> alerts, Rect area, Rect safe, float density,
-                          float alertScale, boolean speedometerOnRight, Rect speedometerBounds) {
-        float margin = 12 * density;
-        float unit = Math.min(density * alertScale, Math.min((safe.width() - 2 * margin) / WazeAlertRail.WIDTH,
-                safe.height() * 0.72f / WazeAlertRail.HEIGHT));
-        if (unit <= 0) {
-            railBounds = null;
-            return;
-        }
-        float width = WazeAlertRail.WIDTH * unit;
-        float height = WazeAlertRail.HEIGHT * unit;
-        float left = speedometerOnRight ? safe.left + margin : safe.right - margin - width;
-        float top = safe.top + (safe.height() - height) / 2;
-        Rect desired = new Rect(Math.round(left - area.left), Math.round(top - area.top),
-                Math.round(left - area.left + width), Math.round(top - area.top + height));
-        railBounds = desired;
-        Point shift = railShift;
-        if (shift == null) return;
-        if (speedometerBounds != null
-                && Rect.intersects(speedometerBounds, new Rect(desired.left + shift.x, desired.top + shift.y,
-                        desired.right + shift.x, desired.bottom + shift.y))) return;
-        rail.draw(canvas, alerts, left + shift.x, top + shift.y, unit);
+                          float alertScale, boolean right, List<Rect> cards, Rect speedometerBounds) {
+        int margin = Math.round(12 * density);
+        Rect viewport = new Rect(safe);
+        viewport.offset(-area.left, -area.top);
+        viewport.inset(margin, margin);
+        if (viewport.isEmpty()) return;
+
+        float unit = Math.min(density * alertScale, Math.min(viewport.width() / WazeAlertRail.WIDTH,
+                Math.min(viewport.height(), safe.height() * 0.72f) / WazeAlertRail.HEIGHT));
+        int width = (int) Math.ceil(WazeAlertRail.WIDTH * unit);
+        int height = (int) Math.ceil(WazeAlertRail.HEIGHT * unit);
+        int left = right ? viewport.right - width : viewport.left;
+        int top = viewport.top + (viewport.height() - height) / 2;
+        Rect requested = new Rect(left, top, left + width, top + height);
+        float minimum = Math.min(1f, density * (OverlaySettings.ALERT_SCALES[0] / 100f) / unit);
+        OverlayPlacement.Result placement = railPlacement.fit(viewport, requested, right, minimum,
+                Math.round(8 * density), cards, speedometerBounds);
+        if (placement == null) return;
+        rail.draw(canvas, alerts, area.left + placement.bounds.left, area.top + placement.bounds.top,
+                unit * placement.scale);
     }
 
     /** A dark rounded card with a thin rim of [rim]. */

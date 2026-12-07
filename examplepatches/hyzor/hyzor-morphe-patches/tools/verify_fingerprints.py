@@ -36,6 +36,7 @@ MARKERS = {
     "nzb360": "Lcom/kevinforeman/nzb360/",
     "Trakt": "Ltv/trakt/trakt/",
     "Sparkle TV": "Lse/hedekonsult/sparkle/",
+    "Chess.com": "Lcom/chess/",
 }
 
 # App -> (class descriptor, method name) -> (return type, required, patch, description)
@@ -155,44 +156,44 @@ TARGETS = {
         ("Lcom/appsflyer/internal/AFb1tSDK;", "getAppsFlyerUID"):
             ("Ljava/lang/String;", True, "Disable tracking", "AppsFlyer device ID read by CrosswordApplication"),
     },
-    # Nova Launcher 9.0.2 (versionName "90200 (9.0.2)"):
-    #   rw.e1.b()                    the static "is Prime or Prime APK" gate; the patch
+    # Nova Launcher 9.0.5 (versionName "90500 (9.0.5)"):
+    #   sw.a1.b()                    the static "is Prime or Prime APK" gate; the patch
     #                                replaces its body with return true
-    #   p00.i2.a(SharedPreferences)  derives Prime (p00.i2.h) from the persisted "1" value;
+    #   a10.o2.a(SharedPreferences)  derives Prime (a10.o2.h) from the persisted "1" value;
     #                                the patch overwrites the getInt() result with 0x200
-    #   lx.w0.v(Context)             subscription-on-record check, which also gates the
+    #   wx.u0.w(Context)             subscription-on-record check, which also gates the
     #                                licence revocation path; the patch returns true. 9.0.1
-    #                                split 8.9.7's xx.b0.w() in two - v() is the subscription
-    #                                check, w() additionally requires the Plus tier - and
-    #                                9.0.2 kept that split, renaming lx.v0 to lx.w0.
-    #   q0.t.i(Context)              the analytics-consent predicate; Disable telemetry
-    #                                forces it to false, which stops the Firebase
-    #                                Analytics/Crashlytics re-enable, Amplitude's enable
-    #                                flag, the opt-out applier and the Session Replay path.
-    #   ix.b.b(Context, Z, Lix/a;)   the Amplitude initialiser; forced to return early.
-    #   x00.b.a(...)Object           the Novalytics raw-data upload (a Kotlin suspend
-    #                                function); returns Boolean.TRUE so the worker deletes
-    #                                the local batch instead of retrying.
-    #   xw.c.a()Lxw/m;               the ad-mediation config fetch; returns null.
+    #                                split 8.9.7's xx.b0.w() in two and every later release
+    #                                keeps that split (9.0.5: w() is the subscription check,
+    #                                x() additionally requires the Plus tier).
+    #   db.t.k0(Context)             "consent NOT granted": 9.0.5 inverted the 9.0.2 consent
+    #                                predicate, so Disable telemetry forces it to true and
+    #                                db.t.r() applies the app's declined state (GA4,
+    #                                Crashlytics, Amplitude, the reporting flag).
+    #   tx.b.b(Context, Z, Ltx/a;)   the Amplitude initialiser; forced to return early.
+    #   i10.b.a(...)Object           the Novalytics raw-data upload (a Kotlin suspend
+    #                                function, in classes5.dex); returns Boolean.TRUE so the
+    #                                worker deletes the local batch instead of retrying.
+    #   yw.c.a()Lyw/l;               the ad-mediation config fetch (classes4.dex); returns null.
     # The class and method names are obfuscated and change with every release. They are pinned
     # here only as a fast exact-name pre-check; the fingerprints themselves match instruction
     # shapes (field access, literal sequence, string + opcode) or a unique string literal, so
     # re-resolve these anchors when bumping the supported version.
     "Nova Launcher": {
-        ("Lrw/e1;", "b"):
+        ("Lsw/a1;", "b"):
             ("Z", True, "Enable Prime", "static isPrime gate"),
-        ("Lp00/i2;", "a"):
+        ("La10/o2;", "a"):
             ("V", True, "Enable Prime", "prime state initialiser"),
-        ("Llx/w0;", "v"):
+        ("Lwx/u0;", "w"):
             ("Z", True, "Enable Prime", "subscription-on-record check"),
-        ("Lq0/t;", "i"):
-            ("Z", True, "Disable telemetry", "analytics consent gate, forced false"),
-        ("Lix/b;", "b"):
+        ("Ldb/t;", "k0"):
+            ("Z", True, "Disable telemetry", "consent-not-granted predicate, forced true"),
+        ("Ltx/b;", "b"):
             ("V", True, "Disable telemetry", "Amplitude initialiser, early return"),
-        ("Lx00/b;", "a"):
+        ("Li10/b;", "a"):
             ("Ljava/lang/Object;", True, "Disable telemetry", "Novalytics raw upload, returns TRUE"),
-        ("Lxw/c;", "a"):
-            ("Lxw/m;", True, "Disable telemetry", "ad-mediation config fetch, returns null"),
+        ("Lyw/c;", "a"):
+            ("Lyw/l;", True, "Disable telemetry", "ad-mediation config fetch, returns null"),
     },
     # Duolingo 6.104.5:
     #   Most Duolingo fingerprints are structural (toString literals, field-usage shapes,
@@ -395,6 +396,40 @@ TARGETS = {
         ("Li9/d0;", "a"):
             ("Z", True, "Disable tracking", "Crashlytics collection gate, forced false"),
     },
+    # Chess.com 4.10.33:
+    #   Only the anchors the patches name by class and method are listed; the rest are `custom`
+    #   predicates (class shape, parameter types, string literals) that this script cannot
+    #   evaluate, so the authoritative check for this app stays a `--validate` apply.
+    #   Names that R8 has mangled are the current target's, not stable across builds.
+    "Chess.com": {
+        ("Lcom/chess/MainApplication;", "onCreate"):
+            ("V", True, "hyzor's Patches settings", "extension hook: Application context and lifecycle"),
+        ("Lcom/chess/features/more/themes/settings/ThemeSettingsActivity;", "onCreate"):
+            ("V", True, "Board colors", "the app's own theme screen: the override notice hook"),
+        ("Lcom/chess/net/v1/users/SessionStore;", "F"):
+            ("Lcom/chess/entities/PremiumStatus;", True, "Unlock Premium content",
+             "account tier getter; every tier check reads it"),
+        ("Lcom/chess/net/model/LoginData;", "getShow_ads"):
+            ("Z", True, "No ads", "account show-ads flag"),
+        ("Lcom/chess/entities/GameAnalysisPermissions;", "getCanCreate"):
+            ("Z", True, "Unlimited Game Review", "can-review gate"),
+        ("Lcom/chess/entities/GameAnalysisPermissions;", "getCanMoveFeedback"):
+            ("Z", True, "Unlimited Game Review", "move feedback"),
+        ("Lcom/chess/entities/GameAnalysisPermissions;", "getCanMoveStrength"):
+            ("Z", True, "Unlimited Game Review", "move strength"),
+        ("Lcom/chess/entities/GameAnalysisPermissions;", "getCanViewAccuracyAndMoves"):
+            ("Z", True, "Unlimited Game Review", "accuracy and moves"),
+        ("Lcom/chess/entities/GameAnalysisPermissions;", "getCanViewCoachCommentary"):
+            ("Z", True, "Unlimited Game Review", "coach commentary"),
+        ("Lcom/chess/entities/GameTimeKt;", "toCompactLabel"):
+            ("Ljava/lang/String;", True, "Time controls under a minute", "0:30+1 label"),
+        ("Lchesscom/bots/v1/BotPersonality;", "getCan_play"):
+            ("Ljava/lang/Boolean;", True, "Unlock all bots", "bot playable flag"),
+        ("Lchesscom/bots/v1/BotPersonality;", "getEnabled"):
+            ("Z", True, "Unlock all bots", "bot enabled flag"),
+        ("Lchesscom/bots/v1/BotPersonality;", "getPremium"):
+            ("Ljava/lang/Boolean;", True, "Unlock all bots", "bot premium flag"),
+    },
 }
 
 # App -> (class, method) -> parameter lists that must each be present.
@@ -493,14 +528,20 @@ REQUIRED_PARAMS = {
         ("Lcom/appsflyer/internal/AFb1tSDK;", "start"): [["Landroid/content/Context;"]],
         ("Lcom/appsflyer/internal/AFb1tSDK;", "getAppsFlyerUID"): [["Landroid/content/Context;"]],
     },
+    "Chess.com": {
+        # Activity.onCreate is overloaded in the framework; the screen's override takes a Bundle.
+        ("Lcom/chess/features/more/themes/settings/ThemeSettingsActivity;", "onCreate"): [
+            ["Landroid/os/Bundle;"],
+        ],
+    },
     "Nova Launcher": {
-        ("Lrw/e1;", "b"): [[]],
-        ("Lp00/i2;", "a"): [["Landroid/content/SharedPreferences;"]],
-        ("Llx/w0;", "v"): [["Landroid/content/Context;"]],
-        ("Lq0/t;", "i"): [["Landroid/content/Context;"]],
-        ("Lix/b;", "b"): [["Landroid/content/Context;", "Z", "L"]],
-        ("Lx00/b;", "a"): [["J", "J", "[B", "L"]],
-        ("Lxw/c;", "a"): [[]],
+        ("Lsw/a1;", "b"): [[]],
+        ("La10/o2;", "a"): [["Landroid/content/SharedPreferences;"]],
+        ("Lwx/u0;", "w"): [["Landroid/content/Context;"]],
+        ("Ldb/t;", "k0"): [["Landroid/content/Context;"]],
+        ("Ltx/b;", "b"): [["Landroid/content/Context;", "Z", "L"]],
+        ("Li10/b;", "a"): [["J", "J", "[B", "L"]],
+        ("Lyw/c;", "a"): [[]],
     },
     "Duolingo": {
         ("Lcom/duolingo/data/signuplogin/LoginRequest$EmailLoginRequest;", "<init>"): [
@@ -789,7 +830,9 @@ def signature_matches(signature, expected):
     """Whether a scanned signature matches an expected parameter list.
 
     Parameter types are compared with `startswith`, mirroring Morphe's prefix matching, so a
-    short entry such as "L" pins any reference type without pinning the obfuscated class.
+    short entry such as "L" pins any reference type without pinning the obfuscated class. The
+    return type is compared exactly, by the caller, because a fingerprint that names a method
+    by its return type has nothing else to go on.
     """
     _dexname, _ret, params = signature
     return len(params) == len(expected) and all(
@@ -822,8 +865,11 @@ def main(path):
                 (dexname, ret, list(params)) for (ret, params), dexname in entries.items()
             ]
             expected = REQUIRED_PARAMS.get(app, {}).get(key)
-            matches = expected is None or required_signatures_present(signatures, expected)
-            status = "OK  " if signatures and matches else ("MISS" if required else "skip")
+            same_return = [signature for signature in signatures if signature[1] == ret]
+            matches = bool(same_return) and (
+                expected is None or required_signatures_present(same_return, expected)
+            )
+            status = "OK  " if matches else ("MISS" if required else "skip")
             dexname = signatures[0][0] if signatures else "-"
             sig = "; ".join(
                 f"({''.join(params)}){fret}" for _dexname, fret, params in signatures

@@ -20,6 +20,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import app.morphe.util.readsAfter
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -186,6 +187,37 @@ class HideRecommendationsFixtureTest {
                 assertFlags(context, true, false, true)
             }
         }
+    }
+
+    @Test
+    fun `a missing map that leaves no null in the inlined result register refuses the cache guard`() {
+        var shaped = 0
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = FixtureDex.classes(build, setOf(MESSAGES_CONTROLLER, CHANNEL_RECOMMENDATIONS))
+            val readers = cacheReaders(build)
+            fun Method.mapRead(cast: Int) = controlBody().let { body ->
+                (maxOf(0, cast - 12) until cast).last { body[it].opcode == Opcode.IGET_OBJECT && body[it].controlRef() == CACHED_RECOMMENDATIONS }
+            }
+            // 13.4's R8 jumps a missing map straight to the answer's check, onto a null the merged method wrote earlier.
+            val (stock, cast) = readers.flatMap { reader -> reader.methods.flatMap { m -> inlinedCasts(m).map { m to it } } }
+                .firstOrNull { (m, cast) -> m.controlBody()[m.mapRead(cast) + 1].opcode == Opcode.IF_EQZ } ?: continue
+            shaped++
+            val context = PatchContexts.of((ExtensionDex.classes() + classes.values + keyboards(build, classes) + readers).distinctBy { it.type })
+            val method = context.tgMutableClassDefBy(stock.definingClass).methods.single { it.toString() == stock.toString() }
+            val body = method.controlBody()
+            val result = (body[cast] as OneRegisterInstruction).registerA
+            val nulls = ControlFlow.of(method).writesReaching(method.mapRead(cast) + 1, result)
+            assertTrue("${build.name}: a missing map's answer is a written null $nulls",
+                nulls.isNotEmpty() && nulls.all { it >= 0 && body[it].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && (body[it] as NarrowLiteralInstruction).narrowLiteral == 0 })
+            for (at in nulls) method.replaceInstruction(at, "const/16 v$result, 0x1")
+            val stockReader = context.opcodes(method)
+            val warnings = PatchLogCapture.warnings { hideRecommendationsPatch.execute(context) }
+            assertEquals(1, warnings.size)
+            assertTrue(warnings.single(), warnings.single().contains("cache getter changed shape"))
+            assertEquals("${build.name}: the reader stays stock", stockReader, context.opcodes(method))
+            assertFlags(context, true, false, true)
+        }
+        assertTrue("a declared build jumps a missing map straight to the answer's check", shaped > 0)
     }
 
     @Test

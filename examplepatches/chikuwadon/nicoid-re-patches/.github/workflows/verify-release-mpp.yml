@@ -20,9 +20,13 @@ on:
       - '.github/scripts/verify-v2.3.2-prepared-release.py'
       - '.github/release-notes/v2.3.2.md'
       - '.github/release-notes/v2.4.0.md'
+      - '.github/release-notes/v2.4.1.md'
       - '.github/scripts/prepare-v2.4.0-mpp.sh'
+      - '.github/scripts/prepare-v2.4.1-mpp.sh'
       - '.github/scripts/verify-v2.4.0-prepared-release.py'
+      - '.github/scripts/verify-v2.4.1-prepared-release.py'
       - 'porting/revisions/v2.4.0-release/**'
+      - 'porting/revisions/v2.4.1-release/**'
       - 'porting/tests/VerifyV240ReleaseContract.py'
       - 'porting/revisions/v2.3.3-dev.1/test_overlay.py'
       - '.github/scripts/verify_runtime_inventory.py'
@@ -89,9 +93,13 @@ on:
       - '.github/scripts/verify-v2.3.2-prepared-release.py'
       - '.github/release-notes/v2.3.2.md'
       - '.github/release-notes/v2.4.0.md'
+      - '.github/release-notes/v2.4.1.md'
       - '.github/scripts/prepare-v2.4.0-mpp.sh'
+      - '.github/scripts/prepare-v2.4.1-mpp.sh'
       - '.github/scripts/verify-v2.4.0-prepared-release.py'
+      - '.github/scripts/verify-v2.4.1-prepared-release.py'
       - 'porting/revisions/v2.4.0-release/**'
+      - 'porting/revisions/v2.4.1-release/**'
       - 'porting/tests/VerifyV240ReleaseContract.py'
       - 'porting/revisions/v2.3.3-dev.1/test_overlay.py'
       - '.github/scripts/verify_runtime_inventory.py'
@@ -184,7 +192,10 @@ jobs:
         run: python3 porting/tests/VerifyCanonicalHelpers.py
       - name: Check the approved stable staging contract and release notes
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]1[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.4.1-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.4.1-prepared-release.py porting/revisions/v2.4.1-release/promote.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
             python3 porting/tests/VerifyV240ReleaseContract.py
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
             python3 porting/tests/VerifyV232ReleaseContract.py

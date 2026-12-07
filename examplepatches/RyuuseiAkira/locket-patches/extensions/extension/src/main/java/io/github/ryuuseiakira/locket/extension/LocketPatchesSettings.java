@@ -3,11 +3,14 @@
 
 package io.github.ryuuseiakira.locket.extension;
 
+import android.app.Activity;
 import android.content.ContentProvider;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.os.Build;
+import android.os.Bundle;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -28,10 +31,12 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
 public final class LocketPatchesSettings {
 
     private static final String PREFS_NAME = "locket_patches_prefs";
-    private static final String KEY_PAUSED = "lp_paused";
-    private static final String KEY_LOG_MODE = "lp_log_mode";
-    private static final String KEY_VIEWFINDER_ICONS_VISIBLE = "lp_viewfinder_icons_visible";
-    private static final String KEY_LAST_CUSTOM_TIMER_SEC = "lp_last_custom_timer_sec";
+    static final String KEY_PAUSED = "lp_paused";
+    static final String KEY_LOG_MODE = "lp_log_mode";
+    static final String KEY_CUSTOM_CAPTIONS_SPEC = "lp_custom_captions_spec";
+    static final String KEY_VIEWFINDER_ICONS_VISIBLE = "lp_viewfinder_icons_visible";
+    static final String KEY_LAST_CUSTOM_TIMER_SEC = "lp_last_custom_timer_sec";
+    static final String KEY_MIC_PROMPTED = "lp_mic_prompted";
 
     private static final EnumSet<LocketPatchFeature> APPLIED =
             EnumSet.noneOf(LocketPatchFeature.class);
@@ -46,6 +51,8 @@ public final class LocketPatchesSettings {
     private static volatile Context appContext;
     private static volatile SharedPreferences cachedPrefs;
     private static volatile boolean pendingRestart;
+    private static volatile boolean plainColdLauncherStart;
+    private static volatile boolean launchIntentRecorded;
     private static volatile LocketPatchesLogger.LogMode defaultLogMode = LocketPatchesLogger.LogMode.STANDARD;
 
     private static AtomicIntegerArray initLastHookStates(int size) {
@@ -68,6 +75,86 @@ public final class LocketPatchesSettings {
         LocketRemoteConfigStore.init(appContext);
         LocketPatchesLogger.init(appContext);
         LocketUnsentStore.init(appContext);
+        LocketDeletedMomentsStore.init(appContext);
+        LocketVipStore.setStorageDirOnly(appContext);
+        LocketLifecycle.ensureRegistered(appContext);
+    }
+
+    /**
+     * Records whether {@code MainActivity.onCreate(Bundle)} started from a plain launcher cold
+     * launch (no deep link, notification payload, widget extra, or saved instance state).
+     */
+    public static void recordLaunchIntent(Activity activity, Bundle savedInstanceState) {
+        if (activity != null) {
+            LocketLifecycle.registerHostMainActivity(activity);
+        }
+        if (launchIntentRecorded || activity == null) {
+            return;
+        }
+        launchIntentRecorded = true;
+        Intent intent = activity.getIntent();
+        plainColdLauncherStart = isPlainColdLauncherIntent(intent, savedInstanceState);
+        LocketPatchesLogger.debug("Init", "MainActivity cold launch plainLauncher=" + plainColdLauncherStart);
+    }
+
+    /** Pure classifier for plain launcher cold starts (used by Default Start Tab & unit tests). */
+    public static boolean isPlainColdLauncherIntent(Intent intent, Bundle savedInstanceState) {
+        if (savedInstanceState != null || intent == null) {
+            return false;
+        }
+        if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            return false;
+        }
+        if (intent.getData() != null) {
+            return false;
+        }
+        Bundle extras = intent.getExtras();
+        if (extras != null && !extras.isEmpty()) {
+            for (String key : extras.keySet()) {
+                if (isLaunchPayloadExtraKey(key)) {
+                    LocketPatchesLogger.debug("Init", "Cold launch extra treated as non-plain payload: " + key);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Returns {@code true} when an intent extra key signals a push notification, widget tap,
+     * shortcut, or deep-link payload rather than benign OEM launcher metadata.
+     */
+    static boolean isLaunchPayloadExtraKey(String key) {
+        if (key == null || key.isEmpty()) {
+            return false;
+        }
+        String lower = key.toLowerCase(java.util.Locale.US);
+        return "from".equals(lower)
+                || "link".equals(lower)
+                || "url".equals(lower)
+                || "uri".equals(lower)
+                || "route".equals(lower)
+                || "screen".equals(lower)
+                || "type".equals(lower)
+                || "target".equals(lower)
+                || lower.startsWith("google.")
+                || lower.startsWith("gcm.")
+                || lower.startsWith("fcm")
+                || lower.startsWith("firebase")
+                || lower.startsWith("onesignal")
+                || lower.startsWith("com.locket.")
+                || lower.contains("notification")
+                || lower.contains("widget")
+                || lower.contains("moment")
+                || lower.contains("conversation")
+                || lower.contains("deep_link")
+                || lower.contains("deeplink")
+                || lower.contains("shortcut");
+    }
+
+    /** Returns {@code true} when this process started from a plain launcher cold launch. */
+    public static boolean isPlainColdLauncherStart() {
+        return plainColdLauncherStart;
     }
 
     /**
@@ -97,7 +184,6 @@ public final class LocketPatchesSettings {
         pendingRestart = false;
     }
 
-    /** Called from {@code MainApplication.onCreate} by each applied Morphe patch. */
     /** Called from {@code MainApplication.onCreate} before {@link #init(Context)} to set the Morphe default log mode. */
     public static void setDefaultLogMode(String modeId) {
         defaultLogMode = LocketPatchesLogger.LogMode.fromId(modeId);
@@ -115,8 +201,8 @@ public final class LocketPatchesSettings {
         LocketPatchesLogger.LogMode target = mode != null ? mode : LocketPatchesLogger.LogMode.STANDARD;
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().putString(KEY_LOG_MODE, target.id).commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist " + KEY_LOG_MODE + " = " + target.id);
+        if (prefs != null) {
+            prefs.edit().putString(KEY_LOG_MODE, target.id).apply();
         }
         LocketPatchesLogger.applyMode(target);
     }
@@ -148,13 +234,138 @@ public final class LocketPatchesSettings {
     }
 
     public static void setPaused(Context context, boolean paused) {
-        setBoolean(context, KEY_PAUSED, paused);
+        setBooleanSync(context, KEY_PAUSED, paused);
         LocketGridDrawable.refreshAll();
         if (paused) {
             LocketBridgeDispatcher.cancelTimerCountdown();
+            LocketBridgeDispatcher.clearFrontBrightnessBoost();
+            LocketScreenFlash.restoreImmediate();
         }
+        LocketCameraProController.applyCurrentEv();
+        LocketOverlayFallback.clearWeatherCache();
+        LocketAppLock.onSettingsChanged();
+        LocketLifecycle.refreshWindowFlags();
+        LocketBackdropTheme.refreshMountedViews();
         LocketWidgetController.rescheduleNow(appContext);
+        LocketCleanWidget.requestWidgetRefresh(appContext);
         LocketBridgeDispatcher.pushTimerConfigFromSettings();
+        pushAllLiveConfigFlags();
+        if (!paused && isVipAutoSaveActive()) {
+            LocketBulkSaveManager.maybeAutoSyncForVip();
+        }
+    }
+
+    /** Pushes live {@code RNFBConfigModule} boolean flags for all LIVE features over {@link LocketJsChannel}. */
+    static void pushAllLiveConfigFlags() {
+        for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+            if (feature.mode == LocketPatchFeature.ToggleMode.LIVE
+                    && feature.runtimeConfigKey != null
+                    && isApplied(feature)) {
+                LocketPatchesRuntime.pushLiveConfigFlag(feature.runtimeConfigKey, isActive(feature));
+            }
+        }
+        if (isApplied(LocketPatchFeature.STREAK_NUDGE_SILENCER)
+                && LocketPatchOption.HIDE_STREAK_COUNTERS_UI.valueKey != null) {
+            boolean hideCounters = isActive(LocketPatchFeature.STREAK_NUDGE_SILENCER)
+                    && getOptionBoolean(LocketPatchOption.HIDE_STREAK_COUNTERS_UI);
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    LocketPatchOption.HIDE_STREAK_COUNTERS_UI.valueKey,
+                    hideCounters
+            );
+        }
+        if (isApplied(LocketPatchFeature.UNLOCK_OVERLAYS)) {
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    "overlayItemsConfig",
+                    isActive(LocketPatchFeature.UNLOCK_OVERLAYS)
+            );
+        }
+        if (isApplied(LocketPatchFeature.WEATHER_LOCATION_SPOOFER)) {
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    "weatherCaptionData",
+                    !isPaused()
+            );
+        }
+    }
+
+    /** Returns {@code true} when VIP friends incoming auto-save is active under Bulk Save Moments. */
+    public static boolean isVipAutoSaveActive() {
+        return isApplied(LocketPatchFeature.BULK_SAVE_MOMENTS)
+                && isActive(LocketPatchFeature.BULK_SAVE_MOMENTS)
+                && getOptionBoolean(LocketPatchOption.VIP_AUTO_SAVE_ENABLED);
+    }
+
+    /**
+     * Enables {@link LocketPatchFeature#BULK_SAVE_MOMENTS} and
+     * {@link LocketPatchOption#VIP_AUTO_SAVE_ENABLED} without triggering intermediate
+     * {@link LocketBulkSaveManager#maybeAutoSyncForVip()} emits (caller triggers a single sync).
+     */
+    static void enableVipAutoSaveSilently(Context context) {
+        setBoolean(context, LocketPatchFeature.BULK_SAVE_MOMENTS.prefKey, true);
+        setBoolean(context, LocketPatchOption.VIP_AUTO_SAVE_ENABLED.prefKey, true);
+    }
+
+    /** Returns the cached application {@link Context}, or {@code null} if not initialized. */
+    public static Context getAppContext() {
+        return appContext;
+    }
+
+    /** Reads an auxiliary string preference stored alongside Locket Patches settings. */
+    public static String getExtraString(String key, String defaultValue) {
+        if (key == null || key.isEmpty()) {
+            return defaultValue == null ? "" : defaultValue;
+        }
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return defaultValue == null ? "" : defaultValue;
+        }
+        String val = prefs.getString(key, defaultValue);
+        return val == null ? (defaultValue == null ? "" : defaultValue) : val;
+    }
+
+    /** Persists an auxiliary string preference safely into {@code locket_patches_prefs}. */
+    public static void setExtraString(Context context, String key, String value) {
+        if (key == null || key.isEmpty()) {
+            return;
+        }
+        init(context);
+        SharedPreferences prefs = preferences();
+        if (prefs != null) {
+            String clean = value == null ? "" : value;
+            prefs.edit().putString(key, clean).apply();
+        }
+    }
+
+    /** Called from {@code MainApplication.onCreate} by {@code UnlockOverlaysPatch} to register patch-time custom caption cards. */
+    public static void setPatchCustomPresets(String spec) {
+        LocketCaptionPresets.setPatchCustomPresets(spec);
+    }
+
+    /** Returns sanitized user-created custom caption cards stored via {@link LocketCustomCaptionsDialog}. */
+    public static String getCustomCaptionsSpec() {
+        SharedPreferences prefs = preferences();
+        if (prefs != null && prefs.contains(KEY_CUSTOM_CAPTIONS_SPEC)) {
+            return LocketCaptionPresets.sanitizeCustomSpec(prefs.getString(KEY_CUSTOM_CAPTIONS_SPEC, ""));
+        }
+        return "";
+    }
+
+    /** Persists sanitized user-created custom caption cards into {@code locket_patches_prefs}. */
+    public static void setCustomCaptionsSpec(Context context, String spec) {
+        init(context);
+        String clean = LocketCaptionPresets.sanitizeCustomSpec(spec);
+        SharedPreferences prefs = preferences();
+        if (prefs != null) {
+            SharedPreferences.Editor editor = clean.isEmpty()
+                    ? prefs.edit().remove(KEY_CUSTOM_CAPTIONS_SPEC)
+                    : prefs.edit().putString(KEY_CUSTOM_CAPTIONS_SPEC, clean);
+            if (editor.commit()) {
+                LocketPatchesLogger.info("Settings", "Saved custom captions spec (len=" + clean.length() + ")");
+            } else {
+                LocketPatchesLogger.warn("Settings", "Failed to persist custom captions spec (len=" + clean.length() + ")");
+            }
+        } else {
+            LocketPatchesLogger.warn("Settings", "Skipped saving custom captions spec (prefs unavailable)");
+        }
     }
 
     /** Master live visibility toggle for all custom viewfinder overlay icons (grid, timer, etc.). */
@@ -171,7 +382,9 @@ public final class LocketPatchesSettings {
     /** True when at least one patch that renders a viewfinder overlay button is applied. */
     public static boolean hasAnyViewfinderIconFeatureApplied() {
         return isApplied(LocketPatchFeature.CAMERA_GRID_OVERLAY)
-                || isApplied(LocketPatchFeature.VOLUME_ZOOM_AND_TIMER);
+                || isApplied(LocketPatchFeature.VOLUME_ZOOM_AND_TIMER)
+                || isApplied(LocketPatchFeature.MICROPHONE_AUDIO)
+                || isApplied(LocketPatchFeature.CAMERA_EXPOSURE_FOCUS);
     }
 
     public static boolean isEnabled(LocketPatchFeature feature) {
@@ -190,16 +403,89 @@ public final class LocketPatchesSettings {
             return;
         }
         setBoolean(context, feature.prefKey, enabled);
-        if (feature == LocketPatchFeature.CAMERA_GRID_OVERLAY) {
+        if (feature == LocketPatchFeature.CAMERA_GRID_OVERLAY
+                || feature == LocketPatchFeature.MICROPHONE_AUDIO) {
             LocketGridDrawable.refreshAll();
         } else if (feature == LocketPatchFeature.WIDGET_CONTROL) {
             LocketWidgetController.rescheduleNow(appContext);
+        } else if (feature == LocketPatchFeature.CLEAN_MINIMAL_WIDGET) {
+            LocketWidgetController.rescheduleNow(appContext);
+            LocketCleanWidget.requestWidgetRefresh(appContext);
+        } else if (feature == LocketPatchFeature.AMOLED_BACKDROP_THEME) {
+            LocketBackdropTheme.refreshMountedViews();
+        } else if (feature == LocketPatchFeature.BULK_SAVE_MOMENTS) {
+            if (enabled && isVipAutoSaveActive()) {
+                LocketBulkSaveManager.maybeAutoSyncForVip();
+            }
+        } else if (feature == LocketPatchFeature.HIGH_REFRESH_RATE
+                || feature == LocketPatchFeature.RECENTS_PRIVACY_SHIELD
+                || feature == LocketPatchFeature.KEEP_SCREEN_AWAKE) {
+            LocketLifecycle.refreshWindowFlags();
+        } else if (feature == LocketPatchFeature.ALWAYS_ON_TORCH) {
+            if (!enabled) {
+                LocketBridgeDispatcher.clearFrontBrightnessBoost();
+                LocketLifecycle.refreshWindowFlags();
+            }
+        } else if (feature == LocketPatchFeature.CAMERA_EXPOSURE_FOCUS) {
+            LocketCameraProController.applyCurrentEv();
+            LocketGridDrawable.refreshAll();
+        } else if (feature == LocketPatchFeature.WEATHER_LOCATION_SPOOFER) {
+            LocketOverlayFallback.clearWeatherCache();
         } else if (feature == LocketPatchFeature.VOLUME_ZOOM_AND_TIMER) {
             LocketBridgeDispatcher.pushTimerConfigFromSettings();
             if (!enabled) {
                 LocketBridgeDispatcher.cancelTimerCountdown();
             }
             LocketGridDrawable.refreshAll();
+        } else if (feature == LocketPatchFeature.APP_CHAT_LOCK) {
+            LocketAppLock.onSettingsChanged();
+        } else if (feature == LocketPatchFeature.SELFIE_SCREEN_FLASH) {
+            if (!enabled) {
+                LocketScreenFlash.restoreImmediate();
+            }
+            if (!LocketScreenFlash.TONE_WHITE.equals(getOptionString(LocketPatchOption.SELFIE_FLASH_TONE))) {
+                markPendingRestart();
+            }
+        } else if (feature == LocketPatchFeature.SCREENSHOT_PRIVACY) {
+            if (enabled && !isPaused() && !LocketAppLock.isLocked()) {
+                Activity cur = LocketPatchesEntry.getCurrentActivity();
+                if (cur != null) {
+                    LocketPatchesEntry.enforceScreenshotPrivacy(cur);
+                } else {
+                    LocketLifecycle.syncSecureFlagOnDialogs(false);
+                }
+            }
+        } else if (feature == LocketPatchFeature.NOTIFICATION_PRIVACY_SHIELD) {
+            if (enabled && appContext != null) {
+                LocketNotificationPrivacy.ensureScreenOffReceiverIfNeeded(appContext);
+            }
+        } else if (feature == LocketPatchFeature.REMOTE_CONFIG_EXPLORER) {
+            if (LocketRemoteConfigStore.getOverrideCount() > 0) {
+                markPendingRestart();
+            }
+        }
+        if (feature.mode == LocketPatchFeature.ToggleMode.LIVE && feature.runtimeConfigKey != null) {
+            LocketPatchesRuntime.pushLiveConfigFlag(feature.runtimeConfigKey, isActive(feature));
+        }
+        if (feature == LocketPatchFeature.STREAK_NUDGE_SILENCER
+                && LocketPatchOption.HIDE_STREAK_COUNTERS_UI.valueKey != null) {
+            boolean hideCounters = isActive(feature)
+                    && getOptionBoolean(LocketPatchOption.HIDE_STREAK_COUNTERS_UI);
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    LocketPatchOption.HIDE_STREAK_COUNTERS_UI.valueKey,
+                    hideCounters
+            );
+        }
+        if (feature == LocketPatchFeature.UNLOCK_OVERLAYS) {
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    "overlayItemsConfig",
+                    isActive(LocketPatchFeature.UNLOCK_OVERLAYS)
+            );
+        } else if (feature == LocketPatchFeature.WEATHER_LOCATION_SPOOFER) {
+            LocketPatchesRuntime.pushLiveConfigFlag(
+                    "weatherCaptionData",
+                    !isPaused()
+            );
         }
     }
 
@@ -338,7 +624,16 @@ public final class LocketPatchesSettings {
                 return "Manual";
             }
             if (option == LocketPatchOption.CAMERA_SELF_TIMER_SEC) {
-                return val <= 0 ? "Off" : (val + " s");
+                return val <= 0 ? "Off" : (val + " " + option.unit);
+            }
+            if (option == LocketPatchOption.APP_LOCK_TIMEOUT_SEC) {
+                if (val <= 0) {
+                    return "Immediately";
+                }
+                if (val >= 60 && (val % 60) == 0) {
+                    return (val / 60) + " min";
+                }
+                return val + " " + option.unit;
             }
             if (option == LocketPatchOption.ANTI_UNSEND_RETENTION_HOURS) {
                 if (val == 0) {
@@ -348,12 +643,15 @@ public final class LocketPatchesSettings {
                     int days = val / 24;
                     return days == 1 ? "24h" : (days + "d");
                 }
-                return val + " h";
+                return val + " " + option.unit;
+            }
+            if (option == LocketPatchOption.CAMERA_EXPOSURE_EV_TENTHS) {
+                return LocketCameraProController.formatEvLabel(val);
             }
             if (option.unit.isEmpty()) {
                 return Integer.toString(val);
             }
-            if ("%".equals(option.unit) || "p".equals(option.unit) || "×".equals(option.unit)) {
+            if ("%".equals(option.unit) || "p".equals(option.unit) || "×".equals(option.unit) || "°C".equals(option.unit)) {
                 return val + option.unit;
             }
             return val + " " + option.unit;
@@ -387,9 +685,7 @@ public final class LocketPatchesSettings {
                     && clamped > 0 && clamped != 3 && clamped != 5 && clamped != 10) {
                 editor.putInt(KEY_LAST_CUSTOM_TIMER_SEC, clamped);
             }
-            if (!editor.commit()) {
-                LocketPatchesLogger.warn("Settings", "Failed to persist " + option.prefKey + " = " + clamped);
-            }
+            editor.apply();
         }
         LocketPatchesLogger.info("Settings", "Option " + option.id + " = " + clamped);
         if (option == LocketPatchOption.ANTI_UNSEND_RETENTION_HOURS) {
@@ -420,6 +716,10 @@ public final class LocketPatchesSettings {
             return;
         }
         setBoolean(context, option.prefKey, value);
+        if (option == LocketPatchOption.HIDE_STREAK_COUNTERS_UI && option.valueKey != null) {
+            boolean hideCounters = isActive(LocketPatchFeature.STREAK_NUDGE_SILENCER) && value;
+            LocketPatchesRuntime.pushLiveConfigFlag(option.valueKey, hideCounters);
+        }
         notifyLiveOptionChanged(option);
     }
 
@@ -439,8 +739,8 @@ public final class LocketPatchesSettings {
         }
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().putString(option.prefKey, normalized).commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist " + option.prefKey);
+        if (prefs != null) {
+            prefs.edit().putString(option.prefKey, normalized).apply();
         }
         LocketPatchesLogger.info("Settings", "Option " + option.id + " = " + normalized);
         if (option == LocketPatchOption.ANTI_UNSEND_MODE) {
@@ -468,12 +768,53 @@ public final class LocketPatchesSettings {
             LocketGridDrawable.refreshAll();
         } else if (option == LocketPatchOption.WIDGET_REFRESH_MINUTES) {
             LocketWidgetController.rescheduleNow(appContext);
+        } else if (option.feature == LocketPatchFeature.CLEAN_MINIMAL_WIDGET) {
+            LocketWidgetController.rescheduleNow(appContext);
+            LocketCleanWidget.requestWidgetRefresh(appContext);
+        } else if (option == LocketPatchOption.BACKDROP_THEME_PRESET) {
+            LocketBackdropTheme.refreshMountedViews();
+        } else if (option == LocketPatchOption.HIGH_REFRESH_RATE_MODE) {
+            LocketLifecycle.refreshWindowFlags();
         } else if (option == LocketPatchOption.CAMERA_SELF_TIMER_SEC) {
             LocketBridgeDispatcher.pushTimerConfigFromSettings();
             LocketGridDrawable.refreshAll();
-        } else if (option == LocketPatchOption.TIMER_QUICK_TOGGLE) {
+        } else if (option == LocketPatchOption.TIMER_QUICK_TOGGLE
+                || option == LocketPatchOption.MIC_QUICK_TOGGLE
+                || option == LocketPatchOption.EXPOSURE_QUICK_TOGGLE
+                || option == LocketPatchOption.FOCUS_RING_HUD) {
             LocketGridDrawable.refreshAll();
+        } else if (option == LocketPatchOption.VIP_AUTO_SAVE_ENABLED) {
+            if (isVipAutoSaveActive()) {
+                LocketBulkSaveManager.maybeAutoSyncForVip();
+            }
+        } else if (option == LocketPatchOption.CAMERA_EXPOSURE_EV_TENTHS) {
+            LocketCameraProController.applyCurrentEv();
+            LocketGridDrawable.refreshAll();
+        } else if (option.feature == LocketPatchFeature.WEATHER_LOCATION_SPOOFER) {
+            LocketOverlayFallback.clearWeatherCache();
+        } else if (option == LocketPatchOption.APP_LOCK_SCOPE || option == LocketPatchOption.APP_LOCK_TIMEOUT_SEC) {
+            LocketAppLock.onSettingsChanged();
+        } else if (option == LocketPatchOption.SELFIE_FLASH_PEAK_BRIGHTNESS) {
+            if (!getOptionBoolean(option)) {
+                LocketScreenFlash.restoreImmediate();
+            }
+        } else if (option == LocketPatchOption.NOTIF_PRIVACY_MODE) {
+            if (appContext != null) {
+                LocketNotificationPrivacy.ensureScreenOffReceiverIfNeeded(appContext);
+            }
         }
+    }
+
+    /** Live predicate for {@code PhotoOutputOptions.getQuality()} in Faster Photo Fallback. */
+    public static boolean isCameraFallbackJpegQualityOverridden() {
+        return isApplied(LocketPatchFeature.FASTER_PHOTO_FALLBACK)
+                && isActive(LocketPatchFeature.FASTER_PHOTO_FALLBACK);
+    }
+
+    /** Live camera JPEG quality (0.60..1.00) returned to {@code PhotoOutputOptions.getQuality()}. */
+    public static double getCameraFallbackJpegQuality() {
+        int pct = getOptionInt(LocketPatchOption.CAMERA_JPEG_QUALITY_PCT);
+        return Math.max(60, Math.min(100, pct)) / 100.0d;
     }
 
     /** Returns {@code true} when the user has overridden [option] away from its effective default. */
@@ -524,11 +865,14 @@ public final class LocketPatchesSettings {
             if (option == LocketPatchOption.CAMERA_SELF_TIMER_SEC) {
                 editor.remove(KEY_LAST_CUSTOM_TIMER_SEC);
             }
-            if (!editor.commit()) {
-                LocketPatchesLogger.warn("Settings", "Failed to reset " + option.prefKey);
-            }
+            editor.apply();
         }
         LocketPatchesLogger.info("Settings", "Reset option " + option.id + " to default");
+        if (option == LocketPatchOption.HIDE_STREAK_COUNTERS_UI && option.valueKey != null) {
+            boolean hideCounters = isActive(LocketPatchFeature.STREAK_NUDGE_SILENCER)
+                    && getOptionBoolean(option);
+            LocketPatchesRuntime.pushLiveConfigFlag(option.valueKey, hideCounters);
+        }
         notifyLiveOptionChanged(option);
     }
 
@@ -541,7 +885,10 @@ public final class LocketPatchesSettings {
         StringBuilder sb = new StringBuilder(64);
         for (int i = 0; i < options.size(); i++) {
             LocketPatchOption opt = options.get(i);
-            if (i > 0) {
+            if (LocketPatchOption.isViewfinderIconQuickToggle(opt)) {
+                continue;
+            }
+            if (sb.length() > 0) {
                 sb.append(" · ");
             }
             sb.append(formatCompactOptionToken(opt));
@@ -549,10 +896,22 @@ public final class LocketPatchesSettings {
         return sb.toString();
     }
 
+    private static String stripDefaultAnnotations(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        return text
+                .replace(" (Default)", "")
+                .replace(" — Default", "")
+                .trim();
+    }
+
     private static String formatCompactOptionToken(LocketPatchOption option) {
         switch (option) {
             case CAPTIONS_UNCAP_HISTORY:
                 return getOptionBoolean(option) ? "Full History" : "Capped History";
+            case CUSTOM_CAPTION_PRESETS:
+                return getOptionBoolean(option) ? "Custom presets ON" : "Custom presets OFF";
             case QUICK_REACTIONS_PIN_ORDER:
                 return getOptionBoolean(option) ? "Pinned" : "Smart sort";
             case CATCH_UP_ALWAYS_OPEN:
@@ -577,7 +936,7 @@ public final class LocketPatchesSettings {
             case GRID_QUICK_TOGGLE:
                 return getOptionBoolean(option) ? "Quick btn ON" : "Quick btn OFF";
             case ZOOM_TAP_STOPS_LIST:
-                return formatOptionValue(option);
+                return stripDefaultAnnotations(formatOptionValue(option));
             case TIMESTAMPS_24_HOUR:
                 return getOptionBoolean(option) ? "24h" : "12h";
             case TIMESTAMPS_ALWAYS_IN_CHAT:
@@ -586,20 +945,28 @@ public final class LocketPatchesSettings {
                 int min = getOptionInt(option);
                 return min == 0 ? "Manual only" : ("Every " + min + " min");
             }
+            case ANTI_UNSEND_CHAT_ENABLED:
+                return getOptionBoolean(option) ? "Chat ON" : "Chat OFF";
             case ANTI_UNSEND_SHOW_BADGE:
                 return getOptionBoolean(option) ? "[unsent] badge ON" : "No badge";
+            case ANTI_UNSEND_KEEP_LOCKETS:
+                return getOptionBoolean(option) ? "Lockets ON" : "Lockets OFF";
+            case ANTI_UNSEND_SHOW_LOCKET_BADGE:
+                return getOptionBoolean(option) ? "Deleted badge ON" : "No Locket badge";
+            case FLASHLIST_FAST_GALLERY:
+                return getOptionBoolean(option) ? "FlashList ON" : "FlashList OFF";
             case VOLUME_KEY_ACTION: {
                 String mode = getOptionString(option);
+                if ("zoom_stops".equals(mode)) {
+                    return "Vol: Zoom stops";
+                }
                 if ("zoom_smooth".equals(mode)) {
                     return "Vol: Smooth ±0.5×";
-                }
-                if ("shutter".equals(mode)) {
-                    return "Vol: Stock shutter";
                 }
                 if ("system".equals(mode)) {
                     return "Vol: System";
                 }
-                return "Vol: Zoom stops";
+                return "Vol: Stock shutter";
             }
             case CAMERA_SELF_TIMER_SEC: {
                 int sec = getOptionInt(option);
@@ -615,8 +982,89 @@ public final class LocketPatchesSettings {
                 return getOptionBoolean(option) ? "Counters hidden" : "Counters visible";
             case WIDGET_STEALTH_OPEN:
                 return getOptionBoolean(option) ? "Stealth open ON" : "Stealth open OFF";
+            case APP_LOCK_SCOPE: {
+                String scope = getOptionString(option);
+                if (LocketAppLock.SCOPE_APP.equals(scope)) {
+                    return "App only";
+                }
+                if (LocketAppLock.SCOPE_CHAT.equals(scope)) {
+                    return "Chat only";
+                }
+                return "App & Chat";
+            }
+            case APP_LOCK_TIMEOUT_SEC:
+                return "Timeout: " + stripDefaultAnnotations(formatOptionValue(option));
+            case DEFAULT_START_TAB_TARGET: {
+                String tab = getOptionString(option);
+                if ("history".equals(tab)) {
+                    return "History";
+                }
+                if ("chat".equals(tab)) {
+                    return "Chat";
+                }
+                return "Camera";
+            }
+            case SELFIE_FLASH_TONE: {
+                String tone = getOptionString(option);
+                if (LocketScreenFlash.TONE_WARM.equals(tone)) {
+                    return "Warm";
+                }
+                if (LocketScreenFlash.TONE_ROSE.equals(tone)) {
+                    return "Rose";
+                }
+                if (LocketScreenFlash.TONE_GOLD.equals(tone)) {
+                    return "Gold";
+                }
+                return "White";
+            }
+            case SELFIE_FLASH_PEAK_BRIGHTNESS:
+                return getOptionBoolean(option) ? "100% brightness" : "Stock brightness";
+            case TORCH_AUTO_OFF_AFTER_CAPTURE:
+                return getOptionBoolean(option) ? "Auto-off" : "Stay on";
+            case TORCH_FRONT_BRIGHTNESS_BOOST:
+                return getOptionBoolean(option) ? "Front boost ON" : "Front boost OFF";
+            case FRIEND_MUTE_ALLOW_DMS:
+                return "Allow DMs: " + (getOptionBoolean(option) ? "ON" : "OFF");
+            case VIDEO_START_MUTED:
+                return getOptionBoolean(option) ? "Start muted" : "Sound ON";
+            case WIDGET_HIDE_CAPTIONS:
+                return getOptionBoolean(option) ? "No captions" : "Show captions";
+            case WIDGET_HIDE_SENDER_AVATAR:
+                return getOptionBoolean(option) ? "No avatar" : "Show avatar";
+            case WIDGET_HIDE_BADGES:
+                return getOptionBoolean(option) ? "No badges" : "Show badges";
+            case WIDGET_HIDE_FRAME:
+                return getOptionBoolean(option) ? "No frame" : "Show frame";
+            case CAMERA_EXPOSURE_EV_TENTHS:
+                return LocketCameraProController.formatEvLabel(getOptionInt(option));
+            case EXPOSURE_QUICK_TOGGLE:
+                return getOptionBoolean(option) ? "EV btn ON" : "EV btn OFF";
+            case FOCUS_RING_HUD:
+                return getOptionBoolean(option) ? "Focus ring ON" : "Focus ring OFF";
+            case VIP_AUTO_SAVE_ENABLED:
+                return getOptionBoolean(option) ? "VIP auto-save ON" : "VIP auto-save OFF";
+            case VIP_AUTO_SAVE_SUBFOLDER:
+                return getOptionBoolean(option) ? "VIP subfolder" : "DCIM/Locket";
+            case SPOOF_WEATHER_ENABLED:
+                return getOptionBoolean(option) ? "Weather spoof ON" : "Weather spoof OFF";
+            case SPOOF_WEATHER_DAYLIGHT:
+                return getOptionBoolean(option) ? "Daytime" : "Nighttime";
+            case SPOOF_LOCATION_ENABLED:
+                return getOptionBoolean(option) ? "Location spoof ON" : "Location spoof OFF";
+            case CAMERA_JPEG_QUALITY_PCT:
+                return "JPEG " + formatOptionValue(option);
+            case NO_CROP_PHOTO_FIT:
+                return getOptionBoolean(option) ? "Photos ON" : "Photos OFF";
+            case VIDEO_NO_CROP_FIT:
+                return getOptionBoolean(option) ? "Videos ON" : "Videos OFF";
+            case GHOST_MOMENTS:
+                return getOptionBoolean(option) ? "Moments ON" : "Moments OFF";
+            case GHOST_CHAT:
+                return getOptionBoolean(option) ? "Chat ON" : "Chat OFF";
+            case GHOST_REACT_UNSEEN:
+                return getOptionBoolean(option) ? "React unseen ON" : "React marks viewed";
             default:
-                return formatOptionValue(option);
+                return stripDefaultAnnotations(formatOptionValue(option));
         }
     }
 
@@ -662,7 +1110,7 @@ public final class LocketPatchesSettings {
     public static String buildDebugSummary(Context context) {
         boolean paused = isPaused();
         StringBuilder sb = new StringBuilder();
-        sb.append("Locket Patches v").append(BuildConfig.BUNDLE_VERSION).append('\n');
+        sb.append("Akira Patches v").append(BuildConfig.BUNDLE_VERSION).append('\n');
         sb.append("Locket version: ").append(getLocketVersion(context)).append('\n');
         sb.append("Android: ").append(Build.VERSION.RELEASE)
                 .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
@@ -696,24 +1144,58 @@ public final class LocketPatchesSettings {
     public static void resetToDefaults(Context context) {
         init(context);
         SharedPreferences prefs = preferences();
-        if (prefs != null && !prefs.edit().clear().commit()) {
-            LocketPatchesLogger.warn("Settings", "Failed to persist reset to defaults");
+        if (prefs != null) {
+            boolean preservedMicPrompted = prefs.getBoolean(KEY_MIC_PROMPTED, false);
+            SharedPreferences.Editor editor = prefs.edit().clear();
+            if (preservedMicPrompted) {
+                editor.putBoolean(KEY_MIC_PROMPTED, true);
+            }
+            if (!editor.commit()) {
+                LocketPatchesLogger.warn("Settings", "Failed to persist reset to defaults");
+            }
         }
         LocketPatchesLogger.applyMode(getLogMode());
         LocketGridDrawable.refreshAll();
+        LocketCameraProController.applyCurrentEv();
+        LocketOverlayFallback.clearWeatherCache();
         LocketBridgeDispatcher.cancelTimerCountdown();
+        LocketBridgeDispatcher.clearFrontBrightnessBoost();
+        LocketBackdropTheme.refreshMountedViews();
         LocketWidgetController.rescheduleNow(appContext);
+        LocketCleanWidget.requestWidgetRefresh(appContext);
         LocketBridgeDispatcher.pushTimerConfigFromSettings();
+        LocketAppLock.onSettingsChanged();
+        LocketLifecycle.refreshWindowFlags();
+        LocketScreenFlash.restoreImmediate();
+        pushAllLiveConfigFlags();
+        if (isVipAutoSaveActive()) {
+            LocketBulkSaveManager.maybeAutoSyncForVip();
+        }
         markPendingRestart();
         LocketPatchesLogger.info("Settings", "Reset all toggles to defaults");
     }
 
+    /** Package-private accessor used by {@link LocketBackupManager} for atomic backup restore. */
+    static SharedPreferences getSharedPreferencesForBackup() {
+        return preferences();
+    }
+
     /**
-     * Persists synchronously with {@code commit()} (tiny XML, user-initiated only) so the
-     * "Restart Locket" action, which kills the process right after, never drops the last toggle
-     * still queued by {@code apply()}.
+     * Persists asynchronously via {@code apply()} for live UI toggles & options (Android updates
+     * SharedPreferences' in-memory map immediately so subsequent reads observe the new value with
+     * zero main-thread disk-sync jank).
      */
     private static void setBoolean(Context context, String key, boolean value) {
+        init(context);
+        SharedPreferences prefs = preferences();
+        if (prefs != null) {
+            prefs.edit().putBoolean(key, value).apply();
+        }
+        LocketPatchesLogger.info("Settings", "Toggle " + key + " = " + value);
+    }
+
+    /** Synchronous {@code commit()} path reserved for Master Pause before an immediate app restart. */
+    private static void setBooleanSync(Context context, String key, boolean value) {
         init(context);
         SharedPreferences prefs = preferences();
         if (prefs != null && !prefs.edit().putBoolean(key, value).commit()) {

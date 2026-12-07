@@ -50,6 +50,8 @@ import app.morphe.util.names.origType
 import app.morphe.util.names.tgMutableClassDefBy
 
 private const val OBJECT = "Ljava/lang/Object;"
+/** The sparse array's put: (Object, long) on 13.3, androidx's own (long, Object) on 13.4. */
+private val CLEANUP_PUTS = listOf(listOf(OBJECT, "J"), listOf("J", OBJECT))
 private const val MESSAGES_STORAGE = "Lorg/telegram/messenger/MessagesStorage;"
 
 /** The update loop, the push deletion, the bubble's time measuring and the runtime. */
@@ -337,11 +339,11 @@ class KeepDeletedFixtureTest {
                 cleanup.accessFlags = cleanup.accessFlags or AccessFlags.STATIC.value
             },
             "no put" to { context, sparse ->
-                context.tgMutableClassDefBy(sparse).methods.removeAll { it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, "J") && it.origReturnType == "V" }
+                context.tgMutableClassDefBy(sparse).methods.removeAll { it.parameterTypes.map(CharSequence::toString) in CLEANUP_PUTS && it.origReturnType == "V" }
             },
             "two puts" to { context, sparse ->
                 val owner = context.tgMutableClassDefBy(sparse)
-                val put = owner.methods.single { it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, "J") && it.origReturnType == "V" }
+                val put = owner.methods.single { it.parameterTypes.map(CharSequence::toString) in CLEANUP_PUTS && it.origReturnType == "V" }
                 owner.methods.add(ImmutableMethod(sparse, "putAgain", put.parameters, put.returnType, put.accessFlags, put.annotations,
                     put.hiddenApiRestrictions, put.implementation).toMutable())
             },
@@ -350,7 +352,7 @@ class KeepDeletedFixtureTest {
             },
             "update loop uses another put" to { context, sparse ->
                 val owner = context.tgMutableClassDefBy(sparse)
-                val put = owner.methods.single { it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, "J") && it.origReturnType == "V" }
+                val put = owner.methods.single { it.parameterTypes.map(CharSequence::toString) in CLEANUP_PUTS && it.origReturnType == "V" }
                 owner.methods.remove(put)
                 owner.methods.add(ImmutableMethod(sparse, "renamedPut", put.parameters, put.returnType, put.accessFlags, put.annotations,
                     put.hiddenApiRestrictions, put.implementation).toMutable())

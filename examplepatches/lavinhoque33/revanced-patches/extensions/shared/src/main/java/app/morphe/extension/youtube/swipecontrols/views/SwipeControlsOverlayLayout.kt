@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3412
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-23.
  */
@@ -34,6 +35,7 @@ import app.morphe.extension.youtube.shared.VideoInformation
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider
 import app.morphe.extension.youtube.swipecontrols.controller.gesture.core.SwipeDetector.SwipeDirection
 import app.morphe.extension.youtube.swipecontrols.misc.SwipeControlsOverlay
+import app.morphe.extension.youtube.swipecontrols.misc.SwipeSide
 import app.morphe.extension.youtube.videoplayer.PlayerIcons
 import java.text.NumberFormat
 import kotlin.math.ceil
@@ -115,7 +117,21 @@ class SwipeControlsOverlayLayout(
     private var direction = SwipeDirection.NONE
     private var style = config.overlayStyle(direction)
 
-    internal fun selectGestureStyle(newDirection: SwipeDirection) {
+    /** The side where the current touch started, or null if the feedback has no touch, like a volume key. */
+    private var startSide: SwipeSide? = null
+
+    /**
+     * Selects the style and the placement for the feedback that a gesture is about to show.
+     * A swipe passes the same start side on every step, and any other caller replaces it,
+     * so a bar never keeps the side of an earlier gesture.
+     *
+     * @param newDirection the direction of the swipe, or [SwipeDirection.NONE] if the feedback has no swipe.
+     * @param newStartSide the side where the touch started. A vertical bar sits on the opposite side, clear of
+     * the finger. Null if there is no touch, as for the volume keys: brightness then keeps the right side
+     * and volume the left side.
+     */
+    fun selectGestureStyle(newDirection: SwipeDirection, newStartSide: SwipeSide?) {
+        startSide = newStartSide
         if (direction == newDirection) return
 
         direction = newDirection
@@ -200,10 +216,11 @@ class SwipeControlsOverlayLayout(
             }
         }
 
-    private val verticalBrightnessProgressView by lazy { verticalProgressView(rightSide = true) }
-    private val verticalVolumeProgressView by lazy { verticalProgressView(rightSide = false) }
+    private val verticalMargin = context.dp(40f).toInt()
+    private val verticalBrightnessProgressView by lazy { verticalProgressView() }
+    private val verticalVolumeProgressView by lazy { verticalProgressView() }
 
-    private fun verticalProgressView(rightSide: Boolean) =
+    private fun verticalProgressView() =
         VerticalProgressView(
             context,
             config.overlayBackgroundColor,
@@ -212,19 +229,33 @@ class SwipeControlsOverlayLayout(
             config.overlayTextSize,
         ).apply {
             layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                val margin = context.dp(40f).toInt()
-                if (rightSide) {
-                    addRule(ALIGN_PARENT_RIGHT)
-                    rightMargin = margin
-                } else {
-                    addRule(ALIGN_PARENT_LEFT)
-                    leftMargin = margin
-                }
                 addRule(CENTER_VERTICAL)
             }
             visibility = GONE
             addView(this)
         }
+
+    /**
+     * Places the bar of a control on the side opposite to where the swipe started, whichever control
+     * the zone has. The sides are physical, so they do not mirror in a right-to-left layout.
+     */
+    private fun positionedVerticalProgressView(type: FeedbackType): VerticalProgressView {
+        val isBrightness = type == FeedbackType.BRIGHTNESS
+        val defaultSide = if (isBrightness) SwipeSide.RIGHT else SwipeSide.LEFT
+        val side = startSide?.opposite ?: defaultSide
+
+        return (if (isBrightness) verticalBrightnessProgressView else verticalVolumeProgressView).apply {
+            val params = layoutParams as LayoutParams
+            val sideRule = if (side == SwipeSide.RIGHT) ALIGN_PARENT_RIGHT else ALIGN_PARENT_LEFT
+            if (params.getRule(sideRule) == 0) {
+                params.addRule(ALIGN_PARENT_LEFT, if (side == SwipeSide.LEFT) TRUE else 0)
+                params.addRule(ALIGN_PARENT_RIGHT, if (side == SwipeSide.RIGHT) TRUE else 0)
+                params.leftMargin = if (side == SwipeSide.LEFT) verticalMargin else 0
+                params.rightMargin = if (side == SwipeSide.RIGHT) verticalMargin else 0
+                layoutParams = params
+            }
+        }
+    }
 
     private val feedbackTextView by lazy {
         LegacyFeedbackView(
@@ -294,11 +325,10 @@ class SwipeControlsOverlayLayout(
             return
         }
 
-        val isBrightness = type == FeedbackType.BRIGHTNESS
         val viewToShow = when {
             style.isCircular -> circularProgressView
-            style.isVertical && isBrightness -> verticalBrightnessProgressView
-            style.isVertical && type == FeedbackType.VOLUME -> verticalVolumeProgressView
+            style.isVertical && (type == FeedbackType.BRIGHTNESS || type == FeedbackType.VOLUME) ->
+                positionedVerticalProgressView(type)
             else -> positionedHorizontalProgressView() // Vertical styles use horizontal for speed and seek.
         }
         val progressColor = when (type) {

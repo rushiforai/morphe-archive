@@ -59,7 +59,7 @@ val customQuickReactionsPatch = patch(
         title = "Pin exact emoji order",
         description = "Keep your custom emojis in exact order instead of reordering by usage frequency.",
         required = false,
-    )
+    ) { value -> value == null || value == true || value == false }
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.CUSTOM_QUICK_REACTIONS)

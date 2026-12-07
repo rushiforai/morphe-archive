@@ -56,52 +56,58 @@ class HideContactsTabFixtureTest {
             val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
             val plan = context.resolveMainTabs()
             assertEquals("$name: one swipe question each way", listOf(true, false), plan.gates.map { it.forward })
+            assertEquals("$name: Contacts comes after Chats and News", 2, plan.contactsTab)
+            assertTrue("$name: no later setting of the Contacts tab", plan.setAgain.isEmpty())
+
+            // News off, Contacts is the second page; News on, there's no Contacts page.
+            val screen = context.tgMutableClassDefBy(plan.screen)
+            assertEquals(name, listOf(CONTACTS), pagesBuilt(screen, CONTACTS_SCREEN, plan.folds + (plan.news to 0)))
+            assertEquals(name, emptyList<Int>(), pagesBuilt(screen, CONTACTS_SCREEN, plan.folds + (plan.news to 1)))
 
             val oldShown = ImmutableMethod.of(plan.shown)
             val shownBefore = oldShown.controlBody()
-            val oldShownFlow = ControlFlow.of(oldShown)
-            val shownWays = shownBefore.indices.filter { plan.shownReturn in oldShownFlow.normal[it] }
-            assertTrue("$name: the Calls or Settings method reaches its end more than one way", shownWays.size >= 2)
+            assertEquals("$name: the hook follows the Contacts tab's setting", plan.setTab, shownBefore[plan.shownAt - 1].controlRef())
+            assertTrue("$name: which follows the News choice", shownBefore.take(plan.shownAt).any {
+                it.opcode == Opcode.IGET_BOOLEAN && it.controlRef() == plan.news
+            })
+            assertTrue("$name: and only falls into the hook's place", onlyFallsInto(oldShown, plan.shownAt))
             val oldGates = plan.gates.map { ImmutableMethod.of(it.method) }
             // Plus's own Contacts switch reads off where these read it: the stock index, which the pin keeps.
             fun pinsIn(method: Any) = plan.pins.filter { it.first === method }.map { it.second }
             assertEquals(name, compactWarnings(build), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
 
-            // The bar's method: the hook in front of its one return, on every way there.
+            // The tab method: the hook right after the Contacts tab is set, with this and the animated flag.
             val shownAfter = plan.shown.controlBody()
             assertEquals("$name: one instruction", shownBefore.size + 1, shownAfter.size)
-            val hook = shownAfter[plan.shownReturn]
+            val hook = shownAfter[plan.shownAt]
             assertEquals(Opcode.INVOKE_STATIC, hook.opcode)
             assertEquals(TABS_SHOWN, hook.controlRef())
             assertEquals("$name: this and the animated flag",
-                listOf(oldShown.localRegisterCount(), oldShown.localRegisterCount() + 2), hook.namedRegisters())
-            assertEquals(Opcode.RETURN_VOID, shownAfter[plan.shownReturn + 1].opcode)
-            val shownFlow = ControlFlow.of(plan.shown)
-            for (way in shownWays) assertTrue("$name: way $way", plan.shownReturn in shownFlow.normal[way])
-            assertStock(name, shownBefore, shownAfter, pinsIn(plan.shown)) { if (it < plan.shownReturn) it else it + 1 }
+                listOf(oldShown.localRegisterCount(), oldShown.localRegisterCount() + 1), hook.namedRegisters())
+            assertStock(name, shownBefore, shownAfter, pinsIn(plan.shown)) { if (it < plan.shownAt) it else it + 1 }
+            assertBranchesKept(name, oldShown, plan.shown) { if (it < plan.shownAt) it else it + 1 }
 
-            // Each swipe question: the page and the way to the extension, a no on true, Telegram's own question on false.
+            // Each swipe question: the pager and the way to the extension, a no on true, Telegram's own question on false.
             for ((gate, old) in plan.gates.zip(oldGates)) {
                 val what = "$name ${gate.method.name}"
                 val before = old.controlBody()
                 val after = gate.method.controlBody()
                 val self = old.localRegisterCount()
-                assertEquals(what, before.size + 7, after.size)
-                assertEquals(what, listOf(Opcode.IGET, Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
-                    Opcode.CONST_4, Opcode.RETURN), after.take(7).map { it.opcode })
-                assertTrue(what, gate.position != gate.direction && gate.position < self && gate.direction < self)
-                assertEquals(what, listOf(gate.position, self), after[0].namedRegisters())
-                assertEquals(what, plan.position, after[0].controlRef())
-                assertEquals(what, listOf(gate.direction), after[1].namedRegisters())
-                assertEquals(what, if (gate.forward) 1 else 0, (after[1] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals(what, BLOCKS_SWIPE, after[2].controlRef())
-                assertEquals(what, listOf(gate.position, gate.direction), after[2].namedRegisters())
-                assertEquals(what, listOf(gate.position), after[3].namedRegisters())
-                assertEquals(what, listOf(gate.position), after[4].namedRegisters())
-                assertEquals("$what: false goes on to Telegram's question", 7, after.branchTarget(4) { throw AssertionError(it) })
-                assertEquals(what, 0, (after[5] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals(what, listOf(gate.position), after[6].namedRegisters())
-                assertStock(what, before, after, pinsIn(gate.method)) { it + 7 }
+                val local = gate.borrowed
+                assertEquals(what, before.size + 6, after.size)
+                assertEquals(what, listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+                    Opcode.CONST_4, Opcode.RETURN), after.take(6).map { it.opcode })
+                assertTrue(what, local < self)
+                assertEquals(what, listOf(local), after[0].namedRegisters())
+                assertEquals(what, if (gate.forward) 1 else 0, (after[0] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals(what, SWIPE_BLOCKED, after[1].controlRef())
+                assertEquals(what, listOf(self, local), after[1].namedRegisters())
+                assertEquals(what, listOf(local), after[2].namedRegisters())
+                assertEquals(what, listOf(local), after[3].namedRegisters())
+                assertEquals("$what: false goes on to Telegram's question", 6, after.branchTarget(3) { throw AssertionError(it) })
+                assertEquals(what, 0, (after[4] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals(what, listOf(local), after[5].namedRegisters())
+                assertStock(what, before, after, pinsIn(gate.method)) { it + 6 }
             }
 
             // The stubs reach the bar, the kept tabs and the pager the way Telegram does.
@@ -115,7 +121,7 @@ class HideContactsTabFixtureTest {
             val aget = hide.indexOfFirst { it.opcode == Opcode.AGET_OBJECT }
             val contactsIndex = hide[(aget - 1 downTo 0).first { hide[it].namedRegisters().firstOrNull() == hide[aget].namedRegisters()[2] }]
             assertEquals(Opcode.CONST_4, contactsIndex.opcode)
-            assertEquals(CONTACTS, (contactsIndex as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(plan.contactsTab, (contactsIndex as NarrowLiteralInstruction).narrowLiteral)
             val call = hide.indexOfFirst { it.opcode == Opcode.INVOKE_VIRTUAL }
             assertEquals(plan.setTab, hide[call].controlRef())
             assertEquals(hide[aget].namedRegisters()[0], hide[call].namedRegisters()[1])
@@ -139,6 +145,19 @@ class HideContactsTabFixtureTest {
             for (call in chats.filter { it.opcode == Opcode.INVOKE_VIRTUAL }) assertEquals(first.namedRegisters()[0], call.namedRegisters()[1])
             // The screen marks Chats with the animation it was given (p0 and p1, the last of four registers).
             assertEquals(listOf(2, first.namedRegisters()[0], 3), chats.filter { it.opcode == Opcode.INVOKE_VIRTUAL }.last().namedRegisters())
+
+            // Contacts shows where News doesn't, read off the screen's own field.
+            val shownStub = stub("contactsShown")
+            assertEquals(listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET_BOOLEAN, Opcode.XOR_INT_LIT8, Opcode.RETURN,
+                Opcode.CONST_4, Opcode.RETURN), shownStub.map { it.opcode })
+            assertEquals(listOf(plan.screen, plan.screen, plan.news), shownStub.take(4).mapNotNull { it.controlRef() })
+            assertEquals(1, (shownStub[4] as NarrowLiteralInstruction).narrowLiteral)
+
+            // The pager hands back its main screen, and nothing for anything else.
+            val pagerType = plan.pager.substringAfter(":")
+            val behind = stub("pagerScreen")
+            assertEquals(listOf(pagerType, plan.screen), behind.filter { it.opcode == Opcode.INSTANCE_OF }.map { it.controlRef() })
+            assertEquals(listOf(plan.pagerScreen), behind.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.controlRef() })
 
             val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideContactsTab" }.controlBody()
             assertEquals(1L, (status.first() as WideLiteralInstruction).wideLiteral)
@@ -229,12 +248,19 @@ class HideContactsTabFixtureTest {
             assertEquals(name, listOf(Opcode.MOVE_RESULT_OBJECT), listOf(after[hook - 1].opcode))
             assertEquals(name, listOf(colors), after[hook - 1].namedRegisters())
             for ((answer, runtime) in listOf(outline.color to BAR_OUTLINE_COLOR, outline.width to BAR_OUTLINE_WIDTH)) {
-                val body = answer.controlBody()
-                assertEquals(name, listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN), body.map { it.opcode })
-                assertEquals(name, runtime, body[1].controlRef())
-                // p0, the colors themselves, the second of two registers, then Telegram's own answer.
-                assertEquals(name, listOf(1, 0), body[1].namedRegisters())
-                assertEquals(name, listOf(listOf(0), listOf(0)), listOf(body[2].namedRegisters(), body[3].namedRegisters()))
+                // 13.4 puts the zero in this's own register, so the answer comes back one register wider.
+                val stockRegisters = answer.implementation!!.registerCount
+                val installed = installed(context, answer)
+                assertEquals(name, stockRegisters + 1, installed.implementation!!.registerCount)
+                val zero = answer.controlBody()[0].namedRegisters().single()
+                val body = installed.controlBody()
+                assertEquals(name, listOf(Opcode.MOVE_OBJECT, Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.RETURN), body.map { it.opcode })
+                // p0, the colors themselves, arrives in the added register and is copied where Telegram's code had it.
+                assertEquals(name, listOf(stockRegisters - 1, stockRegisters), body[0].namedRegisters())
+                assertEquals(name, runtime, body[2].controlRef())
+                // Then p0 and Telegram's own answer go to the runtime.
+                assertEquals(name, listOf(stockRegisters, zero), body[2].namedRegisters())
+                assertEquals(name, listOf(listOf(zero), listOf(zero)), listOf(body[3].namedRegisters(), body[4].namedRegisters()))
             }
             val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "barOutline" }.controlBody()
             assertEquals("$name: barOutline", 1L, (status.first() as WideLiteralInstruction).wideLiteral)
@@ -265,13 +291,19 @@ class HideContactsTabFixtureTest {
                 val what = "$name: ${answer.definingClass}->${answer.name}"
                 assertEquals(what, if (answer.returnType == "I") BAR_OUTLINE_COLOR else BAR_OUTLINE_WIDTH, runtime)
                 val before = stock.getValue("${answer.definingClass}->${answer.name}()${answer.returnType}")
-                val self = before.implementation!!.registerCount - 1
+                // One register wider: p0 arrives in the added one, which Telegram's code never names.
+                val self = before.implementation!!.registerCount
                 val beforeBody = before.controlBody()
                 val returns = beforeBody.indices.filter { beforeBody[it].opcode == Opcode.RETURN }
                 assertTrue(what, returns.isNotEmpty())
-                val after = answer.controlBody()
-                assertEquals("$what: two instructions before each return", beforeBody.size + 2 * returns.size, after.size)
-                val moved = { i: Int -> i + 2 * returns.count { it <= i } }
+                val installed = installed(context, answer)
+                assertEquals(what, self + 1, installed.implementation!!.registerCount)
+                val after = installed.controlBody()
+                assertEquals("$what: this copied first, then two instructions before each return", beforeBody.size + 1 + 2 * returns.size, after.size)
+                assertEquals(what, Opcode.MOVE_OBJECT, after[0].opcode)
+                assertEquals(what, listOf(self - 1, self), after[0].namedRegisters())
+                assertTrue("$what: Telegram's code never names the added register", beforeBody.none { self in it.namedRegisters() })
+                val moved = { i: Int -> i + 1 + 2 * returns.count { it <= i } }
                 assertStock(what, beforeBody, after, moved = moved)
                 for (r in returns) {
                     val value = beforeBody[r].namedRegisters().single()
@@ -414,6 +446,7 @@ class HideContactsTabFixtureTest {
             val screenStub = stub("screen")
             assertEquals(listOf(pagerType, plan.screen), screenStub.filter { it.opcode == Opcode.INSTANCE_OF }.map { it.controlRef() })
             assertEquals(listOf(side.screenField), screenStub.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.controlRef() })
+            assertEquals("$name: the same field the swipe questions' stub reads", plan.pagerScreen, side.screenField)
             assertEquals(listOf(side.backward), stub("mayOpen").filter { it.opcode == Opcode.INVOKE_VIRTUAL }.map { it.controlRef() })
             assertEquals(plan.gates.single { !it.forward }.method.name, side.backward.substringAfter("->").substringBefore("("))
             assertEquals(listOf(plan.slide, plan.mark), stub("turnTo").filter { it.opcode == Opcode.INVOKE_VIRTUAL }.map { it.controlRef() })
@@ -587,20 +620,32 @@ class HideContactsTabFixtureTest {
             assertEquals(name, listOf("Landroid/view/View;", "F"), stock[found.at].call()!!.parameterTypes.map { it.toString() })
             assertEquals(name, compactWarnings(build), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
 
-            // Always show's flag hook sits higher up the same method, so this call moves down by its two.
-            val at = found.at + 2
+            // Always show's flag hook sits higher up the same method, so the rest moves down by its two.
+            val self = method.localRegisterCount()
+            val drawn = found.at - 1 + 2
             val after = method.controlBody()
-            assertEquals("$name: three calls and two answers", stock.count { it.opcode != Opcode.NOP } + 5, after.count { it.opcode != Opcode.NOP })
+            assertEquals("$name: three calls, two answers and a second read of the button", stock.count { it.opcode != Opcode.NOP } + 6,
+                after.count { it.opcode != Opcode.NOP })
+            // 13.4 reads the button over the chat list's own register, so first the button is read into a spare
+            // register and goes to the runtime with the chat list, so the settings closing can have it draw again.
+            assertEquals("$name: Telegram's read takes the chat list's register", self, read.namedRegisters()[0])
+            assertEquals(name, Opcode.IGET_OBJECT, after[drawn].opcode)
+            assertEquals(name, read.controlRef(), after[drawn].controlRef())
+            val spare = after[drawn].namedRegisters()[0]
+            assertEquals("$name: off this", self, after[drawn].namedRegisters()[1])
+            assertTrue("$name: a spare local, not the factor", spare < self && spare != found.factor)
+            assertTrue("$name: nothing from Telegram's read on names the spare register", stock.drop(found.at - 1).none { spare in it.namedRegisters() })
+            assertEquals(name, Opcode.INVOKE_STATIC, after[drawn + 1].opcode)
+            assertEquals(name, DOWNLOADS_DRAWN, after[drawn + 1].controlRef())
+            assertEquals("$name: this and the button", listOf(self, spare), after[drawn + 1].namedRegisters())
+            // Then Telegram's own read, and the factor's answer right before the call.
+            val at = found.at + 4
             assertEquals(name, Opcode.INVOKE_STATIC_RANGE, after[at].opcode)
             assertEquals(name, DOWNLOADS_BUTTON, after[at].controlRef())
             assertEquals(name, listOf(found.factor), after[at].namedRegisters())
             assertEquals(name, Opcode.MOVE_RESULT, after[at + 1].opcode)
             assertEquals(name, listOf(found.factor), after[at + 1].namedRegisters())
-            // Then the chat list and its button go to the runtime, so the settings closing can have it draw again.
-            assertEquals(name, Opcode.INVOKE_STATIC, after[at + 2].opcode)
-            assertEquals(name, DOWNLOADS_DRAWN, after[at + 2].controlRef())
-            assertEquals("$name: this and the button", listOf(method.localRegisterCount(), read.namedRegisters()[0]), after[at + 2].namedRegisters())
-            assertStock(name, stock, after) { it + (if (it >= shown.wanted) 2 else 0) + (if (it >= found.at) 3 else 0) }
+            assertStock(name, stock, after) { it + (if (it >= shown.wanted) 2 else 0) + (if (it >= found.at - 1) 2 else 0) + (if (it >= found.at) 2 else 0) }
             assertEquals("$name: the button's label stays Telegram's", labelStock, label.controlBody().map(::operands))
             // The runtime's stub runs the same method on the chat list it was handed.
             val stub = context.tgMutableClassDefBy(MAIN_TABS).methods.single { it.origName == "redrawDownloads" }.controlBody()
@@ -609,6 +654,23 @@ class HideContactsTabFixtureTest {
             assertEquals("$name: its Downloads button method", "${method.definingClass}->${method.name}()V",
                 (stub[1] as ReferenceInstruction).reference.toString())
             assertEquals(name, listOf(0), stub[1].namedRegisters())
+            // Always show's second stub has Telegram's Downloads icon, a view made with the looping
+            // arrow, work its progress out, and says whether the view it was handed was that icon.
+            val icon = context.resolveDownloadsIcon()
+            assertNull("$name: ${icon.missing}", icon.missing)
+            val iconClass = context.tgMutableClassDefBy(icon.icon!!)
+            assertEquals("$name: the icon is a view", "Landroid/view/View;", iconClass.superclass)
+            assertTrue("$name: made with the download arrow", iconClass.methods.any { m ->
+                m.name == "<init>" && m.controlBody().any { it.controlRef() == DOWNLOAD_PROGRESS }
+            })
+            val settle = context.tgMutableClassDefBy(MAIN_TABS).methods.single { it.origName == "settleDownloadsIcon" }.controlBody()
+            assertEquals(name, listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.CONST_4, Opcode.RETURN,
+                Opcode.CONST_4, Opcode.RETURN), settle.map { it.opcode })
+            assertEquals("$name: only the icon", icon.icon, (settle[0] as ReferenceInstruction).reference.toString())
+            assertEquals("$name: its progress method", "${icon.icon}->${icon.progress}()V", (settle[3] as ReferenceInstruction).reference.toString())
+            val progress = iconClass.methods.single { it.name == icon.progress && it.parameterTypes.isEmpty() }.controlBody()
+            assertTrue("$name: it turns byte counts into a fraction", progress.any { it.opcode == Opcode.LONG_TO_FLOAT })
+            assertEquals("$name: and redraws", "invalidate", progress.mapNotNull { it.call() }.last().name)
             redrawn += name
             for ((flag, value) in listOf("hideContactsTab" to 1L, "hideNewMessage" to 1L, "barOutline" to 1L, "hideDownloadsButton" to 1L,
                 "alwaysShowDownloadsButton" to 1L)) {
@@ -616,7 +678,7 @@ class HideContactsTabFixtureTest {
                 assertEquals("$name: $flag", value, (status.first() as WideLiteralInstruction).wideLiteral)
             }
         }
-        assertTrue("$redrawn", listOf("telegram-web-13.3.1-", "telegram-play-13.3.1-").all { build -> redrawn.any { it.startsWith(build) } })
+        assertTrue("$redrawn", listOf("telegram-web-13.4.4-", "telegram-play-13.4.4-").all { build -> redrawn.any { it.startsWith(build) } })
     }
 
     @Test fun `a Downloads button that no longer animates leaves both Downloads switches out and the rest in`() {
@@ -689,7 +751,7 @@ class HideContactsTabFixtureTest {
             assertEquals(name, listOf(shown.flag), after[shown.wanted].namedRegisters())
             assertEquals(name, Opcode.MOVE_RESULT, after[shown.wanted + 1].opcode)
             assertEquals(name, listOf(shown.flag), after[shown.wanted + 1].namedRegisters())
-            val moved = { index: Int -> index + (if (index >= shown.wanted) 2 else 0) + (if (index >= found.at) 3 else 0) }
+            val moved = { index: Int -> index + (if (index >= shown.wanted) 2 else 0) + (if (index >= found.at - 1) 2 else 0) + (if (index >= found.at) 2 else 0) }
             assertStock(name, stock, after, moved = moved)
             assertBranchesKept(name, stockMethod, method, moved)
             assertTrue("$name: only the read reaches the hook", onlyFallsInto(method, shown.wanted))
@@ -730,8 +792,9 @@ class HideContactsTabFixtureTest {
                 "The patch goes on without Always show Downloads button."), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
             assertEquals("$name: the flag's writer stays as it was", writerBefore, writer.controlBody().map(::operands))
             val after = method.controlBody()
-            assertEquals("$name: only the Downloads switch's calls", stock.count { it.opcode != Opcode.NOP } + 3, after.count { it.opcode != Opcode.NOP })
-            assertEquals(name, DOWNLOADS_BUTTON, after[found.at].controlRef())
+            assertEquals("$name: only the Downloads switch's calls", stock.count { it.opcode != Opcode.NOP } + 4, after.count { it.opcode != Opcode.NOP })
+            assertEquals(name, DOWNLOADS_DRAWN, after[found.at].controlRef())
+            assertEquals(name, DOWNLOADS_BUTTON, after[found.at + 2].controlRef())
             for ((flag, value) in listOf("hideContactsTab" to 1L, "hideDownloadsButton" to 1L, "alwaysShowDownloadsButton" to 0L)) {
                 val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
                 assertEquals("$name: $flag", value, (status.first() as WideLiteralInstruction).wideLiteral)
@@ -758,9 +821,10 @@ class HideContactsTabFixtureTest {
             assertEquals(name, compactWarnings(build) + listOf("Hide Contacts tab: the chat list's code jumps past its read of the Downloads flag. " +
                 "The patch goes on without Always show Downloads button."), PatchLogCapture.warnings { hideContactsTabPatch.execute(context) })
             val after = method.controlBody()
-            assertEquals("$name: only the Downloads switch's calls", before.size + 3, after.size)
-            assertEquals(name, before.subList(0, found.at + 2), after.subList(0, found.at + 2).map(::operands))
-            assertEquals(name, DOWNLOADS_BUTTON, after[found.at + 2].controlRef())
+            assertEquals("$name: only the Downloads switch's calls", before.size + 4, after.size)
+            assertEquals(name, before.subList(0, found.at + 1), after.subList(0, found.at + 1).map(::operands))
+            assertEquals(name, DOWNLOADS_DRAWN, after[found.at + 2].controlRef())
+            assertEquals(name, DOWNLOADS_BUTTON, after[found.at + 4].controlRef())
             for ((flag, value) in listOf("hideDownloadsButton" to 1L, "alwaysShowDownloadsButton" to 0L)) {
                 val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.controlBody()
                 assertEquals("$name: $flag", value, (status.first() as WideLiteralInstruction).wideLiteral)
@@ -820,10 +884,11 @@ class HideContactsTabFixtureTest {
             }
             val flag = plan.hostFlag!!
             assertEquals(name, "Z", flag.substringAfterLast(':'))
-            // Read off, the switch leaves Contacts second and Profile fourth. Read as it comes, Profile could be third too.
+            // Read off, the switch leaves Contacts second (News off) and Profile fourth. Read as it comes, Profile could be third too.
             val screen = context.tgMutableClassDefBy(plan.screen)
-            assertEquals(name, CONTACTS, pageBuilt(screen, CONTACTS_SCREEN, flag))
-            assertEquals(name, PROFILE, pageBuilt(screen, PROFILE_SCREEN, flag))
+            assertEquals(name, mapOf(flag to 0), plan.folds)
+            assertEquals(name, CONTACTS, pageBuilt(screen, CONTACTS_SCREEN, plan.folds + (plan.news to 0)))
+            assertEquals(name, PROFILE, pageBuilt(screen, PROFILE_SCREEN, plan.folds))
             assertNull(name, pageBuilt(screen, PROFILE_SCREEN))
 
             fun reads() = hosts.associate { cls ->
@@ -833,9 +898,8 @@ class HideContactsTabFixtureTest {
             }.filterValues { it > 0 }
             val before = reads()
             val pinned = plan.pins.map { it.first.definingClass }.toSet()
-            assertEquals("$name: the main screen, its pager and the page adapter its superclass makes", 3, pinned.size)
-            val pagerClass = context.tgMutableClassDefBy(plan.pager.substringAfter(":")).type
-            assertTrue("$name: $pinned", screen.type in pinned && pagerClass in pinned)
+            // 13.4 reads it in the main screen's own checks alone, not its pager or page adapter.
+            assertEquals("$name: the main screen", setOf(screen.type), pinned)
             assertEquals("$name: every read in them", pinned.sumOf { before.getValue(it) }, plan.pins.size)
             assertTrue("$name: the switch's own class reads it too", before.keys.any { it !in pinned })
             val zeros = plan.pins.map { it.first }.distinct().associateWith { m -> m.controlBody().count(::zero) }
@@ -849,16 +913,10 @@ class HideContactsTabFixtureTest {
             assertEquals(name, listOf(Opcode.SGET_BOOLEAN, Opcode.RETURN), own.map { it.opcode })
             assertEquals(name, flag, own[0].controlRef())
 
-            // Plus's build sets the Contacts tab by its own switch after the bar's method ran, so the
-            // hook has to come again right behind that, or the tab shows whichever switch is on.
-            val build = screen.methods.single(::isBuild)
-            val built = build.controlBody()
-            val lastSet = built.indices.last { built[it].controlRef() == plan.setTab }
-            val hook = built[lastSet + 1]
-            assertEquals("$name: the hook follows the build's last word on the tab", TABS_SHOWN, hook.controlRef())
-            assertEquals("$name: this, kept in the build's first move", listOf(built[0].namedRegisters()[0], built[lastSet].namedRegisters()[3]),
-                hook.namedRegisters())
-            assertEquals("$name: that first move copies this", build.localRegisterCount(), built[0].namedRegisters()[1])
+            // Plus's build sets every tab before the tab method runs, so the hook in that method has the last word.
+            assertTrue(name, plan.setAgain.isEmpty())
+            assertTrue("$name: the build needs no hook of its own",
+                screen.methods.single(::isBuild).controlBody().none { it.controlRef() == TABS_SHOWN })
         }
     }
 
@@ -896,10 +954,18 @@ class HideContactsTabFixtureTest {
      * builds (its page adapter), where the patch reads the switch off too. Nothing for Telegram.
      */
     private fun ownSwitch(build: File, screen: ClassDef?, holder: ClassDef?): List<String> = FixtureDex.namedBy(build) {
-        val reads = screen?.methods?.toList().orEmpty().filter { m ->
+        val methods = screen?.methods?.toList().orEmpty()
+        // The page builder, and the screen's own checks it calls, where 13.4 reads the switch.
+        val checked = methods.filter { m ->
             m.parameterTypes.map { it.toString() } == listOf("I") &&
                 m.controlBody().any { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == CONTACTS_SCREEN }
-        }.flatMap { m -> m.controlBody().filter { it.opcode == Opcode.SGET_BOOLEAN } }
+        }.toMutableSet()
+        repeat(3) {
+            checked += checked.flatMap { m -> m.controlBody().mapNotNull { it.call() } }.filter { c ->
+                c.definingClass == screen?.type && c.parameterTypes.isEmpty() && c.returnType in setOf("Z", "I")
+            }.mapNotNull { c -> methods.singleOrNull { it.name == c.name && it.parameterTypes.isEmpty() && it.returnType == c.returnType } }
+        }
+        val reads = checked.flatMap { m -> m.controlBody().filter { it.opcode == Opcode.SGET_BOOLEAN } }
         if (reads.isEmpty()) return@namedBy emptyList<String>()
         val owners = reads.map { ((it as ReferenceInstruction).reference as FieldReference).definingClass }
         val built = holder?.methods?.toList().orEmpty().filter(::isBuild).flatMap { m ->
@@ -924,6 +990,12 @@ class HideContactsTabFixtureTest {
             assertEquals("$what: stock $i", expected, listOf(after[j].opcode, after[j].namedRegisters(), after[j].controlRef()))
         }
     }
+
+    /** The method the patch put in [answer]'s place, an outline answer the bar's colors class hands the runtime. */
+    private fun installed(context: BytecodePatchContext, answer: Method): Method =
+        context.tgMutableClassDefBy(answer.definingClass).methods.single { m ->
+            m.name == answer.name && m.parameterTypes.isEmpty() && m.returnType == answer.returnType
+        }.also { assertTrue("${answer.definingClass}->${answer.name}: replaced", it !== answer) }
 
     /**
      * The main screen, found the way the patch finds it, with the classes it names that the patch
@@ -950,6 +1022,8 @@ class HideContactsTabFixtureTest {
                 } }.toSet()
             }
             loaded.putAll(FixtureDex.classes(build, buttonTypes))
+            // The Downloads icon the chat list's button holds, which Always show settles.
+            FixtureDex.classesWhere(build, { true }, ::isDownloadsIcon).forEach { loaded[it.type] = it }
         }
         val asked = HashSet<String>(leaveOut)
         var wanted = setOfNotNull(screens.single().superclass) + (SIDE_MENU_HOSTS - leaveOut)
@@ -992,7 +1066,9 @@ class HideContactsTabFixtureTest {
         body.any { it.controlRef() == COMPOSE_ICON } && body.any { it.controlRef() == NEW_MESSAGE_TITLE }
     }
 
+    private fun isDownloadsIcon(method: Method) = method.name == "<init>" && method.controlBody().any { it.controlRef() == DOWNLOAD_PROGRESS }
+
     private fun isMainBuild(method: Method) = method.origName == "createView" && method.controlBody().let { body ->
-        listOf(CONTACTS_LABEL, CALLS_LABEL, SHOW_CALLS_TAB).all { ref -> body.any { it.controlRef() == ref } }
+        listOf(CONTACTS_LABEL, CALLS_LABEL).all { ref -> body.any { it.controlRef() == ref } }
     }
 }

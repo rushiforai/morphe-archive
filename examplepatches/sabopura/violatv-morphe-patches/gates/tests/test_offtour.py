@@ -1,0 +1,551 @@
+"""G6 past the start screen (gates/offtour.py): what counts as a difference, screen by screen."""
+import pathlib
+import sys
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import offtour  # noqa: E402
+
+
+def screen(views=(), tls=(), dns=(), exceptions=(), captured=True):
+    tls, dns = set(tls), set(dns)
+    return {"screen": set(views), "tls": tls, "dns": dns, "hosts": tls | dns, "exceptions": set(exceptions),
+            "captured": captured, "alive": True, "read": True}
+
+
+class Compare(unittest.TestCase):
+    def test_the_same_screens_have_no_difference(self):
+        run = {"start": screen({"A#b"}, {"gql.twitch.tv"})}
+        self.assertEqual({}, offtour.compare([run] * 3, [run] * 3))
+
+    def test_a_view_in_every_run_of_one_side_only_is_a_difference(self):
+        a = {"start": screen({"A#b", "Banner#ad"})}
+        b = {"start": screen({"A#b"})}
+        self.assertEqual({"start": {"screen": {"onlyA": ["Banner#ad"]}}}, offtour.compare([a] * 3, [b] * 3))
+
+    def test_what_changes_from_run_to_run_is_not(self):
+        with_card = {"start": screen({"A#b", "Card#x"})}
+        without = {"start": screen({"A#b"})}
+        self.assertEqual({}, offtour.compare([with_card, without, with_card], [without] * 3))
+
+    def test_a_host_the_other_side_looked_up_is_not(self):
+        a = {"start": screen(tls={"gql.twitch.tv", "x.example"})}
+        b = {"start": screen(tls={"gql.twitch.tv"}, dns={"x.example"})}
+        self.assertEqual({}, offtour.compare([a] * 3, [b] * 3))
+
+    def test_a_screen_only_one_side_reaches_is_a_difference(self):
+        a = {"start": screen(), "clip": screen()}
+        b = {"start": screen()}
+        self.assertEqual({"clip": {"reached": {"onlyA": True, "onlyB": False}}}, offtour.compare([a] * 3, [b] * 3))
+
+    def test_a_screen_with_the_switches_on_is_not_compared(self):
+        a = {"stream": screen({"Player#p"})}
+        b = {"stream.on": screen({"Player#p", "Danmaku#d"}), "stream": screen({"Player#p"})}
+        self.assertEqual({}, offtour.compare([a] * 3, [b] * 3))
+
+    def test_an_unread_screen_is_left_out_of_the_views(self):
+        read = {"stream": screen({"Player#p", "Chat#c"})}
+        unread = {"stream": dict(screen(), read=False)}
+        self.assertEqual({}, offtour.compare([read] * 3, [unread, read, read]))
+
+    def test_only_what_every_round_shows_counts(self):
+        first = {"start": {"tls": {"onlyA": ["x.example", "y.example"]}}}
+        second = {"start": {"tls": {"onlyA": ["y.example"]}}}
+        self.assertEqual({"start": {"tls": {"onlyA": ["y.example"]}}}, offtour.agreed(first, second))
+
+
+class Beside(unittest.TestCase):
+    """The watch part's variants against the baseline run taken beside them (the same streams): what differs only from
+    the earlier baselines is no difference, and what could not be compared is blind, not a pass."""
+    BASE = {"stream": screen({"Player#p"})}
+    BOARD = {"stream": screen({"Player#p", "Leaderboard#l"})}
+
+    def test_views_that_differ_only_from_earlier_baselines_are_blind_not_a_difference(self):
+        beside = {"stream": dict(screen(), read=False)}
+        variant = [self.BOARD] * 3
+        self.assertEqual({}, offtour.compare([self.BASE] * 3 + [beside], variant, current=[beside]))
+        unseen = offtour.unseen([self.BASE] * 3 + [beside], variant, current=[beside])
+        self.assertEqual(1, len(unseen))
+        self.assertIn("stream", unseen[0])
+
+    def test_views_the_baseline_beside_shows_too_are_no_difference(self):
+        variant = [self.BOARD] * 3
+        self.assertEqual({}, offtour.compare([self.BASE] * 3 + [self.BOARD], variant, current=[self.BOARD]))
+        self.assertEqual([], offtour.unseen([self.BASE] * 3 + [self.BOARD], variant, current=[self.BOARD]))
+
+    def test_views_that_differ_from_the_baseline_beside_are_a_difference(self):
+        variant = [self.BOARD] * 3
+        self.assertEqual({"stream": {"screen": {"onlyB": ["Leaderboard#l"]}}},
+                         offtour.compare([self.BASE] * 4, variant, current=[self.BASE]))
+
+    def test_a_screen_some_runs_did_not_reach_is_blind(self):
+        home = {"home": screen()}
+        both = dict(home, stream=screen({"Player#p"}))
+        self.assertEqual({}, offtour.compare([both] * 3, [both, home, both]))
+        unseen = offtour.unseen([both] * 3, [both, home, both])
+        self.assertEqual(1, len(unseen))
+        self.assertIn("stream", unseen[0])
+
+    def test_a_screen_reached_only_with_the_switches_on_is_neither_compared_nor_blind(self):
+        base = {"home": screen(tls={"gql.twitch.tv", "trowel.twitch.tv"})}
+        variant = {"home.on": screen(tls={"gql.twitch.tv"})}
+        self.assertEqual({}, offtour.compare([base] * 3, [variant] * 3))
+        self.assertEqual([], offtour.unseen([base] * 3, [variant] * 3))
+
+
+class Replay(unittest.TestCase):
+    """A video's chat replay comes from Twitch's servers: in the watch part of 2026-12-03, from 02:37 on, it stayed
+    empty in about half the runs, the baseline's too (no switch touched), and the danmaku page's three runs happened to
+    be all empty while the baseline beside showed it. A screen whose replay did not come is not read; when no run of one
+    side could be read, the views were not compared, which is blind."""
+    VIDEO = {"vod": screen({"Player#p", "Row#chomment_root_view"}, {"gql.twitch.tv"})}
+    EMPTY = {"vod": dict(screen({"Player#p"}, {"gql.twitch.tv"}), read=False)}
+
+    def test_a_screen_waits_for_what_it_needs_and_is_unread_without_it(self):
+        class Device:
+            def __init__(self, answers):
+                self.answers = answers
+
+            def nodes(self, tries=1):
+                return None, [{"class": "Row", "id": i} for i in self.answers.pop(0)]
+        slept = []
+        nodes, read = offtour.read_screen(Device([["player"], ["player", "chomment_root_view"]]), ("chomment_root_view",),
+                                          wait=20, sleep=slept.append)
+        self.assertTrue(read)
+        self.assertEqual(2, len(nodes))
+        nodes, read = offtour.read_screen(Device([["player"]] * 10), ("chomment_root_view",), wait=9, sleep=slept.append)
+        self.assertFalse(read)
+        self.assertEqual(1, len(nodes))
+        nodes, read = offtour.read_screen(Device([[]]), (), wait=20, sleep=slept.append)
+        self.assertFalse(read)
+
+    def test_a_screen_no_run_of_one_side_could_read_is_blind(self):
+        self.assertEqual({}, offtour.compare([self.VIDEO] * 3, [self.EMPTY] * 3))
+        unseen = offtour.unseen([self.VIDEO] * 3, [self.EMPTY] * 3)
+        self.assertEqual(1, len(unseen))
+        self.assertIn("vod", unseen[0])
+
+    def test_a_variant_run_that_could_not_be_read_is_measured_beside_the_baseline(self):
+        taken = []
+
+        def base_again(label):
+            taken.append(label)
+            return self.VIDEO
+        result = offtour.measure_variant(lambda label, *a: self.EMPTY, "page-danmaku", None, {}, None, [self.VIDEO] * 3,
+                                         [], base_again, {"vod"})
+        self.assertEqual(4, result["runs"] + len(taken))
+        self.assertEqual({}, result["differences"])
+        self.assertEqual(1, len(result["blind"]))
+        self.assertIn("vod", result["blind"][0])
+
+    def test_the_video_is_recorded_once_its_replay_came(self):
+        self.assertEqual(("chomment_root_view",), offtour.NEEDS["vod"])
+
+
+class MeasureVariant(unittest.TestCase):
+    """The privacy page of 2026-12-02: the baseline beside the variant could not be read on the stream, whose
+    leaderboard the earlier baselines (other streams) did not show."""
+    OLD = {"home": screen(tls={"gql.twitch.tv"}), "stream": screen({"Player#p"}, {"gql.twitch.tv"})}
+    BOARD = {"home.on": screen(tls={"gql.twitch.tv"}), "stream": screen({"Player#p", "Board#b"}, {"gql.twitch.tv"})}
+
+    def measure(self, beside):
+        taken = []
+
+        def base_again(label):
+            taken.append(label)
+            return beside.pop(0)
+        result = offtour.measure_variant(lambda label, *a: self.BOARD, "page-privacy", None, {}, None, [self.OLD] * 3,
+                                         [], base_again, {"home", "stream"})
+        return result, taken
+
+    def test_an_unread_baseline_beside_is_taken_again_and_then_compared(self):
+        unread = {"home": screen(tls={"gql.twitch.tv"}), "stream": dict(screen({"Player#p"}), read=False)}
+        read = {"home": screen(tls={"gql.twitch.tv"}), "stream": screen({"Player#p", "Board#b"}, {"gql.twitch.tv"})}
+        result, taken = self.measure([unread, read])
+        self.assertEqual(2, len(taken))
+        self.assertEqual({}, result["differences"])
+        self.assertEqual([], result["blind"])
+
+    def test_a_switch_the_page_did_not_show_is_blind(self):
+        on = {"home.on": screen(tls={"gql.twitch.tv"}), "stream.on": dict(screen(), **{"left on": ["playback.vod_chapters"]}),
+              "stream": screen({"Player#p"}, {"gql.twitch.tv"})}
+        result = offtour.measure_variant(lambda label, *a: on, "page-player", None, {}, None, [self.OLD] * 3, [],
+                                         None, {"home", "stream"})
+        self.assertEqual({}, result["differences"])
+        self.assertEqual(1, len(result["blind"]))
+        self.assertIn("playback.vod_chapters", result["blind"][0])
+
+    def test_a_baseline_beside_never_read_is_blind(self):
+        unread = {"home": screen(tls={"gql.twitch.tv"}), "stream": dict(screen({"Player#p"}), read=False)}
+        result, taken = self.measure([unread, unread, unread])
+        self.assertEqual(1 + offtour.BESIDE_RETAKES, len(taken))
+        self.assertEqual({}, result["differences"])
+        self.assertEqual(1, len(result["blind"]))
+
+
+class FirstStart(unittest.TestCase):
+    def setUp(self):
+        self.saved, offtour.FIRST_START = offtour.FIRST_START, 0
+
+    def tearDown(self):
+        offtour.FIRST_START = self.saved
+
+    def test_the_settings_are_written_before_the_first_start(self):
+        # Q5-4: with the defaults at the first start (crash reports stopped), the patched app's Crashlytics fetched its
+        # settings at the measured start, which the original had done at its first.
+        calls = []
+
+        class Device:
+            def shell(self, *args):
+                calls.append(args[:2])
+
+        class T:
+            d = Device()
+        self.assertTrue(offtour.first_start(T(), lambda: calls.append("settings") or True))
+        self.assertEqual("settings", calls[0])
+        self.assertEqual(("am", "start"), calls[1])
+
+    def test_a_side_without_settings_starts_as_installed(self):
+        calls = []
+
+        class Device:
+            def shell(self, *args):
+                calls.append(args[:2])
+
+        class T:
+            d = Device()
+        self.assertTrue(offtour.first_start(T(), None))
+        self.assertEqual(("am", "start"), calls[0])
+
+    def test_the_restarted_app_starts_once_on_wi_fi_before_its_journey(self):
+        calls = []
+
+        class Device:
+            def shell(self, *args):
+                calls.append(" ".join(map(str, args[:3])))
+
+        class T:
+            d = Device()
+        self.assertTrue(offtour.start_again(T(), lambda: calls.append("settings") or True))
+        self.assertEqual(["am force-stop tv.twitch.android.app", "svc wifi enable", "settings", "am start -W",
+                          "am force-stop tv.twitch.android.app", "svc wifi disable"], calls)
+
+    def test_settings_that_could_not_be_written_stop_the_run(self):
+        class T:
+            class d:  # noqa: N801
+                @staticmethod
+                def shell(*args):
+                    raise AssertionError("started without its settings")
+        self.assertFalse(offtour.first_start(T(), lambda: False))
+
+
+class Anywhere(unittest.TestCase):
+    """DEV-12: Google's batched log uploads (firebaselogging) leave when their batch is due, on whichever screen; in
+    the watch part a host counts only when the other side's run never reached it on any screen."""
+    BASE = {"home": screen(tls={"gql.twitch.tv"}), "vod": screen(tls={"gql.twitch.tv", "firebaselogging.googleapis.com"})}
+
+    def test_a_batch_that_left_on_another_screen_is_no_difference(self):
+        variant = {"home.on": screen(tls={"firebaselogging.googleapis.com"}), "vod": screen(tls={"gql.twitch.tv"})}
+        self.assertEqual({}, offtour.compare([self.BASE] * 3, [variant] * 3, anywhere=True))
+
+    def test_a_host_the_variant_never_reached_is_a_difference(self):
+        variant = {"home.on": screen(), "vod": screen(tls={"gql.twitch.tv"})}
+        self.assertEqual({"vod": {"tls": {"onlyA": ["firebaselogging.googleapis.com"]}}},
+                         offtour.compare([self.BASE] * 3, [variant] * 3, anywhere=True))
+
+    def test_the_open_part_still_compares_screen_by_screen(self):
+        variant = {"home": screen(tls={"gql.twitch.tv", "firebaselogging.googleapis.com"}), "vod": screen(tls={"gql.twitch.tv"})}
+        found = offtour.compare([self.BASE] * 3, [variant] * 3)
+        self.assertEqual({"onlyA": ["firebaselogging.googleapis.com"]}, found["vod"]["tls"])
+
+
+class Journey(unittest.TestCase):
+    class Rec:
+        def __init__(self):
+            self.names = []
+
+        def record(self, name, settle=4):
+            self.names.append(name)
+
+        def restart(self):
+            pass
+
+    class Tour:
+        def fresh(self):
+            pass
+
+        def open_stream(self):
+            return False
+
+    def test_home_with_the_switches_on_is_recorded_as_on(self):
+        rec = self.Rec()
+        offtour.journey_watch(self.Tour(), rec, lambda t: None, on=True)
+        self.assertEqual(["home.on"], rec.names)
+
+    def test_home_of_the_baseline_is_compared(self):
+        rec = self.Rec()
+        offtour.journey_watch(self.Tour(), rec, lambda t: None)
+        self.assertEqual(["home"], rec.names)
+
+
+class TourFor(unittest.TestCase):
+    """2026-12-03 06:40: Browse's live channels played previews that never stop moving, uiautomator read nothing there,
+    and every run ended at Home (no stream). Moving around reads the views when uiautomator can't, as the tour does;
+    what is recorded is still read by uiautomator alone (Recorder)."""
+
+    def test_moving_around_falls_back_to_the_views(self):
+        class Device:
+            def __init__(self, serial, package):
+                pass
+
+            def shell(self, *args):
+                return "Physical density: 420"
+
+        class Tour:
+            def __init__(self, d, out, args):
+                self.d = d
+                self.views_available = True
+        original = offtour.tour.Device, offtour.tour.Tour
+        offtour.tour.Device, offtour.tour.Tour = Device, Tour
+        try:
+            self.assertTrue(offtour.tour_for("emulator-5580", None).views_available)
+        finally:
+            offtour.tour.Device, offtour.tour.Tour = original
+
+
+class FirstClip(unittest.TestCase):
+    """Q16-5: no run reached a clip. 32.2.0's clips tab is drawn by Compose: its cards have no ids, only the clip's
+    title and views under the thumbnail (2026-12-03, a channel's clips tab read by the view server)."""
+    NODES = [{"id": "", "text": "ALL TIME", "desc": "", "bounds": (42, 1166, 819, 1210)},
+             {"id": "", "text": "FILTER BY", "desc": "", "bounds": (819, 1145, 959, 1231)},
+             {"id": "", "text": "A clip's title", "desc": "", "bounds": (21, 1748, 337, 1792)},
+             {"id": "", "text": "733K", "desc": "", "bounds": (70, 1803, 146, 1841)}]
+
+    class Device:
+        def __init__(self):
+            self.taps = []
+
+        def tap(self, node, why=""):
+            self.taps.append(node["bounds"])
+
+    class Tour:
+        def __init__(self, nodes, device):
+            self.nodes, self.d = nodes, device
+
+        def ui(self):
+            return self.nodes
+
+        def tap(self, ids=(), texts=(), why="", below=0, wait=2.5):
+            return None
+
+    def test_the_first_cards_thumbnail_is_tapped_where_cards_have_no_ids(self):
+        d = self.Device()
+        self.assertTrue(offtour.open_first_clip(self.Tour(self.NODES, d), sleep=lambda s: None))
+        left, top, right, bottom = d.taps[0]
+        self.assertTrue(21 <= (left + right) // 2 <= 337)
+        self.assertTrue(1231 < (top + bottom) // 2 < 1748)
+
+    def test_no_clips_tab_no_tap(self):
+        d = self.Device()
+        self.assertFalse(offtour.open_first_clip(self.Tour(self.NODES[2:], d), sleep=lambda s: None))
+        self.assertEqual([], d.taps)
+
+
+class Complete(unittest.TestCase):
+    def test_a_run_that_stopped_short_is_taken_again_up_to_the_limit(self):
+        taken = []
+
+        def take(attempt):
+            taken.append(attempt)
+            return {"home": {}} if attempt < 1 else {"home": {}, "stream": {}}
+        self.assertEqual({"home": {}, "stream": {}}, offtour.complete(take, {"home", "stream"}))
+        self.assertEqual([0, 1], taken)
+
+    def test_the_most_complete_run_is_kept_when_none_reaches_everything(self):
+        runs = [{"home": {}, "stream": {}}, {"home": {}}, {"home": {}}]
+        self.assertEqual(runs[0], offtour.complete(lambda attempt: runs[attempt], {"home", "stream", "vod"}))
+
+    def test_a_screen_reached_with_the_switches_on_counts_as_reached(self):
+        self.assertEqual(set(), offtour.missing({"home.on": {}, "stream": {}}, {"home", "stream"}))
+
+
+class Blind(unittest.TestCase):
+    def test_a_run_without_a_capture_or_twitchs_traffic_is_blind(self):
+        good = {"start": screen(tls={"gql.twitch.tv"})}
+        none = {"start": screen(captured=False)}
+        empty = {"start": screen(tls=set())}
+        self.assertEqual([], offtour.blind({"original": [good], "patched": [good]}))
+        self.assertEqual(2, len(offtour.blind({"original": [none], "patched": [empty]})))
+
+
+class SwitchRows(unittest.TestCase):
+    @staticmethod
+    def node(text="", bounds=(0, 0, 10, 10), checkable=False, checked=False):
+        return {"text": text, "desc": "", "id": "", "class": "android.view.View", "bounds": bounds,
+                "checkable": checkable, "checked": checked}
+
+    def test_a_row_is_known_by_the_title_drawn_inside_it(self):
+        nodes = [self.node(bounds=(0, 1359, 1080, 1694), checkable=True, checked=True),
+                 self.node("Chat text and rows", (47, 1391, 904, 1452)),
+                 self.node(bounds=(0, 1694, 1080, 2028), checkable=True),
+                 self.node("Emote, badge and GIF size", (47, 1726, 904, 1787))]
+        titles = {"Chat text and rows": "chat.look", "Emote, badge and GIF size": "chat.image_size"}
+        found = offtour.switch_rows(nodes, titles)
+        self.assertEqual([("chat.look", True), ("chat.image_size", False)], [(k, n["checked"]) for k, n in found])
+
+
+class PageSwitcher(unittest.TestCase):
+    """A page with more switches than the old 40 readings held: the player page turned 25 of its 30 off and left the
+    last five on (2026-12-03), so the variant was compared with them still on."""
+    def test_every_switch_on_a_long_page_is_turned_off(self):
+        from unittest import mock
+        keys = [f"page.switch_{i}" for i in range(36)]
+        titles = {f"Switch {i}": key for i, key in enumerate(keys)}
+        checked = dict.fromkeys(keys, True)
+        state = {"page": 0}
+
+        def page():
+            nodes = [SwitchRows.node(bounds=(0, 0, 1080, 2400))]  # the screen's root, as uiautomator reads it
+            for row, i in enumerate(range(state["page"] * 3, min(state["page"] * 3 + 3, len(keys)))):
+                top = 400 + row * 500
+                nodes.append(SwitchRows.node(bounds=(0, top, 1080, top + 300), checkable=True, checked=checked[keys[i]]))
+                nodes.append(SwitchRows.node(f"Switch {i}", (47, top + 30, 904, top + 90)))
+            return nodes
+
+        class Device:
+            package = "tv.twitch.android.app"
+
+            def start(self, *args):
+                pass
+
+            def shell(self, *args):
+                y = PageSwitcherLandscape.drag(args)
+                if y and y[1] < y[0]:
+                    state["page"] = min(state["page"] + 1, 11)
+
+            def tap(self, node, why=""):
+                key = why.split(" ")[1]
+                checked[key] = False
+
+            def key(self, name):
+                pass
+
+            def nodes(self, tries=1):
+                return None, page()
+
+        class T:
+            d = Device()
+
+            @staticmethod
+            def ui():
+                # The view server's reading, where uiautomator can't: no row is checkable there (Q16-10, 2026-12-03:
+                # the player page turned 2 of its 30 off, read that way while a tap redrew the page).
+                return [dict(n, checkable=False, checked=False) for n in page()]
+        with mock.patch.object(offtour.time, "sleep"):
+            left = offtour.page_switcher(3, keys, titles)(T())
+        self.assertEqual([], [k for k, on in checked.items() if on])
+        self.assertEqual([], left)
+
+
+class PageSwitcherLandscape(unittest.TestCase):
+    """2026-12-03 08:40: the player page's variant turns "landscape" on, the stream turns to landscape, and its
+    settings page opened over it too (2400 wide, 1080 high). A swipe from y 1700 is off that screen: no row came
+    after the first two, and 28 of its 30 switches stayed on."""
+
+    @staticmethod
+    def drag(args):
+        """(first y, last y) of a drag sent as motion events in one shell command, or None."""
+        command = " ".join(map(str, args))
+        ys = [int(part.split()[-1]) for part in command.split(";") if "motionevent" in part]
+        return (ys[0], ys[-1]) if ys else None
+
+    def test_a_drag_stops_before_it_lets_go(self):
+        """2026-12-03 09:50: on a busy emulator, input swipe's last moves came at once and flung the chat page past
+        a row (Show the time of every message): a drag in small moves that rests before it lets go does not fling."""
+        sent = []
+
+        class Device:
+            def shell(self, *args):
+                sent.append(" ".join(map(str, args)))
+
+        class T:
+            d = Device()
+        offtour.drag(T(), 540, 1680, 1080)
+        parts = [p.strip() for p in sent[0].split(";")]
+        self.assertTrue(parts[0].startswith("input motionevent DOWN 540 1680"))
+        self.assertTrue(parts[-1].startswith("input motionevent UP 540 1080"))
+        self.assertTrue(parts[-2].startswith("sleep"))
+        self.assertEqual("input motionevent MOVE 540 1080", parts[-3])
+        # Moves of 40 at most: two moves of 300 flung the page 1400 or more (build/q16/drag_probe.py).
+        ys = [int(p.split()[-1]) for p in parts if "motionevent" in p and "sleep" not in p]
+        self.assertTrue(all(0 <= a - b <= 40 for a, b in zip(ys, ys[1:])))
+
+    def test_a_landscape_page_is_scrolled_within_the_screen(self):
+        from unittest import mock
+        keys = [f"page.switch_{i}" for i in range(12)]
+        titles = {f"Switch {i}": key for i, key in enumerate(keys)}
+        checked = dict.fromkeys(keys, True)
+        state = {"page": 0}
+
+        def page():
+            nodes = [SwitchRows.node(bounds=(0, 0, 2400, 1080))]
+            for row, i in enumerate(range(state["page"] * 2, min(state["page"] * 2 + 2, len(keys)))):
+                top = 300 + row * 300
+                nodes.append(SwitchRows.node(bounds=(0, top, 2400, top + 250), checkable=True, checked=checked[keys[i]]))
+                nodes.append(SwitchRows.node(f"Switch {i}", (47, top + 30, 1900, top + 90)))
+            return nodes
+
+        class Device:
+            package = "tv.twitch.android.app"
+
+            def start(self, *args):
+                pass
+
+            def shell(self, *args):
+                y = PageSwitcherLandscape.drag(args)
+                if y and 0 < y[0] < 1080 and y[1] < y[0]:
+                    state["page"] = min(state["page"] + 1, 5)
+
+            def tap(self, node, why=""):
+                checked[why.split(" ")[1]] = False
+
+            def key(self, name):
+                pass
+
+            def nodes(self, tries=1):
+                return None, page()
+
+        class T:
+            d = Device()
+        with mock.patch.object(offtour.time, "sleep"):
+            left = offtour.page_switcher(3, keys, titles)(T())
+        self.assertEqual([], [k for k, on in checked.items() if on])
+        self.assertEqual([], left)
+
+
+class Known(unittest.TestCase):
+    KNOWN = [{"finding": "Q5-4", "pattern": "open start tls onlyB firebase-settings.crashlytics.com", "sometimes": False}]
+
+    def test_a_known_difference_passes_an_unknown_one_fails(self):
+        found = ["open start tls onlyB firebase-settings.crashlytics.com", "open start tls onlyB raw.githubusercontent.com"]
+        new, stale = offtour.judge(found, self.KNOWN, ["open"])
+        self.assertEqual(["open start tls onlyB raw.githubusercontent.com"], new)
+        self.assertEqual([], stale)
+
+    def test_a_known_difference_no_longer_seen_fails_only_where_its_part_ran(self):
+        self.assertEqual(1, len(offtour.judge([], self.KNOWN, ["open"])[1]))
+        self.assertEqual([], offtour.judge([], self.KNOWN, ["watch"])[1])
+
+    def test_the_known_file_reads(self):
+        lines = offtour.tour.check.read_known(offtour.KNOWN.read_text(encoding="utf-8"))
+        self.assertTrue(all(line["pattern"].split(" ")[0] in ("open", "watch") for line in lines))
+
+
+class Walk(unittest.TestCase):
+    def test_every_item_is_counted_once(self):
+        differences = {"start": {"tls": {"onlyA": ["a", "b"], "onlyB": ["c"]}}, "clip": {"reached": {"onlyA": True}}}
+        self.assertEqual(4, len(list(offtour.walk(differences))))
+
+
+if __name__ == "__main__":
+    unittest.main()

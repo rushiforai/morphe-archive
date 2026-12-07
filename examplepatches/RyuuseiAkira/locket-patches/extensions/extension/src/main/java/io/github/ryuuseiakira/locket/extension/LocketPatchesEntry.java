@@ -61,7 +61,10 @@ public final class LocketPatchesEntry {
     }
 
     /** Strips {@code FLAG_SECURE} from the Activity window when Screenshot Privacy is active. */
-    private static void enforceScreenshotPrivacy(Activity activity) {
+    static void enforceScreenshotPrivacy(Activity activity) {
+        if (LocketAppLock.isLocked()) {
+            return;
+        }
         if (!LocketPatchesSettings.isApplied(LocketPatchFeature.SCREENSHOT_PRIVACY)
                 || !LocketPatchesSettings.isActive(LocketPatchFeature.SCREENSHOT_PRIVACY)) {
             return;
@@ -72,6 +75,7 @@ public final class LocketPatchesEntry {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 LocketPatchesLogger.debug("Entry", "Cleared FLAG_SECURE on MainActivity window");
             }
+            LocketLifecycle.syncSecureFlagOnDialogs(false);
         } catch (RuntimeException ex) {
             LocketPatchesLogger.warn("Entry", "Failed to clear FLAG_SECURE: " + ex.getMessage());
         }
@@ -86,7 +90,8 @@ public final class LocketPatchesEntry {
         Uri data = intent.getData();
         if (LocketPatchesLogger.isDetailed() && data != null) {
             LocketPatchesLogger.debug("Entry", "Inspecting intent URI: scheme=" + data.getScheme()
-                    + ", host=" + data.getHost() + ", path=" + data.getPath());
+                    + ", host=" + data.getHost()
+                    + ", hasPath=" + (data.getPath() != null && !data.getPath().isEmpty()));
         }
         boolean requested = data != null
                 && "com.locket.locket".equals(data.getScheme())
@@ -103,8 +108,27 @@ public final class LocketPatchesEntry {
         show(activity);
     }
 
+    /** Dismisses any open {@link LocketPatchesDialog} when App Lock engages so settings never float above the shield. */
+    static void dismissIfShowing() {
+        LocketPatchesDialog current = dialogRef.get();
+        if (current != null) {
+            dialogRef.clear();
+            try {
+                if (current.isShowing()) {
+                    current.dismiss();
+                }
+            } catch (RuntimeException ignored) {
+                // Ignore window teardown races.
+            }
+        }
+    }
+
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        if (LocketAppLock.isLocked()) {
+            LocketPatchesLogger.debug("Entry", "Blocked LocketPatchesDialog while App Lock is active");
             return;
         }
         LocketPatchesSettings.init(activity);
@@ -155,8 +179,8 @@ public final class LocketPatchesEntry {
             }
 
             ShortcutInfo.Builder builder = new ShortcutInfo.Builder(activity, SHORTCUT_ID)
-                    .setShortLabel("Locket Patches")
-                    .setLongLabel("Locket Patches settings")
+                    .setShortLabel("Akira Patches")
+                    .setLongLabel("Akira Patches settings")
                     .setIntent(intent);
             if (iconResId != 0) {
                 builder.setIcon(Icon.createWithResource(activity, iconResId));

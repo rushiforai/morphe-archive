@@ -1,0 +1,38 @@
+name: Open a PR to main
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  TITLE: 'chore: Merge branch `${{ github.head_ref || github.ref_name }}` to `main`'
+  BODY: 'This pull request will merge `${{ github.head_ref || github.ref_name }}` to `main`.'
+
+jobs:
+  pull-request:
+    name: Open pull request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Open or update pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main dev
+          AHEAD="$(git rev-list --count origin/main..origin/dev)"
+          if [ "$AHEAD" -eq 0 ]; then
+            echo "dev has no commits ahead of main; skipping PR creation."
+            exit 0
+          fi
+          gh pr create -d -B main -H dev --title "${{ env.TITLE }}" --body "${{ env.BODY }}" \
+            || gh pr edit -B main --title "${{ env.TITLE }}" --body "${{ env.BODY }}"

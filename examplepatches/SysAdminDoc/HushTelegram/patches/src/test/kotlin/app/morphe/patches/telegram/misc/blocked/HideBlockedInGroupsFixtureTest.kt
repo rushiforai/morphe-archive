@@ -15,8 +15,10 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.notifications.NOTIFICATIONS
 import app.morphe.patches.telegram.misc.notifications.runsNotificationsLambda
 import app.morphe.patches.telegram.misc.notifications.runsUnder
+import app.morphe.util.ControlFlow
 import app.morphe.util.branchTarget
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -53,16 +55,29 @@ class HideBlockedInGroupsFixtureTest {
             val oldNotify = ImmutableMethod.of(notify).controlBody()
             assertEquals(Opcode.MOVE_RESULT, oldNotify[answer].opcode)
             assertEquals(IMPORTED_FORWARD, oldNotify[answer - 1].controlRef())
-            val (reply, yes) = context.resolveBlockedReplyQuote()
+            val check = context.resolveBlockedReplyQuote()
+            val reply = check.method
             assertEquals("$name: the message's own reply check", listOf(MESSAGE_OBJECT, VALID_REPLY),
                 listOf(reply.origDefiningClass, "${reply.origName}${reply.origDescriptor}"))
             val oldReply = ImmutableMethod.of(reply).controlBody()
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { hideBlockedInGroupsPatch.execute(context) })
 
             val newReply = reply.controlBody()
-            assertEquals("$name: five instructions before the reply header's yes", oldReply.size + 5, newReply.size)
-            val (said) = oldReply[yes].namedRegisters()
-            val self = reply.implementation!!.registerCount - 1
+            val thisRegister = reply.implementation!!.registerCount - 1
+            // 13.4 walks the replied-to message through this's register, so this goes to a local first.
+            val copied = if (check.copyAt == null) 0 else 1
+            val yes = check.yes + copied
+            assertEquals("$name: five instructions before the reply header's yes", oldReply.size + 5 + copied, newReply.size)
+            val flow = ControlFlow.of(reply)
+            check.copyAt?.let { copyAt ->
+                assertTrue("$name: the copy is a local", check.self < thisRegister)
+                assertEquals("$name: this copied", listOf(listOf(check.self, thisRegister)), listOf(newReply[copyAt].namedRegisters()))
+                assertTrue("$name: an object move", newReply[copyAt].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16))
+                assertEquals("$name: this is whole at the copy", setOf(-1), flow.writesReaching(copyAt, thisRegister))
+            }
+            val self = if (check.copyAt == null) thisRegister else check.self
+            assertEquals("$name: only this reaches the hook", setOf(check.copyAt ?: -1), flow.writesReaching(yes, self))
+            val (said) = oldReply[check.yes].namedRegisters()
             assertEquals("$name: the reply goes to the extension", listOf(Opcode.INVOKE_STATIC, HIDE_REPLY, listOf(self)),
                 listOf(newReply[yes].opcode, newReply[yes].controlRef(), newReply[yes].namedRegisters()))
             assertEquals(listOf(Opcode.MOVE_RESULT, listOf(said)), listOf(newReply[yes + 1].opcode, newReply[yes + 1].namedRegisters()))
@@ -72,7 +87,7 @@ class HideBlockedInGroupsFixtureTest {
                 listOf(newReply[yes + 3].opcode, newReply[yes + 3].namedRegisters(), (newReply[yes + 3] as NarrowLiteralInstruction).narrowLiteral))
             assertEquals(listOf(Opcode.RETURN, listOf(said)), listOf(newReply[yes + 4].opcode, newReply[yes + 4].namedRegisters()))
             for (i in oldReply.indices) {
-                val j = if (i < yes) i else i + 5
+                val j = i + (if (check.copyAt != null && i >= check.copyAt) 1 else 0) + (if (i >= check.yes) 5 else 0)
                 assertEquals("$name: stock reply check $i", listOf(oldReply[i].opcode, oldReply[i].namedRegisters(), oldReply[i].controlRef()),
                     listOf(newReply[j].opcode, newReply[j].namedRegisters(), newReply[j].controlRef()))
             }

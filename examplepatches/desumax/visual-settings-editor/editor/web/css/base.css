@@ -207,6 +207,12 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
 #stage.swap-out, #list.swap-out { opacity: 0; transform: translateX(var(--dir, 24px)); transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
 #stage.swap-in, #list.swap-in { animation: axisin var(--dur-axis) var(--ease); }
 @keyframes axisin { from { opacity: 0; transform: translateX(calc(var(--dir, 24px) * -1)); } to { opacity: 1; transform: none; } }
+/* the list keeps its own layer for good (Max, Dec 6: switching to Watch page > Ambient mode flashed the whole list
+   for one frame on the phone). The slide-in gave it a layer and its end took it away again, so the browser drew the
+   list once more into the page in that frame; with the preview's big blurs and the wheels' blurred numbers on screen
+   that took longer than a frame on the phone and the list showed blank. Measured on the phone: 4 of 4 switches
+   flashed, 0 of 8 with this. */
+#list:not(:has(.typing7)) { will-change: opacity, transform; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
 @container ed (min-width: 600px) {
   .content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 var(--sp-l); padding: 0 var(--sp-l); align-items: start; }
   .stick { top: var(--sp-l); margin-top: var(--sp-l); padding-top: 0; border-radius: var(--r-l); overflow: hidden; box-shadow: none; }

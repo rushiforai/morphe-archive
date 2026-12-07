@@ -43,9 +43,11 @@ import java.util.Map;
  * through the Doctolib app ("Availability service" patch).
  *
  * The companion binds to this service with a {@link Messenger} and sends
- * {@link #MSG_REQUEST} messages: {@code id}, {@code method}, {@code path} and, for POST,
- * {@code body}. The service opens www.doctolib.fr in a hidden WebView, with the app's cookies,
- * and runs each request with fetch() from that page, exactly as the app's search screen does.
+ * {@link #MSG_REQUEST} messages: {@code id}, {@code method}, {@code path}, for POST {@code body},
+ * and optionally {@code site} ("fr", the default, or "de"). The service opens that country's
+ * Doctolib site (www.doctolib.fr or www.doctolib.de, whose practitioners are not shared) in a
+ * hidden WebView, with the app's cookies, and runs each request with fetch() from that page,
+ * exactly as the app's search screen does.
  * The answer is a {@link #MSG_RESPONSE} message with {@code id}, {@code status} and {@code body}
  * (or {@code error}).
  *
@@ -59,7 +61,11 @@ public final class AvailabilityService extends Service {
     public static final int MSG_REQUEST = 1;
     public static final int MSG_RESPONSE = 2;
 
-    private static final String ORIGIN = "https://www.doctolib.fr";
+    /** Country code the companion may ask for, and the site that serves it. The first is the default. */
+    private static final String[][] SITES = {
+            {"fr", "https://www.doctolib.fr"},
+            {"de", "https://www.doctolib.de"},
+    };
     private static final long PAGE_TIMEOUT_MS = 30_000;
     private static final long REQUEST_TIMEOUT_MS = 30_000;
 
@@ -79,11 +85,10 @@ public final class AvailabilityService extends Service {
     };
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ArrayDeque<Pending> queue = new ArrayDeque<>();
+    /** One hidden page per site in use, by origin. */
+    private final Map<String, Site> sites = new HashMap<>();
     private final Map<Integer, Pending> running = new HashMap<>();
     private final Map<Integer, Boolean> allowedUids = new HashMap<>();
-    private WebView webView;
-    private boolean pageReady;
     private int nextCallId;
 
     private final Messenger messenger = new Messenger(new Handler(Looper.getMainLooper()) {
@@ -102,9 +107,19 @@ public final class AvailabilityService extends Service {
                 pending.fail(403, "Request not allowed: " + pending.method + " " + pending.path);
                 return;
             }
-            queue.add(pending);
-            ensurePage();
-            drain();
+            String origin = origin(data.getString("site"));
+            if (origin == null) {
+                pending.fail(403, "Site not allowed: " + data.getString("site"));
+                return;
+            }
+            Site site = sites.get(origin);
+            if (site == null) {
+                site = new Site(origin);
+                sites.put(origin, site);
+            }
+            site.queue.add(pending);
+            site.ensurePage();
+            site.drain();
         }
     });
 
@@ -120,13 +135,13 @@ public final class AvailabilityService extends Service {
 
     @Override
     public boolean onUnbind(Intent intent) {
-        main.post(this::destroyWebView);
+        main.post(this::destroyPages);
         return false;
     }
 
     @Override
     public void onDestroy() {
-        destroyWebView();
+        destroyPages();
         super.onDestroy();
     }
 
@@ -175,6 +190,15 @@ public final class AvailabilityService extends Service {
         return digests;
     }
 
+    /** The site of a country code; null means the default. */
+    static String origin(String country) {
+        if (country == null || country.isEmpty()) return SITES[0][1];
+        for (String[] site : SITES) {
+            if (site[0].equals(country)) return site[1];
+        }
+        return null;
+    }
+
     static boolean isAllowedPath(String path) {
         if (path == null || !path.startsWith("/") || path.startsWith("//") || path.contains("..")) return false;
         String bare = path.split("\\?", 2)[0];
@@ -188,85 +212,103 @@ public final class AvailabilityService extends Service {
 
     // region Hidden WebView
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
-    private void ensurePage() {
-        if (webView != null) return;
-        pageReady = false;
-        webView = new WebView(this);
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setLoadsImagesAutomatically(false);
-        settings.setBlockNetworkImage(true);
-        webView.addJavascriptInterface(new Bridge(), "MorpheAvailability");
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                if (view != webView || pageReady) return;
-                pageReady = true;
-                Log.i(TAG, "Page ready: " + url);
-                drain();
-            }
-
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                String host = request.getUrl().getHost();
-                String path = request.getUrl().getPath();
-                if (host == null) return null;
-                boolean media = host.startsWith("media.") || (path != null
-                        && path.matches(".*\\.(png|jpe?g|gif|webp|svg|ico|woff2?|ttf|mp4)$"));
-                if (NetworkHooks.isTrackingHost(host) || media) {
-                    return new WebResourceResponse("text/plain", "utf-8", 204, "Blocked", null,
-                            new ByteArrayInputStream(new byte[0]));
-                }
-                return null;
-            }
-        });
-        // Any page of the site works as the origin of the requests; the app's cookies are shared
-        // with its own WebViews. robots.txt is 2 kB, where the site's HTML pages weigh 2 MB.
-        webView.loadUrl(ORIGIN + "/robots.txt");
-        main.postDelayed(() -> {
-            if (webView != null && !pageReady) {
-                Log.w(TAG, "Page did not finish loading, trying anyway");
-                pageReady = true;
-                drain();
-            }
-        }, PAGE_TIMEOUT_MS);
-    }
-
-    private void destroyWebView() {
-        if (webView == null) return;
-        webView.stopLoading();
-        webView.destroy();
-        webView = null;
-        pageReady = false;
+    private void destroyPages() {
+        for (Site site : sites.values()) site.destroy();
+        sites.clear();
         for (Pending pending : running.values()) pending.fail(0, "Service stopped");
         running.clear();
-        for (Pending pending : queue) pending.fail(0, "Service stopped");
-        queue.clear();
     }
 
-    private void drain() {
-        if (webView == null || !pageReady) return;
-        while (!queue.isEmpty()) {
-            Pending pending = queue.poll();
-            int callId = ++nextCallId;
-            running.put(callId, pending);
-            String script = "(function(){var t=document.querySelector('meta[name=csrf-token]');"
-                    + "var o={method:" + JSONObject.quote(pending.method) + ",credentials:'include',"
-                    + "headers:{'accept':'application/json','content-type':'application/json',"
-                    + "'x-csrf-token':t?t.content:''}};"
-                    + (pending.body != null ? "o.body=" + JSONObject.quote(pending.body) + ";" : "")
-                    + "fetch(" + JSONObject.quote(ORIGIN + pending.path) + ",o)"
-                    + ".then(function(r){return r.text().then(function(b){MorpheAvailability.done("
-                    + callId + ",r.status,b,null);});})"
-                    + ".catch(function(e){MorpheAvailability.done(" + callId + ",0,null,String(e));});"
-                    + "})();";
-            webView.evaluateJavascript(script, null);
+    /** The hidden page of one site, and the requests waiting for it. */
+    private final class Site {
+        final String origin;
+        final ArrayDeque<Pending> queue = new ArrayDeque<>();
+        WebView webView;
+        boolean pageReady;
+
+        Site(String origin) {
+            this.origin = origin;
+        }
+
+        @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+        void ensurePage() {
+            if (webView != null) return;
+            pageReady = false;
+            webView = new WebView(AvailabilityService.this);
+            WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setLoadsImagesAutomatically(false);
+            settings.setBlockNetworkImage(true);
+            webView.addJavascriptInterface(new Bridge(), "MorpheAvailability");
+            webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    if (view != webView || pageReady) return;
+                    pageReady = true;
+                    Log.i(TAG, "Page ready: " + url);
+                    drain();
+                }
+
+                @Override
+                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                    String host = request.getUrl().getHost();
+                    String path = request.getUrl().getPath();
+                    if (host == null) return null;
+                    boolean media = host.startsWith("media.") || (path != null
+                            && path.matches(".*\\.(png|jpe?g|gif|webp|svg|ico|woff2?|ttf|mp4)$"));
+                    if (NetworkHooks.isTrackingHost(host) || media) {
+                        return new WebResourceResponse("text/plain", "utf-8", 204, "Blocked", null,
+                                new ByteArrayInputStream(new byte[0]));
+                    }
+                    return null;
+                }
+            });
+            // Any page of the site works as the origin of the requests; the app's cookies are shared
+            // with its own WebViews. robots.txt is 2 kB, where the site's HTML pages weigh 2 MB.
+            webView.loadUrl(origin + "/robots.txt");
+            WebView loading = webView;
             main.postDelayed(() -> {
-                Pending late = running.remove(callId);
-                if (late != null) late.fail(0, "Timeout");
-            }, REQUEST_TIMEOUT_MS);
+                if (webView == loading && !pageReady) {
+                    Log.w(TAG, "Page did not finish loading, trying anyway");
+                    pageReady = true;
+                    drain();
+                }
+            }, PAGE_TIMEOUT_MS);
+        }
+
+        void destroy() {
+            for (Pending pending : queue) pending.fail(0, "Service stopped");
+            queue.clear();
+            if (webView == null) return;
+            webView.stopLoading();
+            webView.destroy();
+            webView = null;
+            pageReady = false;
+        }
+
+        void drain() {
+            if (webView == null || !pageReady) return;
+            while (!queue.isEmpty()) {
+                Pending pending = queue.poll();
+                int callId = ++nextCallId;
+                running.put(callId, pending);
+                String script = "(function(){var t=document.querySelector('meta[name=csrf-token]');"
+                        + "var o={method:" + JSONObject.quote(pending.method) + ",credentials:'include',"
+                        + "headers:{'accept':'application/json','content-type':'application/json',"
+                        + "'x-csrf-token':t?t.content:''}};"
+                        + (pending.body != null ? "o.body=" + JSONObject.quote(pending.body) + ";" : "")
+                        + "fetch(" + JSONObject.quote(origin + pending.path) + ",o)"
+                        + ".then(function(r){return r.text().then(function(b){MorpheAvailability.done("
+                        + callId + ",r.status,b,null);});})"
+                        + ".catch(function(e){MorpheAvailability.done(" + callId + ",0,null,String(e));});"
+                        + "})();";
+                webView.evaluateJavascript(script, null);
+                main.postDelayed(() -> {
+                    Pending late = running.remove(callId);
+                    if (late != null) late.fail(0, "Timeout");
+                }, REQUEST_TIMEOUT_MS);
+            }
         }
     }
 

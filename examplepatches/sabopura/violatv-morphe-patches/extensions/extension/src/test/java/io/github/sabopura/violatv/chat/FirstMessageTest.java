@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.chat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,10 +82,20 @@ public class FirstMessageTest {
     }
 
     @Test
-    public void aFailureStillBindsTheRow() {
+    public void twitchsFailureGoesOnToTwitchOnceAndAFailedPaintStillBindsTheRow() {
         Switches.set(Features.CHAT_FIRST_MESSAGE, true);
-        bind("broken");
-        assertEquals(List.of("failed", "broken"), bound);
+        try {
+            bind("broken");
+            org.junit.Assert.fail("Twitch's own error is Twitch's");
+        } catch (IllegalStateException thrown) {
+            assertEquals("once", thrown.getMessage());
+        }
+        assertEquals("bound once, as without ViolaTV", List.of("failed"), bound);
+        assertFalse(Guard.failed(Features.CHAT_FIRST_MESSAGE));
+        Map<String, String> first = Collections.singletonMap(FirstMessage.TAG, "1");
+        when(row.getBackground()).thenThrow(new IllegalStateException("a newer Twitch"));
+        bind(first);
+        assertEquals(List.of("failed", String.valueOf(first)), bound);
         assertTrue(Guard.failed(Features.CHAT_FIRST_MESSAGE));
         FirstMessage.rowBind("holder", "item", false);
         assertNull(FirstMessage.itemView("holder"));

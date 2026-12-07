@@ -74,6 +74,37 @@ public class ReactAnswersTest {
     }
 
     @Test
+    public void theRecommendationsLoseTheListedChannels() {
+        patchedWith("core.rn_answers", "interface.hide_recommended");
+        Switches.list(Features.LIST_INTERFACE_HIDE_RECOMMENDED_CHANNELS, "loud_one");
+        String shelf = "{\"data\":{\"game\":{\"clips\":{\"edges\":[{\"node\":{\"broadcaster\":{\"login\":\"loud_one\"}}}]}}},"
+                + "\"extensions\":{\"operationName\":\"CategoryClipsShelf\"}}";
+        String changed = new String(ReactAnswers.response(shelf.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
+        assertTrue(changed.contains("\"edges\":[]"));
+    }
+
+    @Test
+    public void theFollowedLiveChannelsComeInTheChosenOrder() {
+        patchedWith("core.rn_answers", "interface.following_order");
+        Switches.list(Features.LIST_INTERFACE_FOLLOWING_ORDER_FAVORITES, "second");
+        String following = "{\"data\":{\"user\":{\"followedLiveUsers\":{\"edges\":["
+                + "{\"node\":{\"stream\":{\"broadcaster\":{\"login\":\"first\"}}}},{\"node\":{\"stream\":{\"broadcaster\":{\"login\":\"second\"}}}}]}}},"
+                + "\"extensions\":{\"operationName\":\"MwebFollowingTabSections\"}}";
+        String changed = new String(ReactAnswers.response(following.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
+        assertTrue(changed.indexOf("second") < changed.indexOf("first"));
+    }
+
+    @Test
+    public void continueWatchingLosesTheVideosWatchedToTheEnd() {
+        patchedWith("core.rn_answers", "interface.continue_watching");
+        Switches.set(Features.INTERFACE_CONTINUE_WATCHING, true);
+        String card = "{\"data\":{\"currentUser\":{\"viewedVideos\":{\"edges\":[{\"history\":{\"position\":599},\"node\":{\"id\":\"9\",\"lengthSeconds\":600}}]}}},"
+                + "\"extensions\":{\"operationName\":\"ContinueWatchingFeedVod\"}}";
+        String changed = new String(ReactAnswers.response(card.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
+        assertTrue(changed.contains("\"edges\":[]"));
+    }
+
+    @Test
     public void featuresThePatchLeftOutChangeNothing() {
         patchedWith("core.rn_answers");
         Switches.set(Features.INTERFACE_HIDE_HOME_SECTIONS, true);

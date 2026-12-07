@@ -1,3 +1,10 @@
+## [0.18.0](https://github.com/stivencop-lab/PatchLab/compare/v0.17.0...v0.18.0) (2026-12-07)
+
+### ✨ New Features
+
+* **obsidian:** add Drive/OneDrive folder explorer & creator, GitHub repo picker, recursive subfolder sync & Settings UI ([d3696f1](https://github.com/stivencop-lab/PatchLab/commit/d3696f1c7a0daadb764d6e99730f58277b59c451))
+* **obsidian:** add native OAuth2 PKCE + GitHub Device Flow browser sign-in, bridge hooks & runtime tests ([5defdc0](https://github.com/stivencop-lab/PatchLab/commit/5defdc0572233c978010f11b1767b8c2d47f5eb0))
+
 ## [0.17.0](https://github.com/stivencop-lab/PatchLab/compare/v0.16.0...v0.17.0) (2026-12-06)
 
 ### ✨ New Features

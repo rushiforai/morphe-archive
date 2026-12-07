@@ -72,3 +72,16 @@ fun Instruction.origRef(): String? = when (this) {
  * 13.2 inlined a resource id into. [origRef] then says which one it reads.
  */
 fun Instruction.loadsInt(): Boolean = opcode == Opcode.SGET || opcode == Opcode.CONST || opcode == Opcode.CONST_HIGH16
+
+/**
+ * Whether this type, or the owner of this `Lowner;->member` reference, as read off the dex or put
+ * back in source names, can be one of Telegram's classes in [pkg] (`Lorg/telegram/ui/Cells/`, say).
+ * Up to 13.3, R8 renamed classes where they were. From 13.4 on it moves every class it renames to
+ * the root package (`Lzs;`), so a root class may come from any package and the shape checks that
+ * follow decide.
+ */
+fun String.inTelegramPackage(pkg: String): Boolean {
+    if (startsWith(pkg)) return true
+    val owner = substringBefore("->")
+    return owner.startsWith("L") && owner.indexOf('/') < 0
+}

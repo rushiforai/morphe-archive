@@ -13,7 +13,12 @@ import app.morphe.patches.telegram.misc.extension.freeLocalsAt
 import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.telegram.misc.extension.requireParameterIntact
 import app.morphe.patches.telegram.misc.extension.writeStub
+import app.morphe.patches.telegram.misc.localcontrols.APP_GLOBAL_CONFIG
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_SET_VALUE
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_STRING_SET
+import app.morphe.patches.telegram.misc.localcontrols.CONTROLLER_CONFIG
 import app.morphe.patches.telegram.misc.localcontrols.Mention
+import app.morphe.patches.telegram.misc.localcontrols.configSet
 import app.morphe.patches.telegram.misc.localcontrols.classDefsMentioning
 import app.morphe.util.ControlFlow
 import app.morphe.util.call
@@ -78,6 +83,9 @@ private const val URI_BUILDER = "Landroid/net/Uri\$Builder;"
 internal const val INTENT = "Landroid/content/Intent;"
 private const val MC = "Lorg/telegram/messenger/MessagesController;"
 private const val UC = "Lorg/telegram/messenger/UserConfig;"
+/** The server's sign-in and autologin site lists, which 13.4 keeps in AppGlobalConfig holders. */
+internal val AUTH_DOMAINS = configSet("authDomains")
+internal val AUTOLOGIN_DOMAINS = configSet("autologinDomains")
 private const val TITLE = "Lorg/telegram/messenger/R\$string;->ShareLink:I"
 private const val CHOOSER = "$INTENT->createChooser($INTENT" + "Ljava/lang/CharSequence;)$INTENT"
 private const val TEXT_EXTRA = "$INTENT->putExtra(Ljava/lang/String;Ljava/lang/String;)$INTENT"
@@ -118,7 +126,7 @@ internal fun BytecodePatchContext.resolveLinkHooks(): LinkPlan {
     val classifierBody = classes[classifier.definingClass]?.methods?.singleOrNull { it.same(classifier) }
     checkShape(classifierBody != null && AccessFlags.PUBLIC.isSet(classes.getValue(classifier.definingClass).accessFlags) &&
         AccessFlags.PUBLIC.isSet(classifierBody.accessFlags) &&
-        AccessFlags.STATIC.isSet(classifierBody.accessFlags) && classifierBody.instructions().any { it.ref() == "$MC->authDomains:Ljava/util/Set;" },
+        AccessFlags.STATIC.isSet(classifierBody.accessFlags) && classifierBody.instructions().any { it.ref() == AUTH_DOMAINS },
         "native classifier isn't public static with the kept auth-domain check")
     checkShape(code[classification].opcode == Opcode.INVOKE_STATIC && code[classification + 1].opcode == Opcode.MOVE_RESULT,
         "native classification has no adjacent result")
@@ -133,7 +141,8 @@ internal fun BytecodePatchContext.resolveLinkHooks(): LinkPlan {
     val cleanAt = classification + 2
     val uriParameter = browser.parameterRegisterNumber(1)
     browser.requireParameterIntact("link URI", 1, listOf(classification))
-    checkShape(holdsLinkUri(browser, uriAlias, classification, uriParameter), "classified URI isn't the original Uri parameter")
+    val bodyOf = { call: MethodReference -> classes[call.definingClass]?.methods?.singleOrNull { it.same(call) } }
+    checkShape(holdsLinkUri(browser, uriAlias, classification, uriParameter, bodyOf), "classified URI isn't the original Uri parameter")
 
     val append = autologinAppend(code) ?: fail("autologin augmentation no longer has its unique builder call")
     val built = code[append + 3].namedRegisters().singleOrNull()
@@ -207,11 +216,23 @@ internal fun BytecodePatchContext.resolveLinkHooks(): LinkPlan {
         method.instructions().any { it.ref() == TITLE } && method.instructions().any { it.string() == "android.intent.action.SEND" }
     }.flatMap { method ->
         val body = method.instructions()
-        body.indices.filter { body[it].ref() == TITLE }.map { title ->
-            val chooser = (title + 1..minOf(title + 8, body.lastIndex)).firstOrNull { body[it].ref() == CHOOSER }
-                ?: fail("Share Link has no nearby external chooser in ${method.definingClass}->${method.name}")
+        // A chooser is Share Link's when its title can be the string looked up from the Share Link resource
+        // (the proxy list picks between two titles). 13.4's R8 merges Plus's Share Link dialogs into one
+        // switch and loads that resource once at the top, so the title can sit far from the chooser it labels.
+        fun titles(chooser: Int): Set<Int> {
+            val label = body[chooser].namedRegisters().getOrNull(1) ?: return emptySet()
+            val result = reachingWrites(method, label, chooser, required = false).singleOrNull() ?: return emptySet()
+            val lookup = body.getOrNull(result - 1)
+            val id = lookup?.namedRegisters()?.firstOrNull()
+            if (body[result].opcode != Opcode.MOVE_RESULT_OBJECT || lookup?.opcode != Opcode.INVOKE_STATIC || id == null) return emptySet()
+            return reachingWrites(method, id, result - 1, required = false).filter { body[it].ref() == TITLE }.toSet()
+        }
+        val titled = body.indices.filter { body[it].ref() == CHOOSER }.associateWith(::titles).filterValues { it.isNotEmpty() }
+        checkShape(body.indices.filter { body[it].ref() == TITLE }.all { title -> titled.values.any { title in it } },
+            "Share Link has no external chooser it titles in ${method.definingClass}->${method.name}")
+        titled.keys.map { chooser ->
             val register = body[chooser].namedRegisters().first()
-            val text = (maxOf(0, title - 15) until title).lastOrNull { body[it].ref() == TEXT_EXTRA && body[it].namedRegisters().first() == register }
+            val text = (maxOf(0, chooser - 20) until chooser).lastOrNull { body[it].ref() == TEXT_EXTRA && body[it].namedRegisters().first() == register }
                 ?: fail("Share Link chooser isn't fed by a String EXTRA_TEXT")
             val textKey = body[text].namedRegisters()[1]
             checkShape(reachingWrites(method, textKey, text).all { body[it].string() == "android.intent.extra.TEXT" }, "share text key changed")
@@ -240,15 +261,18 @@ internal data class AutologinGate(val index: Int, val code: String)
 
 /**
  * Telegram's dispatcher adds the account's sign-in token only when the link's host is on the
- * server's autologin list: it reads autologinDomains, asks the set, and skips the append when the
- * answer is false. The switch sits on that answer, so a token left off takes Telegram's own way for
+ * server's autologin list: it reads autologinDomains' holder and the set it holds (13.4's R8 reads
+ * the value in place of get()), asks the set, and skips the append when the answer is false. The switch sits on that answer, so a token left off takes Telegram's own way for
  * an unlisted site, rejoining routing exactly where the append would have.
  */
 internal fun resolveAutologinGate(plan: LinkPlan): AutologinGate {
     val browser = plan.browser
     val code = browser.instructions()
-    val domains = code.indices.singleOrNull { code[it].opcode == Opcode.IGET_OBJECT && code[it].ref() == "$MC->autologinDomains:Ljava/util/Set;" }
+    val holder = code.indices.singleOrNull { code[it].opcode == Opcode.IGET_OBJECT && code[it].ref() == AUTOLOGIN_DOMAINS }
         ?: fail("autologin domain check isn't unique")
+    val domains = holder + 1
+    checkShape(code.getOrNull(domains)?.let { it.opcode == Opcode.IGET_OBJECT && it.ref() == CONFIG_SET_VALUE &&
+        it.namedRegisters().getOrNull(1) == code[holder].namedRegisters()[0] } == true, "autologin domain list is no longer read from its holder")
     val set = code[domains].namedRegisters()[0]
     val contains = code.getOrNull(domains + 1) ?: fail("autologin domain check no longer asks the set")
     checkShape(contains.opcode == Opcode.INVOKE_INTERFACE && contains.ref() == "Ljava/util/Set;->contains(Ljava/lang/Object;)Z" &&
@@ -303,10 +327,13 @@ internal fun BytecodePatchContext.writeProtection(plan: LinkPlan) {
     val stub = tgMutableClassDefBy(LINKS).methods.singleOrNull { it.origName == "protectedByTelegram" &&
         it.origParameterTypes == listOf(URI) && it.origReturnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) }
     checkShape(stub != null, "no native-protection stub")
-    for ((owner, name, type) in listOf(Triple(MC, "authDomains", "Ljava/util/Set;"),
-        Triple(MC, "autologinDomains", "Ljava/util/Set;"), Triple(UC, "selectedAccount", "I"))) {
-        val field = tgClassDefByOrNull(owner)?.fields?.singleOrNull { it.origName == name && it.origType == type }
-        checkShape(field != null && AccessFlags.PUBLIC.isSet(field.accessFlags) &&
+    // 13.4 keeps both lists in AppGlobalConfig holders, reached through the controller's config.
+    for ((owner, name, type) in listOf(Triple(MC, "config", APP_GLOBAL_CONFIG),
+        Triple(APP_GLOBAL_CONFIG, "authDomains", CONFIG_STRING_SET), Triple(APP_GLOBAL_CONFIG, "autologinDomains", CONFIG_STRING_SET),
+        Triple(CONFIG_STRING_SET, "value", "Ljava/util/Set;"), Triple(UC, "selectedAccount", "I"))) {
+        val host = tgClassDefByOrNull(owner)
+        val field = host?.fields?.singleOrNull { it.origName == name && it.origType == type }
+        checkShape(host != null && field != null && AccessFlags.PUBLIC.isSet(host.accessFlags) && AccessFlags.PUBLIC.isSet(field.accessFlags) &&
             AccessFlags.STATIC.isSet(field.accessFlags) == (owner == UC), "kept protection field $owner->$name is inaccessible")
     }
     val getter = tgClassDefByOrNull(MC)?.methods?.singleOrNull { it.origName == "getInstance" && it.origParameterTypes == listOf("I") && it.origReturnType == MC }
@@ -329,11 +356,14 @@ internal fun BytecodePatchContext.writeProtection(plan: LinkPlan) {
         sget v4, $UC->selectedAccount:I
         invoke-static {v4}, $MC->getInstance(I)$MC
         move-result-object v4
-        iget-object v5, v4, $MC->authDomains:Ljava/util/Set;
+        iget-object v4, v4, $CONTROLLER_CONFIG
+        iget-object v5, v4, $AUTH_DOMAINS
+        iget-object v5, v5, $CONFIG_SET_VALUE
         invoke-interface {v5, v3}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z
         move-result v0
         if-nez v0, :hush_protected
-        iget-object v5, v4, $MC->autologinDomains:Ljava/util/Set;
+        iget-object v5, v4, $AUTOLOGIN_DOMAINS
+        iget-object v5, v5, $CONFIG_SET_VALUE
         invoke-interface {v5, v3}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z
         move-result v0
         return v0
@@ -369,19 +399,29 @@ private fun reachingWrites(method: Method, register: Int, at: Int, required: Boo
 /**
  * Whether [register] holds the link at [at] on every path: a copy of [parameter], or (since 13.2)
  * Telegram's own rebuild of it through [parameter]'s buildUpon(), which drops tracking from the
- * query and fragment. The parameter is checked intact up to the classification, which every read
- * here reaches.
+ * query and fragment. 13.4's R8 moved that rebuild into a static (Uri)Uri method of the dispatcher's
+ * own class, which [bodyOf] finds for [rebuildsLink] to read. The parameter is checked intact up to
+ * the classification, which every read here reaches.
  */
-private fun holdsLinkUri(method: Method, register: Int, at: Int, parameter: Int, depth: Int = 0): Boolean {
+private fun holdsLinkUri(
+    method: Method, register: Int, at: Int, parameter: Int, bodyOf: (MethodReference) -> Method?, depth: Int = 0,
+): Boolean {
     if (depth > 4) return false
     val code = method.instructions()
     val firstParameter = method.parameterRegisterNumber(0)
+    fun holds(source: Int, read: Int) =
+        if (source >= firstParameter) source == parameter else holdsLinkUri(method, source, read, parameter, bodyOf, depth + 1)
     return reachingWrites(method, register, at).all { write ->
         val instruction = code[write]
         val source = instruction.namedRegisters().getOrNull(1)
+        val rebuild = code.getOrNull(write - 1)?.takeIf { it.opcode in STATIC_CALLS }?.call()?.takeIf { call ->
+            call.definingClass == method.definingClass && call.parameterTypes.map(CharSequence::toString) == listOf(URI) &&
+                call.returnType == URI
+        }
         when {
-            instruction.opcode in OBJECT_MOVES && source != null ->
-                if (source >= firstParameter) source == parameter else holdsLinkUri(method, source, write, parameter, depth + 1)
+            instruction.opcode in OBJECT_MOVES && source != null -> holds(source, write)
+            instruction.opcode == Opcode.MOVE_RESULT_OBJECT && rebuild != null ->
+                bodyOf(rebuild)?.let(::rebuildsLink) == true && holds(code[write - 1].namedRegisters().single(), write - 1)
             instruction.opcode == Opcode.MOVE_RESULT_OBJECT && write > 0 && code[write - 1].ref() == "$URI_BUILDER->build()$URI" -> {
                 val builder = code[write - 1].namedRegisters().single()
                 builder < firstParameter && reachingWrites(method, builder, write - 1).all { start ->
@@ -394,7 +434,32 @@ private fun holdsLinkUri(method: Method, register: Int, at: Int, parameter: Int,
     }
 }
 
+/**
+ * Whether static [method] hands back only its Uri argument as it came in, or that argument's
+ * buildUpon() rebuilt through build(): 13.4's outlined form of the dispatcher's own query and
+ * fragment cleanup.
+ */
+private fun rebuildsLink(method: Method): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags)) return false
+    val code = method.instructions()
+    val argument = method.parameterRegisterNumber(0)
+    fun original(register: Int, at: Int) = register == argument && reachingWrites(method, register, at, required = false).isEmpty()
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    return returns.isNotEmpty() && returns.all { at ->
+        val returned = code[at].namedRegisters().single()
+        val writes = reachingWrites(method, returned, at, required = false)
+        (writes.isNotEmpty() || returned == argument) && writes.all { write ->
+            code[write].opcode == Opcode.MOVE_RESULT_OBJECT && write > 0 && code[write - 1].ref() == "$URI_BUILDER->build()$URI" &&
+                reachingWrites(method, code[write - 1].namedRegisters().single(), write - 1).all { start ->
+                    code[start].opcode == Opcode.MOVE_RESULT_OBJECT && start > 0 && code[start - 1].ref() == "$URI->buildUpon()$URI_BUILDER" &&
+                        original(code[start - 1].namedRegisters().single(), start - 1)
+                }
+        }
+    }
+}
+
 private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 private fun Instruction.ref() = origRef()

@@ -7,7 +7,7 @@ With --keep-data the app is updated in place and left installed, for the test ph
 clone is signed in with the test account; --expect then checks the signed-in screen opened.
 
 usage: python -I gates/smoke.py <serial> <patched.apk> <out-dir> [--beside <twitch.apkm>]
-                                [--keep-data] [--expect <activity>]
+                                [--keep-data] [--expect <activity>] [--left-out <feature,...>]
 """
 import argparse
 import os
@@ -65,6 +65,19 @@ def ledger(apk):
                     return json.loads(dex[start:dex.index(b"\0", start)].decode("utf-8"))
     return {}
 
+def left_out(ledger_json, declared=()):
+    """The problems in a ledger of a Twitch version ViolaTV supports: there, a feature left out at patch
+    time is a bug, not a version change, unless the version is declared to go without it ([declared], an
+    older version's leftOut in Core.kt; gate S2 checks that list). That covers a feature that hooks a method
+    another feature (or itself) already hooks, which the patches leave out on any version instead of stopping
+    (Ledger.kt), and a ledger that is missing (the patches stopped writing it)."""
+    skipped = ledger_json.get("skipped")
+    if skipped is None:
+        return ["the patched app holds no ledger (Applied.json)"]
+    skipped = {feature: why for feature, why in skipped.items() if feature not in declared}
+    return [f"features were left out at patch time: {json.dumps(skipped)[:300]}"] if skipped else []
+
+
 def main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("serial")
@@ -74,6 +87,7 @@ def main(argv):
     parser.add_argument("--keep-data", action="store_true",
                         help="update in place and keep the app afterwards (a phone signed in with the test account)")
     parser.add_argument("--expect", help="part of the focused activity's name, such as ViewerLandingActivity")
+    parser.add_argument("--left-out", default="", help="features this Twitch version is declared to go without, comma separated")
     a = parser.parse_args(argv[1:])
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -111,11 +125,8 @@ def main(argv):
         problems.append(f"{package} is not running")
     if len(started) != 1:
         problems.append(f"ViolaTV's start hook ran {len(started)} times in {package}")
-    # On the Twitch version ViolaTV supports, a feature left out at patch time is a bug, not a version change.
     # The ledger is read from the APK: the logged copy is cut at logcat's line limit (about 4 KB).
-    skipped = ledger(a.apk).get("skipped")
-    if skipped != {}:
-        problems.append(f"features were left out at patch time: {json.dumps(skipped)[:300]}")
+    problems += left_out(ledger(a.apk), [f for f in a.left_out.split(",") if f])
     problems += [line[:300] for line in bad[:10]]
     focus = re.search(r"mCurrentFocus=.*", adb(a.serial, "shell", "dumpsys", "window"))
     focus = focus.group(0) if focus else ""

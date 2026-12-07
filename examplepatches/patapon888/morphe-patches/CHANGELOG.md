@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.0](https://github.com/patapon888/morphe-patches/releases/tag/v1.7.0) (2026-12-06)
+
+### Fruit Ninja Classic
+* Fixed: the game could stay on a black screen at start without network access. It no longer waits for Firebase Remote Config, whose fetch can hang offline (seen after a Google Play services update); the config saved on the device is used
+
+### Nova Launcher
+* Support Nova Launcher 9.0.5
+* Drop support for Nova Launcher 9.0.0
+
 ## [1.6.0](https://github.com/patapon888/morphe-patches/releases/tag/v1.6.0) (2026-11-21)
 
 ### Fruit Ninja Classic

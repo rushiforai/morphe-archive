@@ -28,16 +28,16 @@
 
 | | App | Package | Highlights |
 |:---:|---|---|---|
+| 🧩 | **Anytype** | `io.anytype.app` | App-wide custom font |
+| 🌐 | **Bare Browser** | `org.barebrowser` | Custom webpage fonts · Auto-hiding address and bottom bars · Skip welcome screens |
+| 🔐 | **Bitwarden** | `com.x8bit.bitwarden` | Passphrase length · Custom special characters · Passkeys in patched browsers |
 | 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar · Search engine icons |
 | 🦁 | **Brave Nightly** | `com.brave.browser_nightly` | Custom webpage fonts · Auto-hiding address bar · Search engine icons |
-| 🌐 | **Bare Browser** | `org.barebrowser` | Custom webpage fonts · Auto-hiding address and bottom bars · Skip welcome screens |
-| 🛰️ | **Titanium Browser** | `io.github.jqssun.helium` | Custom webpage fonts · Auto-hiding address bar · No tab-close undo bar |
-| 📓 | **Notesnook** | `com.streetwriters.notesnook` | App-wide custom font |
 | 🗒️ | **Joplin** | `net.cozic.joplin` | Flash-free custom font · Blush Pink theme |
-| 🧩 | **Anytype** | `io.anytype.app` | App-wide custom font |
+| 📓 | **Notesnook** | `com.streetwriters.notesnook` | App-wide custom font |
 | 🤖 | **OpenBot** | `run.openbot.mobile` | App-wide custom font · System default · Installed fonts |
 | 🐋 | **Orca** | `dev.orca.app` | App-wide font · Installed fonts · TTF import · Bot pictures on Home |
-| 🔐 | **Bitwarden** | `com.x8bit.bitwarden` | Passphrase length · Custom special characters · Passkeys in patched browsers |
+| 🛰️ | **Titanium Browser** | `io.github.jqssun.helium` | Custom webpage fonts · Auto-hiding address bar · No tab-close undo bar |
 
 Get the original APKs from each app's official GitHub releases.
 
@@ -179,7 +179,6 @@ Each listed version passed patching and verification. Other versions may fail to
 | App | Package | Supported versions |
 |---|---|---|
 | Anytype | `io.anytype.app` | `0.48.10` `0.49.0` `0.50.4` |
-| Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.42` `158.0.8127.92` `158.0.8127.107` |
 | Bare Browser | `org.barebrowser` | `2.0.8` `2.0.9` `2.0.10` |
 | Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` |
 | Brave Browser | `com.brave.browser` | `1.100.58` `1.100.59` `1.101.62` |
@@ -188,6 +187,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Notesnook | `com.streetwriters.notesnook` | `3.4.16` `3.4.17` `3.4.18` |
 | OpenBot | `run.openbot.mobile` | `1.4.13` `1.4.14` `1.4.15` |
 | Orca | `dev.orca.app` | `0.0.71` `0.0.72` `0.0.73` |
+| Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.42` `158.0.8127.92` `158.0.8127.107` |
 <!-- VERSIONS_END -->
 
 > [!NOTE]
@@ -196,7 +196,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.4.3](../../releases/tag/v0.4.3)**&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
+> **[v0.4.4](../../releases/tag/v0.4.4)**&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -209,24 +209,6 @@ Each listed version passed patching and verification. Other versions may fail to
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Anytype custom font](#anytype-custom-font) | Use a TTF or OTF font across Anytype. Settings > Application > Font. |  |
-
-</details>
-
-<details>
-<summary>📦 Titanium Browser&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 158.0.8127.42 | 158.0.8127.92 | 158.0.8127.107 |
-| :---: | :---: | :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Auto-hide toolbar with accessibility services](#auto-hide-toolbar-with-accessibility-services) | Lets the address bar auto-hide while an accessibility service is on. |  |
-| [Hide tab close undo snackbar](#hide-tab-close-undo-snackbar) | Hides the Undo bar after closing a tab. Closed tabs stay in Recent tabs. |  |
-| [Titanium custom webpage fonts](#titanium-custom-webpage-fonts) | Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing. |  |
-| [Titanium font picker in settings](#titanium-font-picker-in-settings) | Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file. |  |
 
 </details>
 
@@ -353,6 +335,24 @@ Each listed version passed patching and verification. Other versions may fail to
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Orca font and bot pictures](#orca-font-and-bot-pictures) | Choose a system, installed or imported font in Settings > Appearance > Font, and see each bot's picture on Home and in its notifications. Code and icon fonts keep their faces. |  |
+
+</details>
+
+<details>
+<summary>📦 Titanium Browser&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 158.0.8127.42 | 158.0.8127.92 | 158.0.8127.107 |
+| :---: | :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Auto-hide toolbar with accessibility services](#auto-hide-toolbar-with-accessibility-services) | Lets the address bar auto-hide while an accessibility service is on. |  |
+| [Hide tab close undo snackbar](#hide-tab-close-undo-snackbar) | Hides the Undo bar after closing a tab. Closed tabs stay in Recent tabs. |  |
+| [Titanium custom webpage fonts](#titanium-custom-webpage-fonts) | Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing. |  |
+| [Titanium font picker in settings](#titanium-font-picker-in-settings) | Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file. |  |
 
 </details>
 

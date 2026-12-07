@@ -39,6 +39,10 @@
       "name": "Čeština"
     },
     {
+      "code": "cy",
+      "name": "Cymraeg"
+    },
+    {
       "code": "da",
       "name": "Dansk"
     },
@@ -95,6 +99,10 @@
       "name": "हिन्दी"
     },
     {
+      "code": "hr",
+      "name": "Hrvatski"
+    },
+    {
       "code": "hu",
       "name": "Magyar"
     },
@@ -117,6 +125,10 @@
     {
       "code": "ja",
       "name": "日本語"
+    },
+    {
+      "code": "jv",
+      "name": "Jawa"
     },
     {
       "code": "kk",
@@ -153,6 +165,10 @@
     {
       "code": "ms",
       "name": "Bahasa Melayu"
+    },
+    {
+      "code": "my",
+      "name": "မြန်မာ"
     },
     {
       "code": "nb",
@@ -197,6 +213,14 @@
     {
       "code": "sl",
       "name": "Slovenščina"
+    },
+    {
+      "code": "sr-Cyrl",
+      "name": "Српски (ћирилица)"
+    },
+    {
+      "code": "sr-Latn",
+      "name": "Srpski (latinica)"
     },
     {
       "code": "sv",

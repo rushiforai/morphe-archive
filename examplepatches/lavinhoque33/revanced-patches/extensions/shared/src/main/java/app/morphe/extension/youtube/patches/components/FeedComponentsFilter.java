@@ -227,7 +227,6 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
 
         communityPosts = new StringFilterGroup(
                 null,
-                "communities_entrypoint.e",
                 "images_post_responsive",
                 "images_post_root",
                 "images_post_slim",

@@ -28,6 +28,7 @@ import app.morphe.patches.telegram.misc.drafts.resolveLocalSearch
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.util.ControlFlow
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -112,18 +113,30 @@ class SearchOnlyMyChatsFixtureTest {
             val end = sites.tabs.end
             // 13.2's merged adapter keeps the list in an Object field, so the hook casts it first.
             val cast = sites.tabs.list.type != "Ljava/util/ArrayList;"
-            val hook = if (cast) 3 else 2
+            // 13.4 writes over the adapter once the list is read, so the hook hands over the register the list is in.
+            val held = sites.tabs.held
+            val hook = if (held != null) 1 else if (cast) 3 else 2
             assertEquals("$name: the row keeps every instruction it had", row.map(::operands),
                 rowAfter.indices.filter { it !in end until end + hook }.map { operands(rowAfter[it]) })
-            assertEquals("$name: the row's list goes to the runtime",
-                listOfNotNull(Opcode.IGET_OBJECT, Opcode.CHECK_CAST.takeIf { cast }, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
-                rowAfter.subList(end, end + hook + 1).map { it.opcode })
-            assertEquals("$name: it's the row's own list", sites.tabs.list.toString(), rowAfter[end].ref())
-            assertEquals("$name: read from the adapter", update.implementation!!.registerCount - 1, rowAfter[end].namedRegisters()[1])
-            if (cast) assertEquals("$name: as a list", listOf(Opcode.CHECK_CAST, listOf(rowAfter[end].namedRegisters()[0]), "Ljava/util/ArrayList;"),
-                operands(rowAfter[end + 1]))
-            assertEquals("$name: and handed over", listOf(rowAfter[end].namedRegisters()[0]), rowAfter[end + hook - 1].namedRegisters())
-            assertEquals("$name: to dropPublicTabs", DROP_PUBLIC_TABS, rowAfter[end + hook - 1].ref())
+            if (held != null) {
+                assertEquals("$name: the row's list goes to the runtime", listOf(listOf(Opcode.INVOKE_STATIC, listOf(held), DROP_PUBLIC_TABS),
+                    listOf(Opcode.RETURN_VOID, emptyList<Int>(), null)), rowAfter.subList(end, end + 2).map(::operands))
+                val read = row.indices.single { row[it].opcode == Opcode.IGET_OBJECT && row[it].ref() == sites.tabs.list.toString() }
+                assertEquals("$name: it's the register the row's own list was read into, from the adapter",
+                    listOf(held, update.implementation!!.registerCount - 1), row[read].namedRegisters())
+                if (cast) assertEquals("$name: and cast to a list there", listOf(Opcode.CHECK_CAST, listOf(held), "Ljava/util/ArrayList;"),
+                    operands(row[read + 1]))
+            } else {
+                assertEquals("$name: the row's list goes to the runtime",
+                    listOfNotNull(Opcode.IGET_OBJECT, Opcode.CHECK_CAST.takeIf { cast }, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
+                    rowAfter.subList(end, end + hook + 1).map { it.opcode })
+                assertEquals("$name: it's the row's own list", sites.tabs.list.toString(), rowAfter[end].ref())
+                assertEquals("$name: read from the adapter", update.implementation!!.registerCount - 1, rowAfter[end].namedRegisters()[1])
+                if (cast) assertEquals("$name: as a list", listOf(Opcode.CHECK_CAST, listOf(rowAfter[end].namedRegisters()[0]), "Ljava/util/ArrayList;"),
+                    operands(rowAfter[end + 1]))
+                assertEquals("$name: and handed over", listOf(rowAfter[end].namedRegisters()[0]), rowAfter[end + hook - 1].namedRegisters())
+                assertEquals("$name: to dropPublicTabs", DROP_PUBLIC_TABS, rowAfter[end + hook - 1].ref())
+            }
             val stockInto = ControlFlow.of(stock.getValue(System.identityHashCode(update))).let { flow ->
                 flow.instructions.indices.filter { end in flow.normal[it] } }
             val into = ControlFlow.of(update).let { flow -> flow.instructions.indices.filter { end in flow.normal[it] } }
@@ -215,10 +228,12 @@ class SearchOnlyMyChatsFixtureTest {
             fun literals(body: List<Instruction>) = body.filter { it.opcode == Opcode.CONST }.map { (it as NarrowLiteralInstruction).narrowLiteral }.toSet()
             assertEquals("$name: public tabs", setOf(1, 4, 6, 5), literals(stub("publicTab")))
             assertEquals("$name: Downloads", setOf(2), literals(stub("downloadsTab")))
+            // 13.4 keeps the type in a byte, so the stubs read it the way the titles do.
+            val typeRead = mapOf("I" to Opcode.IGET, "B" to Opcode.IGET_BYTE).getValue(sites.tabs.type.type)
             for (predicate in listOf("publicTab", "downloadsTab")) {
                 val body = stub(predicate)
                 assertTrue("$name: $predicate checks the item's class", body.any { it.opcode == Opcode.INSTANCE_OF && it.ref() == sites.tabs.item })
-                assertTrue("$name: $predicate reads its type", body.any { it.opcode == Opcode.IGET && it.ref() == sites.tabs.type.toString() })
+                assertTrue("$name: $predicate reads its type", body.any { it.opcode == typeRead && it.ref() == sites.tabs.type.toString() })
             }
             assertEquals("$name: the row from the pager", listOf(sites.tabs.adapter.toString(), sites.tabs.list.toString()),
                 stub("tabs").filter { it.opcode == Opcode.IGET_OBJECT }.map { it.ref() })
@@ -333,6 +348,11 @@ class SearchOnlyMyChatsFixtureTest {
             },
             Triple("row ends twice", "the tab row update no longer ends in one place") { _, sites ->
                 sites.tabs.update.addInstructions(0, "return-void")
+            },
+            // Neither the list's register nor the adapter's lasts to the row's end, so the hook has nothing to hand over.
+            Triple("row's list written over", "writes over this") { _, sites ->
+                val held = sites.tabs.held ?: sites.tabs.update.implementation!!.registerCount - 1
+                sites.tabs.update.addInstructionsAtControlFlowLabel(sites.tabs.end, "const/4 v$held, 0x0")
             },
             Triple("account answer ends twice", "the account search answer reader no longer ends in one place") { _, sites ->
                 sites.found.read.addInstructions(0, "return-void")

@@ -1,0 +1,105 @@
+package app.zaxor.patches.zalo
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private object NotificationPrivacyPostFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("I", "Landroid/app/Notification;", "L"),
+    filters = listOf(
+        string("notify_skipped"),
+        string("uid_changed"),
+        string("com.zing.zalo.intent.action.DELETE_NOTIFICATION"),
+        string("com.zing.zalo.intent.action.OPEN_NOTIFICATION"),
+        string("EXTRA_DATA_WRAP_NOTIFICATION_AUTO_CANCEL"),
+    ),
+)
+
+@Suppress("unused")
+val notificationPrivacyShieldPatch = patch(
+    name = "Notification privacy shield",
+    description = "Opt-in privacy shield in Zaxor Settings to hide Zalo message previews on the lock screen or rebuild stealth notifications everywhere (stripping avatars, shortcuts, MessagingStyle, actions, and RemoteViews) while keeping active calls untouched.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x0068FF,
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32)),
+    ))
+
+    dependsOn(nativeSignaturePatch)
+    extendWith("extensions/zalo.mpe")
+
+    execute {
+        registerApplied(PatchId.NOTIFICATION_PRIVACY_SHIELD)
+        check(NotificationPrivacyPostFingerprint.matchAll(1..1).size == 1)
+        val post = NotificationPrivacyPostFingerprint.method
+        val insns = post.implementation!!.instructions.toList()
+        // Hook every NotificationManager dispatch site in-place (replaceInstruction + addInstructions)
+        // so incoming branch labels always land on NotificationPrivacyShield.apply first, while
+        // entry-point hooks (NotificationHistory & NotificationCooldown) still read unmasked content.
+        val dispatchIndices = insns.withIndex().filter { (_, insn) ->
+            (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    ref.returnType == "V" &&
+                        ref.parameterTypes.map(CharSequence::toString) == listOf("I", "Landroid/app/Notification;")
+                } == true
+        }.map { it.index }
+        check(dispatchIndices.isNotEmpty()) { "NotificationManager dispatch call not found in notification poster" }
+
+        for (dispatchIdx in dispatchIndices.sortedDescending()) {
+            val dispatchInsn = insns[dispatchIdx]
+            val ref = (dispatchInsn as ReferenceInstruction).reference as MethodReference
+            val refDesc = "${ref.definingClass}->${ref.name}(ILandroid/app/Notification;)V"
+            val (recvReg, idReg, notifReg) = when (dispatchInsn) {
+                is FiveRegisterInstruction -> Triple(dispatchInsn.registerC, dispatchInsn.registerD, dispatchInsn.registerE)
+                is RegisterRangeInstruction -> Triple(
+                    dispatchInsn.startRegister,
+                    dispatchInsn.startRegister + 1,
+                    dispatchInsn.startRegister + 2,
+                )
+                else -> error("Unexpected invoke instruction format at index $dispatchIdx")
+            }
+            val applyCall = if (idReg < 16 && notifReg < 16) {
+                "invoke-static {v$idReg, v$notifReg}, $NOTIFICATION_PRIVACY->apply(ILandroid/app/Notification;)Landroid/app/Notification;"
+            } else {
+                check(notifReg == idReg + 1) { "Non-adjacent high registers v$idReg, v$notifReg at notification dispatch" }
+                "invoke-static/range {v$idReg .. v$notifReg}, $NOTIFICATION_PRIVACY->apply(ILandroid/app/Notification;)Landroid/app/Notification;"
+            }
+            val originalInvoke = if (recvReg < 16 && idReg < 16 && notifReg < 16) {
+                "invoke-virtual {v$recvReg, v$idReg, v$notifReg}, $refDesc"
+            } else {
+                check(idReg == recvReg + 1 && notifReg == recvReg + 2) {
+                    "Non-adjacent high registers v$recvReg, v$idReg, v$notifReg at notification dispatch"
+                }
+                "invoke-virtual/range {v$recvReg .. v$notifReg}, $refDesc"
+            }
+            post.replaceInstruction(dispatchIdx, applyCall)
+            post.addInstructions(
+                dispatchIdx + 1,
+                """
+                    move-result-object v$notifReg
+                    $originalInvoke
+                """.trimIndent(),
+            )
+        }
+        registerHooks(PatchId.NOTIFICATION_PRIVACY_SHIELD, post)
+        attachZaxorSettings("attachNotificationPrivacyShield")
+    }
+}

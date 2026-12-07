@@ -539,6 +539,10 @@ Comments show their replies right away, so there's no View replies to tap.	От�
 Load whole reply threads	Загружать все ответы в ветках
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Открытая ветка ответов продолжает загружаться при прокрутке, поэтому нажимать «Показать больше ответов» не нужно.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Показывать скрытые комментарии
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Комментарии, которые Facebook прячет за «Показать скрытые комментарии», загружаются сами при прокрутке до этой строки, как после нажатия на неё. Скрытые ответы тоже.
 Hide replies button	Скрывать кнопку ответов
 An open reply thread gets a Hide replies button, so you can close it again after reading.	В открытой ветке ответов появляется кнопка «Скрыть ответы», чтобы после чтения можно было свернуть ее.
 Hide replies	Скрыть ответы
@@ -861,6 +865,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android не сообщил, какие ссылки открываются здесь. Нажмите, чтобы проверить настройки Android.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 не сообщает, какие ссылки открываются здесь. Нажмите, чтобы открыть настройки приложения, затем выберите «Открывать по умолчанию».
 Choose which links open here	Выберите ссылки, которые будут открываться здесь
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Открывать ссылки Instagram в
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	Приложение, которое выбирает Android
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (не установлено)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android не может подтвердить подлинность пропатченного Facebook для ссылок Facebook. Если выбрать адреса вручную, такие ссылки будут открываться здесь. Остальные настройки ссылок сохраняются.
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Не удалось открыть настройки Android для этого приложения. Откройте сведения о приложении через значок Facebook, затем выберите «Открывать по умолчанию».
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -1265,6 +1275,12 @@ Watch history shortcut	Ярлык истории Watch
 Watch history isn't available in this build.	В этой сборке история Watch недоступна.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Добавляет историю Watch (просмотренные вами видео и Reels) в меню, открываемое долгим нажатием на значок Facebook, если для нее есть место, а также строку «История Watch» в разделе «Настройки и конфиденциальность». Существующие ярлыки остаются.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавляет историю Watch (просмотренные вами видео и Reels) в меню, открываемое долгим нажатием на значок Facebook, если для нее есть место. Существующие ярлыки остаются.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Отметки «Нравится» и реакции
+Likes and reactions shortcut	Ярлык отметок «Нравится» и реакций
+Likes and reactions isn't available in this build.	В этой сборке отметки «Нравится» и реакции недоступны.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Добавляет отметки «Нравится» и реакции (публикации и комментарии, которые вам понравились или на которые вы отреагировали) в меню, открываемое долгим нажатием на значок Facebook, если есть место, а также строку «Отметки „Нравится“ и реакции» в разделе «Настройки и конфиденциальность». Существующие ярлыки остаются.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавляет отметки «Нравится» и реакции (публикации и комментарии, которые вам понравились или на которые вы отреагировали) в меню, открываемое долгим нажатием на значок Facebook, если есть место. Существующие ярлыки остаются.
 # context: The optional matching mode for both post word lists.
 Match whole words	Совпадение целых слов
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Ищет только целые слова в обоих списках. Например, «кот» совпадает с «кот!», но не с «скот» или «коты».
@@ -2975,6 +2991,9 @@ The see-through bars keep %1$s percent of their color.	Прозрачные па
 Blur strength	Сила размытия
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	Насколько прозрачные панели размывают Ленту за собой, в процентах от обычного размытия, от %1$s, без размытия, до %2$s. Оставьте поле пустым, чтобы использовать %3$s. Размытию нужен Android 12 или новее.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	Лента за строкой состояния
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	На Главной Лента продолжается вверх за строкой состояния телефона, и публикации прокручиваются под временем и зарядом, а не обрываются у полосы цвета верхней панели. С «Прозрачные панели» эта полоса становится матовым стеклом, как панели. Нужен Android 15 или новее.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	Прозрачные панели размывают Ленту за собой как обычно. Введите число, чтобы изменить.
 # context: summary of that row when it's 0

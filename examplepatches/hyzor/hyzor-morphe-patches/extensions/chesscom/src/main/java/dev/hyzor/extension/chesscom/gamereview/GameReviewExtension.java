@@ -2,7 +2,7 @@
  * Copyright 2026 PrathxmOp
  * https://github.com/PrathxmOp/Prathxm-Patches
  *
- * Ported into Noam's chess.com patches (GPL-3.0).
+ * Ported into hyzor's chess.com patches (GPL-3.0).
  */
 
 package dev.hyzor.extension.chesscom.gamereview;
@@ -40,16 +40,51 @@ public final class GameReviewExtension {
 
     public static Object getFullGameAnalysisPermissions() {
         try {
-            Class<?> permClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
-            Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
-            Constructor<?> ctor = permClass.getConstructor(
-                boolean.class, boolean.class, boolean.class, boolean.class, quotaTypeClass
-            );
-            return ctor.newInstance(true, true, true, true, null);
+            return fullPermissions();
         } catch (Throwable t) {
             Log.e(TAG, "getFullGameAnalysisPermissions failed", t);
             return null;
         }
+    }
+
+    /**
+     * The "everything allowed, no quota" permissions object, built by shape: 4.10.33 gave the
+     * class two more flags after the quota type (unlimitedGameReview, advancedStats), so the
+     * five-parameter constructor the port used is gone. Every boolean is switched on and the
+     * quota type stays null, which is what the app's own FULL constant carries.
+     */
+    static Object fullPermissions() throws Exception {
+        Class<?> permissionClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
+        Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
+        Constructor<?> constructor = null;
+        for (Constructor<?> candidate : permissionClass.getConstructors()) {
+            Class<?>[] types = candidate.getParameterTypes();
+            if (types.length < 5
+                || types[types.length - 1].getName().endsWith("DefaultConstructorMarker")) continue;
+            boolean booleansOnly = true;
+            boolean hasQuota = false;
+            for (Class<?> type : types) {
+                if (type == boolean.class) continue;
+                if (type == quotaTypeClass && !hasQuota) {
+                    hasQuota = true;
+                    continue;
+                }
+                booleansOnly = false;
+                break;
+            }
+            if (!booleansOnly || !hasQuota) continue;
+            // The real constructor is the shortest match; the default-arguments copy is synthetic.
+            if (constructor == null || types.length < constructor.getParameterTypes().length) {
+                constructor = candidate;
+            }
+        }
+        if (constructor == null) throw new IllegalStateException("The analysis permissions constructor was not found");
+        Class<?>[] types = constructor.getParameterTypes();
+        Object[] arguments = new Object[types.length];
+        for (int i = 0; i < types.length; i++) {
+            arguments[i] = types[i] == boolean.class ? Boolean.TRUE : null;
+        }
+        return constructor.newInstance(arguments);
     }
 
     public static boolean getAnalysisPermission(boolean defaultValue, String permissionName) {

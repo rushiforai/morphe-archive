@@ -130,6 +130,58 @@ internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/**
+ * VisionCamera's shutter-sound decision. It returns true when the system
+ * requires the shutter click (JP/KR) or when the capture asks for it.
+ */
+internal object LocketPhotoShutterSoundFingerprint : Fingerprint(
+    definingClass = "LNf/o;",
+    name = "F",
+    parameters = listOf("Lcom/margelo/nitro/camera/CapturePhotoSettings;"),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/** Locket's repeating widget-refresh alarm scheduler. */
+internal object LocketWidgetAlarmConstructorFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/c;",
+    name = "<init>",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+/** Starts the repeating widget-refresh alarm. */
+internal object LocketWidgetAlarmStartFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/c;",
+    name = "a",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Maps VisionCamera's MirrorMode enum to CameraX's mirror flag. */
+internal object LocketMirrorModeValueFingerprint : Fingerprint(
+    definingClass = "LGf/f;",
+    name = "a",
+    parameters = listOf("Lcom/margelo/nitro/camera/MirrorMode;"),
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+)
+
+/** React Native's font loader; every family/style request passes through it. */
+internal object LocketReactFontLoaderFingerprint : Fingerprint(
+    definingClass = "LS8/a\$b;",
+    name = "b",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "I",
+        "Landroid/content/res/AssetManager;"
+    ),
+    returnType = "Landroid/graphics/Typeface;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
 /** VisionCamera's photo-output options; supplies the JPEG quality to CameraX. */
 internal object LocketPhotoOutputGetQualityFingerprint : Fingerprint(
     definingClass = "Lcom/margelo/nitro/camera/PhotoOutputOptions;",

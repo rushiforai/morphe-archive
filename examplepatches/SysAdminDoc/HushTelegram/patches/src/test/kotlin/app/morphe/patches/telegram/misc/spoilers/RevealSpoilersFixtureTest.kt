@@ -47,10 +47,14 @@ import app.morphe.util.names.tgMutableClassDefBy
 private const val SEND_PARAMS = "Lorg/telegram/messenger/SendMessagesHelper\$SendMessageParams;"
 private const val BLUR_CHECK = "$MESSAGE_OBJECT->needDrawBluredPreview()Z"
 private const val BLURRED_HOOK = "$SPOILERS->blurred(Ljava/lang/Object;)Z"
-private const val FORCE_PREVIEW = "Lorg/telegram/messenger/ImageReceiver;->setForcePreview(Z)V"
+// 13.4 inlines ImageReceiver.setForcePreview into a write of its field.
+private const val FORCE_PREVIEW = "Lorg/telegram/messenger/ImageReceiver;->forcePreview:Z"
 private const val CAN_DOWNLOAD = "Lorg/telegram/messenger/DownloadController;->canDownloadMedia($MESSAGE_OBJECT)Z"
 private const val LOADS_PHOTO = "$SPOILERS->loadsPhoto(Ljava/lang/Object;Ljava/lang/Object;)Z"
-private const val CORE = "(Landroid/view/View;Landroid/text/Layout;IILandroid/text/Spanned;Ljava/util/Stack;Ljava/util/List;Ljava/util/ArrayList;)V"
+// 13.4's R8 narrows the cover list to the ArrayList it always is.
+private val CORES = listOf("Ljava/util/List;", "Ljava/util/ArrayList;").map { list ->
+    "(Landroid/view/View;Landroid/text/Layout;IILandroid/text/Spanned;Ljava/util/Stack;${list}Ljava/util/ArrayList;)V" }
+private fun String.endsWithCore() = CORES.any { endsWith(it) }
 
 /** MessageObject, SpoilerEffect and its span, every class that checks media spoilers, and the runtime. */
 class RevealSpoilersFixtureTest {
@@ -214,13 +218,17 @@ class RevealSpoilersFixtureTest {
         // keeps its cover. A new caller fails here so it gets the same review.
         // Reviewed 2026-11-07 for 13.2: two helpers built around a chat bubble (each takes the
         // ChatMessageCell it draws for) now draw part of its media, and the bubble keeps 13 of its 14.
+        // Reviewed 2026-12-05 for 13.4: a new view that lays out a message's photos (play's Lc54, a
+        // FrameLayout) asks whether a photo can show in full before it picks the image to load, so it draws media too.
+        // Its text view (play's Li54, the only one it makes) covers spoilers in its text through the same
+        // core as the others, so the patched core covers it too and text covers go from 7 to 8.
         for (build in Fixtures.declaredBuilds()) {
             val methods = hosts(build).flatMap { it.methods }
             val checks = methods.filter { m -> m.controlBody().any { it.controlRef() == HAS_MEDIA_SPOILERS } }
-            assertEquals("${build.name}: media checks ${checks.map { key(it) }}", 29, checks.size)
-            val covers = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef()?.endsWith(CORE) == true } }
-                .flatMap { it.methods }.count { m -> m.controlBody().any { it.controlRef()?.endsWith(CORE) == true } }
-            assertEquals("${build.name}: text covers", 7, covers)
+            assertEquals("${build.name}: media checks ${checks.map { key(it) }}", 30, checks.size)
+            val covers = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef()?.endsWithCore() == true } }
+                .flatMap { it.methods }.count { m -> m.controlBody().any { it.controlRef()?.endsWithCore() == true } }
+            assertEquals("${build.name}: text covers", 8, covers)
         }
     }
 
@@ -277,11 +285,11 @@ class RevealSpoilersFixtureTest {
     /** MessageObject and its text layout, SpoilerEffect and its span, and every class that checks or sends media spoilers. */
     private fun loadHosts(build: File): List<ClassDef> {
         val found = FixtureDex.classesWhere(build, { true }) { method ->
-            (AccessFlags.STATIC.isSet(method.accessFlags) && method.toString().endsWith(CORE)) ||
+            (AccessFlags.STATIC.isSet(method.accessFlags) && method.toString().endsWithCore()) ||
                 method.controlBody().any { it.controlRef() == HAS_MEDIA_SPOILERS || it.controlRef() == "$SEND_PARAMS->hasMediaSpoilers:Z" }
         }
-        val effect = found.single { cls -> cls.methods.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.toString().endsWith(CORE) } }
-        val span = effect.methods.single { it.toString().endsWith(CORE) }.controlBody()
+        val effect = found.single { cls -> cls.methods.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.toString().endsWithCore() } }
+        val span = effect.methods.single { it.toString().endsWithCore() }.controlBody()
             .mapNotNull { (it as? ReferenceInstruction)?.takeIf { i -> i.opcode == Opcode.CONST_CLASS }?.reference as? TypeReference }.single().type
         return (found + FixtureDex.classes(build, setOf(MESSAGE_OBJECT, TEXT_BLOCKS, SEND_PARAMS, span)).values)
             .associateBy { it.type }.values.map(ImmutableClassDef::of)

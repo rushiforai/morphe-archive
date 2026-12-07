@@ -421,6 +421,24 @@ jobs:
           console.log('PASS: unused npm publication plugin disabled, Node 26, semantic-release import');
           NODE
 
+      - name: Generate and test isolated semantic-release 26 migration
+        if: >-
+          github.ref == 'refs/heads/dev' &&
+          (github.event_name == 'workflow_dispatch' ||
+          startsWith(github.event.head_commit.message, 'build: validate remaining toolchain updates'))
+        run: bash .github/scripts/validate-semantic-release-26.sh "$RUNNER_TEMP/semantic-release-26-candidate"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: >-
+          github.ref == 'refs/heads/dev' &&
+          (github.event_name == 'workflow_dispatch' ||
+          startsWith(github.event.head_commit.message, 'build: validate remaining toolchain updates'))
+        with:
+          name: semantic-release-26-candidate
+          path: ${{ runner.temp }}/semantic-release-26-candidate/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
+
   actions-lock-verify:
     if: github.ref != 'refs/heads/v2.0.0-dev'
     name: Verify GitHub official workflow lockfile
@@ -785,6 +803,9 @@ jobs:
           if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](1[123456789]|2[0123456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1)[[:space:]]*$' gradle.properties; then
             python3 porting/revisions/v2.3.3-dev.11/test_motion241.py
             ./gradlew :patches:compileJava :patches:compileKotlin :patches:compileNicoidHelpers --no-daemon
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
+            # Verify current source and D8 without rebuilding the published MPP.
+            ./gradlew :patches:compileJava :patches:compileKotlin :patches:nicoidHelpersDex --no-daemon
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.3.0-mpp.sh
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
@@ -833,6 +854,15 @@ jobs:
           fi
           if [[ "$version" == "2.3.2-dev.1" || "$version" == "2.3.2-dev.2" || "$version" == "2.3.3-dev.1" || "$version" == "2.3.3-dev.2" || "$version" == "2.3.3-dev.3" || "$version" == "2.3.3-dev.4" || "$version" == "2.3.3-dev.5" || "$version" == "2.3.3-dev.6" || "$version" == "2.3.3-dev.7" || "$version" == "2.3.3-dev.8" || "$version" == "2.3.3-dev.9" || "$version" == "2.3.3-dev.10" || "$version" == "2.3.3-dev.11" || "$version" == "2.3.3-dev.12" || "$version" == "2.3.3-dev.13" || "$version" == "2.3.3-dev.14" || "$version" == "2.3.3-dev.15" || "$version" == "2.3.3-dev.16" || "$version" == "2.3.3-dev.17" || "$version" == "2.3.3-dev.18" || "$version" == "2.3.3-dev.19" || "$version" == "2.3.3-dev.20" || "$version" == "2.3.3-dev.21" || ( "$version" == "2.3.3-dev.22" || "$version" == "2.3.3-dev.23" || "$version" == "2.3.3-dev.24" || "$version" == "2.3.3-dev.25" || "$version" == "2.3.3-dev.26" || "$version" == "2.3.3-dev.27" || "$version" == "2.3.3-dev.28" || "$version" == "2.3.3-dev.29" || "$version" == "2.3.3-dev.30" || "$version" == "2.3.3-dev.31" || "$version" == "2.3.3-dev.32" || "$version" == "2.3.3-dev.33" || "$version" == "2.3.3-dev.34" || "$version" == "2.3.3-dev.35" || "$version" == "2.3.3-dev.36" || "$version" == "2.3.3-dev.37" || "$version" == "2.3.3-dev.38" || "$version" == "2.3.3-dev.39" || "$version" == "2.3.3-dev.40" || "$version" == "2.3.3-dev.41" || "$version" == "2.3.3-dev.42" || "$version" == "2.3.3-dev.43" || "$version" == "2.3.3-dev.44" || "$version" == "2.3.3-dev.45" || "$version" == "2.3.3-dev.46" || "$version" == "2.3.3-dev.47" || "$version" == "2.3.3-dev.48" || "$version" == "2.3.3-dev.49" || "$version" == "2.3.3-dev.50" || "$version" == "2.3.3-dev.51" || "$version" == "2.3.3-dev.52" || "$version" == "2.3.3-dev.53" || "$version" == "2.4.0-rc.1" ) ]]; then
             echo "Use the independent cumulative hotfix job; do not distribute raw Gradle MPP."
+            exit 0
+          fi
+          if [[ "$version" == "2.4.0" ]]; then
+            published="$RUNNER_TEMP/patches-2.4.0.mpp"
+            curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 180 https://github.com/chikuwadon/nicoid-re-patches/releases/download/v2.4.0/patches-2.4.0.mpp -o "$published"
+            echo "1a7522b45ca9a7007cd7409d9d926a08b88a85202e0b834a767c78507ebdb639  $published" | sha256sum -c -
+            python3 .github/scripts/verify_android_mpp.py "$published" 2.4.0
+            python3 .github/scripts/verify_runtime_inventory.py "$published" 2.4.0
+            echo "PASS: immutable published v2.4.0 verified; no duplicate delivery artifacts"
             exit 0
           fi
           output="/tmp/nicoid-re-$version.mpp"
@@ -1280,6 +1310,31 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 2
+
+  v241-candidate:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true
+      - name: Verify patched Java 25 runtime
+        run: python3 .github/scripts/verify-java25-cspu.py
+      - name: Build and verify development candidate
+        run: bash porting/revisions/v2.4.1-dev.1/build_candidate.sh "$RUNNER_TEMP/v241-inputs" "$RUNNER_TEMP/nicoid-re-v2.4.1-dev.10.mpp" 2.4.1-dev.10
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nicoid-re-v2.4.1-dev.10-mpp
+          path: ${{ runner.temp }}/nicoid-re-v2.4.1-dev.10.mpp
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   v231-hotfix:
     name: Build cumulative hotfix candidate (no publication)

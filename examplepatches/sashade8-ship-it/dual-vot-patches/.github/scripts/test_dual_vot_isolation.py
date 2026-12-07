@@ -114,7 +114,17 @@ class DualVoTIsolationTests(unittest.TestCase):
         request = request.split("\n    }", 1)[0]
         self.assertIn("DirectStreamClients.ORDER, false, true", request)
         self.assertNotIn("cache.", request)
-        self.assertIn("if (!isDownload && !directStreamsOnly) passFetchGate", streaming)
+        constructor = streaming.split("private StreamingDataRequest(", 1)[1].split("\n    }", 1)[0]
+        if "playbackFetchesInProgress" in streaming:
+            self.assertIn("final boolean isPlaybackFetch = !isDownload && !directStreamsOnly;", constructor)
+            self.assertIn("if (isPlaybackFetch) passFetchGate(videoId);", constructor)
+            self.assertIn("if (isPlaybackFetch) playbackFetchesInProgress.incrementAndGet();", constructor)
+            self.assertRegex(
+                constructor,
+                r"} finally \{\s+if \(isPlaybackFetch\) playbackFetchesInProgress\.decrementAndGet\(\);",
+            )
+        else:
+            self.assertIn("if (!isDownload && !directStreamsOnly) passFetchGate(videoId);", constructor)
         self.assertIn("if (!isDownload && !directStreamsOnly)", streaming)
 
 

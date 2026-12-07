@@ -17,6 +17,7 @@ import java.util.Map;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.ScreenDialogs;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
@@ -58,7 +59,11 @@ public final class ChatInfo {
         }
     }
 
-    /** Hook (ReplaceCalls of Map.get where Twitch's badge registry finds a badge's image): notes which badge it is. */
+    /**
+     * Hook (ReplaceCalls of Map.get where Twitch's badge registry finds a badge's image): reads it once, and notes
+     * which badge it is. An error of the read goes on to Twitch as it would without ViolaTV; one of the noting stops
+     * the feature, but for the registry's other maps, keyed by something else (a ClassCastException of the key).
+     */
     public static Object badge(Map<?, ?> versions, Object key) {
         Object url = null;
         boolean read = false;
@@ -66,12 +71,11 @@ public final class ChatInfo {
             url = versions.get(key);
             read = true;
             if (url instanceof String && on()) BADGES.put((String) url, new String[] {setOf(key), versionOf(key)});
-        } catch (ClassCastException notABadgeKey) {
-            // The registry's other maps are keyed by something else.
         } catch (Throwable error) {
-            Guard.failed(FEATURE, error);
+            if (!read) throw error;
+            if (!(error instanceof ClassCastException)) Guard.failed(FEATURE, error);
         }
-        return read ? url : versions.get(key);
+        return url;
     }
 
     /** What an image in chat is, in words: its name or code, and what kind and source. */
@@ -128,7 +132,7 @@ public final class ChatInfo {
                         // An image of another kind: only its text is known.
                     }
                 }
-                new AlertDialog.Builder(view.getContext()).setTitle(text).setMessage(describe(text, url, size)).setPositiveButton(android.R.string.ok, null).show();
+                ScreenDialogs.keep(new AlertDialog.Builder(view.getContext()).setTitle(text).setMessage(describe(text, url, size)).setPositiveButton(android.R.string.ok, null).show(), FEATURE);
             } catch (Throwable error) {
                 Guard.failed(FEATURE, error);
             }

@@ -26,6 +26,17 @@ public class HostNamesTest {
     /** A subclass, the way MessageObject's runtime class can be one. */
     public static class Child extends Renamed {}
 
+    /** 13.4's MessagesStorage: R8 dropped the queue's getter and its callers read the field. */
+    public static class GetterDropped {
+        public final Object a = "field";
+    }
+
+    /** A build that kept the getter next to its field. */
+    public static class GetterKept {
+        public final Object a = "field";
+        public Object i0() { return "getter"; }
+    }
+
     private static final String OWNER = Renamed.class.getName();
 
     @After
@@ -64,6 +75,21 @@ public class HostNamesTest {
         HostNames.useTable("m " + OWNER + " getSize () T1\nf " + OWNER + " currentAccount I1\n");
         assertEquals(42L, HostNames.method(Child.class, "getSize").invoke(new Child()));
         assertEquals(3, HostNames.field(Child.class, "currentAccount").getInt(new Child()));
+    }
+
+    @Test
+    public void aDroppedGetterReadsItsField() throws Exception {
+        HostNames.useTable("f " + GetterDropped.class.getName() + " storageQueue a\n"
+                + "f " + GetterKept.class.getName() + " storageQueue a\n"
+                + "m " + GetterKept.class.getName() + " getStorageQueue () i0\n");
+        assertEquals("field", HostNames.getterOrField(new GetterDropped(), "getStorageQueue", "storageQueue"));
+        assertEquals("getter", HostNames.getterOrField(new GetterKept(), "getStorageQueue", "storageQueue"));
+        try {
+            HostNames.getterOrField(new Renamed(), "getStorageQueue", "storageQueue");
+            fail("neither the getter nor its field");
+        } catch (NoSuchFieldException expected) {
+            // A build with neither still fails the way reflection does.
+        }
     }
 
     @Test

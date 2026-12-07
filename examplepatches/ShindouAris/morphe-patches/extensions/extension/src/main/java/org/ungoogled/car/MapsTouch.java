@@ -15,8 +15,7 @@ import android.view.MotionEvent;
 final class MapsTouch {
     /** A gesture with no news for this long has ended: the finger lifts. */
     private static final long IDLE_MS = 120;
-    private static final long TAP_MS = 40;
-    private static final float START_SPAN = 200f;
+    private static final float MIN_HALF_SPAN = 30f;
 
     /** Where the touches go. The event is only valid during the call. */
     interface Target {
@@ -49,15 +48,18 @@ final class MapsTouch {
     }
 
     void size(int width, int height) {
+        if (this.width == width && this.height == height) return;
+        end();
         this.width = width;
         this.height = height;
     }
 
     void click(float cx, float cy) {
         end();
-        long down = SystemClock.uptimeMillis();
-        send(down, down, MotionEvent.ACTION_DOWN, cx, cy);
-        main.postDelayed(() -> send(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, cx, cy), TAP_MS);
+        // The host has already recognized the tap. Queue both events before another gesture arrives.
+        long now = SystemClock.uptimeMillis();
+        send(now, now, MotionEvent.ACTION_DOWN, cx, cy);
+        send(now, now, MotionEvent.ACTION_UP, cx, cy);
     }
 
     /** [dx], [dy]: how far the content moved since the last call, as GestureDetector.onScroll gives it. */
@@ -94,25 +96,26 @@ final class MapsTouch {
 
     /** [factor] above 1 zooms in. */
     void scale(float fx, float fy, float factor) {
+        if (width < 2 || height < 2 || !Float.isFinite(factor) || factor <= 0) return;
         if (dragging) end();
         main.removeCallbacks(idle);
         long now = SystemClock.uptimeMillis();
-        float limit = Math.min(width, height) * 0.45f;
-        if (pinching && (span * factor < 30f || span * factor > limit)) {
-            // The fingers cannot spread or close any further: lift and start again.
-            sendPinch(MotionEvent.ACTION_CANCEL, now);
-            pinching = false;
-        }
+        float maxSpan = (Math.min(width, height) - 1) * 0.45f;
+        float minSpan = Math.min(MIN_HALF_SPAN, maxSpan / 4f);
+        factor = clamp(factor, minSpan / maxSpan, maxSpan / minSpan);
+        if (pinching && (span * factor < minSpan || span * factor > maxSpan)) endPinch(now);
         if (!pinching) {
             pinching = true;
             downTime = now;
-            span = START_SPAN;
+            // Start with room to zoom either way. After a restart, leave room for this callback's step.
+            float middle = (float) Math.sqrt(minSpan * maxSpan);
+            span = clamp(middle, Math.max(minSpan, minSpan / factor), Math.min(maxSpan, maxSpan / factor));
             focusX = fx;
             focusY = fy;
             sendPinch(MotionEvent.ACTION_DOWN, now);
             sendPinch(MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), now);
         }
-        span = Math.max(30f, Math.min(limit, span * factor));
+        span = clamp(span * factor, minSpan, maxSpan);
         focusX = fx;
         focusY = fy;
         sendPinch(MotionEvent.ACTION_MOVE, now);
@@ -127,11 +130,17 @@ final class MapsTouch {
             dragging = false;
             send(downTime, now, MotionEvent.ACTION_UP, x, y);
         }
-        if (pinching) {
-            pinching = false;
-            sendPinch(MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), now);
-            sendPinch(MotionEvent.ACTION_UP, now);
-        }
+        if (pinching) endPinch(now);
+    }
+
+    private void endPinch(long now) {
+        pinching = false;
+        sendPinch(MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), now);
+        sendPinch(MotionEvent.ACTION_UP, now);
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private void send(long down, long now, int action, float px, float py) {
@@ -150,13 +159,15 @@ final class MapsTouch {
         int count = actionMasked == MotionEvent.ACTION_DOWN || actionMasked == MotionEvent.ACTION_UP ? 1 : 2;
         MotionEvent.PointerProperties[] properties = new MotionEvent.PointerProperties[count];
         MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[count];
+        float centerX = clamp(focusX, span, width - 1 - span);
+        float centerY = clamp(focusY, 0, height - 1);
         for (int i = 0; i < count; i++) {
             properties[i] = new MotionEvent.PointerProperties();
             properties[i].id = i;
             properties[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
             coords[i] = new MotionEvent.PointerCoords();
-            coords[i].x = focusX + (i == 0 ? -span : span);
-            coords[i].y = focusY;
+            coords[i].x = centerX + (i == 0 ? -span : span);
+            coords[i].y = centerY;
             coords[i].pressure = 1f;
             coords[i].size = 1f;
         }

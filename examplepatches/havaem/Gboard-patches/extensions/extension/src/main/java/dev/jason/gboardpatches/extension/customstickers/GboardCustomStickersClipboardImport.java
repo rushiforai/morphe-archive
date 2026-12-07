@@ -56,8 +56,8 @@ public final class GboardCustomStickersClipboardImport {
             throws ReflectiveOperationException {
         Class<?> keyboard = Class.forName(
                 "com.google.android.apps.inputmethod.libs.clipboard.ClipboardKeyboard", false, loader);
-        Class<?> adapterClass = Class.forName("fqn", false, loader);
-        Class<?> clip = Class.forName("fpk", false, loader);
+        Class<?> adapterClass = Class.forName("fsc", false, loader);
+        Class<?> clip = Class.forName("fqz", false, loader);
         adapter = field(keyboard, "c", adapterClass);
         selection = field(adapterClass, "g", SparseArray.class);
         text = method(clip, "i");

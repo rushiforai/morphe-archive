@@ -20,7 +20,10 @@ import app.morphe.patches.telegram.misc.extension.writeStub
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.patches.telegram.misc.localcontrols.configInt
 import app.morphe.patches.telegram.misc.localcontrols.controlShape
+import app.morphe.patches.telegram.misc.localcontrols.readConfigInt
+import app.morphe.patches.telegram.misc.localcontrols.requireConfigInts
 import app.morphe.patches.telegram.misc.localcontrols.requireReachable
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.call
@@ -65,6 +68,7 @@ private const val LIST = "Ljava/util/ArrayList;"
 private const val OBJECT = "Ljava/lang/Object;"
 /** How a storage lambda's case key gets loaded. */
 private val KEY_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+private val KEY_TYPES = setOf("I", "B", "S")
 internal const val REQUEST_DELEGATE = "Lorg/telegram/tgnet/RequestDelegate;"
 internal const val TL_ERROR = "Lorg/telegram/tgnet/TLRPC\$TL_error;"
 internal const val GET_FILTERS = "Lorg/telegram/tgnet/TLRPC\$TL_messages_getDialogFilters;"
@@ -78,8 +82,9 @@ internal const val IS_PREMIUM = "$USER_CONFIG->isPremium()Z"
 internal const val CONTROLLER_INSTANCE = "$MESSAGES_CONTROLLER->getInstance(I)$MESSAGES_CONTROLLER"
 internal const val FILTERS = "$MESSAGES_CONTROLLER->dialogFilters:Ljava/util/ArrayList;"
 internal const val FILTERS_LOADED = "$MESSAGES_CONTROLLER->dialogFiltersLoaded:Z"
-internal const val LIMIT_DEFAULT = "$MESSAGES_CONTROLLER->dialogFiltersLimitDefault:I"
-internal const val LIMIT_PREMIUM = "$MESSAGES_CONTROLLER->dialogFiltersLimitPremium:I"
+/** The folder limits, which 13.4 keeps in AppGlobalConfig. */
+internal val LIMIT_DEFAULT = configInt("dialogFiltersLimitDefault")
+internal val LIMIT_PREMIUM = configInt("dialogFiltersLimitPremium")
 internal const val FILTERS_BY_ID = "$MESSAGES_CONTROLLER->dialogFiltersById:Landroid/util/SparseArray;"
 internal const val ADD_FILTER = "$MESSAGES_CONTROLLER->addFilter(${LOCAL_FILTER}Z)V"
 internal const val REMOVE_FILTER = "$MESSAGES_CONTROLLER->removeFilter($LOCAL_FILTER)V"
@@ -244,7 +249,8 @@ private fun BytecodePatchContext.postedFolderStorage(method: String, what: Strin
                 val roles = init.parameterTypes.mapIndexed { n, type ->
                     val register = passed.getOrNull(n + 1)
                     when {
-                        type.toString() == "I" && register in constants -> "key"
+                        // 13.4's R8 passes a merged lambda's case as a byte.
+                        type.toString() in KEY_TYPES && register in constants -> "key"
                         type.toString() == "Z" -> "flag"
                         !type.startsWith("L") -> "?"
                         register == storage -> "storage"
@@ -401,11 +407,11 @@ private fun BytecodePatchContext.writeChatTypeFolderStubs(site: ChatTypeFoldersS
         invoke-virtual {p0}, $IS_PREMIUM
         move-result p0
         if-eqz p0, :hush_free
-        iget p0, v0, $LIMIT_PREMIUM
+        ${readConfigInt("p0", "v0", LIMIT_PREMIUM)}
         add-int/lit8 p0, p0, -0x1
         return p0
         :hush_free
-        iget p0, v0, $LIMIT_DEFAULT
+        ${readConfigInt("p0", "v0", LIMIT_DEFAULT)}
         return p0
     """)
     // Telegram's request callback, for the extension's Proxy, and the name of the error a request was refused with.
@@ -678,7 +684,7 @@ internal fun BytecodePatchContext.resolveChatTypeFolders(): ChatTypeFoldersSite 
 
     for ((reference, static) in listOf(SELECTED_ACCOUNT to true, USER_CONFIG_INSTANCE to true, CLIENT_ACTIVATED to false,
         CLIENT_USER_ID to false, IS_PREMIUM to false, CONTROLLER_INSTANCE to true, FILTERS to false, FILTERS_LOADED to false,
-        LIMIT_DEFAULT to false, LIMIT_PREMIUM to false, FILTERS_BY_ID to false, ADD_FILTER to false, REMOVE_FILTER to false,
+        FILTERS_BY_ID to false, ADD_FILTER to false, REMOVE_FILTER to false,
         STORAGE_INSTANCE to true, NOTIFICATIONS_INSTANCE to true,
         FILTERS_UPDATED to true, post.toString() to false, LOCAL_INIT to false, LOCAL_ID to false, LOCAL_FLAGS to false,
         LOCAL_NAME to false, LOCAL_COLOR to false, LOCAL_UNREAD to false, LOCAL_PENDING_UNREAD to false,
@@ -691,6 +697,7 @@ internal fun BytecodePatchContext.resolveChatTypeFolders(): ChatTypeFoldersSite 
         SERVER_FILTERS_LIST to false, FILTER_FLAGS to false, FILTER_COLOR to false)) {
         requireReachable(reference, static)
     }
+    requireConfigInts(LIMIT_DEFAULT, LIMIT_PREMIUM)
     val save = postedFolderStorage(SAVE_FILTER, "save", setOf(listOf(LOCAL_FILTER, "Z"), listOf(LOCAL_FILTER, "Z", "Z")))
     if (save == null) requireReachable(SAVE_FILTER, false)
     val delete = postedFolderStorage(DELETE_FILTER, "delete", setOf(listOf(LOCAL_FILTER)))

@@ -1,15 +1,19 @@
 // patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/shared/Media3HookHelper.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Dynamic DEX hooks for VideoTransformer & Media3 DefaultEncoderFactory
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Dynamic DEX hooks for VideoTransformer, Media3 DefaultEncoderFactory & No-Crop video layout
+// Media3 Presentation No-Crop layout hook adapted with GPL-3.0 attribution from k4z3x0r/kazexor-patches.
 
 package io.github.ryuuseiakira.locket.patches.shared
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -40,24 +44,138 @@ private val defaultEncoderFactoryAnchorFingerprint = Fingerprint(
 )
 
 /**
- * Idempotent DEX hook installer shared by `HighQualityMediaPatch` and `VideoPassthroughPatch`:
+ * Idempotent DEX hook installer shared by `HighQualityMediaPatch`, `VideoPassthroughPatch`,
+ * `VideoUploadPatch`, and `NoCropGalleryFitPatch`:
  *
  * 1. Hooks `VideoTransformer.cropVideo` right after `File.createTempFile` + both `DOUBLE_TO_INT`
  *    conversions to call `LocketVideoHelper.tryPassthroughOrPrepareTranscode(...)` (returning early
  *    when lossless square passthrough handled the video) and calls `clearTargetVideoBitrate()` on
  *    every normal/catch exit path.
- * 2. Dynamically resolves Media3's obfuscated `VideoEncoderSettings`, its `Builder`, its `setBitrate(I)`
+ * 2. Hooks `VideoTransformer`'s completion listener (`onCompleted`) to report the actual finished
+ *    `.mp4` output file to `LocketVideoHelper.onTranscodeCompleted(File)` for size telemetry.
+ * 3. Dynamically resolves Media3's obfuscated `VideoEncoderSettings`, its `Builder`, its `setBitrate(I)`
  *    and `build()` methods, and `DefaultEncoderFactory.<init>(Builder)` without hardcoding any R8
  *    names, injecting an adaptive bitrate override right before `DefaultEncoderFactory.<init>` returns.
  */
 internal fun installVideoTransformerAndEncoderHooks() {
     val cropMethod = cropVideoFingerprint.method
-    if (cropMethod.containsCallTo(LOCKET_VIDEO_HELPER_CLASS)) {
+    if (cropMethod.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "tryPassthroughOrPrepareTranscode")) {
         return
     }
 
+    val listenerPrefix = VIDEO_TRANSFORMER_CLASS.removeSuffix(";") + "$"
+    val listenerTypes = cropMethod.instructions
+        .asSequence()
+        .filter { it.opcode == Opcode.NEW_INSTANCE }
+        .mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }
+        .filter { it.startsWith(listenerPrefix) }
+        .distinct()
+        .toList()
+    if (listenerTypes.size != 1) {
+        throw PatchException(
+            "Expected 1 VideoTransformer completion listener class in cropVideo, found ${listenerTypes.size}.",
+        )
+    }
+    val listenerType = listenerTypes.single()
+
     hookVideoTransformerCropVideo(cropMethod)
+    hookVideoTransformerCompletionListener(listenerType)
     hookMedia3DefaultEncoderFactory()
+}
+
+/**
+ * Idempotent Media3 No-Crop video layout hook installer (adapted with GPL-3.0 attribution from
+ * k4z3x0r/kazexor-patches):
+ * 1. Ensures `VideoTransformer.cropVideo` has audio-preserving passthrough/staging hooks installed.
+ * 2. Wraps `Presentation.createForWidthAndHeight(w, h, layout)` layout arg via
+ *    `LocketVideoHelper.resolveVideoLayout(I)I` (switching to `LAYOUT_SCALE_TO_FIT (0)` when
+ *    Video No-Crop Fit is enabled).
+ */
+internal fun installVideoNoCropHook() {
+    installVideoTransformerAndEncoderHooks()
+
+    val cropMethod = cropVideoFingerprint.method
+    if (!cropMethod.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "resolveVideoLayout")) {
+        hookCropVideoNoCropLayout(cropMethod)
+    }
+}
+
+private fun hookCropVideoNoCropLayout(cropMethod: MutableMethod) {
+    val insns = cropMethod.instructions
+    val lastDoubleToIntIdx = insns.indexOfLast { it.opcode == Opcode.DOUBLE_TO_INT }
+    if (lastDoubleToIntIdx < 0) {
+        throw PatchException("Expected DOUBLE_TO_INT instructions before Presentation call in VideoTransformer.cropVideo.")
+    }
+
+    // Find Presentation.createForWidthAndHeight(int, int, int) -> Presentation static call after DOUBLE_TO_INT.
+    var presIdx = -1
+    var wRawReg = -1
+    var hRawReg = -1
+    var layoutRawReg = -1
+    var presMethodRef: MethodReference? = null
+    for (i in (lastDoubleToIntIdx + 1) until insns.size) {
+        val insn = insns[i]
+        if (insn.opcode == Opcode.INVOKE_STATIC && insn is FiveRegisterInstruction && insn is ReferenceInstruction) {
+            val ref = insn.reference as? MethodReference ?: continue
+            if (ref.parameterTypes.size == 3 &&
+                ref.parameterTypes.all { it.toString() == "I" } &&
+                ref.returnType.startsWith("L") &&
+                ref.returnType == ref.definingClass
+            ) {
+                presIdx = i
+                wRawReg = insn.registerC
+                hRawReg = insn.registerD
+                layoutRawReg = insn.registerE
+                presMethodRef = ref
+                break
+            }
+        }
+    }
+    if (presIdx < 0 || layoutRawReg < 0 || layoutRawReg > 15 || wRawReg !in 0..15 || hRawReg !in 0..15 || presMethodRef == null) {
+        throw PatchException(
+            "Could not locate Media3 Presentation(III) call in VideoTransformer.cropVideo (idx=$presIdx, reg=$layoutRawReg).",
+        )
+    }
+
+    val layoutReadLater = cropMethod.isRegisterReadFrom(presIdx + 1, layoutRawReg)
+    val mustPreserveLayoutReg = layoutReadLater || layoutRawReg == wRawReg || layoutRawReg == hRawReg
+    val deadLayoutScratchReg = if (mustPreserveLayoutReg) {
+        cropMethod.findDeadLocalRegister(
+            startIndex = presIdx,
+            excludedRegs = setOf(wRawReg, hRawReg, layoutRawReg),
+            maxRegisterExclusive = 16,
+        ) ?: throw PatchException(
+            "Layout register r$layoutRawReg must be preserved across Presentation(III) and no dead local < 16 is available in VideoTransformer.cropVideo.",
+        )
+    } else {
+        -1
+    }
+
+    val layoutName = cropMethod.smaliRegisterName(layoutRawReg)
+    if (!mustPreserveLayoutReg) {
+        cropMethod.addInstructions(
+            presIdx,
+            """
+                invoke-static {$layoutName}, $LOCKET_VIDEO_HELPER_CLASS->resolveVideoLayout(I)I
+                move-result $layoutName
+            """.trimIndent(),
+        )
+    } else {
+        val wName = cropMethod.smaliRegisterName(wRawReg)
+        val hName = cropMethod.smaliRegisterName(hRawReg)
+        val deadName = cropMethod.smaliRegisterName(deadLayoutScratchReg)
+        cropMethod.replaceInstruction(
+            presIdx,
+            "invoke-static {$wName, $hName, $deadName}, ${presMethodRef.definingClass}->${presMethodRef.name}(III)${presMethodRef.returnType}",
+        )
+        cropMethod.addInstructions(
+            presIdx,
+            """
+                invoke-static {$layoutName}, $LOCKET_VIDEO_HELPER_CLASS->resolveVideoLayout(I)I
+                move-result $deadName
+            """.trimIndent(),
+        )
+    }
 }
 
 private fun hookVideoTransformerCropVideo(cropMethod: MutableMethod) {
@@ -101,8 +219,14 @@ private fun hookVideoTransformerCropVideo(cropMethod: MutableMethod) {
 
     val uriRawReg = locals + 1 // p1: String uri
     val promiseRawReg = locals + 6 // p6: Promise promise
-    val scratchRawReg = (0 until locals).firstOrNull { it != outputFileRawReg }
-        ?: throw PatchException("No spare local scratch register in VideoTransformer.cropVideo.")
+    val liveLocalRegs = setOf(outputFileRawReg, targetWRawReg, targetHRawReg)
+    val scratchRawReg = cropMethod.findDeadLocalRegister(
+        startIndex = insertIndex,
+        excludedRegs = liveLocalRegs,
+        maxRegisterExclusive = locals,
+    ) ?: throw PatchException(
+        "No spare local scratch register in VideoTransformer.cropVideo (locals=$locals, live=$liveLocalRegs).",
+    )
 
     val argRegs = listOf(uriRawReg, outputFileRawReg, targetWRawReg, targetHRawReg, promiseRawReg)
     if (argRegs.any { it > 15 } || scratchRawReg > 15) {
@@ -129,17 +253,79 @@ private fun hookVideoTransformerCropVideo(cropMethod: MutableMethod) {
     }
 
     // 2. Insert passthrough / adaptive-bitrate staging right after the two DOUBLE_TO_INT ops.
-    //    All original return-voids sit strictly after `insertIndex`, so `insertIndex` is unchanged.
+    val adjustedInsertIndex = insertIndex + returnIndices.count { it <= insertIndex }
     cropMethod.addInstructions(
-        insertIndex,
+        adjustedInsertIndex,
         """
             invoke-static {$uriName, $outFileName, $wName, $hName, $promiseName}, $LOCKET_VIDEO_HELPER_CLASS->tryPassthroughOrPrepareTranscode($STRING_TYPE$FILE_TYPE${"II"}$OBJECT_TYPE)Z
             move-result $scratchName
             if-eqz $scratchName, :cond_continue_transcode
+            invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->clearTargetVideoBitrate()V
             return-void
             :cond_continue_transcode
         """.trimIndent(),
     )
+}
+
+private fun hookVideoTransformerCompletionListener(listenerType: String) {
+    val listenerClass = mutableClassDefBy(listenerType)
+
+    val outputFileFields = listenerClass.fields.filter { field ->
+        !AccessFlags.STATIC.isSet(field.accessFlags) && field.type == FILE_TYPE
+    }
+    if (outputFileFields.size != 1) {
+        throw PatchException(
+            "Expected 1 $FILE_TYPE instance field on $listenerType, found ${outputFileFields.size}.",
+        )
+    }
+    val outputFileField = outputFileFields.single()
+
+    val onCompletedCandidates = listenerClass.virtualMethods.filter { method ->
+        method.returnType == "V" &&
+            method.parameterTypes.size == 2 &&
+            method.implementation != null &&
+            method.invokesPromiseResolve()
+    }
+    if (onCompletedCandidates.size != 1) {
+        throw PatchException(
+            "Expected 1 completion method invoking Promise.resolve(Object) on $listenerType, found ${onCompletedCandidates.size}.",
+        )
+    }
+    val onCompleted = onCompletedCandidates.single()
+    if (!onCompleted.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "onTranscodeCompleted")) {
+        val locals = onCompleted.localRegisterCount()
+        val p0RawReg = locals
+        if (locals < 1 || p0RawReg > 15) {
+            throw PatchException(
+                "$listenerType->${onCompleted.name} has unsupported register layout (locals=$locals, p0RawReg=$p0RawReg).",
+            )
+        }
+        onCompleted.addInstructions(
+            0,
+            """
+                iget-object v0, p0, $listenerType->${outputFileField.name}:$FILE_TYPE
+                invoke-static {v0}, $LOCKET_VIDEO_HELPER_CLASS->onTranscodeCompleted($FILE_TYPE)V
+            """.trimIndent(),
+        )
+    }
+
+    val onErrorCandidates = listenerClass.virtualMethods.filter { method ->
+        method.returnType == "V" &&
+            method.parameterTypes.size == 3 &&
+            method.implementation != null
+    }
+    if (onErrorCandidates.size != 1) {
+        throw PatchException(
+            "Expected 1 3-arg void onError method on $listenerType, found ${onErrorCandidates.size}.",
+        )
+    }
+    val onError = onErrorCandidates.single()
+    if (!onError.containsCallToMethod(LOCKET_VIDEO_HELPER_CLASS, "onTranscodeFailed")) {
+        onError.addInstructions(
+            0,
+            "invoke-static {}, $LOCKET_VIDEO_HELPER_CLASS->onTranscodeFailed()V",
+        )
+    }
 }
 
 private fun hookMedia3DefaultEncoderFactory() {
@@ -302,7 +488,24 @@ private fun MutableMethod.writesInstanceField(ownerType: String, fieldName: Stri
             } == true
     }
 
+private fun MutableMethod.invokesPromiseResolve(): Boolean =
+    instructions.any { insn ->
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null &&
+            ref.definingClass == REACT_PROMISE_TYPE &&
+            ref.name == "resolve" &&
+            ref.parameterTypes.size == 1 &&
+            ref.parameterTypes[0].toString() == OBJECT_TYPE &&
+            ref.returnType == "V"
+    }
+
 private fun MutableMethod.containsCallTo(targetClass: String): Boolean =
     instructions.any { insn ->
         ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == targetClass
+    }
+
+internal fun MutableMethod.containsCallToMethod(targetClass: String, methodName: String): Boolean =
+    instructions.any { insn ->
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.definingClass == targetClass && ref.name == methodName
     }

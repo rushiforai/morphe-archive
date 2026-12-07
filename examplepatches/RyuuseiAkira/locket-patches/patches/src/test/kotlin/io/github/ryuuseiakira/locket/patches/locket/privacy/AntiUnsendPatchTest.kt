@@ -14,13 +14,17 @@ import kotlin.test.assertTrue
 class AntiUnsendPatchTest {
 
     @Test
-    fun `patch declares metadata and persistence plus retention plus badge options`() {
-        assertEquals("Anti-unsend (keep retracted messages)", antiUnsendPatch.name)
+    fun `patch declares metadata and chat plus deleted Locket plus persistence options`() {
+        assertEquals("Anti-unsend & keep deleted Lockets", antiUnsendPatch.name)
         assertEquals(Constants.CATEGORY_FEED_PRIVACY, antiUnsendPatch.category)
         assertTrue(antiUnsendPatch.default)
+        assertEquals(true, antiUnsendPatch.options["keepUnsentMessages"]?.default)
+        assertEquals(true, antiUnsendPatch.options["keepDeletedLockets"]?.default)
+        assertEquals(true, antiUnsendPatch.options["showDeletedLocketBadge"]?.default)
         assertTrue("dmPersistenceMode" in antiUnsendPatch.options)
         assertTrue("autoDeleteHours" in antiUnsendPatch.options)
         assertTrue("showUnsentBadge" in antiUnsendPatch.options)
+        assertEquals(6, antiUnsendPatch.options.size)
     }
 
     @Test

@@ -520,6 +520,8 @@ Yes. Open <b>Settings → SBrowserX → Browsing assist</b>, tap the link to cre
 <summary><b>Does it require Root?</b></summary>
 <br />
 No root is required. Everything installs as a regular Android app patched via Morphe Manager.
+
+> **Important for rooted devices:** **Root Mount is not supported** because SBrowserX registers custom settings screens in `AndroidManifest.xml`, which Android ignores when mounting over stock Samsung Internet. Always use regular **Install** (non-root) instead of **Mount** in Morphe Manager.
 </details>
 
 ---

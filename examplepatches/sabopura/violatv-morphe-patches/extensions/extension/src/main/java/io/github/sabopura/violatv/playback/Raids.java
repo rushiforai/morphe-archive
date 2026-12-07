@@ -61,8 +61,12 @@ public final class Raids {
         }
     }
 
-    /** A note at the bottom of [activity]: a tap runs [move]; it goes after a while either way. */
+    /**
+     * A note at the bottom of [activity]: a tap runs [move]; it goes after a while either way. In picture-in-picture
+     * the window is the video alone and takes no tap, so no note covers it there (QA 1.1.0, R1-5).
+     */
     static void offer(Activity activity, Runnable move) {
+        if (activity.isInPictureInPictureMode()) return;
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         TextView note = new TextView(activity);
         boolean japanese = "ja".equals(Locale.getDefault().getLanguage());

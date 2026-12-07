@@ -25,6 +25,7 @@ public class RamblerBanglaRuntimeTest {
         RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS = false;
         RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS = false;
         RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS = false;
+        RamblerDynamicConfig.FEATURE_VOICE_ORB = false;
         RamblerAtMentionStore.resetCacheForTesting();
         RamblerFlagRuntime.clearForTesting();
     }
@@ -382,8 +383,8 @@ public class RamblerBanglaRuntimeTest {
         Assert.assertNull(RamblerAutoUpdater.parseExpectedSha256(sums, "missing.apk"));
 
         // About → App auto-updates section routes directly to SECTION_UPDATES
-        Assert.assertEquals("37.2.0", RamblerAutoUpdater.CURRENT_VERSION);
-        Assert.assertTrue(RamblerAutoUpdater.isNewerVersion("v37.2.0", "37.1.0"));
+        Assert.assertEquals("38.0.1", RamblerAutoUpdater.CURRENT_VERSION);
+        Assert.assertTrue(RamblerAutoUpdater.isNewerVersion("v38.0.0", "37.4.0"));
         Assert.assertEquals(
                 RamblerEnhancementsActivity.SECTION_UPDATES,
                 RamblerEnhancementsActivity.normalizeSection("updates"));

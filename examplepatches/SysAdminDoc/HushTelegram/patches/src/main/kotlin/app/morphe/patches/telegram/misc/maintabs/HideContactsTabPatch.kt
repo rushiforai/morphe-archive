@@ -40,6 +40,7 @@ import app.morphe.util.call
 import app.morphe.util.definitionReaches
 import app.morphe.util.namedRegisters
 import app.morphe.util.superclassChain
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -62,35 +63,43 @@ internal const val MAIN_TABS = "$EXTENSION_PACKAGE/misc/MainTabs;"
 private const val STRINGS = "Lorg/telegram/messenger/R\$string;->"
 internal const val CONTACTS_LABEL = "${STRINGS}MainTabsContacts:I"
 internal const val CALLS_LABEL = "${STRINGS}MainTabsCalls:I"
-internal const val SHOW_CALLS_TAB = "Lorg/telegram/messenger/UserConfig;->showCallsTab:Z"
 internal const val CONTACTS_SCREEN = "Lorg/telegram/ui/ContactsActivity;"
 internal const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val VIEW = "Landroid/view/View;"
 private const val OBJECT = "Ljava/lang/Object;"
 internal const val TABS_SHOWN = "$MAIN_TABS->tabsShown(Ljava/lang/Object;Z)V"
-internal const val BLOCKS_SWIPE = "$MAIN_TABS->blocksSwipe(IZ)Z"
-
-/** The Contacts page and its tab, both second on the main screen. MainTabs.CONTACTS holds the same number. */
-internal const val CONTACTS = 1
+internal const val SWIPE_BLOCKED = "$MAIN_TABS->swipeBlocked(Ljava/lang/Object;Z)Z"
 
 /**
- * How far past Telegram's own Calls switch it turns the pager away from a page it hid. Plus checks
- * a few switches of its own in between, so its slide comes 13 instructions after the switch.
+ * The Contacts page, second on the main screen while Telegram shows Contacts rather than News
+ * there. MainTabs.CONTACTS holds the same number.
  */
-private const val LEAVE_WITHIN = 16
+internal const val CONTACTS = 1
 
-/** How many page numbers [pageBuilt] tries. The main screen has five pages. */
+/** How many page numbers [pagesBuilt] tries. The main screen has four pages. */
 private const val PAGES = 8
 
-/** How many instructions [pageBuilt] follows for one page number before it gives up. */
+/** How many instructions [pagesBuilt] follows for one page number before it gives up. */
 private const val WALK_STEPS = 4000
+
+/** How many of the screen's own checks deep [pagesBuilt] follows a call for the answer it gives. */
+private const val CHECK_DEPTH = 3
 
 internal val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 private val MOVES = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
-private val ENDS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
+private val WAY_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
+private val RETURNS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT)
+private val CHECK_RESULTS = setOf("Z", "I")
+private val LITERAL_MATH: Map<Opcode, (Int, Int) -> Int> = mapOf(
+    Opcode.XOR_INT_LIT8 to { a, b -> a xor b }, Opcode.XOR_INT_LIT16 to { a, b -> a xor b },
+    Opcode.ADD_INT_LIT8 to { a, b -> a + b }, Opcode.ADD_INT_LIT16 to { a, b -> a + b },
+)
+private val REGISTER_MATH: Map<Opcode, (Int, Int) -> Int> = mapOf(
+    Opcode.XOR_INT_2ADDR to { a, b -> a xor b }, Opcode.ADD_INT_2ADDR to { a, b -> a + b }, Opcode.SUB_INT_2ADDR to { a, b -> a - b },
+)
 private val COMPARES: Map<Opcode, (Int, Int) -> Boolean> = mapOf(
     Opcode.IF_EQ to { a, b -> a == b }, Opcode.IF_NE to { a, b -> a != b },
     Opcode.IF_LT to { a, b -> a < b }, Opcode.IF_GE to { a, b -> a >= b },
@@ -128,6 +137,7 @@ val hideContactsTabPatch = bytecodePatch(
         val outline = resolveBarOutline(plan)
         val downloads = resolveDownloadsButton()
         val shown = resolveDownloadsShown(downloads)
+        val icon = resolveDownloadsIcon()
         // Assembled on copies first, so a refusal leaves the app untouched.
         plan.insert { target, apply -> apply(MutableMethod(ImmutableMethod.of(target))) }
         compact.rehearse()
@@ -137,6 +147,7 @@ val hideContactsTabPatch = bytecodePatch(
         downloads.rehearse()
         shown.rehearse()
         downloads.redrawStub()?.let { writeStub(MAIN_TABS, "redrawDownloads", 1, it, install = false) }
+        icon.stub()?.let { writeStub(MAIN_TABS, "settleDownloadsIcon", 2, it, install = false) }
         writeMainTabsStubs(plan)
         plan.insert { target, apply -> apply(target) }
         // Each extra switch's own targets: a build where one changed keeps the Contacts switch.
@@ -181,6 +192,13 @@ val hideContactsTabPatch = bytecodePatch(
         if (shown.missing == null) {
             shown.apply()
             enableCapability("alwaysShowDownloadsButton")
+            // The icon settles from the button's draw hook, which goes in with the redraw.
+            val settle = icon.stub()
+            if (settle != null && downloads.redrawMissing == null) {
+                writeStub(MAIN_TABS, "settleDownloadsIcon", 2, settle)
+            } else {
+                patchLog.warning("$PATCH: ${icon.missing ?: downloads.redrawMissing}. Always show Downloads button keeps Telegram's looping arrow.")
+            }
         } else {
             patchLog.warning("$PATCH: ${shown.missing}. The patch goes on without Always show Downloads button.")
         }
@@ -190,10 +208,10 @@ val hideContactsTabPatch = bytecodePatch(
 
 /**
  * One of the pager's two swipe questions, overridden for the main screen: [method] answers whether
- * the page showing lets a swipe go [forward] (or back). [position] and [direction] are locals
- * nothing reads before the method's own first instruction writes them.
+ * the page showing lets a swipe go [forward] (or back). [borrowed] is a local nothing reads before
+ * the method's own first instruction writes it.
  */
-internal class SwipeGate(val method: MutableMethod, val forward: Boolean, val position: Int, val direction: Int)
+internal class SwipeGate(val method: MutableMethod, val forward: Boolean, val borrowed: Int)
 
 /**
  * A call in the main screen's build, at [at] of [method], that sets the Contacts tab after the bar's
@@ -205,12 +223,15 @@ internal class TabSetAgain(val method: MutableMethod, val at: Int, val self: Int
  * What the main screen is made of, by the shapes that find it.
  *
  * @property screen the main screen's class
- * @property tabs its array of tab views, Contacts second
+ * @property tabs its array of tab views
+ * @property contactsTab where in [tabs] the Contacts tab sits
  * @property bar its tab bar
  * @property setTab the bar's call that shows or hides one tab view, with or without animation
- * @property shown the screen's method that sets which of Calls and Settings the bar shows, and
- *   [shownReturn] its one return, where the hook goes
+ * @property shown the screen's method that sets which tabs the bar shows, and [shownAt] the
+ *   instruction right after it sets the Contacts tab, where the hook goes
+ * @property news the screen's own record of whether Telegram shows News where Contacts was
  * @property pager the screen's pager, a field of its superclass
+ * @property pagerScreen the pager's field that holds the screen
  * @property position the pager's page showing now
  * @property slide the pager's animated turn to a page
  * @property set the pager's plain setter of the page, which the screen uses while it builds
@@ -218,16 +239,19 @@ internal class TabSetAgain(val method: MutableMethod, val at: Int, val self: Int
  * @property swipeStart the pager's start of a swipe, which takes the event and whether it goes forward
  * @property hostFlag the app's own switch that drops the Contacts page (Plus has one), or null
  * @property pins each read of [hostFlag] in the main screen and its pager, which reads off once patched
- * @property setAgain the build's own later settings of the Contacts tab (Plus has one), each followed by the hide
+ * @property setAgain the build's own later settings of the Contacts tab, each followed by the hide
  */
 internal class MainTabsPlan(
     val screen: String,
     val tabs: String,
+    val contactsTab: Int,
     val bar: String,
     val setTab: String,
     val shown: MutableMethod,
-    val shownReturn: Int,
+    val shownAt: Int,
+    val news: String,
     val pager: String,
+    val pagerScreen: String,
     val position: String,
     val slide: String,
     val set: String,
@@ -238,6 +262,9 @@ internal class MainTabsPlan(
     val pins: List<Pair<MutableMethod, Int>> = emptyList(),
     val setAgain: List<TabSetAgain> = emptyList(),
 ) {
+    /** The app's own switch read off, the way the patch leaves the main screen reading it. */
+    val folds: Map<String, Int> get() = hostFlag?.let { mapOf(it to 0) }.orEmpty()
+
     /**
      * Hands each method that gets code to [change] with the edit that does it, copy or real. The
      * pins go first: they keep every index, and the inserts after them don't. The last of the
@@ -245,8 +272,8 @@ internal class MainTabsPlan(
      */
     fun insert(change: (MutableMethod, (MutableMethod) -> Unit) -> Unit) {
         pins.forEach { (method, at) -> change(method) { pin(it, at) } }
-        change(shown) { tabsShown(it, shownReturn) }
-        gates.forEach { gate -> change(gate.method) { swipeGate(it, gate, position) } }
+        change(shown) { tabsShown(it, shownAt) }
+        gates.forEach { gate -> change(gate.method) { swipeGate(it, gate) } }
         setAgain.sortedByDescending { it.at }.forEach { again -> change(again.method) { hideAgain(it, again) } }
     }
 }
@@ -261,12 +288,13 @@ private fun pin(target: MutableMethod, at: Int) {
 }
 
 /**
- * At the end of the method that sets Calls or Settings, on every way out of it: the extension
- * gets the screen and whether Telegram animates the change, and hides Contacts the same way.
+ * Right after the tab method sets the Contacts tab: the extension gets the screen and whether
+ * Telegram animates the change, and hides Contacts the same way. The method goes on to set the
+ * tabs after it, which never touches Contacts again.
  */
 private fun tabsShown(target: MutableMethod, at: Int) {
     val self = target.localRegisterCount()
-    target.addInstructionsAtControlFlowLabel(at, "invoke-static {v$self, v${target.parameterRegisterNumber(1)}}, $TABS_SHOWN")
+    target.addInstructionsAtControlFlowLabel(at, "invoke-static {v$self, v${target.parameterRegisterNumber(0)}}, $TABS_SHOWN")
 }
 
 /** Right behind the build's own setting of the Contacts tab: the same hook, so the hide has the last word. */
@@ -275,48 +303,51 @@ private fun hideAgain(target: MutableMethod, again: TabSetAgain) {
 }
 
 /**
- * In front of a swipe question: the page showing and the way the swipe goes, to the extension.
- * On true the question answers no, as it does when the page in view turns a swipe down; on false
- * Telegram asks the page as it always did.
+ * In front of a swipe question: the pager and the way the swipe goes, to the extension. On true
+ * the question answers no, as it does when the page in view turns a swipe down; on false Telegram
+ * asks the page as it always did.
  */
-private fun swipeGate(target: MutableMethod, gate: SwipeGate, position: String) {
+private fun swipeGate(target: MutableMethod, gate: SwipeGate) {
     val self = target.localRegisterCount()
+    val local = gate.borrowed
     target.addInstructionsWithLabels(
         0,
         """
-            iget v${gate.position}, v$self, $position
-            const/4 v${gate.direction}, ${if (gate.forward) "0x1" else "0x0"}
-            invoke-static {v${gate.position}, v${gate.direction}}, $BLOCKS_SWIPE
-            move-result v${gate.position}
-            if-eqz v${gate.position}, :hush_stock
-            const/4 v${gate.position}, 0x0
-            return v${gate.position}
+            const/4 v$local, ${if (gate.forward) "0x1" else "0x0"}
+            invoke-static {v$self, v$local}, $SWIPE_BLOCKED
+            move-result v$local
+            if-eqz v$local, :hush_stock
+            const/4 v$local, 0x0
+            return v$local
         """,
         ExternalLabel("hush_stock", target.getInstruction(0)),
     )
 }
 
 /**
- * Telegram's main screen builds its bar from five tab views it keeps in an array, labelled Chats,
- * Contacts, Settings, Calls and Profile, and shows one of Settings and Calls by a method it calls
- * with the user's Calls choice. Its pages sit in a pager its superclass holds, a subclass of
- * Telegram's swipeable pager that asks the page in view before a swipe goes on or back.
+ * Telegram's main screen builds its bar from tab views it keeps in an array, labelled Chats, News,
+ * Contacts, Settings, Calls and Profile, and one method of the screen shows or hides each of the
+ * middle ones. News takes Contacts' place when Telegram turns it on, a choice the screen keeps in a
+ * field. Its pages sit in a pager its superclass holds, a subclass of Telegram's swipeable pager
+ * that asks the page in view before a swipe goes on or back.
  */
 internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
     requireStatusMethod("hideContactsTab")
     controlHook(MAIN_TABS, "tabsShown", listOf(OBJECT, "Z"), "V")
-    controlHook(MAIN_TABS, "blocksSwipe", listOf("I", "Z"), "Z")
+    controlHook(MAIN_TABS, "swipeBlocked", listOf(OBJECT, "Z"), "Z")
     controlHook(MAIN_TABS, "hideContacts", listOf(OBJECT, "Z"), "Z")
     controlHook(MAIN_TABS, "page", listOf(OBJECT), "I")
     controlHook(MAIN_TABS, "showChats", listOf(OBJECT, "Z"), "V")
     controlHook(MAIN_TABS, "hostHidesContacts", listOf(), "Z")
+    controlHook(MAIN_TABS, "contactsShown", listOf(OBJECT), "Z")
+    controlHook(MAIN_TABS, "pagerScreen", listOf(OBJECT), OBJECT)
 
-    // The main screen: the one view that labels the Contacts and Calls tabs and reads the Calls choice.
+    // The main screen: the one view that labels both the Contacts and the Calls tab as it builds.
     val screens = mutableListOf<String>()
-    forEachClassMentioning(Mention.allReferences(listOf(CONTACTS_LABEL, CALLS_LABEL, SHOW_CALLS_TAB))) { cls ->
+    forEachClassMentioning(Mention.allReferences(listOf(CONTACTS_LABEL, CALLS_LABEL))) { cls ->
         if (cls.origType.startsWith("Lapp/hushtelegram/")) return@forEachClassMentioning
         if (cls.methods.any { m -> isBuild(m) && m.controlBody().let { body ->
-                listOf(CONTACTS_LABEL, CALLS_LABEL, SHOW_CALLS_TAB).all { ref -> body.any { it.controlRef() == ref } } } }) {
+                listOf(CONTACTS_LABEL, CALLS_LABEL).all { ref -> body.any { it.controlRef() == ref } } } }) {
             screens += cls.type
         }
     }
@@ -327,7 +358,7 @@ internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
     val body = build.controlBody()
     val flow = ControlFlow.of(build)
 
-    // Its tab views: the array it makes and keeps, the Contacts tab stored second.
+    // Its tab views: the array it makes and keeps, and where in it the Contacts tab goes.
     val kept = body.indices.mapNotNull { i ->
         val array = body[i]
         val store = body.getOrNull(i + 1) ?: return@mapNotNull null
@@ -354,74 +385,76 @@ internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
     val tabsRead = defined(flow, stored, array)
     shape(tabsRead != null && body[tabsRead].opcode == Opcode.IGET_OBJECT && body[tabsRead].controlRef() == tabs,
         "the Contacts tab no longer goes into the kept tabs")
-    shape(constant(body, flow, stored, index) == CONTACTS, "the Contacts tab is no longer the second tab")
+    // The stub hands the place to the bar with a four-bit constant.
+    val contactsTab = constant(body, flow, stored, index)?.takeIf { it in 0..7 }
+        ?: throw shapeError("the Contacts tab no longer has a plain place among the tabs")
 
-    // Plus has a switch of its own that drops the Contacts page, which its page builder reads. With
-    // that switch read off, the page Telegram builds for Contacts is the second too.
-    val hostFlags = pageBuilder(screen)?.controlBody().orEmpty()
-        .filter { it.opcode == Opcode.SGET_BOOLEAN }.mapNotNull { it.controlRef() }.distinct()
+    // Plus has a switch of its own that drops the Contacts page, which its page builder reads, or
+    // one of the screen's checks it calls does.
+    val builder = pageBuilder(screen) ?: throw shapeError("the main screen no longer builds its Contacts page from a page number")
+    val hostFlags = pageChecks(screen, builder).flatMap { m -> m.controlBody().filter { it.opcode == Opcode.SGET_BOOLEAN } }
+        .mapNotNull { it.controlRef() }.distinct()
     shape(hostFlags.size <= 1, "the main screen's pages follow more than one switch of the app's own (${hostFlags.size})")
     val hostFlag = hostFlags.singleOrNull()
-    shape(contactsPage(screen, hostFlag) == CONTACTS, "the Contacts page is no longer the second page")
+    val folds = hostFlag?.let { mapOf(it to 0) }.orEmpty()
 
-    // The method that shows Calls or Settings, called with the user's choice once the bar is built.
-    val choices = body.indices.filter { body[it].opcode == Opcode.IGET_BOOLEAN && body[it].controlRef() == SHOW_CALLS_TAB }
-    val shownCalls = choices.flatMap { read ->
-        val choice = body[read].namedRegisters()[0]
-        (read + 1 until minOf(body.size, read + 4)).filter { at ->
-            body[at].opcode == Opcode.INVOKE_VIRTUAL && body[at].call()?.let { c ->
-                c.origDefiningClass == screenType && c.origParameterTypes == listOf("Z", "Z") && c.origReturnType == "V"
-            } == true && body[at].namedRegisters().getOrNull(1) == choice
-        }.map { body[it].controlRef()!! }
-    }.distinct()
-    shape(shownCalls.size == 1, "the main screen no longer shows Calls or Settings by the user's choice (${shownCalls.size})")
-    val shownRef = shownCalls.single()
-    val shown = screen.methods.single { signature(it) == shownRef }
-    shape(!AccessFlags.STATIC.isSet(shown.accessFlags), "Calls or Settings is shown by a static method")
+    // The method that sets which tabs the bar shows, called with whether to animate once the bar
+    // is built: it shows or hides tab views from the kept array, the Contacts tab once.
+    val toggles = body.indices.mapNotNull { at ->
+        val c = body[at].call()
+        if (body[at].opcode != Opcode.INVOKE_VIRTUAL || c == null || c.origDefiningClass != screenType ||
+            c.origParameterTypes != listOf("Z") || c.origReturnType != "V") null else body[at].controlRef()
+    }.distinct().mapNotNull { ref ->
+        screen.methods.singleOrNull { signature(it) == ref && !AccessFlags.STATIC.isSet(it.accessFlags) }?.takeIf { m ->
+            val code = m.controlBody()
+            val codeFlow = ControlFlow.of(m)
+            code.indices.any { tabShown(code, codeFlow, it, tabs) != null }
+        }
+    }
+    shape(toggles.size == 1, "the main screen no longer sets its tabs in one method (${toggles.size})")
+    val shown = toggles.single()
+    val shownRef = signature(shown)
     val shownBody = shown.controlBody()
     val shownFlow = ControlFlow.of(shown)
-    val returns = shownBody.indices.filter { shownBody[it].opcode == Opcode.RETURN_VOID }
-    shape(returns.size == 1 && returns.single() == shownBody.lastIndex, "the Calls or Settings method has more than one way out")
-    val shownReturn = returns.single()
-
-    // In it, the bar shows or hides each of the two tabs, a tab view taken from the kept array.
-    val toggles = shownBody.indices.filter { at ->
-        shownBody[at].opcode == Opcode.INVOKE_VIRTUAL && shownBody[at].call()?.let { c ->
-            c.origParameterTypes == listOf(VIEW, "Z", "Z") && c.origReturnType == "V"
-        } == true
-    }
-    shape(toggles.size == 2 && toggles.map { shownBody[it].controlRef() }.distinct().size == 1,
-        "the Calls or Settings method no longer shows one tab and hides the other")
-    val setTab = shownBody[toggles.first()].controlRef()!!
-    val bars = toggles.map { at ->
-        val (receiver, view) = shownBody[at].namedRegisters()
-        val viewRead = defined(shownFlow, at, view)
-        val arrayRead = if (viewRead != null && shownBody[viewRead].opcode == Opcode.AGET_OBJECT) {
-            defined(shownFlow, viewRead, shownBody[viewRead].namedRegisters()[1])
-        } else null
-        shape(arrayRead != null && shownBody[arrayRead].opcode == Opcode.IGET_OBJECT && shownBody[arrayRead].controlRef() == tabs,
-            "the Calls or Settings tab no longer comes from the kept tabs")
-        val barRead = defined(shownFlow, at, receiver) ?: throw shapeError("the tabs are no longer shown by one bar")
+    val tabCalls = shownBody.indices.filter { tabShown(shownBody, shownFlow, it, tabs) != null }
+    shape(tabCalls.map { shownBody[it].controlRef() }.distinct().size == 1, "the main screen's tabs are no longer shown by one call")
+    val setTab = shownBody[tabCalls.first()].controlRef()!!
+    val bars = tabCalls.map { at ->
+        val barRead = defined(shownFlow, at, shownBody[at].namedRegisters()[0]) ?: throw shapeError("the tabs are no longer shown by one bar")
         shape(shownBody[barRead].opcode == Opcode.IGET_OBJECT && shownBody[barRead].controlField()?.origDefiningClass == screenType,
             "the tabs are no longer shown by the screen's own bar")
         shownBody[barRead].controlRef()!!
     }.distinct()
-    shape(bars.size == 1, "the Calls and Settings tabs are shown by different bars")
+    shape(bars.size == 1, "the main screen's tabs are shown by different bars")
     val bar = bars.single()
     val barType = bar.substringAfter(":")
     shape(setTab.substringBefore("->") in superclassChain(barType).toList(), "the tab bar can't show or hide its tabs")
+    val contactsCalls = tabCalls.filter { tabShown(shownBody, shownFlow, it, tabs) == contactsTab }
+    shape(contactsCalls.size == 1, "the tab method no longer sets the Contacts tab once (${contactsCalls.size})")
+    val shownAt = contactsCalls.single() + 1
     val self = shown.localRegisterCount()
-    val animated = shown.parameterRegisterNumber(1)
-    shape(self <= 15 && animated <= 15, "the Calls or Settings method's registers are out of a call's reach")
-    shown.requireThisIntact(PATCH, listOf(shownReturn))
-    shown.requireParameterIntact(PATCH, 1, listOf(shownReturn))
+    val animated = shown.parameterRegisterNumber(0)
+    shape(self <= 15 && animated <= 15, "the tab method's registers are out of a call's reach")
+    shown.requireThisIntact(PATCH, listOf(shownAt))
+    shown.requireParameterIntact(PATCH, 0, listOf(shownAt))
 
-    // Plus goes on to set the Contacts tab by its own switch once that method has run, which would
-    // bring the tab back, so the hide comes again right behind each such call.
+    // With News on, Telegram builds the News page in Contacts' place and shows its tab instead. The
+    // screen keeps that choice in a field the tab method reads: off, Contacts is the second page,
+    // and on, there's no Contacts page at all.
+    val newsChoices = shownBody.filter { it.opcode == Opcode.IGET_BOOLEAN && it.controlField()?.origDefiningClass == screenType }
+        .mapNotNull { it.controlRef() }.distinct().filter { field ->
+            pagesBuilt(screen, CONTACTS_SCREEN, folds + (field to 0)) == listOf(CONTACTS) &&
+                pagesBuilt(screen, CONTACTS_SCREEN, folds + (field to 1)) == emptyList<Int>()
+        }
+    shape(newsChoices.size == 1, "the main screen no longer trades Contacts for News by one choice (${newsChoices.size})")
+    val news = newsChoices.single()
+
+    // A build that goes on to set the Contacts tab once that method has run would bring the tab
+    // back, so the hide comes again right behind each such call.
     val firstShown = body.indices.first { body[it].controlRef() == shownRef }
     val setAgain = body.indices.filter { at ->
         at > firstShown && body[at].opcode == Opcode.INVOKE_VIRTUAL && body[at].controlRef() == setTab &&
-            setsContactsTab(body, flow, at, tabs)
+            tabShown(body, flow, at, tabs) == contactsTab
     }.map { at ->
         val registers = body[at].namedRegisters()
         val animatedHere = registers[3]
@@ -456,56 +489,64 @@ internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
         shape(method.controlBody().any { it.opcode == Opcode.CHECK_CAST && it.controlRef() == screenType },
             "$what no longer belongs to the main screen")
         shape(ControlFlow.of(method).normal.none { 0 in it }, "something jumps back to the start of $what")
-        val gateSelf = method.localRegisterCount()
-        shape(gateSelf <= 15, "$what keeps this out of a field read's reach")
-        val (position, direction) = method.freeLocalsAt(PATCH, 0, 2)
-        SwipeGate(method, forward, position, direction)
+        shape(method.localRegisterCount() <= 15, "$what keeps this out of a call's reach")
+        SwipeGate(method, forward, method.freeLocalsAt(PATCH, 0, 1).single())
     }
 
-    // Telegram's own way off a page it hides: right after the Calls switch, a slide to the first
-    // page and the mark on its tab, both with the same page.
-    val notified = screen.methods.filter { m ->
-        m.origName == "didReceivedNotification" && !AccessFlags.STATIC.isSet(m.accessFlags) &&
-            m.origParameterTypes == listOf("I", "I", "[Ljava/lang/Object;")
-    }
-    shape(notified.size == 1, "the main screen no longer hears Telegram's notifications")
-    val heard = notified.single().controlBody()
-    val leaves = heard.indices.filter { heard[it].controlRef() == shownRef }.mapNotNull { switched ->
-        val window = switched + 1 until minOf(heard.size, switched + LEAVE_WITHIN)
-        val slideAt = window.firstOrNull { at ->
-            heard[at].opcode == Opcode.INVOKE_VIRTUAL && heard[at].call()?.let { c ->
+    // The pager's way back to its screen: the field its swipe questions read and cast to the screen.
+    val pagerScreens = gates.flatMap { gate ->
+        val code = gate.method.controlBody()
+        code.indices.filter { at ->
+            code[at].opcode == Opcode.IGET_OBJECT && code[at].controlField()?.origType == superType &&
+                code.getOrNull(at + 1)?.let { it.opcode == Opcode.CHECK_CAST && it.controlRef() == screenType } == true
+        }.map { code[it].controlRef()!! }
+    }.distinct()
+    shape(pagerScreens.size == 1, "the pager no longer knows its screen (${pagerScreens.size})")
+    val pagerScreen = pagerScreens.single()
+
+    // The pager's animated turn to a page, which the screen uses to slide to the page a tab opens.
+    val slides = screen.methods.flatMap { m ->
+        m.controlBody().filter { call ->
+            call.opcode == Opcode.INVOKE_VIRTUAL && call.call()?.let { c ->
                 c.origDefiningClass in pagerChain && c.origParameterTypes == listOf("I") && c.origReturnType == "Z"
             } == true
-        } ?: return@mapNotNull null
-        val markAt = (slideAt + 1 until window.last + 1).firstOrNull { at ->
-            heard[at].opcode == Opcode.INVOKE_VIRTUAL && heard[at].call()?.let { c ->
-                c.origDefiningClass == screenType && c.origParameterTypes == listOf("I", "Z") && c.origReturnType == "V"
-            } == true
-        } ?: return@mapNotNull null
-        if (heard[slideAt].namedRegisters()[1] != heard[markAt].namedRegisters()[1]) return@mapNotNull null
-        heard[slideAt].controlRef()!! to heard[markAt].controlRef()!!
+        }.mapNotNull { it.controlRef() }
     }.distinct()
-    shape(leaves.size == 1, "Telegram no longer turns the main screen away from a tab it hides (${leaves.size})")
-    val (slide, mark) = leaves.single()
+    shape(slides.size == 1, "the main screen no longer slides its pager to a page one way (${slides.size})")
+    val slide = slides.single()
 
-    // The pager's plain page setter: the superclass sets the first page with it while it builds the view.
+    // The mark on the selected tab: the build's first call of the screen's own after the tab
+    // method that takes the page the pager shows and whether to animate.
+    val markAt = (firstShown + 1 until body.size).firstOrNull { at ->
+        body[at].opcode == Opcode.INVOKE_VIRTUAL && body[at].call()?.let { c ->
+            c.origDefiningClass == screenType && c.origParameterTypes == listOf("I", "Z") && c.origReturnType == "V"
+        } == true
+    } ?: throw shapeError("the main screen no longer marks a tab once its tabs are set")
+    val pageRead = defined(flow, markAt, body[markAt].namedRegisters()[1])
+    shape(pageRead != null && body[pageRead].opcode == Opcode.MOVE_RESULT && body[pageRead - 1].call()?.let { c ->
+        c.origDefiningClass in pagerChain && c.origParameterTypes.isEmpty() && c.origReturnType == "I"
+    } == true, "the main screen no longer marks the tab of the page its pager shows")
+    val mark = body[markAt].controlRef()!!
+
+    // The pager's plain page setter: the superclass sets the page it keeps with it while it builds the view.
     val holderBuild = holder.methods.filter(::isBuild)
     shape(holderBuild.size == 1, "the main screen's superclass no longer builds the pager")
     val holderBody = holderBuild.single().controlBody()
+    val holderFlow = ControlFlow.of(holderBuild.single())
     val sets = holderBody.indices.filter { at ->
         val c = holderBody[at].call()
         holderBody[at].opcode == Opcode.INVOKE_VIRTUAL && c != null && c.origDefiningClass in pagerChain &&
             c.origParameterTypes == listOf("I") && c.origReturnType == "V" &&
-            holderBody.getOrNull(at - 1)?.let { read ->
-                read.opcode == Opcode.IGET && read.controlField()?.let { it.origDefiningClass == superType && it.origType == "I" } == true &&
-                    read.namedRegisters()[0] == holderBody[at].namedRegisters()[1]
-            } == true
+            holderFlow.writesReaching(at, holderBody[at].namedRegisters()[1]).any { write ->
+                write >= 0 && holderBody[write].opcode == Opcode.IGET &&
+                    holderBody[write].controlField()?.let { it.origDefiningClass == superType && it.origType == "I" } == true
+            }
     }.map { holderBody[it].controlRef()!! }.distinct()
     shape(sets.size == 1, "the pager's first page is no longer set while the screen builds (${sets.size})")
     val set = sets.single()
 
     // The app's own switch reads off wherever the main screen, its superclass, its pager and what
-    // the superclass builds read it, so the pages stay Telegram's five and the extension hides
+    // the superclass builds read it, so the pages stay Telegram's and the extension hides
     // Contacts for either switch. Its settings row and the rest of the app keep reading it.
     val pins = hostFlag?.let { flag ->
         val built = holderBody.filter { it.opcode == Opcode.NEW_INSTANCE }.mapNotNull { it.controlRef() }
@@ -521,21 +562,28 @@ internal fun BytecodePatchContext.resolveMainTabs(): MainTabsPlan {
     }.orEmpty()
 
     // Everything the extension's stubs name has to be reachable from it.
-    listOf(tabs, bar, pager, turn.position).forEach { requireReachable(it, static = false) }
+    listOf(tabs, bar, pager, turn.position, news, pagerScreen).forEach { requireReachable(it, static = false) }
     listOf(setTab, slide, set, mark).forEach { requireReachable(it, static = false) }
     hostFlag?.let { requireReachable(it, static = true) }
     shape(tgClassDefByOrNull(tabType)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } == true, "the tab views are inaccessible")
 
-    return MainTabsPlan(screenType, tabs, bar, setTab, shown, shownReturn, pager, turn.position, slide, set, mark, gates, turn.start,
-        hostFlag, pins, setAgain)
+    return MainTabsPlan(screenType, tabs, contactsTab, bar, setTab, shown, shownAt, news, pager, pagerScreen, turn.position, slide, set,
+        mark, gates, turn.start, hostFlag, pins, setAgain)
 }
 
-/** Whether the bar call at [at] is handed the Contacts tab, read from the kept [tabs] by a plain constant. */
-private fun setsContactsTab(body: List<Instruction>, flow: ControlFlow, at: Int, tabs: String): Boolean {
-    val view = defined(flow, at, body[at].namedRegisters()[1])?.takeIf { body[it].opcode == Opcode.AGET_OBJECT } ?: return false
+/**
+ * The place in the kept [tabs] of the tab view the bar call at [at] shows or hides, by a plain
+ * constant, or null when [at] isn't such a call.
+ */
+private fun tabShown(body: List<Instruction>, flow: ControlFlow, at: Int, tabs: String): Int? {
+    if (body[at].opcode != Opcode.INVOKE_VIRTUAL) return null
+    val c = body[at].call() ?: return null
+    if (c.origParameterTypes != listOf(VIEW, "Z", "Z") || c.origReturnType != "V") return null
+    val view = defined(flow, at, body[at].namedRegisters()[1])?.takeIf { body[it].opcode == Opcode.AGET_OBJECT } ?: return null
     val (_, array, index) = body[view].namedRegisters()
-    val read = defined(flow, view, array) ?: return false
-    return body[read].opcode == Opcode.IGET_OBJECT && body[read].controlRef() == tabs && constant(body, flow, view, index) == CONTACTS
+    val read = defined(flow, view, array) ?: return null
+    if (body[read].opcode != Opcode.IGET_OBJECT || body[read].controlRef() != tabs) return null
+    return constant(body, flow, view, index)
 }
 
 /** Whether [register] holds `this` at [use]: it's the parameter itself, or the one copy of it that reaches there. */
@@ -546,8 +594,12 @@ private fun holdsThis(method: Method, body: List<Instruction>, flow: ControlFlow
     return body[copy].opcode in OBJECT_MOVES && body[copy].namedRegisters()[1] == self
 }
 
-/** The stubs' bodies: hide the Contacts tab, read the page showing, and turn the screen to Chats. */
+/**
+ * The stubs' bodies: hide the Contacts tab, read the page showing, turn the screen to Chats, say
+ * whether Telegram shows Contacts at all, and find the screen behind its pager.
+ */
 internal fun BytecodePatchContext.writeMainTabsStubs(plan: MainTabsPlan) {
+    val pagerType = plan.pager.substringAfter(":")
     writeStub(MAIN_TABS, "hideContacts", 6, """
         check-cast p0, ${plan.screen}
         iget-object v0, p0, ${plan.bar}
@@ -555,7 +607,7 @@ internal fun BytecodePatchContext.writeMainTabsStubs(plan: MainTabsPlan) {
         iget-object v1, p0, ${plan.tabs}
         if-eqz v1, :hush_none
         array-length v2, v1
-        const/4 v3, $CONTACTS
+        const/4 v3, ${plan.contactsTab}
         if-le v2, v3, :hush_none
         aget-object v1, v1, v3
         if-eqz v1, :hush_none
@@ -592,6 +644,29 @@ internal fun BytecodePatchContext.writeMainTabsStubs(plan: MainTabsPlan) {
         :hush_done
         return-void
     """)
+    writeStub(MAIN_TABS, "contactsShown", 2, """
+        instance-of v0, p0, ${plan.screen}
+        if-eqz v0, :hush_none
+        check-cast p0, ${plan.screen}
+        iget-boolean v0, p0, ${plan.news}
+        xor-int/lit8 v0, v0, 0x1
+        return v0
+        :hush_none
+        const/4 v0, 0x0
+        return v0
+    """)
+    writeStub(MAIN_TABS, "pagerScreen", 3, """
+        instance-of v0, p0, $pagerType
+        if-eqz v0, :hush_none
+        check-cast p0, $pagerType
+        iget-object v0, p0, ${plan.pagerScreen}
+        instance-of v1, v0, ${plan.screen}
+        if-eqz v1, :hush_none
+        return-object v0
+        :hush_none
+        const/4 v0, 0x0
+        return-object v0
+    """)
     plan.hostFlag?.let { flag ->
         writeStub(MAIN_TABS, "hostHidesContacts", 1, """
             sget-boolean v0, $flag
@@ -608,8 +683,8 @@ internal class SwipeTurn(val forward: String, val backward: String, val position
 
 /**
  * The pager's start of a swipe takes the event and whether it goes forward. It refuses at either
- * end, comparing the page showing with the page count less one, then asks one question before a
- * forward swipe and another before a backward one.
+ * end, comparing the page showing with the page count less one, then tests the way once more and
+ * asks one question on the forward side of that test and another on the backward side.
  */
 private fun swipeTurn(base: ClassDef): SwipeTurn? {
     val starts = base.methods.filter { m ->
@@ -618,17 +693,20 @@ private fun swipeTurn(base: ClassDef): SwipeTurn? {
     }
     val found = starts.mapNotNull { start ->
         val body = start.controlBody()
-        val way = start.parameterRegisterNumber(1)
-        fun asked(test: Opcode) = body.indices.filter { at ->
-            at > 0 && body[at - 1].opcode == test && body[at - 1].namedRegisters() == listOf(way) &&
-                body[at].opcode == Opcode.INVOKE_VIRTUAL && body[at].call()?.let { c ->
-                    c.origDefiningClass == base.origType && c.origParameterTypes == listOf(MOTION_EVENT) && c.origReturnType == "Z"
-                } == true
-        }
-        val forward = asked(Opcode.IF_EQZ).singleOrNull() ?: return@mapNotNull null
-        val backward = asked(Opcode.IF_NEZ).singleOrNull() ?: return@mapNotNull null
         val flow = ControlFlow.of(start)
-        val positions = body.indices.filter { it < forward && body[it].opcode == Opcode.IF_EQ }.mapNotNull { at ->
+        val way = start.parameterRegisterNumber(1)
+        fun question(at: Int): String? = body.getOrNull(at)?.takeIf { asked ->
+            asked.opcode == Opcode.INVOKE_VIRTUAL && asked.call()?.let { c ->
+                c.origDefiningClass == base.origType && c.origParameterTypes == listOf(MOTION_EVENT) && c.origReturnType == "Z"
+            } == true
+        }?.call()?.name
+        val tests = body.indices.filter { body[it].opcode in WAY_TESTS && body[it].namedRegisters() == listOf(way) }.mapNotNull { at ->
+            val jump = flow.normal[at].singleOrNull { it != at + 1 } ?: return@mapNotNull null
+            val (onward, back) = if (body[at].opcode == Opcode.IF_EQZ) (at + 1) to jump else jump to (at + 1)
+            Triple(at, question(onward) ?: return@mapNotNull null, question(back) ?: return@mapNotNull null)
+        }
+        val (test, forward, backward) = tests.singleOrNull() ?: return@mapNotNull null
+        val positions = body.indices.filter { it < test && body[it].opcode == Opcode.IF_EQ }.mapNotNull { at ->
             val (shown, last) = body[at].namedRegisters()
             val read = defined(flow, at, shown)?.let { body[it] }
             val less = defined(flow, at, last)?.let { body[it] }
@@ -641,7 +719,7 @@ private fun swipeTurn(base: ClassDef): SwipeTurn? {
             if (read?.opcode == Opcode.IGET && field?.origDefiningClass == base.origType && field.origType == "I" && lessOne) field.toString() else null
         }.distinct()
         val position = positions.singleOrNull() ?: return@mapNotNull null
-        SwipeTurn(body[forward].call()!!.name, body[backward].call()!!.name, position, signature(start))
+        SwipeTurn(forward, backward, position, signature(start))
     }
     return found.singleOrNull()
 }
@@ -650,87 +728,172 @@ private fun swipeTurn(base: ClassDef): SwipeTurn? {
 private fun gateShape(m: Method, name: String) = m.origName == name && !AccessFlags.STATIC.isSet(m.accessFlags) &&
     m.origReturnType == "Z" && m.origParameterTypes == listOf(MOTION_EVENT) && m.controlBody().isNotEmpty()
 
-/** The number of the page the screen builds Contacts for, with the app's own switch [folded] read off. */
-private fun contactsPage(screen: ClassDef, folded: String?): Int? = pageBuilt(screen, CONTACTS_SCREEN, folded)
-
 /** The screen's page builder: its one instance method that takes a page number and makes the Contacts screen. */
 private fun pageBuilder(screen: ClassDef): Method? = screen.methods.filter { m ->
     !AccessFlags.STATIC.isSet(m.accessFlags) && m.origParameterTypes == listOf("I") &&
         m.origReturnType.startsWith("L") && m.controlBody().any { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == CONTACTS_SCREEN }
 }.singleOrNull()
 
-/**
- * The number of the page the screen builds a [type] screen for, or null when that isn't one page.
- * Each page number runs through the page builder from its start, following what constants decide,
- * with [folded], an app's own switch, read off. A test on anything else goes both ways, so a page
- * counts when either way makes the screen.
- */
-internal fun pageBuilt(screen: ClassDef, type: String, folded: String? = null): Int? {
-    val builder = pageBuilder(screen) ?: return null
-    val body = builder.controlBody()
-    if (body.none { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == type }) return null
-    val page = builder.parameterRegisterNumber(0)
-    val built = (0 until PAGES).map { makes(body, page, it, type, folded) ?: return null }
-    return built.indices.singleOrNull { built[it] }
+/** The page builder and the screen's own checks it calls, theirs too, as deep as [CHECK_DEPTH]. */
+private fun pageChecks(screen: ClassDef, builder: Method): List<Method> {
+    val found = linkedMapOf(signature(builder) to builder)
+    var round = listOf(builder)
+    repeat(CHECK_DEPTH) {
+        round = round.flatMap { m -> m.controlBody().mapNotNull { checkCalled(screen, it) } }
+            .filter { found.putIfAbsent(signature(it), it) == null }
+    }
+    return found.values.toList()
+}
+
+/** The screen's own check [instruction] calls: an instance method of the screen that takes nothing and answers a boolean or a number. */
+private fun checkCalled(screen: ClassDef, instruction: Instruction): Method? {
+    if (instruction.opcode != Opcode.INVOKE_VIRTUAL && instruction.opcode != Opcode.INVOKE_DIRECT) return null
+    val c = instruction.call() ?: return null
+    if (c.origDefiningClass != screen.type || c.origParameterTypes.isNotEmpty() || c.origReturnType !in CHECK_RESULTS) return null
+    val ref = instruction.controlRef() ?: return null
+    return screen.methods.singleOrNull { signature(it) == ref && !AccessFlags.STATIC.isSet(it.accessFlags) && it.controlBody().isNotEmpty() }
 }
 
 /**
- * Whether [body] makes a [type] screen when register [page] holds [value]: true when some way
- * through does, false when none does, null when the walk can't tell (a switch table, a jump out of
- * the method, or too long a walk).
+ * The number of the page the screen builds a [type] screen for, or null when that isn't one page.
+ * [folded] reads the screen's fields and the app's switches it names as the values given.
  */
-private fun makes(body: List<Instruction>, page: Int, value: Int, type: String, folded: String?): Boolean? {
-    val addresses = IntArray(body.size)
-    var address = 0
-    for (at in body.indices) {
-        addresses[at] = address
-        address += body[at].codeUnits
+internal fun pageBuilt(screen: ClassDef, type: String, folded: Map<String, Int> = emptyMap()): Int? =
+    pagesBuilt(screen, type, folded)?.singleOrNull()
+
+/**
+ * The numbers of the pages the screen builds a [type] screen for, or null when the walk can't tell.
+ * Each page number runs through the page builder from its start, following what constants, the
+ * [folded] fields and switches, and the screen's own checks decide. A test on anything else goes
+ * both ways, so a page counts when either way makes the screen.
+ */
+internal fun pagesBuilt(screen: ClassDef, type: String, folded: Map<String, Int> = emptyMap()): List<Int>? {
+    val builder = pageBuilder(screen) ?: return null
+    if (builder.controlBody().none { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == type }) return null
+    val walk = Walk(screen, folded)
+    val page = builder.parameterRegisterNumber(0)
+    val built = (0 until PAGES).map { walk.makes(builder, page, it, type) ?: return null }
+    return built.indices.filter { built[it] }
+}
+
+/**
+ * Follows the main screen's code where what it knows decides: constants, sums and flips of them,
+ * the [folded] fields and switches, and the answer of a check of the screen's own when every way
+ * through that check gives the same one.
+ */
+private class Walk(private val screen: ClassDef, private val folded: Map<String, Int>) {
+    /**
+     * Whether [method] makes a [type] screen when [register] holds [value]: true when some way
+     * through does, false when none does, null when the walk can't tell.
+     */
+    fun makes(method: Method, register: Int, value: Int, type: String): Boolean? {
+        var made = false
+        val clear = walk(method, mapOf(register to value), CHECK_DEPTH) { instruction, _ ->
+            if (instruction.opcode == Opcode.NEW_INSTANCE && instruction.controlRef() == type) {
+                made = true
+                Step.STOP
+            } else {
+                Step.ON
+            }
+        }
+        return if (made) true else if (clear) false else null
     }
-    val atAddress = body.indices.associateBy { addresses[it] }
-    fun target(at: Int) = atAddress[addresses[at] + (body[at] as OffsetInstruction).codeOffset]
-    val seen = HashSet<Pair<Int, Map<Int, Int>>>()
-    val ways = ArrayDeque<Pair<Int, Map<Int, Int>>>()
-    ways += 0 to mapOf(page to value)
-    var steps = 0
-    while (ways.isNotEmpty()) {
-        val (at, known) = ways.removeLast()
-        if (at !in body.indices || !seen.add(at to known)) continue
-        if (++steps > WALK_STEPS) return null
+
+    /** What the check [call] makes answers, when every way through it answers the same known value. */
+    private fun answer(call: Instruction, depth: Int): Int? {
+        if (depth <= 0) return null
+        val check = checkCalled(screen, call) ?: return null
+        val answers = HashSet<Int?>()
+        val clear = walk(check, emptyMap(), depth - 1) { instruction, known ->
+            if (instruction.opcode != Opcode.RETURN) return@walk Step.ON
+            answers += known[instruction.namedRegisters()[0]]
+            Step.END
+        }
+        return if (clear) answers.singleOrNull() else null
+    }
+
+    /**
+     * Walks [method] from its start knowing [start], handing [seen] each instruction reached with
+     * what's known there. False when the walk can't tell where a way goes: a switch table, a jump
+     * out of the method, or too long a walk.
+     */
+    private fun walk(method: Method, start: Map<Int, Int>, depth: Int, seen: (Instruction, Map<Int, Int>) -> Step): Boolean {
+        val body = method.controlBody()
+        val addresses = IntArray(body.size)
+        var address = 0
+        for (at in body.indices) {
+            addresses[at] = address
+            address += body[at].codeUnits
+        }
+        val atAddress = body.indices.associateBy { addresses[it] }
+        fun target(at: Int) = atAddress[addresses[at] + (body[at] as OffsetInstruction).codeOffset]
+        val visited = HashSet<Pair<Int, Map<Int, Int>>>()
+        val ways = ArrayDeque<Pair<Int, Map<Int, Int>>>()
+        ways += 0 to start
+        var steps = 0
+        while (ways.isNotEmpty()) {
+            val (at, known) = ways.removeLast()
+            if (at !in body.indices || !visited.add(at to known)) continue
+            if (++steps > WALK_STEPS) return false
+            val instruction = body[at]
+            when (seen(instruction, known)) {
+                Step.STOP -> return true
+                Step.END -> continue
+                Step.ON -> Unit
+            }
+            val opcode = instruction.opcode
+            val registers = instruction.namedRegisters()
+            when {
+                opcode in RETURNS || opcode == Opcode.THROW || opcode.format.isPayloadFormat -> continue
+                opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH -> return false
+                opcode in GOTOS -> ways += (target(at) ?: return false) to known
+                opcode in COMPARES || opcode in ZERO_TESTS -> {
+                    val test = COMPARES.getValue(ZERO_TESTS[opcode] ?: opcode)
+                    val left = known[registers[0]]
+                    val right = if (opcode in ZERO_TESTS) 0 else known[registers[1]]
+                    val jump = target(at) ?: return false
+                    if (left == null || right == null) {
+                        ways += (at + 1) to known
+                        ways += jump to known
+                    } else {
+                        ways += (if (test(left, right)) jump else at + 1) to known
+                    }
+                }
+                else -> ways += (at + 1) to after(body, at, known, depth)
+            }
+        }
+        return true
+    }
+
+    /** What's known once the instruction at [at] has run. */
+    private fun after(body: List<Instruction>, at: Int, known: Map<Int, Int>, depth: Int): Map<Int, Int> {
         val instruction = body[at]
         val opcode = instruction.opcode
         val registers = instruction.namedRegisters()
-        when {
-            opcode == Opcode.NEW_INSTANCE && instruction.controlRef() == type -> return true
-            opcode in ENDS || opcode.format.isPayloadFormat -> continue
-            opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH -> return null
-            opcode in GOTOS -> ways += (target(at) ?: return null) to known
-            opcode in COMPARES || opcode in ZERO_TESTS -> {
-                val test = COMPARES.getValue(ZERO_TESTS[opcode] ?: opcode)
-                val left = known[registers[0]]
-                val right = if (opcode in ZERO_TESTS) 0 else known[registers[1]]
-                val jump = target(at) ?: return null
-                if (left == null || right == null) {
-                    ways += (at + 1) to known
-                    ways += jump to known
-                } else {
-                    ways += (if (test(left, right)) jump else at + 1) to known
-                }
+        val value = when (opcode) {
+            in CONSTANTS -> (instruction as NarrowLiteralInstruction).narrowLiteral
+            in MOVES -> known[registers[1]]
+            Opcode.IGET_BOOLEAN, Opcode.SGET_BOOLEAN -> instruction.controlRef()?.let { folded[it] }
+            in LITERAL_MATH.keys -> known[registers[1]]?.let {
+                LITERAL_MATH.getValue(opcode)(it, (instruction as NarrowLiteralInstruction).narrowLiteral)
             }
-            else -> {
-                val after = when {
-                    opcode in CONSTANTS -> known + (registers[0] to (instruction as NarrowLiteralInstruction).narrowLiteral)
-                    opcode in MOVES -> known[registers[1]]?.let { known + (registers[0] to it) } ?: (known - registers[0])
-                    opcode == Opcode.SGET_BOOLEAN && folded != null && instruction.controlRef() == folded -> known + (registers[0] to 0)
-                    opcode.setsWideRegister() -> known - registers[0] - (registers[0] + 1)
-                    opcode.setsRegister() -> known - registers[0]
-                    else -> known
-                }
-                ways += (at + 1) to after
+            in REGISTER_MATH.keys -> known[registers[0]]?.let { left ->
+                known[registers[1]]?.let { right -> REGISTER_MATH.getValue(opcode)(left, right) }
             }
+            Opcode.MOVE_RESULT -> body.getOrNull(at - 1)?.let { answer(it, depth) }
+            else -> null
+        }
+        return when {
+            value != null -> known + (registers[0] to value)
+            opcode.setsWideRegister() -> known - registers[0] - (registers[0] + 1)
+            opcode.setsRegister() -> known - registers[0]
+            else -> known
         }
     }
-    return false
 }
+
+/** How a walk goes on from an instruction it reached. */
+private enum class Step { ON, END, STOP }
 
 /** Whether [m] is a view's build: an instance `createView` taking a context. */
 internal fun isBuild(m: Method) = m.origName == "createView" && !AccessFlags.STATIC.isSet(m.accessFlags) && m.origReturnType == VIEW &&

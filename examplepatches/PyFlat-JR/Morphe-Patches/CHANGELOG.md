@@ -1,3 +1,29 @@
+## [1.3.1](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.0...v1.3.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* lock without a media3 listener to stop crashes after locking (MOP-3) ([0269066](https://github.com/PyFlat-JR/Morphe-Patches/commit/0269066daa55d663678c0234ed73eff4b0155ca2))
+
+## [1.3.1-dev.1](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.0...v1.3.1-dev.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* lock without a media3 listener to stop crashes after locking (MOP-3) ([0269066](https://github.com/PyFlat-JR/Morphe-Patches/commit/0269066daa55d663678c0234ed73eff4b0155ca2))
+
+## [1.3.0](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.2.1...v1.3.0) (2026-12-06)
+
+### ✨ New Features
+
+* drag down to lock the hold speed (MOP-3) ([1235b9e](https://github.com/PyFlat-JR/Morphe-Patches/commit/1235b9e3437cfd648fb74e1b50312a760035582e))
+
+## [1.3.0-dev.2](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-12-06)
+
+## [1.3.0-dev.1](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.2.1...v1.3.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* drag down to lock the hold speed (MOP-3) ([1235b9e](https://github.com/PyFlat-JR/Morphe-Patches/commit/1235b9e3437cfd648fb74e1b50312a760035582e))
+
 ## [1.2.1](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.2.0...v1.2.1) (2026-11-25)
 
 ### 🚀 Updated App Support

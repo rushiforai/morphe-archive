@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - dev
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - 'extensions/**'
+      - 'patches/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/ci.yml'
+      - '.github/dependabot.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  verify:
+    name: Build, Test & Verify API 26
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run unit tests, build Android bundle & check API 26
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --no-daemon --console=plain
+
+      - name: Verify patch metadata & write summary
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from collections import Counter
+
+          with open("patches-list.json", encoding="utf-8") as f:
+              data = json.load(f)
+
+          patches = data.get("patches") or []
+          if not patches:
+              print("::error::patches-list.json contains 0 patches")
+              sys.exit(1)
+
+          missing_desc = [p.get("name", "<unnamed>") for p in patches if not (p.get("description") or "").strip()]
+          if missing_desc:
+              print(f"::error::Patches missing descriptions ({len(missing_desc)}): {missing_desc[:10]}")
+              sys.exit(1)
+
+          counts = Counter()
+          duplicates = []
+          seen = set()
+          for p in patches:
+              pkgs = p.get("compatiblePackages") or []
+              if not pkgs:
+                  counts["Universal"] += 1
+                  continue
+              for pkg in pkgs:
+                  app_name = pkg.get("name") or pkg.get("packageName") or "unknown"
+                  key = (pkg.get("packageName"), p.get("name"))
+                  if key in seen:
+                      duplicates.append(key)
+                  seen.add(key)
+                  counts[app_name] += 1
+
+          if duplicates:
+              print(f"::error::Duplicate patch names found: {duplicates[:10]}")
+              sys.exit(1)
+
+          summary = [
+              f"### Patch Bundle Verification Passed",
+              f"- **Total patches:** `{len(patches)}` across `{len(counts)}` apps",
+              f"- **Missing descriptions:** `0`",
+              "",
+              "| App | Patches |",
+              "| :--- | ---: |",
+          ]
+          for app, cnt in sorted(counts.items()):
+              summary.append(f"| {app} | {cnt} |")
+
+          print("\n".join(summary))
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write("\n".join(summary) + "\n")
+          PY

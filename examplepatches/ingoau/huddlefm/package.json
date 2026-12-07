@@ -1,0 +1,56 @@
+{
+  "name": "huddlefm",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "bun run index.ts",
+    "media-host": "bun run src/media-host/main.ts",
+    "check": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@fontsource-variable/lexend": "^5.3.0",
+    "@types/bun": "latest",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@ai-sdk/otel": "^1.0.184",
+    "@braccato/core": "1.22.0",
+    "@braccato/parsers": "0.4.3",
+    "@fontsource/inter": "^5.3.0",
+    "@napi-rs/canvas": "1.2.1",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/context-async-hooks": "^3.1.1",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
+    "@opentelemetry/sdk-trace": "^3.1.1",
+    "@posthog/ai": "^8.23.0",
+    "@slack/web-api": "^8.5.0",
+    "ai": "^7.0.184",
+    "libopus-wasm": "0.4.1",
+    "modern-screenshot": "4.6.0",
+    "node-datachannel": "0.33.6",
+    "pino": "^10.4.0",
+    "pino-roll": "^4.0.0",
+    "posthog-node": "^6.2.0",
+    "protobufjs": "8.8.1",
+    "transliteration": "^2.7.0",
+    "wanakana": "^5.3.1",
+    "ytmusic-api": "6.0.0",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "axios": "^1.21.1",
+    "fast-xml-parser": "^5.12.1",
+    "follow-redirects": "^1.16.3",
+    "undici": "^8.14.0",
+    "zod": "^4.6.7"
+  },
+  "patchedDependencies": {
+    "ytmusic-api@6.0.0": "patches/ytmusic-api@6.0.0.patch"
+  }
+}

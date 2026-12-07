@@ -4,6 +4,7 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.StringReader
 import javax.xml.parsers.DocumentBuilderFactory
+import io.github.sabopura.violatv.hooks.applyFeature
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -104,5 +105,26 @@ class DanmakuButtonPatchTest {
     @Test
     fun theControlLayoutsAreTwitchsTwo() {
         assertEquals(listOf("res/layout/player_control_overlay_widget.xml", "res/layout/player_control_overlay.xml"), PLAYER_CONTROLS)
+    }
+
+    /** The button counts as in only while danmaku.chat is: it showed as working where danmaku was left out (Q4-3). */
+    @Test
+    fun `the button is left out while danmaku is`() {
+        val host = io.github.sabopura.violatv.hooks.TestHost()
+        io.github.sabopura.violatv.hooks.Ledger.reset()
+        host.applyFeature(io.github.sabopura.violatv.registry.Registry.danmakuButton) { danmakuButton(listOf("controls: +button")) }
+        assertTrue(io.github.sabopura.violatv.hooks.Ledger.skippedFeatures.getValue("danmaku.button").contains("danmaku.chat"))
+        io.github.sabopura.violatv.hooks.Ledger.reset()
+        io.github.sabopura.violatv.hooks.Ledger.record(io.github.sabopura.violatv.hooks.Injection("danmaku.chat", "SkipIf", "LApp;->run()V"))
+        host.applyFeature(io.github.sabopura.violatv.registry.Registry.danmakuButton) { danmakuButton(emptyList()) }
+        assertTrue(io.github.sabopura.violatv.hooks.Ledger.skippedFeatures.getValue("danmaku.button").contains("no player controls"))
+        io.github.sabopura.violatv.hooks.Ledger.reset()
+        io.github.sabopura.violatv.hooks.Ledger.record(io.github.sabopura.violatv.hooks.Injection("danmaku.chat", "SkipIf", "LApp;->run()V"))
+        host.applyFeature(io.github.sabopura.violatv.registry.Registry.danmakuButton) { danmakuButton(listOf("controls: +button")) }
+        assertEquals(
+            listOf("UsesSharedHooks danmaku.chat", "Resource controls: +button"),
+            io.github.sabopura.violatv.hooks.Ledger.recorded.filter { it.feature == "danmaku.button" }.map { "${it.kind} ${it.place}" },
+        )
+        io.github.sabopura.violatv.hooks.Ledger.reset()
     }
 }

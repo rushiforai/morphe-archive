@@ -11,6 +11,8 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.SurfaceView;
@@ -65,18 +67,26 @@ import java.util.WeakHashMap;
 public final class TransparentStatusBarFilter {
 
     private static final int MAX_TREE_DEPTH = 24;
-    private static final long MIN_SCAN_INTERVAL_MS = 450L;
-    private static final long SETTLED_RESCAN_DELAY_MS = 320L;
-    private static final long SELF_MUTATION_SUPPRESS_MS = 350L;
+    private static final long MIN_SCAN_INTERVAL_MS = 250L;
+    private static final long MONITOR_INTERVAL_MS = 650L;
+    private static final long INSETS_REAPPLY_COOLDOWN_MS = 1000L;
+    private static final int MAX_COLD_START_MONITOR_SCANS = 8;
     private static final int MAX_ENTRY_NAME_CACHE = 512;
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final String[] BROWSE_CONTAINER_NAMES = {
+            "pane_fragment_container",
+            "fragment_container",
+            "browse_container",
+            "main_container"
+    };
 
     private static volatile boolean idsResolved = false;
     private static int playerPageId = 0;
     private static int pivotBarId = 0;
+    private static int[] browseContainerIds = new int[0];
 
     private static volatile boolean lifecycleRegistered = false;
-    private static boolean isSyncing = false;
-    private static long lastSelfMutationMs = 0L;
 
     private static final Set<View> hookedDecorViews =
             Collections.newSetFromMap(new WeakHashMap<>());
@@ -84,12 +94,21 @@ public final class TransparentStatusBarFilter {
             Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<View> hookedSysStatusBgViews =
             Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> hookedClearedInsetViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> hookedSafePadViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> collapsedSpacers =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> hookedCollapsedSpacers =
+            Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Activity> pausedActivities =
             Collections.newSetFromMap(new WeakHashMap<>());
 
+    private static final Map<Window, Long> lastInsetsApplyMs = new WeakHashMap<>();
     private static final Map<View, Integer> lastKnownStatusBarHeight = new WeakHashMap<>();
     private static final Map<View, Long> lastFullScanByDecor = new WeakHashMap<>();
-    private static final Map<View, Runnable> pendingSettledScanByDecor = new WeakHashMap<>();
+    private static final Map<View, MonitorState> monitorStateByDecor = new WeakHashMap<>();
     private static final Map<View, WeakReference<View>> cachedContentByDecor = new WeakHashMap<>();
     private static final Map<View, WeakReference<View>> cachedSysStatusBgByDecor = new WeakHashMap<>();
 
@@ -100,6 +119,24 @@ public final class TransparentStatusBarFilter {
             Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<View> clearedBrowseTopInsetViews =
             Collections.newSetFromMap(new WeakHashMap<>());
+
+    private static final class MonitorState {
+        Runnable monitorRunnable;
+        Runnable pendingSettledDedupRunnable;
+        WeakReference<ViewGroup> browseContainerRef = new WeakReference<>(null);
+        WeakReference<View> topVisibleChildRef = new WeakReference<>(null);
+        WeakReference<View> topNestedVisibleChildRef = new WeakReference<>(null);
+        WeakReference<View> cachedTopBarRef = new WeakReference<>(null);
+        WeakReference<View> lastFocusedViewRef = new WeakReference<>(null);
+        int lastChildCount = -1;
+        int lastTopVis = -1;
+        int lastNestedCount = -1;
+        int lastNestedVis = -1;
+        boolean lastScanHadTopBar = false;
+        int coldStartMonitorScans = 0;
+        final Set<View> watchedChildren = Collections.newSetFromMap(new WeakHashMap<>());
+        Runnable[] pendingTransitionSyncs;
+    }
 
     // Orientation-aware safe top padding tracker: remembers exact px added to paddingTop (+ lp.height if fixed)
     private static final Map<View, Integer> appliedSafePadPx = new WeakHashMap<>();
@@ -119,8 +156,10 @@ public final class TransparentStatusBarFilter {
 
     private static final int[] tmpLoc = new int[2];
     private static final int[] tmpLoc2 = new int[2];
-    // UI-thread flag tracking whether the current sync pass mutated layout (padding/margin/height/visibility)
+    // UI-thread pass state
     private static boolean passLayoutMutated = false;
+    @Nullable
+    private static View currentPassTopBar = null;
 
     private TransparentStatusBarFilter() {}
 
@@ -146,6 +185,19 @@ public final class TransparentStatusBarFilter {
             if (res != null && pkg != null) {
                 playerPageId = res.getIdentifier("player_page", "id", pkg);
                 pivotBarId = res.getIdentifier("pivot_bar", "id", pkg);
+                int[] raw = new int[BROWSE_CONTAINER_NAMES.length];
+                int count = 0;
+                for (String name : BROWSE_CONTAINER_NAMES) {
+                    int id = res.getIdentifier(name, "id", pkg);
+                    if (id != 0) raw[count++] = id;
+                }
+                if (count == raw.length) {
+                    browseContainerIds = raw;
+                } else {
+                    int[] trimmed = new int[count];
+                    System.arraycopy(raw, 0, trimmed, 0, count);
+                    browseContainerIds = trimmed;
+                }
                 idsResolved = true;
             }
         } catch (Throwable ignored) {}
@@ -167,7 +219,20 @@ public final class TransparentStatusBarFilter {
                     } catch (Throwable ignored) {}
                 }
 
-                @Override public void onActivityStarted(@NonNull Activity act) {}
+                @Override
+                public void onActivityStarted(@NonNull Activity act) {
+                    try {
+                        pausedActivities.remove(act);
+                        if (isSkippedActivity(act)) return;
+                        attachToActivity(act);
+                        Window w = act.getWindow();
+                        View decor = (w != null) ? w.getDecorView() : null;
+                        if (w != null && decor != null && !isSkippedWindow(w)) {
+                            applyWindowEdgeToEdge(w, decor, true);
+                            startForegroundMonitor(act, w, decor);
+                        }
+                    } catch (Throwable ignored) {}
+                }
 
                 @Override
                 public void onActivityResumed(@NonNull Activity act) {
@@ -178,12 +243,9 @@ public final class TransparentStatusBarFilter {
                         Window w = act.getWindow();
                         View decor = (w != null) ? w.getDecorView() : null;
                         if (w != null && decor != null && !isSkippedWindow(w)) {
-                            applyWindowEdgeToEdge(w, decor, false);
-                            decor.post(() -> {
-                                try {
-                                    syncTransparentStatusBar(act, w, decor, true);
-                                } catch (Throwable ignored) {}
-                            });
+                            applyWindowEdgeToEdge(w, decor, true);
+                            startForegroundMonitor(act, w, decor);
+                            scheduleTransitionSync(act, w, decor, false);
                         }
                     } catch (Throwable ignored) {}
                 }
@@ -191,14 +253,21 @@ public final class TransparentStatusBarFilter {
                 @Override
                 public void onActivityPaused(@NonNull Activity act) {
                     pausedActivities.add(act);
+                    stopForegroundMonitorForActivity(act);
                 }
 
-                @Override public void onActivityStopped(@NonNull Activity act) {}
+                @Override
+                public void onActivityStopped(@NonNull Activity act) {
+                    pausedActivities.add(act);
+                    stopForegroundMonitorForActivity(act);
+                }
+
                 @Override public void onActivitySaveInstanceState(@NonNull Activity act, @NonNull Bundle outState) {}
 
                 @Override
                 public void onActivityDestroyed(@NonNull Activity act) {
                     pausedActivities.remove(act);
+                    stopForegroundMonitorForActivity(act);
                 }
             });
         } catch (Throwable ignored) {}
@@ -225,6 +294,15 @@ public final class TransparentStatusBarFilter {
         return activity == null || isSettingsLikeActivity(activity);
     }
 
+    private static MonitorState getMonitorState(View decorView) {
+        MonitorState state = monitorStateByDecor.get(decorView);
+        if (state == null) {
+            state = new MonitorState();
+            monitorStateByDecor.put(decorView, state);
+        }
+        return state;
+    }
+
     private static void attachToActivity(@Nullable Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         if (isSkippedActivity(activity)) return;
@@ -238,22 +316,22 @@ public final class TransparentStatusBarFilter {
         suppressDecorStatusBarOverlays(window, decorView, true);
 
         if (!hookedDecorViews.add(decorView)) {
+            startForegroundMonitor(activity, window, decorView);
             return;
         }
 
         final WeakReference<Activity> actRef = new WeakReference<>(activity);
         final WeakReference<Window> winRef = new WeakReference<>(window);
 
-        decorView.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+        // React ONLY to actual window size changes (rotation / split-screen), NEVER during scroll or animations
+        decorView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or_, ob) -> {
+            if ((r - l) == (or_ - ol) && (b - t) == (ob - ot)) return;
             Activity act = actRef.get();
             Window win = winRef.get();
             if (act == null || win == null || pausedActivities.contains(act)) return;
-            long now = SystemClock.uptimeMillis();
-            // Ignore layout callbacks caused by our own inset transfer (prevents feedback loop!)
-            if (isSyncing || (now - lastSelfMutationMs) < SELF_MUTATION_SUPPRESS_MS) return;
             try {
-                enforceVisualScrimsPerFrame(win);
-                scheduleSettledScan(actRef, winRef, decorView);
+                applyWindowEdgeToEdge(win, decorView, true);
+                syncTransparentStatusBar(act, win, decorView, true);
             } catch (Throwable ignored) {}
         });
 
@@ -263,14 +341,31 @@ public final class TransparentStatusBarFilter {
             Window win = winRef.get();
             if (act == null || win == null || pausedActivities.contains(act)) return;
             try {
-                applyWindowEdgeToEdge(win, decorView, false);
-                scheduleSettledScan(actRef, winRef, decorView);
+                applyWindowEdgeToEdge(win, decorView, true);
+                decorView.post(() -> {
+                    Activity a = actRef.get();
+                    Window w = winRef.get();
+                    if (a == null || w == null || pausedActivities.contains(a)) return;
+                    try {
+                        syncTransparentStatusBar(a, w, decorView, true);
+                    } catch (Throwable ignored) {}
+                });
             } catch (Throwable ignored) {}
         });
 
-        // Purely visual O(k) per-frame enforcement ONLY: keeps scrims & scrolling top-bar
-        // backgrounds transparent at 120Hz with ZERO layout mutations, ZERO tree walks,
-        // ZERO periodic scan posting, and ALWAYS returns true (zero frame drops).
+        // Detect Search bar focus gain/loss immediately with zero overhead during scrolling or animations
+        decorView.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
+            if (!(newFocus instanceof EditText) && !(oldFocus instanceof EditText)) return;
+            Activity act = actRef.get();
+            Window win = winRef.get();
+            if (act == null || win == null || pausedActivities.contains(act)) return;
+            try {
+                scheduleTransitionSync(act, win, decorView, false);
+            } catch (Throwable ignored) {}
+        });
+
+        // Strictly visual-only O(k) per-frame scrim guard: ZERO allocations, ZERO layout mutations,
+        // ZERO tree walks, ZERO scan posting, and ALWAYS returns true (zero frame drops).
         decorView.getViewTreeObserver().addOnPreDrawListener(() -> {
             Activity act = actRef.get();
             Window win = winRef.get();
@@ -281,38 +376,372 @@ public final class TransparentStatusBarFilter {
             return true;
         });
 
-        Runnable initialSync = () -> {
-            Activity act = actRef.get();
-            Window win = winRef.get();
-            if (act == null || win == null || pausedActivities.contains(act)) return;
-            try {
-                applyWindowEdgeToEdge(win, decorView, false);
-                syncTransparentStatusBar(act, win, decorView, true);
-            } catch (Throwable ignored) {}
-        };
-        decorView.post(initialSync);
-        decorView.postDelayed(initialSync, 250L);
-        decorView.postDelayed(initialSync, 750L);
+        startForegroundMonitor(activity, window, decorView);
+        scheduleTransitionSync(activity, window, decorView, true);
     }
 
-    private static void scheduleSettledScan(
-            WeakReference<Activity> actRef, WeakReference<Window> winRef, View decorView
+    private static void scheduleTransitionSync(
+            Activity activity, Window window, final View decorView, boolean isColdStart
     ) {
-        Runnable prev = pendingSettledScanByDecor.get(decorView);
-        if (prev != null) {
-            decorView.removeCallbacks(prev);
+        final MonitorState state = getMonitorState(decorView);
+        cancelPendingTransitionSyncs(state);
+
+        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        final WeakReference<Window> winRef = new WeakReference<>(window);
+        final long[] delays = isColdStart
+                ? new long[]{0L, 150L, 450L, 1000L, 2000L}
+                : new long[]{0L, 220L, 650L};
+        Runnable[] tasks = new Runnable[delays.length];
+        for (int i = 0; i < delays.length; i++) {
+            final boolean forceWinInsets = (i == 0 || (isColdStart && i == 2));
+            Runnable r = () -> {
+                Activity act = actRef.get();
+                Window win = winRef.get();
+                if (act == null || win == null || act.isFinishing() || act.isDestroyed()
+                        || pausedActivities.contains(act)) {
+                    return;
+                }
+                try {
+                    applyWindowEdgeToEdge(win, decorView, forceWinInsets);
+                    syncTransparentStatusBar(act, win, decorView, true);
+                } catch (Throwable ignored) {}
+            };
+            tasks[i] = r;
+            if (delays[i] == 0L) {
+                decorView.post(r);
+            } else {
+                MAIN_HANDLER.postDelayed(r, delays[i]);
+            }
         }
-        Runnable task = () -> {
-            pendingSettledScanByDecor.remove(decorView);
-            Activity act = actRef.get();
-            Window win = winRef.get();
-            if (act == null || win == null || pausedActivities.contains(act)) return;
-            try {
-                syncTransparentStatusBar(act, win, decorView, false);
-            } catch (Throwable ignored) {}
+        state.pendingTransitionSyncs = tasks;
+    }
+
+    private static void cancelPendingTransitionSyncs(@Nullable MonitorState state) {
+        if (state == null || state.pendingTransitionSyncs == null) return;
+        Runnable[] tasks = state.pendingTransitionSyncs;
+        state.pendingTransitionSyncs = null;
+        for (Runnable r : tasks) {
+            if (r != null) {
+                MAIN_HANDLER.removeCallbacks(r);
+            }
+        }
+    }
+
+    /**
+     * Ultra-lightweight O(1) foreground monitor (modeled on YouTubeTransparentStatusBarHelper):
+     * paused whenever the activity is backgrounded, performs ZERO view-tree traversal during
+     * scrolling or idle playback, and only triggers a sync when window flags, system overlays,
+     * cleared top insets, or the active browse screen/AppBar actually change.
+     */
+    private static void startForegroundMonitor(Activity activity, Window window, final View decorView) {
+        final MonitorState state = getMonitorState(decorView);
+        if (state.monitorRunnable != null) return;
+
+        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        final WeakReference<Window> winRef = new WeakReference<>(window);
+        final WeakReference<View> decorRef = new WeakReference<>(decorView);
+
+        state.monitorRunnable = new Runnable() {
+            @Override
+            public void run() {
+                Activity act = actRef.get();
+                Window win = winRef.get();
+                View decor = decorRef.get();
+                if (act == null || win == null || decor == null
+                        || act.isFinishing() || act.isDestroyed() || pausedActivities.contains(act)) {
+                    state.monitorRunnable = null;
+                    return;
+                }
+                try {
+                    if (decor.isAttachedToWindow()) {
+                        boolean dirty = false;
+                        boolean contentPushedDown = false;
+
+                        if (win.getStatusBarColor() != Color.TRANSPARENT) {
+                            dirty = true;
+                        }
+
+                        View sysBg = getCachedSysStatusBgView(decor);
+                        if (sysBg != null && (sysBg.getVisibility() == View.VISIBLE || sysBg.getAlpha() > 0f)) {
+                            dirty = true;
+                        }
+
+                        View contentView = getCachedContentView(decor);
+                        if (contentView != null) {
+                            decor.getLocationOnScreen(tmpLoc);
+                            contentView.getLocationOnScreen(tmpLoc2);
+                            if (tmpLoc2[1] - tmpLoc[1] > 2 || contentView.getPaddingTop() > 2) {
+                                contentPushedDown = true;
+                                dirty = true;
+                            }
+                        }
+
+                        if (!dirty && !clearedBrowseTopInsetViews.isEmpty()) {
+                            for (View v : clearedBrowseTopInsetViews) {
+                                if (v == null || !v.isAttachedToWindow() || !v.isShown()) continue;
+                                if (v.getPaddingTop() > 2) {
+                                    dirty = true;
+                                    break;
+                                }
+                                if (v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                                        && mlp.topMargin > 2) {
+                                    dirty = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        ViewGroup container = state.browseContainerRef.get();
+                        if (container != null && container.isAttachedToWindow()) {
+                            int cnt = container.getChildCount();
+                            View topChild = findTopVisibleChild(container);
+                            int topVis = (topChild != null) ? topChild.getVisibility() : -1;
+                            int nestedCnt = -1;
+                            View nestedTop = null;
+                            int nestedVis = -1;
+                            if (topChild instanceof ViewGroup topVg) {
+                                nestedCnt = topVg.getChildCount();
+                                nestedTop = findTopVisibleChild(topVg);
+                                nestedVis = (nestedTop != null) ? nestedTop.getVisibility() : -1;
+                            }
+                            if (cnt != state.lastChildCount
+                                    || topChild != state.topVisibleChildRef.get()
+                                    || topVis != state.lastTopVis
+                                    || nestedCnt != state.lastNestedCount
+                                    || nestedTop != state.topNestedVisibleChildRef.get()
+                                    || nestedVis != state.lastNestedVis) {
+                                state.lastChildCount = cnt;
+                                state.topVisibleChildRef = new WeakReference<>(topChild);
+                                state.lastTopVis = topVis;
+                                state.lastNestedCount = nestedCnt;
+                                state.topNestedVisibleChildRef = new WeakReference<>(nestedTop);
+                                state.lastNestedVis = nestedVis;
+                                dirty = true;
+                            }
+                        } else if (state.coldStartMonitorScans < MAX_COLD_START_MONITOR_SCANS) {
+                            state.coldStartMonitorScans++;
+                            dirty = true;
+                        }
+
+                        if (!dirty && state.lastScanHadTopBar) {
+                            View topBar = state.cachedTopBarRef.get();
+                            if (topBar == null || !topBar.isAttachedToWindow() || !topBar.isShown()) {
+                                dirty = true;
+                            }
+                        }
+
+                        if (!dirty && !collapsedSpacers.isEmpty()) {
+                            for (View sp : collapsedSpacers) {
+                                if (sp != null && sp.isAttachedToWindow() && sp.getVisibility() == View.VISIBLE) {
+                                    dirty = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        View focused = decor.findFocus();
+                        if (focused != state.lastFocusedViewRef.get()) {
+                            state.lastFocusedViewRef = new WeakReference<>(focused);
+                            if (focused instanceof EditText) {
+                                dirty = true;
+                            }
+                        }
+                        if (!dirty && focused instanceof EditText et && et.isShown() && et.isLaidOut()) {
+                            int sbH = resolveLiveStatusBarHeight(decor);
+                            if (sbH > 0 && isSearchInputBar(et)) {
+                                decor.getLocationOnScreen(tmpLoc);
+                                et.getLocationOnScreen(tmpLoc2);
+                                int etTop = tmpLoc2[1] - tmpLoc[1];
+                                if (etTop >= sbH + Math.round(dpToPx(20f))) {
+                                    dirty = true;
+                                }
+                            }
+                        }
+
+                        if (!dirty && (!appliedSafePadPx.isEmpty() || !reclaimedSafePadPx.isEmpty())) {
+                            int sbH = resolveLiveStatusBarHeight(decor);
+                            if (sbH > 0) {
+                                for (Map.Entry<View, Integer> entry : appliedSafePadPx.entrySet()) {
+                                    View v = entry.getKey();
+                                    Integer applied = entry.getValue();
+                                    if (v == null || applied == null || applied <= 0
+                                            || !v.isAttachedToWindow() || v.getVisibility() != View.VISIBLE) {
+                                        continue;
+                                    }
+                                    int curPadTop = v.getPaddingTop();
+                                    if (curPadTop >= Math.round(sbH * 1.65f) && curPadTop >= applied + sbH / 2) {
+                                        dirty = true;
+                                        break;
+                                    }
+                                    if (v instanceof ViewGroup vg && vg.isLaidOut() && vg.getHeight() > 0
+                                            && !hasVisibleContentChild(vg, 0)) {
+                                        dirty = true;
+                                        break;
+                                    }
+                                }
+                                if (!dirty) {
+                                    for (View v : reclaimedSafePadPx.keySet()) {
+                                        if (v instanceof ViewGroup vg && v.isAttachedToWindow()
+                                                && v.getVisibility() == View.VISIBLE
+                                                && hasVisibleContentChild(vg, 0)) {
+                                            dirty = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (dirty) {
+                            applyWindowEdgeToEdge(win, decor, contentPushedDown);
+                            syncTransparentStatusBar(act, win, decor, true);
+                        }
+                    }
+                } catch (Throwable ignored) {}
+
+                if (state.monitorRunnable == this && !pausedActivities.contains(act)) {
+                    MAIN_HANDLER.postDelayed(this, MONITOR_INTERVAL_MS);
+                }
+            }
         };
-        pendingSettledScanByDecor.put(decorView, task);
-        decorView.postDelayed(task, SETTLED_RESCAN_DELAY_MS);
+        MAIN_HANDLER.postDelayed(state.monitorRunnable, MONITOR_INTERVAL_MS);
+    }
+
+    private static void stopForegroundMonitorForActivity(@Nullable Activity activity) {
+        if (activity == null) return;
+        try {
+            Window w = activity.getWindow();
+            View decor = (w != null) ? w.peekDecorView() : null;
+            if (decor == null) return;
+            MonitorState state = monitorStateByDecor.get(decor);
+            if (state == null) return;
+            if (state.monitorRunnable != null) {
+                MAIN_HANDLER.removeCallbacks(state.monitorRunnable);
+                state.monitorRunnable = null;
+            }
+            if (state.pendingSettledDedupRunnable != null) {
+                decor.removeCallbacks(state.pendingSettledDedupRunnable);
+                state.pendingSettledDedupRunnable = null;
+            }
+            cancelPendingTransitionSyncs(state);
+        } catch (Throwable ignored) {}
+    }
+
+    @Nullable
+    private static View findTopVisibleChild(ViewGroup vg) {
+        for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+            View c = vg.getChildAt(i);
+            if (c != null && c.getVisibility() == View.VISIBLE) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    private static void watchBrowseContainer(
+            Activity activity,
+            Window window,
+            final View decorView,
+            @Nullable View playerPage,
+            @Nullable View pivotBar
+    ) {
+        MonitorState state = getMonitorState(decorView);
+        ViewGroup container = state.browseContainerRef.get();
+        if (container == null || !container.isAttachedToWindow()) {
+            container = findBrowseContainer(decorView, playerPage, pivotBar);
+            if (container == null) return;
+            state.browseContainerRef = new WeakReference<>(container);
+        }
+
+        int cnt = container.getChildCount();
+        View topChild = findTopVisibleChild(container);
+        state.lastChildCount = cnt;
+        state.topVisibleChildRef = new WeakReference<>(topChild);
+        state.lastTopVis = (topChild != null) ? topChild.getVisibility() : -1;
+        if (topChild instanceof ViewGroup topVg) {
+            View nestedTop = findTopVisibleChild(topVg);
+            state.lastNestedCount = topVg.getChildCount();
+            state.topNestedVisibleChildRef = new WeakReference<>(nestedTop);
+            state.lastNestedVis = (nestedTop != null) ? nestedTop.getVisibility() : -1;
+        } else {
+            state.lastNestedCount = -1;
+            state.topNestedVisibleChildRef = new WeakReference<>(null);
+            state.lastNestedVis = -1;
+        }
+
+        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        final WeakReference<Window> winRef = new WeakReference<>(window);
+        for (int i = 0; i < cnt; i++) {
+            View child = container.getChildAt(i);
+            if (child == null || !state.watchedChildren.add(child)) continue;
+            child.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    Activity act = actRef.get();
+                    Window win = winRef.get();
+                    if (act != null && win != null && !pausedActivities.contains(act)) {
+                        scheduleTransitionSync(act, win, decorView, false);
+                    }
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    state.watchedChildren.remove(v);
+                    Activity act = actRef.get();
+                    Window win = winRef.get();
+                    if (act != null && win != null && !pausedActivities.contains(act)) {
+                        scheduleTransitionSync(act, win, decorView, false);
+                    }
+                }
+            });
+        }
+    }
+
+    @Nullable
+    private static ViewGroup findBrowseContainer(
+            View decorView, @Nullable View playerPage, @Nullable View pivotBar
+    ) {
+        for (int id : browseContainerIds) {
+            View found = decorView.findViewById(id);
+            if (found instanceof ViewGroup vg) {
+                return vg;
+            }
+        }
+        // Fallback: find the primary browse child of WatchWhileLayout (sibling of player_page & pivot_bar)
+        ViewGroup wwl = findWatchWhileLayout(decorView, playerPage, pivotBar);
+        if (wwl != null) {
+            ViewGroup best = null;
+            int bestArea = 0;
+            for (int i = 0; i < wwl.getChildCount(); i++) {
+                View c = wwl.getChildAt(i);
+                if (!(c instanceof ViewGroup vg) || c == playerPage || c == pivotBar) continue;
+                if (c.getClass().getName().startsWith("app.morphe.extension.")) continue;
+                int area = vg.getWidth() * vg.getHeight();
+                if (area > bestArea) {
+                    bestArea = area;
+                    best = vg;
+                }
+            }
+            if (best != null) return best;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static ViewGroup findWatchWhileLayout(
+            View decorView, @Nullable View playerPage, @Nullable View pivotBar
+    ) {
+        View anchor = (playerPage != null) ? playerPage : pivotBar;
+        if (anchor != null) {
+            ViewParent p = anchor.getParent();
+            int hops = 0;
+            while (p instanceof ViewGroup vg && hops < 6) {
+                if (isSubclassOf(vg.getClass(), "WatchWhileLayout")) return vg;
+                p = vg.getParent();
+                hops++;
+            }
+        }
+        return null;
     }
 
     private static void applyWindowEdgeToEdge(Window window, View decorView, boolean forceInsets) {
@@ -355,21 +784,57 @@ public final class TransparentStatusBarFilter {
                 window.setStatusBarContrastEnforced(false);
             }
 
-            // Apply DecorView edge-to-edge & requestApplyInsets ONCE per DecorView (never in a 300ms loop!)
-            if (forceInsets || insetsAppliedDecorViews.add(decorView)) {
-                insetsAppliedDecorViews.add(decorView);
+            int flags = decorView.getSystemUiVisibility();
+            int want = flags
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+
+            boolean attached = decorView.isAttachedToWindow();
+            boolean firstAttachedApply = attached && !insetsAppliedDecorViews.contains(decorView);
+            boolean contentPushedDown = false;
+            if (attached) {
+                View contentView = getCachedContentView(decorView);
+                if (contentView != null) {
+                    decorView.getLocationOnScreen(tmpLoc);
+                    contentView.getLocationOnScreen(tmpLoc2);
+                    if (tmpLoc2[1] - tmpLoc[1] > 2) {
+                        contentPushedDown = true;
+                    }
+                }
+                if (!contentPushedDown && decorView instanceof ViewGroup dvg && dvg.getChildCount() > 0) {
+                    View first = dvg.getChildAt(0);
+                    if (first != null && first.getId() != android.R.id.statusBarBackground
+                            && first.getId() != android.R.id.navigationBarBackground) {
+                        if (first.getTop() > 2 || first.getPaddingTop() > 2) {
+                            contentPushedDown = true;
+                        } else if (first.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                                && mlp.topMargin > 2) {
+                            contentPushedDown = true;
+                        }
+                    }
+                }
+            }
+
+            // Assert edge-to-edge mode on startup/resume/focus/resize/transitions or whenever content
+            // is pushed down, without triggering redundant One UI WindowInsets re-dispatches when already clean.
+            if (forceInsets || !attached || firstAttachedApply || contentPushedDown || want != flags) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     window.setDecorFitsSystemWindows(false);
                 }
-                int flags = decorView.getSystemUiVisibility();
-                int want = flags
-                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
                 if (want != flags) {
                     decorView.setSystemUiVisibility(want);
                 }
-                if (decorView.isAttachedToWindow()) {
-                    lastSelfMutationMs = SystemClock.uptimeMillis();
+            }
+
+            if (!attached) return;
+
+            boolean needsInsetsApply = firstAttachedApply || (want != flags) || (forceInsets && contentPushedDown);
+            if (needsInsetsApply) {
+                long now = SystemClock.uptimeMillis();
+                Long lastMs = lastInsetsApplyMs.get(window);
+                if (firstAttachedApply || lastMs == null || (now - lastMs) >= INSETS_REAPPLY_COOLDOWN_MS) {
+                    insetsAppliedDecorViews.add(decorView);
+                    lastInsetsApplyMs.put(window, now);
                     decorView.requestApplyInsets();
                 }
             }
@@ -391,8 +856,8 @@ public final class TransparentStatusBarFilter {
         }
         lastFullScanByDecor.put(decorView, now);
 
-        isSyncing = true;
         passLayoutMutated = false;
+        currentPassTopBar = null;
         try {
             applyWindowEdgeToEdge(window, decorView, false);
             suppressDecorStatusBarOverlays(window, decorView, true);
@@ -424,6 +889,9 @@ public final class TransparentStatusBarFilter {
             View pivotBar = (pivotBarId != 0) ? decorView.findViewById(pivotBarId) : null;
             boolean settingsLike = isSettingsLikeActivity(activity);
 
+            // 0. Reconcile any double-padded or temporarily empty shared Toolbars BEFORE clearing/transferring insets
+            reconcileEmptyOrDoublePaddedViews(statusBarH);
+
             // 1. Clear system top-inset padding/margin ONLY on mContentRoot -> android.R.id.content -> DecorView
             int sysClearedPx = clearSystemContentFrameTopInsets(decorView, statusBarH);
 
@@ -433,13 +901,59 @@ public final class TransparentStatusBarFilter {
                     screenW, screenH, decorTop, statusBarH,
                     settingsLike, false, false, sysClearedPx, 0
             );
+
+            // 3. Deduplicate Search bar & top Toolbar stacked status-bar insets once coordinates are settled
+            MonitorState state = getMonitorState(decorView);
+            state.cachedTopBarRef = new WeakReference<>(currentPassTopBar);
+            state.lastScanHadTopBar = (currentPassTopBar != null);
+            if (!settingsLike) {
+                if (!passLayoutMutated) {
+                    deduplicateSearchBarTopInset(decorView, playerPage, screenW, decorTop, statusBarH);
+                    deduplicateTopToolbarInset(currentPassTopBar, decorView, decorTop, statusBarH);
+                } else {
+                    scheduleOneShotSettledDedup(activity, decorView, state);
+                }
+            }
+
+            // 4. Keep O(1) foreground monitor synced to the active browse container & top bar
+            watchBrowseContainer(activity, window, decorView, playerPage, pivotBar);
+
             return passLayoutMutated;
         } finally {
-            if (passLayoutMutated) {
-                lastSelfMutationMs = SystemClock.uptimeMillis();
-            }
-            isSyncing = false;
+            currentPassTopBar = null;
         }
+    }
+
+    private static void scheduleOneShotSettledDedup(
+            Activity activity, final View decorView, final MonitorState state
+    ) {
+        if (state.pendingSettledDedupRunnable != null) {
+            decorView.removeCallbacks(state.pendingSettledDedupRunnable);
+        }
+        final WeakReference<Activity> actRef = new WeakReference<>(activity);
+        Runnable r = () -> {
+            state.pendingSettledDedupRunnable = null;
+            Activity act = actRef.get();
+            if (act == null || act.isFinishing() || act.isDestroyed()
+                    || pausedActivities.contains(act) || !decorView.isAttachedToWindow()) {
+                return;
+            }
+            try {
+                int sbH = resolveLiveStatusBarHeight(decorView);
+                int screenW = decorView.getWidth() > 0
+                        ? decorView.getWidth()
+                        : Resources.getSystem().getDisplayMetrics().widthPixels;
+                if (sbH <= 0 || screenW <= 0) return;
+                decorView.getLocationOnScreen(tmpLoc);
+                int dTop = tmpLoc[1];
+                View pPage = (playerPageId != 0) ? decorView.findViewById(playerPageId) : null;
+                reconcileEmptyOrDoublePaddedViews(sbH);
+                deduplicateSearchBarTopInset(decorView, pPage, screenW, dTop, sbH);
+                deduplicateTopToolbarInset(state.cachedTopBarRef.get(), decorView, dTop, sbH);
+            } catch (Throwable ignored) {}
+        };
+        state.pendingSettledDedupRunnable = r;
+        decorView.post(r);
     }
 
     @Nullable
@@ -655,9 +1169,14 @@ public final class TransparentStatusBarFilter {
                     v.setScaleY(0f);
                 }
                 Drawable bg = v.getBackground();
-                if (bg != null && (!(bg instanceof ColorDrawable cd) || cd.getColor() != Color.TRANSPARENT)) {
-                    v.setBackgroundColor(Color.TRANSPARENT);
-                    v.setBackground(null);
+                if (bg != null) {
+                    if (bg instanceof ColorDrawable cd) {
+                        if (cd.getColor() != Color.TRANSPARENT) {
+                            cd.setColor(Color.TRANSPARENT);
+                        }
+                    } else {
+                        v.setBackground(null);
+                    }
                 }
                 if (v.getId() == android.R.id.statusBarBackground && v.getVisibility() != View.INVISIBLE) {
                     v.setVisibility(View.INVISIBLE);
@@ -668,8 +1187,14 @@ public final class TransparentStatusBarFilter {
             for (View v : clearedScrollingTopBarBgViews) {
                 if (v == null || !v.isAttachedToWindow()) continue;
                 Drawable bg = v.getBackground();
-                if (bg != null && (!(bg instanceof ColorDrawable cd) || cd.getColor() != Color.TRANSPARENT)) {
-                    v.setBackgroundColor(Color.TRANSPARENT);
+                if (bg != null) {
+                    if (bg instanceof ColorDrawable cd) {
+                        if (cd.getColor() != Color.TRANSPARENT) {
+                            cd.setColor(Color.TRANSPARENT);
+                        }
+                    } else {
+                        v.setBackgroundColor(Color.TRANSPARENT);
+                    }
                 }
                 if (v.getForeground() != null) {
                     v.setForeground(null);
@@ -709,6 +1234,7 @@ public final class TransparentStatusBarFilter {
             int hops = 0;
             while (cur != null && cur != decorView && hops < 6) {
                 totalCleared += clearTopInsetOnContainer(cur, maxTol);
+                attachClearedInsetGuard(cur, maxTol);
                 unclipContainer(cur, false);
                 ViewParent p = cur.getParent();
                 cur = (p instanceof View pv) ? pv : null;
@@ -716,6 +1242,7 @@ public final class TransparentStatusBarFilter {
             }
         }
         totalCleared += clearTopInsetOnContainer(decorView, maxTol);
+        attachClearedInsetGuard(decorView, maxTol);
         return totalCleared;
     }
 
@@ -726,6 +1253,7 @@ public final class TransparentStatusBarFilter {
             view.setFitsSystemWindows(false);
             view.setPadding(view.getPaddingLeft(), 0, view.getPaddingRight(), view.getPaddingBottom());
             clearedBrowseTopInsetViews.add(view);
+            attachClearedInsetGuard(view, maxTol);
             cleared += padTop;
             passLayoutMutated = true;
         }
@@ -735,10 +1263,64 @@ public final class TransparentStatusBarFilter {
             mlp.topMargin = 0;
             view.setLayoutParams(mlp);
             clearedBrowseTopInsetViews.add(view);
+            attachClearedInsetGuard(view, maxTol);
             cleared += mTop;
             passLayoutMutated = true;
         }
         return cleared;
+    }
+
+    /**
+     * Immediately zeroes re-applied status-bar top insets on a cleared browse container (including
+     * across all ~36 frames of a 120Hz IME keyboard WindowInsetsAnimation) so a double-height gap
+     * never pops in and pops out. Capped per 500ms window to prevent runaway layout loops.
+     */
+    private static void attachClearedInsetGuard(View view, final int maxTol) {
+        if (!hookedClearedInsetViews.add(view)) return;
+        final long[] windowStartMs = {0L};
+        final int[] burstCount = {0};
+        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or_, ob) -> {
+            try {
+                int pTop = v.getPaddingTop();
+                boolean hasPad = pTop > 0 && pTop <= maxTol;
+                boolean hasMargin = v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                        && mlp.topMargin > 0 && mlp.topMargin <= maxTol;
+                if (!hasPad && !hasMargin) return;
+
+                long now = SystemClock.uptimeMillis();
+                if (now - windowStartMs[0] > 500L) {
+                    windowStartMs[0] = now;
+                    burstCount[0] = 0;
+                }
+                if (burstCount[0] >= 40) return;
+                burstCount[0]++;
+
+                if (hasPad) {
+                    v.setFitsSystemWindows(false);
+                    v.setPadding(v.getPaddingLeft(), 0, v.getPaddingRight(), v.getPaddingBottom());
+                }
+                if (hasMargin && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp2) {
+                    mlp2.topMargin = 0;
+                    v.setLayoutParams(mlp2);
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private static void collapseStatusBarSpacer(View spacer) {
+        collapsedSpacers.add(spacer);
+        if (spacer.getVisibility() != View.GONE) {
+            spacer.setVisibility(View.GONE);
+            passLayoutMutated = true;
+        }
+        if (!hookedCollapsedSpacers.add(spacer)) return;
+        spacer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or_, ob) -> {
+            try {
+                if (v.getVisibility() != View.GONE) {
+                    v.setVisibility(View.GONE);
+                }
+            } catch (Throwable ignored) {}
+        });
     }
 
     private static void unclipContainer(View view, boolean preserveViewPagerChildrenClip) {
@@ -834,7 +1416,41 @@ public final class TransparentStatusBarFilter {
         reclaimedSafePadAdjustedHeight.remove(padTarget);
         appliedSafePadPx.put(padTarget, needed);
         appliedSafePadAdjustedHeight.put(padTarget, adjustedHeight);
+        attachSafePadGuard(padTarget);
         passLayoutMutated = true;
+    }
+
+    /**
+     * Immediately reverts our added top padding or clears duplicate topMargin if YouTube Music's
+     * own WindowInsets listener stacks a second status-bar inset on top of ours.
+     */
+    private static void attachSafePadGuard(View padTarget) {
+        if (!hookedSafePadViews.add(padTarget)) return;
+        padTarget.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or_, ob) -> {
+            try {
+                Integer appliedObj = appliedSafePadPx.get(v);
+                if (appliedObj == null || appliedObj <= 0 || v.getVisibility() != View.VISIBLE) return;
+                int applied = appliedObj;
+                View root = v.getRootView();
+                int sbH = (root != null) ? resolveLiveStatusBarHeight(root) : applied;
+                if (sbH <= 0) sbH = applied;
+                int minSb = Math.max(8, sbH - Math.round(dpToPx(10f)));
+                int maxSb = sbH + Math.round(dpToPx(24f));
+                int curPadTop = v.getPaddingTop();
+                if (curPadTop >= Math.round(sbH * 1.65f) && curPadTop >= applied + sbH / 2) {
+                    boolean adjH = Boolean.TRUE.equals(appliedSafePadAdjustedHeight.get(v));
+                    revertAppliedSafePaddingOnView(v, applied, adjH);
+                    appliedSafePadPx.remove(v);
+                    appliedSafePadAdjustedHeight.remove(v);
+                    return;
+                }
+                if (curPadTop >= minSb && v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                        && mlp.topMargin >= minSb && mlp.topMargin <= maxSb) {
+                    mlp.topMargin = 0;
+                    v.setLayoutParams(mlp);
+                }
+            } catch (Throwable ignored) {}
+        });
     }
 
     /**
@@ -966,6 +1582,7 @@ public final class TransparentStatusBarFilter {
             vg.getLocationOnScreen(tmpLoc2);
             int vTop = tmpLoc2[1] - decorTop;
             if (vTop <= statusBarH + Math.round(dpToPx(64f))) {
+                if (currentPassTopBar == null) currentPassTopBar = vg;
                 localCleared += handleAppBarLayout(vg, statusBarH, decorTop, clearedAbovePx, settingsLike);
             }
         } else if ((isToolbar || isSubclassOf(cls, "ActionBarContainer")
@@ -977,6 +1594,7 @@ public final class TransparentStatusBarFilter {
             vg.getLocationOnScreen(tmpLoc2);
             int vTop = tmpLoc2[1] - decorTop;
             if (vTop <= statusBarH + Math.round(dpToPx(24f))) {
+                if (currentPassTopBar == null) currentPassTopBar = vg;
                 localCleared += convertTopMarginToPadding(vg, statusBarH, decorTop, clearedAbovePx);
                 unclipContainer(vg, false);
             }
@@ -1117,8 +1735,7 @@ public final class TransparentStatusBarFilter {
                         }
                     }
                 }
-                spacer.setVisibility(View.GONE);
-                passLayoutMutated = true;
+                collapseStatusBarSpacer(spacer);
                 return;
             }
         }
@@ -1151,8 +1768,7 @@ public final class TransparentStatusBarFilter {
                 int spacerH = child.getHeight();
                 if (spacerH > 0) {
                     appBarCleared += spacerH;
-                    child.setVisibility(View.GONE);
-                    passLayoutMutated = true;
+                    collapseStatusBarSpacer(child);
                 } else {
                     suppressScrimView(child, false);
                 }
@@ -1202,6 +1818,10 @@ public final class TransparentStatusBarFilter {
             if (!isProtectedTopSurface(child, resName, appBar.getWidth())) {
                 clearScrollingTopBarBackground(child);
             }
+            if (child.getMinimumHeight() > 0) {
+                child.setMinimumHeight(0);
+            }
+            ensureAppBarChildFullyScrollable(child);
         }
         return appBarCleared;
     }
@@ -1388,9 +2008,9 @@ public final class TransparentStatusBarFilter {
 
     /**
      * Final safety pass for the Search screen: if a visible top Search EditText is pushed well below
-     * the status bar (dead space >= statusBarH + 24dp), deduplicates stacked statusBarH insets or
-     * redundant appliedSafePadPx along its ancestor chain while guaranteeing the Search pill stays
-     * safely below the status bar clock. Skips mid-flight slide animations (translationY != 0).
+     * the status bar (dead space >= statusBarH + 20dp), deduplicates stacked statusBarH insets,
+     * same-view margin+padding, redundant outer insets, or preceding empty spacers/Toolbars while
+     * guaranteeing the Search pill stays safely below the status bar clock (safeFloor = statusBarH + 4dp).
      */
     private static void deduplicateSearchBarTopInset(
             View decorView, @Nullable View playerPage, int screenW, int decorTop, int statusBarH
@@ -1401,11 +2021,11 @@ public final class TransparentStatusBarFilter {
 
         searchEdit.getLocationOnScreen(tmpLoc2);
         int editTop = tmpLoc2[1] - decorTop;
-        int deadSpaceTrigger = statusBarH + Math.round(dpToPx(24f));
+        int deadSpaceTrigger = statusBarH + Math.round(dpToPx(20f));
         if (editTop < deadSpaceTrigger) return;
 
         int minSb = Math.max(8, statusBarH - Math.round(dpToPx(10f)));
-        int maxSb = statusBarH + Math.round(dpToPx(24f));
+        int maxSb = statusBarH + Math.round(dpToPx(28f));
         int safeFloor = statusBarH + Math.round(dpToPx(4f));
 
         List<View> chain = new ArrayList<>(12);
@@ -1419,7 +2039,7 @@ public final class TransparentStatusBarFilter {
         }
         if (chain.isEmpty()) return;
 
-        // Pass 1: Clamp any single ancestor that accumulated >= 1.65x statusBarH in its own paddingTop
+        // Pass 1: Clamp any single ancestor with >= 1.65x statusBarH paddingTop OR both paddingTop & topMargin
         for (int i = 0; i < chain.size() && editTop >= deadSpaceTrigger; i++) {
             View anc = chain.get(i);
             int pTop = anc.getPaddingTop();
@@ -1446,23 +2066,43 @@ public final class TransparentStatusBarFilter {
                     editTop -= excess;
                 }
             }
+            if (editTop >= deadSpaceTrigger && anc.getPaddingTop() >= minSb
+                    && anc.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                    && mlp.topMargin >= minSb && mlp.topMargin <= maxSb
+                    && editTop - mlp.topMargin >= safeFloor) {
+                int mTop = mlp.topMargin;
+                mlp.topMargin = 0;
+                anc.setLayoutParams(mlp);
+                passLayoutMutated = true;
+                editTop -= mTop;
+            }
         }
 
-        // Pass 2: If 2+ ancestors in the Search chain each apply a statusBarH inset, keep only the innermost
+        // Pass 2: Walk from OUTERMOST ancestor inward and clear any status-bar-sized paddingTop/topMargin
+        // that is mathematically redundant (removing it still keeps editTop >= safeFloor).
         if (editTop >= deadSpaceTrigger) {
-            List<View> insetAncestors = new ArrayList<>(4);
-            for (int i = 0; i < chain.size(); i++) {
+            for (int i = chain.size() - 1; i >= 0 && editTop >= deadSpaceTrigger; i--) {
                 View anc = chain.get(i);
-                if (readTopInsetInRange(anc, minSb, maxSb) > 0) {
-                    insetAncestors.add(anc);
+                int pTop = anc.getPaddingTop();
+                if (pTop >= minSb && pTop <= maxSb && editTop - pTop >= safeFloor) {
+                    anc.setFitsSystemWindows(false);
+                    anc.setPadding(anc.getPaddingLeft(), 0, anc.getPaddingRight(), anc.getPaddingBottom());
+                    clearedBrowseTopInsetViews.add(anc);
+                    attachClearedInsetGuard(anc, maxSb);
+                    passLayoutMutated = true;
+                    editTop -= pTop;
                 }
-            }
-            for (int i = 1; i < insetAncestors.size() && editTop >= deadSpaceTrigger; i++) {
-                View outer = insetAncestors.get(i);
-                int outerInset = readTopInsetInRange(outer, minSb, maxSb);
-                if (outerInset > 0 && editTop - outerInset >= safeFloor) {
-                    int cleared = clearTopInsetOnContainer(outer, maxSb);
-                    editTop -= cleared;
+                if (editTop >= deadSpaceTrigger
+                        && anc.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                        && mlp.topMargin >= minSb && mlp.topMargin <= maxSb
+                        && editTop - mlp.topMargin >= safeFloor) {
+                    int mTop = mlp.topMargin;
+                    mlp.topMargin = 0;
+                    anc.setLayoutParams(mlp);
+                    clearedBrowseTopInsetViews.add(anc);
+                    attachClearedInsetGuard(anc, maxSb);
+                    passLayoutMutated = true;
+                    editTop -= mTop;
                 }
             }
         }
@@ -1482,14 +2122,13 @@ public final class TransparentStatusBarFilter {
             }
         }
 
-        // Pass 4: Clear top insets or pure leaf spacers on any empty preceding sibling directly above Search
+        // Pass 4: Clear/collapse any preceding sibling spacer or empty Toolbar directly above Search
+        // (supports LinearLayout, CoordinatorLayout, ConstraintLayout, and RelativeLayout!)
         if (editTop >= deadSpaceTrigger) {
             for (int i = 0; i < chain.size() && editTop >= deadSpaceTrigger; i++) {
                 View anc = chain.get(i);
                 if (!(anc.getParent() instanceof ViewGroup parent)) continue;
-                boolean isVert = (parent instanceof LinearLayout ll && ll.getOrientation() == LinearLayout.VERTICAL)
-                        || isSubclassOf(parent.getClass(), "CoordinatorLayout");
-                if (!isVert) continue;
+                if (parent instanceof android.widget.FrameLayout) continue;
 
                 anc.getLocationOnScreen(tmpLoc2);
                 int ancTop = tmpLoc2[1] - decorTop;
@@ -1503,18 +2142,166 @@ public final class TransparentStatusBarFilter {
                     if (sibTop + sibH > ancTop + Math.round(dpToPx(6f))) continue;
 
                     if (isPureStatusBarSpacerInAppBar(sib, statusBarH) && editTop - sibH >= safeFloor) {
-                        sib.setVisibility(View.GONE);
-                        passLayoutMutated = true;
+                        collapseStatusBarSpacer(sib);
                         editTop -= sibH;
                     } else if (sib instanceof ViewGroup sibVg && !hasVisibleContentChild(sibVg, 0)) {
-                        int cleared = clearTopInsetOnContainer(sibVg, maxSb);
-                        if (cleared > 0) {
-                            editTop -= cleared;
+                        Integer sibApplied = appliedSafePadPx.get(sibVg);
+                        if (sibApplied != null && sibApplied > 0 && editTop - sibApplied >= safeFloor) {
+                            boolean adjH = Boolean.TRUE.equals(appliedSafePadAdjustedHeight.get(sibVg));
+                            revertAppliedSafePaddingOnView(sibVg, sibApplied, adjH);
+                            appliedSafePadPx.remove(sibVg);
+                            appliedSafePadAdjustedHeight.remove(sibVg);
+                            reclaimedSafePadPx.put(sibVg, sibApplied);
+                            reclaimedSafePadAdjustedHeight.put(sibVg, adjH);
+                            editTop -= sibApplied;
+                        } else {
+                            int cleared = clearTopInsetOnContainer(sibVg, maxSb);
+                            if (cleared > 0) {
+                                editTop -= cleared;
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Safety pass for non-Search top Toolbars / AppBarLayouts (Home, Explore, Library, Playlists):
+     * if the top bar's first visible content child sits well below the status bar (>= statusBarH + 32dp)
+     * due to stacked status-bar insets, clears redundant outer insets or reverts our own double-padding
+     * while guaranteeing content stays safely below statusBarH + 4dp.
+     */
+    private static void deduplicateTopToolbarInset(
+            @Nullable View topBar, View decorView, int decorTop, int statusBarH
+    ) {
+        if (topBar == null || !topBar.isAttachedToWindow() || !topBar.isShown() || !topBar.isLaidOut()) return;
+        if (hasActiveVerticalTranslation(topBar, decorView)) return;
+
+        topBar.getLocationOnScreen(tmpLoc2);
+        int barTop = tmpLoc2[1] - decorTop;
+        if (barTop < -2) return; // Currently scrolled partially off-screen
+
+        View targetBar = topBar;
+        if (topBar instanceof ViewGroup vg && isSubclassOf(vg.getClass(), "AppBarLayout")) {
+            View first = findFirstVisibleNonSpacerChild(vg, statusBarH);
+            if (first != null && !isCollapsingToolbar(first)) {
+                targetBar = first;
+            }
+        }
+
+        View contentAnchor = findFirstVisibleContentLeaf(targetBar, 0);
+        if (contentAnchor == null) return;
+
+        contentAnchor.getLocationOnScreen(tmpLoc2);
+        int contentTop = tmpLoc2[1] - decorTop;
+        int deadSpaceTrigger = statusBarH + Math.round(dpToPx(32f));
+        if (contentTop < deadSpaceTrigger) return;
+
+        int minSb = Math.max(8, statusBarH - Math.round(dpToPx(10f)));
+        int maxSb = statusBarH + Math.round(dpToPx(28f));
+        int safeFloor = statusBarH + Math.round(dpToPx(4f));
+
+        List<View> chain = new ArrayList<>(10);
+        View cur = targetBar;
+        int hops = 0;
+        while (cur != null && cur != decorView && cur.getId() != android.R.id.content
+                && !isSubclassOf(cur.getClass(), "WatchWhileLayout") && hops < 12) {
+            chain.add(cur);
+            ViewParent p = cur.getParent();
+            cur = (p instanceof View pv) ? pv : null;
+            hops++;
+        }
+
+        // 1. Clamp single-view double padding or same-view padding + margin
+        for (int i = 0; i < chain.size() && contentTop >= deadSpaceTrigger; i++) {
+            View anc = chain.get(i);
+            int pTop = anc.getPaddingTop();
+            if (pTop >= Math.round(statusBarH * 1.65f) && pTop <= statusBarH * 3 + Math.round(dpToPx(32f))) {
+                int excess = pTop - statusBarH;
+                if (contentTop - excess >= safeFloor) {
+                    boolean adjH = Boolean.TRUE.equals(appliedSafePadAdjustedHeight.get(anc));
+                    if (adjH) {
+                        ViewGroup.LayoutParams lp = anc.getLayoutParams();
+                        if (lp != null && lp.height > excess) {
+                            lp.height = Math.max(1, lp.height - excess);
+                            anc.setLayoutParams(lp);
+                        }
+                    }
+                    anc.setPadding(anc.getPaddingLeft(), statusBarH, anc.getPaddingRight(), anc.getPaddingBottom());
+                    appliedSafePadPx.remove(anc);
+                    appliedSafePadAdjustedHeight.remove(anc);
+                    passLayoutMutated = true;
+                    contentTop -= excess;
+                }
+            }
+            if (contentTop >= deadSpaceTrigger && anc.getPaddingTop() >= minSb
+                    && anc.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                    && mlp.topMargin >= minSb && mlp.topMargin <= maxSb
+                    && contentTop - mlp.topMargin >= safeFloor) {
+                int mTop = mlp.topMargin;
+                mlp.topMargin = 0;
+                anc.setLayoutParams(mlp);
+                passLayoutMutated = true;
+                contentTop -= mTop;
+            }
+        }
+
+        // 2. Clear redundant outer status-bar insets (strictly preserving safeFloor)
+        if (contentTop >= deadSpaceTrigger) {
+            for (int i = chain.size() - 1; i >= 1 && contentTop >= deadSpaceTrigger; i--) {
+                View anc = chain.get(i);
+                int pTop = anc.getPaddingTop();
+                if (pTop >= minSb && pTop <= maxSb && contentTop - pTop >= safeFloor) {
+                    anc.setFitsSystemWindows(false);
+                    anc.setPadding(anc.getPaddingLeft(), 0, anc.getPaddingRight(), anc.getPaddingBottom());
+                    clearedBrowseTopInsetViews.add(anc);
+                    attachClearedInsetGuard(anc, maxSb);
+                    passLayoutMutated = true;
+                    contentTop -= pTop;
+                }
+                if (contentTop >= deadSpaceTrigger
+                        && anc.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                        && mlp.topMargin >= minSb && mlp.topMargin <= maxSb
+                        && contentTop - mlp.topMargin >= safeFloor) {
+                    int mTop = mlp.topMargin;
+                    mlp.topMargin = 0;
+                    anc.setLayoutParams(mlp);
+                    clearedBrowseTopInsetViews.add(anc);
+                    attachClearedInsetGuard(anc, maxSb);
+                    passLayoutMutated = true;
+                    contentTop -= mTop;
+                }
+            }
+        }
+
+        // 3. If dead space still remains and targetBar itself was padded by us, revert our appliedSafePadPx
+        if (contentTop >= deadSpaceTrigger) {
+            Integer appliedObj = appliedSafePadPx.get(targetBar);
+            if (appliedObj != null && appliedObj > 0 && contentTop - appliedObj >= safeFloor) {
+                boolean adjH = Boolean.TRUE.equals(appliedSafePadAdjustedHeight.get(targetBar));
+                revertAppliedSafePaddingOnView(targetBar, appliedObj, adjH);
+                appliedSafePadPx.remove(targetBar);
+                appliedSafePadAdjustedHeight.remove(targetBar);
+            }
+        }
+    }
+
+    @Nullable
+    private static View findFirstVisibleContentLeaf(View view, int depth) {
+        if (view == null || depth > 5 || view.getVisibility() != View.VISIBLE) return null;
+        if (suppressedTopScrims.contains(view)) return null;
+        if (view instanceof TextView || view instanceof ImageView || view instanceof EditText || view instanceof Button) {
+            if (view.getWidth() > 0 && view.getHeight() > 0) return view;
+            return null;
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View found = findFirstVisibleContentLeaf(vg.getChildAt(i), depth + 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static boolean hasActiveVerticalTranslation(View view, View decorView) {
@@ -1581,9 +2368,11 @@ public final class TransparentStatusBarFilter {
     private static boolean isSearchInputBar(EditText et) {
         String name = getEntryNameLower(et);
         if (name.contains("search") || name.contains("query")) return true;
+        CharSequence hint = et.getHint();
+        if (hint != null && hint.toString().toLowerCase(Locale.US).contains("search")) return true;
         ViewParent p = et.getParent();
         int hops = 0;
-        while (p instanceof View pv && hops < 5) {
+        while (p instanceof View pv && hops < 8) {
             String pName = getEntryNameLower(pv);
             if (pName.contains("search") || pName.contains("query")) return true;
             Class<?> cls = pv.getClass();

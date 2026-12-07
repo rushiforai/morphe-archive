@@ -28,7 +28,6 @@ import io.github.sabopura.violatv.targets.replayMessage
 import io.github.sabopura.violatv.violaTvPatch
 
 private const val DANMAKU = "Lio/github/sabopura/violatv/danmaku/Danmaku;"
-private const val ARRAY_LIST = "Ljava/util/ArrayList;"
 private const val EMOTICON = "Ltv/twitch/android/models/EmoticonModel;"
 
 @Suppress("unused")
@@ -59,6 +58,8 @@ val danmakuPatch = bytecodePatch(name = Group.DANMAKU.patchName, description = G
             bridge(Ext(DANMAKU, "give"), take)
             bridge(Ext(DANMAKU, "tokens"), message.fieldAfter(", messageTokens="))
             bridge(Ext(DANMAKU, "sender"), message.fieldAfter(", sender="))
+            // Its tags tell history (a reply thread's old replies) and a message flown already (a reply, again in its thread).
+            bridge(Ext(DANMAKU, "tagsOf"), message.fieldAfter(", messageTags="))
             bridge(Ext(DANMAKU, "username"), user.fieldAfter(", username="))
             bridge(Ext(DANMAKU, "displayName"), user.fieldAfter(", displayName="))
             for (caller in callersOf(take)) hook(caller, Hook.ReplaceCalls(take, Ext(DANMAKU, "deliver")))
@@ -77,10 +78,8 @@ val danmakuPatch = bytecodePatch(name = Group.DANMAKU.patchName, description = G
             bridge(Ext(DANMAKU, "commenter"), replay.comment.fieldAfter(", commenter="))
             bridge(Ext(DANMAKU, "commentMessage"), replay.comment.fieldAfter(", message="))
             bridge(Ext(DANMAKU, "commentBody"), text.fieldAfter("ChommentMessageModel(body="))
-            // R8 prints the message's emotes through a helper the toString can't be followed into; they are its one ArrayList.
-            val emotes = classDefBy(text.method.definingClass).fields.singleOrNull { it.type == ARRAY_LIST && !AccessFlags.STATIC.isSet(it.accessFlags) }
-                ?: throw PatchException("a chat replay message has no single list of emotes")
-            bridge(Ext(DANMAKU, "commentEmotes"), "${text.method.definingClass}->${emotes.name}:$ARRAY_LIST")
+            // An ArrayList on 32.2.0, a List beside the badges' List on 32.1.0.
+            bridge(Ext(DANMAKU, "commentEmotes"), text.fieldAfter(", emoticons="))
             bridge(Ext(DANMAKU, "commenterName"), commenter.fieldAfter(", username="))
             bridge(Ext(DANMAKU, "commenterDisplayName"), commenter.fieldAfter(", displayName="))
             // A replay comment's Twitch emotes (EmoticonModel, whose name R8 keeps) are an id and where the body has it.
@@ -88,5 +87,7 @@ val danmakuPatch = bytecodePatch(name = Group.DANMAKU.patchName, description = G
             bridge(Ext(DANMAKU, "emoteStart"), "$EMOTICON->begin:I")
             hook(replay.rows, Hook.ReplaceCalls(shown, Ext(DANMAKU, "replay")))
         }
+
+        applyFeature(Registry.danmakuButton) { danmakuButton(danmakuButtonPlaces) }
     }
 }

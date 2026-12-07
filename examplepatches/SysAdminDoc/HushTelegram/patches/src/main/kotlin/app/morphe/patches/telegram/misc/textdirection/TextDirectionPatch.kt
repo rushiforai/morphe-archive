@@ -23,6 +23,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlSingle
 import app.morphe.patches.telegram.misc.localcontrols.forEachClassMentioning
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.ControlFlow
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
 import app.morphe.util.names.TelegramNames
@@ -88,7 +89,34 @@ internal fun insertMenu(target: MutableMethod) {
     val at = body.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
     val self = target.implementation!!.registerCount - target.numberOfParameterRegisters
     val mode = (body[at] as OneRegisterInstruction).registerA
-    target.addInstructionsAtControlFlowLabel(at, "invoke-static {v$self, v$mode}, $MENU")
+    val copy = boxCopy(target, at, self)
+    target.addInstructionsAtControlFlowLabel(at, "invoke-static {v${copy?.second ?: self}, v$mode}, $MENU")
+    // The hook goes in first, while the return's index still holds; the copy lands above it.
+    copy?.let { (call, box) -> target.addInstructionsAtControlFlowLabel(call, "move-object v$box, v$self") }
+}
+
+/**
+ * 13.4's box takes the super call's menu into its own register, so the box is gone by the return.
+ * Then a local the rest of the method leaves alone carries a copy of the box from just in front of
+ * that call, which every way to the return passes: the call's index and that local, or null when
+ * the box's register still holds it at the return.
+ */
+internal fun boxCopy(start: Method, at: Int, self: Int): Pair<Int, Int>? {
+    val body = start.controlBody()
+    val writes = (0 until at).filter { body[it].writes(self) }
+    if (writes.isEmpty()) return null
+    val call = writes.first() - 1
+    controlShape(writes.size == 1 && body[call + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+        body.getOrNull(call)?.opcode.let { it == Opcode.INVOKE_SUPER || it == Opcode.INVOKE_SUPER_RANGE },
+        "the box's startActionMode reuses its own register")
+    val flow = ControlFlow.of(start)
+    val after = call + 1..at
+    controlShape(body.indices.none { from -> from !in call until at && (flow.normal[from] + flow.exceptional[from]).any { it in after } },
+        "something jumps between the box's startActionMode call and its return")
+    val busy = body[call].namedRegisters() + after.flatMap { body[it].namedRegisters() }
+    val box = (0 until self).firstOrNull { local -> local !in busy && after.none { body[it].writes(local) } }
+    controlShape(box != null, "the box's startActionMode has no local to carry the box")
+    return call to box!!
 }
 
 /** The chosen item goes to the extension first, and its own items stop there. */
@@ -131,8 +159,7 @@ internal fun BytecodePatchContext.resolveTextDirection(): TextDirectionSite {
         val at = body.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
         val self = start.implementation!!.registerCount - start.numberOfParameterRegisters
         val mode = (body[at] as OneRegisterInstruction).registerA
-        // The box itself is never overwritten, so the register still holds it at the return.
-        controlShape(body.take(at).none { it.writes(self) }, "the box's startActionMode reuses its own register")
+        boxCopy(start, at, self)
         controlShape(self <= 15 && mode <= 15, "the box's startActionMode has no room for the extension's call")
     }
     val choose = boxClass.methods.filter {
@@ -172,12 +199,17 @@ private fun Method.wrapper(box: String, base: String): String? {
     val stock = body.mapNotNull { it.call() }.filter {
         it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(box, CALLBACK)
     }.map { it.definingClass }
-    // Plus Messenger's R8 merged the wrapper with other callbacks into one class that takes a kind
-    // number, then the box and the callback.
+    // Plus Messenger's R8 merged the wrapper with other callbacks into one class that takes the box
+    // and the callback with a kind number, first as an int (13.3) or last as a byte (13.4).
     val self = implementation!!.registerCount - numberOfParameterRegisters
     val merged = body.filter { insn ->
-        insn.call()?.let { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("I", OBJECT, OBJECT) } == true &&
-            insn.namedRegisters().drop(2) == listOf(self, self + 1)
+        val params = insn.call()?.takeIf { it.name == "<init>" }?.parameterTypes?.map(CharSequence::toString)
+        val args = insn.namedRegisters().drop(1)
+        when (params) {
+            listOf("I", OBJECT, OBJECT) -> args.drop(1) == listOf(self, self + 1)
+            listOf(OBJECT, OBJECT, "B") -> args.take(2) == listOf(self, self + 1)
+            else -> false
+        }
     }.map { it.call()!!.definingClass }
     return (stock + merged).distinct().singleOrNull()
 }

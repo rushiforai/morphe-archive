@@ -16,6 +16,7 @@ import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -169,30 +170,21 @@ class DisableChatSwipeFixtureTest {
      * Whether [register] holds `this` at [at]: `this`'s own register [self], never rewritten, or a
      * copy of it on every path that reaches [at] (13.2 moves `this` into a low local first).
      */
+    /**
+     * Whether [register] holds this at [at]: every write of it that reaches [at] is the method's start
+     * (for this's own register) or a copy of this made while this was still whole. 13.4's R8 puts call
+     * results in this's register on paths that return right after, so only what reaches [at] counts.
+     */
     private fun holdsThis(method: Method, self: Int, register: Int, at: Int): Boolean {
         val body = method.instructions()
-        fun writesTo(index: Int, target: Int) = body[index].opcode.setsRegister() && body[index].namedRegisters().firstOrNull()
-            ?.let { first -> first == target || body[index].opcode.setsWideRegister() && first + 1 == target } == true
-        if (body.indices.any { writesTo(it, self) }) return false
-        if (register == self) return true
         val flow = ControlFlow.of(method)
-        val predecessors = Array(body.size) { mutableSetOf<Int>() }
-        for (index in body.indices) for (next in flow.normal[index] + flow.exceptional[index]) predecessors[next] += index
-        val pending = ArrayDeque(predecessors[at])
-        val visited = mutableSetOf<Int>()
-        var copies = 0
-        if (pending.isEmpty()) return false
-        while (pending.isNotEmpty()) {
-            val index = pending.removeFirst()
-            if (!visited.add(index)) continue
-            if (writesTo(index, register)) {
-                val copy = body[index].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
-                    body[index].namedRegisters() == listOf(register, self)
-                if (!copy) return false
-                copies++
-            } else if (predecessors[index].isEmpty()) return false else pending.addAll(predecessors[index])
+        val copies = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+        val reaching = flow.writesReaching(at, register)
+        return reaching.isNotEmpty() && reaching.all { write ->
+            if (write == -1) register == self
+            else body[write].opcode in copies && body[write].namedRegisters() == listOf(register, self) &&
+                flow.writesReaching(write, self) == setOf(-1)
         }
-        return copies > 0
     }
     private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
     private fun Instruction.reference() = origRef()

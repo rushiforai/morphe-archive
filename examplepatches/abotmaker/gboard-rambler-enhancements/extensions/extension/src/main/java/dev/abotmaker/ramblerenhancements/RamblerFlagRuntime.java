@@ -5,9 +5,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -33,6 +36,24 @@ public final class RamblerFlagRuntime {
     public static final String SHOW_CLEAR_ALL_FLAG = "show_clear_all_corrected_words_settings";
     public static final String SEND_WORDS_FLAG = "enable_user_contact_biasing";
     public static final String FEATURE_CACHE_FLAG = "enable_user_feature_cache";
+    public static final String USER_FEATURE_CACHE_FEATURES_FLAG =
+            "enabled_user_feature_cache_features";
+    public static final String INPUT_ACTIONS_PROCESSOR_PARAMS_FLAG =
+            "input_actions_processor_params";
+
+    // Protobuf wire constants for MUSE_STATS UserFeatureCache configuration (Gboard 18.8+ standalone)
+    private static final int MUSE_STATS_FEATURE_FIELD = 23;
+    private static final int MUSE_STATS_CONFIG_FIELD = 8;
+    private static final int MUSE_STATS_MIN_OCCURRENCE_FIELD = 8;
+    private static final int MUSE_STATS_LEARNED_BUDGET_FIELD = 16;
+    private static final int MUSE_STATS_WORD_LIMIT_FIELD = 17;
+    private static final int DEFAULT_MUSE_MIN_OCCURRENCE = 3;
+    private static final int DEFAULT_MUSE_LEARNED_BUDGET = 20;
+    private static final int DEFAULT_MUSE_WORD_LIMIT = 500;
+    private static final int WIRE_VARINT = 0;
+    private static final int WIRE_FIXED64 = 1;
+    private static final int WIRE_LENGTH = 2;
+    private static final int WIRE_FIXED32 = 5;
 
     // Cursor-aware & append-only editing
     public static final String CURSOR_AWARENESS_FLAG = "jetson_enable_cursor_awareness";
@@ -62,10 +83,13 @@ public final class RamblerFlagRuntime {
     private static final AtomicBoolean CONTEXT_HYDRATED = new AtomicBoolean(false);
     private static final AtomicBoolean GBOARD_LISTENER_ATTACHED = new AtomicBoolean(false);
     private static final AtomicBoolean PREF_LISTENER_ATTACHED = new AtomicBoolean(false);
+    private static final ThreadLocal<Boolean> SYNCING_NATIVE_OVERRIDE =
+            new ThreadLocal<Boolean>();
 
     private static volatile Context applicationContext;
     private static volatile String activePackageName;
     private static volatile FlagHandles cachedHandles;
+    private static volatile NativeOverrideWriter cachedNativeOverrideWriter;
     private static volatile SharedPreferences.OnSharedPreferenceChangeListener livePrefListener;
     private static volatile Boolean useDictionaryWordsOverrideForTesting;
     private static volatile Boolean appendOnlyOverrideForTesting;
@@ -190,7 +214,9 @@ public final class RamblerFlagRuntime {
         activePackageName = null;
         applicationContext = null;
         cachedHandles = null;
+        cachedNativeOverrideWriter = null;
         livePrefListener = null;
+        SYNCING_NATIVE_OVERRIDE.remove();
         CONTEXT_HYDRATED.set(false);
         GBOARD_LISTENER_ATTACHED.set(false);
         PREF_LISTENER_ATTACHED.set(false);
@@ -355,8 +381,27 @@ public final class RamblerFlagRuntime {
             case SHOW_DICTIONARY_SETTINGS_FLAG:
             case SHOW_CLEAR_ALL_FLAG:
             case FEATURE_CACHE_FLAG:
-                return RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                return (RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                                || RamblerDynamicConfig.FEATURE_CONTACT_NAMES)
                         ? enableBoolean(rawValue)
+                        : rawValue;
+
+            case USER_FEATURE_CACHE_FEATURES_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                return rawValue instanceof byte[]
+                        ? withMuseStatsFeature((byte[]) rawValue)
+                        : rawValue;
+
+            case INPUT_ACTIONS_PROCESSOR_PARAMS_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
+                        && !RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+                    return rawValue;
+                }
+                return rawValue instanceof byte[]
+                        ? withMuseStatsWordLimit((byte[]) rawValue)
                         : rawValue;
 
             case SEND_WORDS_FLAG:
@@ -365,6 +410,10 @@ public final class RamblerFlagRuntime {
                 }
                 rememberLiveFlag(flagInstance, flagName);
                 if (rawValue instanceof Boolean) {
+                    Boolean adopted = maybeAdoptNativeBiasingOverride(flagInstance);
+                    if (adopted != null) {
+                        return adopted;
+                    }
                     return Boolean.valueOf(isUseDictionaryWordsEnabled());
                 }
                 return rawValue;
@@ -451,6 +500,352 @@ public final class RamblerFlagRuntime {
 
             default:
                 return rawValue;
+        }
+    }
+
+    /**
+     * Synchronizes Rambler Enhancements' "Use dictionary words" toggle to Gboard's native
+     * {@code OverrideFlagPreference} ({@code OVERRIDE} layer for {@code enable_user_contact_biasing})
+     * so Gboard's native "Remember corrected words" switch stays aligned in both directions.
+     */
+    static boolean syncSendWordsNativeOverride(Context context, boolean enabled) {
+        if (context == null || useDictionaryWordsOverrideForTesting != null) {
+            return false;
+        }
+        try {
+            ClassLoader loader = context.getClassLoader();
+            if (loader == null) {
+                loader = RamblerFlagRuntime.class.getClassLoader();
+            }
+            NativeOverrideWriter writer = resolveNativeOverrideWriter(loader);
+            if (writer == null) {
+                return false;
+            }
+            SYNCING_NATIVE_OVERRIDE.set(Boolean.TRUE);
+            try {
+                writer.writeBoolean(SEND_WORDS_FLAG, enabled);
+                return true;
+            } finally {
+                SYNCING_NATIVE_OVERRIDE.remove();
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Syncing native biasing override failed", throwable);
+            return false;
+        }
+    }
+
+    private static Boolean maybeAdoptNativeBiasingOverride(Object flagInstance) {
+        if (flagInstance == null
+                || useDictionaryWordsOverrideForTesting != null
+                || Boolean.TRUE.equals(SYNCING_NATIVE_OVERRIDE.get())) {
+            return null;
+        }
+        Boolean nativeOverride = readNativeOverrideBoolean(flagInstance);
+        if (nativeOverride == null) {
+            return null;
+        }
+        Context ctx = resolveContext();
+        String lastSynced = RamblerEnhancementsSettings.readLastNativeBiasingOverride(ctx);
+        String nativeText = nativeOverride.toString();
+        if (!nativeText.equals(lastSynced)) {
+            if (ctx != null) {
+                RamblerEnhancementsSettings.syncUseDictionaryWordsFromNativeOverride(
+                        ctx, nativeOverride.booleanValue());
+            }
+            return nativeOverride;
+        }
+        return null;
+    }
+
+    static Boolean readNativeOverrideBoolean(Object flagInstance) {
+        if (flagInstance == null) {
+            return null;
+        }
+        try {
+            FlagHandles handles = resolveHandles(flagInstance.getClass());
+            if (handles == null
+                    || handles.layersArrayField == null
+                    || handles.overrideLayerIndex < 0) {
+                return null;
+            }
+            Object rawLayers = handles.layersArrayField.get(flagInstance);
+            if (!(rawLayers instanceof Object[] layers)) {
+                return null;
+            }
+            int idx = handles.overrideLayerIndex;
+            if (idx >= layers.length) {
+                return null;
+            }
+            if (handles.ignoredLayersField != null) {
+                Object rawIgnored = handles.ignoredLayersField.get(flagInstance);
+                if (rawIgnored instanceof boolean[] ignored
+                        && idx < ignored.length
+                        && ignored[idx]) {
+                    return null;
+                }
+            }
+            Object value = layers[idx];
+            return value instanceof Boolean ? (Boolean) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Appends {@code MUSE_STATS} (field 23) to Gboard's {@code enabled_user_feature_cache_features}
+     * serialized proto when absent so standalone Gboard 18.8+ persists voice dictionary entries.
+     * Idempotent when GboardWu or remote config already includes field 23; malformed payloads pass
+     * through untouched.
+     */
+    static byte[] withMuseStatsFeature(byte[] features) {
+        if (features == null || features.length == 0) {
+            return features;
+        }
+        int offset = 0;
+        while (offset < features.length) {
+            ProtoWireField entry = ProtoWireField.read(features, offset);
+            if (entry == null || entry.number != 1 || entry.wireType != WIRE_LENGTH) {
+                return features;
+            }
+            ProtoWireField feature = ProtoWireField.read(features, entry.valueStart);
+            if (feature == null || feature.end > entry.end) {
+                return features;
+            }
+            if (feature.number == MUSE_STATS_FEATURE_FIELD) {
+                return features;
+            }
+            offset = entry.end;
+        }
+        byte[] featureMsg = protoLengthField(MUSE_STATS_FEATURE_FIELD, new byte[0]);
+        return concatBytes(features, protoLengthField(1, featureMsg));
+    }
+
+    /**
+     * Ensures Gboard's {@code input_actions_processor_params} serialized proto carries a
+     * {@code MuseStatsConfig} (field 8) with a positive {@code word_limit} (field 17 = 500) so
+     * standalone Gboard 18.8+ saves voice corrections. Idempotent when already set (> 0); malformed
+     * payloads pass through untouched.
+     */
+    static byte[] withMuseStatsWordLimit(byte[] params) {
+        if (params == null) {
+            return null;
+        }
+        boolean hasConfig = false;
+        int offset = 0;
+        while (offset < params.length) {
+            ProtoWireField field = ProtoWireField.read(params, offset);
+            if (field == null) {
+                return params;
+            }
+            if (field.number == MUSE_STATS_CONFIG_FIELD) {
+                if (field.wireType != WIRE_LENGTH) {
+                    return params;
+                }
+                hasConfig = true;
+                Integer limit = readLastVarintField(
+                        params, field.valueStart, field.end, MUSE_STATS_WORD_LIMIT_FIELD);
+                if (limit == null || limit.intValue() > 0) {
+                    return params;
+                }
+            }
+            offset = field.end;
+        }
+        ByteArrayOutputStream config = new ByteArrayOutputStream();
+        if (!hasConfig) {
+            writeProtoVarintField(
+                    config, MUSE_STATS_MIN_OCCURRENCE_FIELD, DEFAULT_MUSE_MIN_OCCURRENCE);
+            writeProtoVarintField(
+                    config, MUSE_STATS_LEARNED_BUDGET_FIELD, DEFAULT_MUSE_LEARNED_BUDGET);
+        }
+        writeProtoVarintField(config, MUSE_STATS_WORD_LIMIT_FIELD, DEFAULT_MUSE_WORD_LIMIT);
+        return concatBytes(params, protoLengthField(MUSE_STATS_CONFIG_FIELD, config.toByteArray()));
+    }
+
+    private static Integer readLastVarintField(byte[] bytes, int start, int end, int fieldNumber) {
+        int value = 0;
+        int offset = start;
+        while (offset < end) {
+            ProtoWireField field = ProtoWireField.read(bytes, offset);
+            if (field == null || field.end > end) {
+                return null;
+            }
+            if (field.number == fieldNumber) {
+                if (field.wireType != WIRE_VARINT) {
+                    return null;
+                }
+                value = field.varint;
+            }
+            offset = field.end;
+        }
+        return Integer.valueOf(value);
+    }
+
+    private static byte[] protoLengthField(int number, byte[] value) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        writeProtoVarint(out, (number << 3) | WIRE_LENGTH);
+        writeProtoVarint(out, value.length);
+        out.write(value, 0, value.length);
+        return out.toByteArray();
+    }
+
+    private static void writeProtoVarintField(ByteArrayOutputStream out, int number, int value) {
+        writeProtoVarint(out, (number << 3) | WIRE_VARINT);
+        writeProtoVarint(out, value);
+    }
+
+    private static void writeProtoVarint(ByteArrayOutputStream out, int value) {
+        while ((value & ~0x7f) != 0) {
+            out.write((value & 0x7f) | 0x80);
+            value >>>= 7;
+        }
+        out.write(value);
+    }
+
+    private static byte[] concatBytes(byte[] first, byte[] second) {
+        byte[] result = Arrays.copyOf(first, first.length + second.length);
+        System.arraycopy(second, 0, result, first.length, second.length);
+        return result;
+    }
+
+    private static NativeOverrideWriter resolveNativeOverrideWriter(ClassLoader loader) {
+        NativeOverrideWriter existing = cachedNativeOverrideWriter;
+        if (existing != null && existing.loader == loader) {
+            return existing;
+        }
+        String managerName = RamblerDynamicConfig.FLAG_MANAGER_CLASS;
+        String factoryName = RamblerDynamicConfig.FLAG_EDITOR_FACTORY_METHOD;
+        String enumName = RamblerDynamicConfig.FLAG_LAYER_ENUM_CLASS;
+        String setBoolName = RamblerDynamicConfig.FLAG_EDITOR_SET_BOOL_METHOD;
+        if (managerName == null || managerName.isEmpty()
+                || factoryName == null || factoryName.isEmpty()
+                || enumName == null || enumName.isEmpty()
+                || setBoolName == null || setBoolName.isEmpty()) {
+            return null;
+        }
+        try {
+            Class<?> managerClass = Class.forName(managerName, false, loader);
+            Class<?> enumClass = Class.forName(enumName, false, loader);
+            Object overrideConstant = findEnumConstantByName(enumClass, "OVERRIDE");
+            if (overrideConstant == null) {
+                return null;
+            }
+            Method factoryMethod = managerClass.getMethod(factoryName, enumClass);
+            factoryMethod.setAccessible(true);
+            Class<?> editorClass = factoryMethod.getReturnType();
+            Method setBoolMethod = editorClass.getMethod(setBoolName, String.class, boolean.class);
+            setBoolMethod.setAccessible(true);
+            NativeOverrideWriter created = new NativeOverrideWriter(
+                    loader, factoryMethod, overrideConstant, setBoolMethod);
+            cachedNativeOverrideWriter = created;
+            return created;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object findEnumConstantByName(Class<?> enumClass, String targetName) {
+        Object[] constants = enumClass != null ? enumClass.getEnumConstants() : null;
+        if (constants == null) {
+            return null;
+        }
+        for (Object constant : constants) {
+            if (constant instanceof Enum<?> e && targetName.equals(e.name())) {
+                return constant;
+            }
+        }
+        return null;
+    }
+
+    private static final class NativeOverrideWriter {
+        final ClassLoader loader;
+        final Method factoryMethod;
+        final Object overrideConstant;
+        final Method setBoolMethod;
+
+        NativeOverrideWriter(
+                ClassLoader loader,
+                Method factoryMethod,
+                Object overrideConstant,
+                Method setBoolMethod) {
+            this.loader = loader;
+            this.factoryMethod = factoryMethod;
+            this.overrideConstant = overrideConstant;
+            this.setBoolMethod = setBoolMethod;
+        }
+
+        void writeBoolean(String flagName, boolean value) throws Exception {
+            Object editor = factoryMethod.invoke(null, overrideConstant);
+            if (editor != null) {
+                setBoolMethod.invoke(editor, flagName, Boolean.valueOf(value));
+            }
+        }
+    }
+
+    private static final class ProtoWireField {
+        final int number;
+        final int wireType;
+        final int valueStart;
+        final int end;
+        final int varint;
+
+        private ProtoWireField(int number, int wireType, int valueStart, int end, int varint) {
+            this.number = number;
+            this.wireType = wireType;
+            this.valueStart = valueStart;
+            this.end = end;
+            this.varint = varint;
+        }
+
+        static ProtoWireField read(byte[] bytes, int offset) {
+            long[] tag = readVarint(bytes, offset);
+            if (tag == null || tag[0] > Integer.MAX_VALUE || (tag[0] >>> 3) == 0) {
+                return null;
+            }
+            int number = (int) (tag[0] >>> 3);
+            int wireType = (int) (tag[0] & 7);
+            int position = (int) tag[1];
+            switch (wireType) {
+                case WIRE_VARINT: {
+                    long[] value = readVarint(bytes, position);
+                    return value == null
+                            ? null
+                            : new ProtoWireField(
+                                    number, wireType, position, (int) value[1], (int) value[0]);
+                }
+                case WIRE_FIXED64:
+                    return position + 8 > bytes.length
+                            ? null
+                            : new ProtoWireField(number, wireType, position, position + 8, 0);
+                case WIRE_FIXED32:
+                    return position + 4 > bytes.length
+                            ? null
+                            : new ProtoWireField(number, wireType, position, position + 4, 0);
+                case WIRE_LENGTH: {
+                    long[] length = readVarint(bytes, position);
+                    if (length == null || length[0] > bytes.length) {
+                        return null;
+                    }
+                    int start = (int) length[1];
+                    long end = start + length[0];
+                    return end > bytes.length
+                            ? null
+                            : new ProtoWireField(number, wireType, start, (int) end, 0);
+                }
+                default:
+                    return null;
+            }
+        }
+
+        private static long[] readVarint(byte[] bytes, int offset) {
+            long value = 0;
+            for (int shift = 0; shift < 64 && offset < bytes.length; shift += 7) {
+                int b = bytes[offset++] & 0xff;
+                value |= (long) (b & 0x7f) << shift;
+                if ((b & 0x80) == 0) {
+                    return new long[]{value, offset};
+                }
+            }
+            return null;
         }
     }
 
@@ -644,16 +1039,25 @@ public final class RamblerFlagRuntime {
         final Field nameField;
         final Method recomputeMethod;
         final Method notifyMethod;
+        final Field layersArrayField;
+        final Field ignoredLayersField;
+        final int overrideLayerIndex;
 
         private FlagHandles(
                 Class<?> flagClass,
                 Field nameField,
                 Method recomputeMethod,
-                Method notifyMethod) {
+                Method notifyMethod,
+                Field layersArrayField,
+                Field ignoredLayersField,
+                int overrideLayerIndex) {
             this.flagClass = flagClass;
             this.nameField = nameField;
             this.recomputeMethod = recomputeMethod;
             this.notifyMethod = notifyMethod;
+            this.layersArrayField = layersArrayField;
+            this.ignoredLayersField = ignoredLayersField;
+            this.overrideLayerIndex = overrideLayerIndex;
         }
 
         static FlagHandles forClass(Class<?> cls) {
@@ -680,9 +1084,61 @@ public final class RamblerFlagRuntime {
                 }
             }
 
+            Field layersArrayField = null;
+            Field ignoredLayersField = null;
+            int overrideLayerIndex = -1;
+            for (Field candidate : cls.getDeclaredFields()) {
+                int mods = candidate.getModifiers();
+                Class<?> type = candidate.getType();
+                if (!Modifier.isStatic(mods)) {
+                    if (layersArrayField == null && type == Object[].class) {
+                        candidate.setAccessible(true);
+                        layersArrayField = candidate;
+                    } else if (ignoredLayersField == null && type == boolean[].class) {
+                        candidate.setAccessible(true);
+                        ignoredLayersField = candidate;
+                    }
+                } else if (overrideLayerIndex < 0
+                        && type.isArray()
+                        && type.getComponentType() != null
+                        && type.getComponentType().isEnum()) {
+                    overrideLayerIndex = resolveOverrideSlotIndex(type.getComponentType());
+                }
+            }
+
             Method recompute = findNoArgMethod(cls, RamblerDynamicConfig.FLAG_RECOMPUTE_METHOD, boolean.class);
             Method notify = findNoArgMethod(cls, RamblerDynamicConfig.FLAG_NOTIFY_METHOD, void.class);
-            return new FlagHandles(cls, nameField, recompute, notify);
+            return new FlagHandles(
+                    cls,
+                    nameField,
+                    recompute,
+                    notify,
+                    layersArrayField,
+                    ignoredLayersField,
+                    overrideLayerIndex);
+        }
+
+        private static int resolveOverrideSlotIndex(Class<?> enumClass) {
+            Object override = findEnumConstantByName(enumClass, "OVERRIDE");
+            if (override == null) {
+                return -1;
+            }
+            for (Field field : enumClass.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())
+                        && !field.isSynthetic()
+                        && field.getType() == int.class) {
+                    try {
+                        field.setAccessible(true);
+                        int value = field.getInt(override);
+                        if (value >= 0) {
+                            return value;
+                        }
+                    } catch (Throwable ignored) {
+                        // Try next field or fall back to ordinal.
+                    }
+                }
+            }
+            return ((Enum<?>) override).ordinal();
         }
 
         private static Method findNoArgMethod(

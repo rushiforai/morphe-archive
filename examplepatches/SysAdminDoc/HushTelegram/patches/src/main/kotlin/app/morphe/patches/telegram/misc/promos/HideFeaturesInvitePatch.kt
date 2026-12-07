@@ -27,6 +27,8 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlShape
 import app.morphe.patches.telegram.misc.localcontrols.controlSingle
 import app.morphe.patches.telegram.misc.localcontrols.forEachClassMentioning
+import app.morphe.patches.telegram.misc.settings.nativeArgumentRegister
+import app.morphe.patches.telegram.misc.settings.nativePageRegister
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.call
@@ -152,8 +154,9 @@ internal class FeaturesInviteSite(
     fun insert(settings: MutableMethod, counter: MutableMethod, rows: MutableMethod) {
         val (list, item) = settings.controlBody()[append].namedRegisters()
         settings.replaceInstruction(append, "invoke-static {v$list, v$item}, $ADD_FEATURES")
-        // The builder's first argument is the Settings screen, untouched before its first instruction.
-        val screen = settings.parameterRegisterNumber(0)
+        // The Settings screen (the builder's first argument, or `this` once 13.4 made it an instance
+        // method), untouched before its first instruction.
+        val screen = settings.nativePageRegister()
         settings.addInstructions(0, "invoke-static/range {v$screen .. v$screen}, $LIST_SHOWN")
         val (self, section) = counter.controlBody()[counted - 1].namedRegisters()
         val count = counter.controlBody()[counted].namedRegisters().single()
@@ -180,8 +183,10 @@ internal fun BytecodePatchContext.resolveFeaturesInvite(): FeaturesInviteSite {
         if (cls.origType.startsWith("Lapp/hushtelegram/")) return@forEachClassMentioning
         cls.methods.forEach { m ->
             val refs = m.controlBody().mapNotNull { it.controlRef() }
-            if (FEATURES_LABEL in refs && AccessFlags.STATIC.isSet(m.accessFlags) && m.origReturnType == "V" &&
-                m.origParameterTypes == listOf(cls.origType, "Ljava/util/ArrayList;")) builders += cls.type to ref(m)
+            // 13.4's R8 made the static (screen, list) builder an instance method of the screen.
+            if (FEATURES_LABEL in refs && m.origReturnType == "V" && (if (AccessFlags.STATIC.isSet(m.accessFlags))
+                    m.origParameterTypes == listOf(cls.origType, "Ljava/util/ArrayList;") else m.origParameterTypes == listOf("Ljava/util/ArrayList;")))
+                builders += cls.type to ref(m)
             if (INVITE_LABEL in refs && INVITE_ICON in refs && !AccessFlags.STATIC.isSet(m.accessFlags) && m.origReturnType == "V" &&
                 m.parameterTypes.size == 3 && m.parameterTypes.take(2).map(CharSequence::toString) == listOf("I", "I")) binders += cls.type to ref(m)
         }
@@ -206,7 +211,7 @@ internal fun BytecodePatchContext.resolveFeaturesInvite(): FeaturesInviteSite {
         "the Telegram Features row has no append of its own")
     // The builder copies its list argument once into a low register; another list in the same method holds account numbers.
     val list = body[append].namedRegisters()[0]
-    val argument = settings.parameterRegisterNumber(1)
+    val argument = settings.nativeArgumentRegister()
     val copies = body.filter { it.writes(list) }
     controlShape(body[append].namedRegisters().all { it <= 15 } && body.none { it.writes(argument) } &&
         (copies.isEmpty() && list == argument ||

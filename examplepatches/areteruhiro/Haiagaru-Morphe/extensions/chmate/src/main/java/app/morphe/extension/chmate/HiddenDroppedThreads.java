@@ -41,7 +41,11 @@ public final class HiddenDroppedThreads {
     }
     static String postUrl(Object post)throws Exception{return (String)post.getClass().getField(post.getClass().getName().equals("o.n7a")?"g":"n").get(post);}
     static boolean sent(Object post)throws Exception{
-        String name=post.getClass().getName();return post.getClass().getField(name.equals("o.n7a")?"a":name.equals("o.setBorderWidth")?"g":"j").getLong(post)>0;
+        return postedAt(post)>0;
+    }
+    static long postedAt(Object post)throws ReflectiveOperationException{
+        String name=post.getClass().getName();
+        return post.getClass().getField(name.equals("o.n7a")?"a":name.equals("o.setBorderWidth")?"g":"j").getLong(post);
     }
     private static String threadKey(String url){
         try{java.net.URI u=java.net.URI.create(url);String host=u.getHost(),path=u.getPath();
@@ -125,24 +129,40 @@ public final class HiddenDroppedThreads {
                 if(!hide)out.add(row);
             }
             if(Math.abs(mode)==104&&out.size()!=source.size()){
-                for(int i=out.size()-1;i>=0;i--)if(postHeading(out.get(i))
-                        &&(i+1==out.size()||postHeading(out.get(i+1))))out.remove(i);
+                removeEmptyPostHeadings(out);
             }
             if(historyMode(mode)&&out.size()!=source.size())removeEmptyTimeHeadings(out);
             return out.size()==source.size()?source:out;
         }
         catch(Exception error){android.util.Log.w("Haiagaru","DAT-drop display filter left unchanged",error);return source;}
     }
+    static void removeEmptyPostHeadings(List<?> rows){
+        boolean hasPosts=false;
+        for(int i=rows.size()-1;i>=0;i--){
+            if(postHeading(rows.get(i))){
+                if(!hasPosts)rows.remove(i);
+                hasPosts=false;
+            }else hasPosts=true;
+        }
+    }
+
     // Native legacy list wrappers are recreated during sorting. Remember their source to restore OFF.
     static List<?> source(Object wrapper,List<?> fallback){synchronized(originals){for(Original o:originals)if(o.wrapper.get()==wrapper)return o.source;return fallback;}}
     static void removeRememberedHistoryThread(String board,long threadId){
+        removeRememberedThread(board,threadId,false);
+    }
+    static void removeRememberedThread(String board,long threadId,boolean fullDeletion){
         if(board==null||threadId<=0)return;
         synchronized(originals){
             originals.removeIf(o->o.wrapper.get()==null);
             IdentityHashMap<List<?>,List<?>> changed=new IdentityHashMap<>();
             for(Original original:originals){
-                if(!historyMode(original.mode))continue;
-                List<?> source=original.source;List<?> replacement=changed.get(source);
+                List<?> source=original.source;
+                if(fullDeletion&&Math.abs(original.mode)==104){
+                    original.source=BrowsingHistory.withoutArchivedThreads(source,original.mode);
+                    continue;
+                }
+                if(!(fullDeletion?BrowsingHistory.fullDeleteMode(original.mode):historyMode(original.mode)))continue;List<?> replacement=changed.get(source);
                 if(replacement==null){
                     ArrayList<Object> kept=new ArrayList<>(source.size());boolean removed=false;
                     for(Object row:source){if(historyThread(row,board,threadId))removed=true;else kept.add(row);}

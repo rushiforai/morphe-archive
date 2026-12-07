@@ -44,19 +44,19 @@ internal object AppCompatibilities {
      * The telegram.org release every patch here was applied to and read against. telegram.org
      * moves on its own schedule, so it can trail [TELEGRAM_PLAY_TARGET_VERSION].
      */
-    const val TELEGRAM_TARGET_VERSION = "13.3.1"
+    const val TELEGRAM_TARGET_VERSION = "13.4.4"
 
     /** The Play release every patch here was applied to and read against. */
-    const val TELEGRAM_PLAY_TARGET_VERSION = "13.3.1"
+    const val TELEGRAM_PLAY_TARGET_VERSION = "13.4.4"
 
     /**
      * The version code of the Play build's universal [TELEGRAM_PLAY_TARGET_VERSION] APK on
      * APKMirror. It carries every ABI, so the one code stands for arm64-v8a too.
      */
-    const val TELEGRAM_PLAY_TARGET_VERSION_CODE = 73461
+    const val TELEGRAM_PLAY_TARGET_VERSION_CODE = 74071
 
     /** The version code of telegram.org's [TELEGRAM_TARGET_VERSION] APK, also universal. */
-    const val TELEGRAM_TARGET_VERSION_CODE = 73469
+    const val TELEGRAM_TARGET_VERSION_CODE = 74079
 
     /**
      * HushTelegram's floor, Android 9. Telegram itself runs from Android 5, but the extension's
@@ -68,7 +68,7 @@ internal object AppCompatibilities {
     private const val PLUS_COLOR = 0x009688
 
     /**
-     * Plus Messenger, a Telegram fork on Google Play built from the same 13.2 sources under its own
+     * Plus Messenger, a Telegram fork on Google Play built from Telegram's 13.4 sources under its own
      * package and key. Play hands it out as a bundle, so APKMirror carries it as an .apkm.
      */
     const val PLUS_PACKAGE = "org.telegram.plus"
@@ -77,10 +77,18 @@ internal object AppCompatibilities {
     const val PLUS_SIGNER_SHA256 = "6ebb622268aad319dbe8a1f414837d2843a9b35856aefb7dee2971a3d493f276"
 
     /** The Plus release every patch here was applied to and read against. */
-    const val PLUS_TARGET_VERSION = "13.2.2.1"
+    const val PLUS_TARGET_VERSION = "13.4.3.0"
 
     /** The version code of the Plus bundle on APKMirror, which carries all four ABIs. */
-    const val PLUS_TARGET_VERSION_CODE = 22710
+    const val PLUS_TARGET_VERSION_CODE = 22790
+
+    /**
+     * The Plus bundle's own floor, Android 12L. Its base APK declares minSdkVersion 32 (13.2.2.1's
+     * declared 23), above HushTelegram's [TELEGRAM_TARGET_MIN_SDK], and Manager shouldn't offer the
+     * patches on a phone the bundle won't install on. Plus hands older phones another build, 22791,
+     * which has no name table here.
+     */
+    const val PLUS_TARGET_MIN_SDK = 32
 
     fun telegram(): Array<Compatibility> = arrayOf(
         Compatibility(
@@ -121,7 +129,7 @@ internal object AppCompatibilities {
                 AppTarget(
                     version = PLUS_TARGET_VERSION,
                     versionCodes = mapOf(SupportedAbi.ARM64_V8A to PLUS_TARGET_VERSION_CODE),
-                    minSdk = TELEGRAM_TARGET_MIN_SDK,
+                    minSdk = PLUS_TARGET_MIN_SDK,
                 ),
             ),
         ),

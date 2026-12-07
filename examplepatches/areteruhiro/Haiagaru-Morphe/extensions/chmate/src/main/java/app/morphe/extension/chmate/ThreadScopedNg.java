@@ -148,6 +148,7 @@ public final class ThreadScopedNg {
                             "このスレのみのNGとして登録しました", Toast.LENGTH_SHORT).show();
                 }
                 dialog.dismiss();finishPrompt(activity);
+                target.refreshNgAfterRegistration();
             }catch(Exception error){Log.w("Haiagaru","NG registration failed",error);Toast.makeText(activity,"NGを登録できませんでした",Toast.LENGTH_LONG).show();finishPrompt(activity);}
         }));
         dialog.show();

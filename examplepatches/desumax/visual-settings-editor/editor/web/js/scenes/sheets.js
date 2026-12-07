@@ -6,6 +6,7 @@ import { I, esc, VIDEOS, thumb, av, selected, slid, V, C } from "../core.js";
 import { SCENES, videoFrame } from "./shared.js";
 import { CAP_LINE } from "../stories/version.js";
 
+// (Search comments, CommentsSearchFilter: its button beside the panel's close button while it is on; Max, Dec 6)
 SCENES.comments = () => {
   const cm = (i, name, txt, likes) => `<div style="display:flex;gap:10px;padding:10px 12px">${av(i, 28)}<div style="flex:1;min-width:0">
     <div class="t2">@${name} · 2d</div><div style="font-size:13.5px;line-height:1.4;margin-top:2px">${txt}</div>
@@ -19,7 +20,7 @@ SCENES.comments = () => {
     <div style="position:absolute;left:0;right:0;top:44px;bottom:0;background:#212121;border-radius:14px 14px 0 0;overflow-y:auto;scrollbar-width:thin">
       <div style="width:36px;height:4px;border-radius:2px;background:#555;margin:8px auto"></div>
       <div style="display:flex;align-items:center;padding:0 12px 6px;gap:8px"><b style="font-size:16px">Comments</b><span class="t2">1.2K</span><div style="flex:1"></div>
-        ${C("hide_comments_info_button", I("info", "ico", 'style="width:20px;height:20px"'))}${I("sort", "ico", 'style="width:20px;height:20px"')}${I("close", "ico", 'style="width:20px;height:20px"')}</div>
+        ${C("hide_comments_info_button", I("info", "ico", 'style="width:20px;height:20px"'))}${I("sort", "ico", 'style="width:20px;height:20px"')}${V("morphe_comment_search") ? C("comment_search", I("search", "ico", 'style="width:20px;height:20px"')) : ""}${I("close", "ico", 'style="width:20px;height:20px"')}</div>
       ${C("hide_comments_filter_bar_options", `<div style="display:flex;gap:8px;padding:2px 12px 8px">${["Top", "Newest", "Timed"].map((t, i) => `<span class="chip" style="height:28px;${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : "background:#3a3a3a"}">${t}</span>`).join("")}</div>`, { blk: 1 })}
       ${C("hide_live_chat_timed_reactions", `<div style="display:flex;gap:10px;align-items:center;padding:0 12px 8px;font-size:17px">❤️ 😂 🔥 😮<span class="t2" style="font-size:12px">React at this moment</span></div>`, { blk: 1 })}
       ${C("hide_live_chat_ai_chat_summary", `<div style="margin:0 12px 8px;padding:8px 10px;border-radius:10px;background:#2c2c3a;font-size:12.5px;line-height:1.4">${I("spark", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-2px;fill:#b9a3ff"')} Viewers love the wood stove and want a follow-up on the roof.</div>`, { blk: 1 })}

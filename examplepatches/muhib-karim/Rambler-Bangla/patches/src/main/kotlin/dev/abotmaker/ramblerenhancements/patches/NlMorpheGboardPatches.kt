@@ -30,7 +30,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal const val AMOLED_DARK_BACKGROUND = "0xff000000"
-internal const val AMOLED_DARK_COLOR = -0x1000000
 internal const val SETTINGS_CLASS_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerEnhancementsSettings;"
 internal const val CLIPBOARD_REORDER_RUNTIME_TYPE =

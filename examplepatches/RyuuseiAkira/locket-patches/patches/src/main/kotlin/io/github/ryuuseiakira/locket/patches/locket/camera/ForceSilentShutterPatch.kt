@@ -97,15 +97,24 @@ val forceSilentShutterPatch = patch(
                 }
                 if (!callsMediaActionSoundPlay) continue
 
-                val boolParamOffset = method.parameterTypes.indexOfFirst { it.toString() == "Z" }
-                if (boolParamOffset < 0) {
+                var boolParamWordOffset = 0
+                var foundBool = false
+                for (param in method.parameterTypes) {
+                    val desc = param.toString()
+                    if (desc == "Z") {
+                        foundBool = true
+                        break
+                    }
+                    boolParamWordOffset += if (desc == "J" || desc == "D") 2 else 1
+                }
+                if (!foundBool) {
                     throw PatchException("MediaActionSound.play site $innerType->${method.name} lacks boolean playSound parameter.")
                 }
                 if (method.localRegisterCount() < 1) {
                     throw PatchException("MediaActionSound.play site $innerType->${method.name} needs >= 1 local register.")
                 }
                 val thisOffset = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-                val boolParamReg = "p${thisOffset + boolParamOffset}"
+                val boolParamReg = "p${thisOffset + boolParamWordOffset}"
                 method.addInstructions(
                     0,
                     """
@@ -113,7 +122,7 @@ val forceSilentShutterPatch = patch(
                         invoke-static {v0}, $LOCKET_PATCHES_SETTINGS_CLASS->isActive(Ljava/lang/String;)Z
                         move-result v0
                         if-eqz v0, :cond_shutter_sound_stock
-                        const/4 $boolParamReg, 0x0
+                        const/16 $boolParamReg, 0x0
                         :cond_shutter_sound_stock
                     """.trimIndent(),
                 )

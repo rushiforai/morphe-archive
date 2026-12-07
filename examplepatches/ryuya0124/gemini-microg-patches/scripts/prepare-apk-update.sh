@@ -130,16 +130,16 @@ if [[ $# -eq 1 ]]; then
   (
     "$ROOT/scripts/compile-patches.sh"
     "$ROOT/scripts/check-hook-profiles.sh"
-    patch_args=(-p "$BUILD_DIR/gemini-patches.jar")
-    if [[ "$app" == google ]]; then patch_args+=(-e 'Show Chat / Task switch'); fi
     "$ROOT/scripts/patch-apk.sh" "$candidate" "$report/patched-unsigned.apk" "$report/result.json" \
-      "${patch_args[@]}"
+      -p "$BUILD_DIR/gemini-patches.jar"
     if [[ "$app" == google ]]; then
       "$ROOT/scripts/verify-apks.sh" "$candidate" "$report/patched-unsigned.apk"
-      classpath="$MORPHE:$BUILD_DIR/gemini-patches.jar"
-      "$KOTLINC" "$ROOT/scripts/kotlin/VerifyTaskModeSwitch.kt" -cp "$classpath" -d "$BUILD_DIR/VerifyTaskModeSwitch.jar"
-      "$JAVA" -cp "$BUILD_DIR/VerifyTaskModeSwitch.jar:$classpath" VerifyTaskModeSwitchKt \
-        "$candidate" "$report/patched-unsigned.apk"
+      if jq -e '.hooks.GEMINI_TASK_SWITCH.enabled == true' "$profile" >/dev/null; then
+        classpath="$MORPHE:$BUILD_DIR/gemini-patches.jar"
+        "$KOTLINC" "$ROOT/scripts/kotlin/VerifyTaskModeSwitch.kt" -cp "$classpath" -d "$BUILD_DIR/VerifyTaskModeSwitch.jar"
+        "$JAVA" -cp "$BUILD_DIR/VerifyTaskModeSwitch.jar:$classpath" VerifyTaskModeSwitchKt \
+          "$candidate" "$report/patched-unsigned.apk"
+      fi
     else
       "$ROOT/scripts/verify-clone-contract.sh" "$candidate" "$report/patched-unsigned.apk"
     fi

@@ -221,6 +221,13 @@ val messageMenuPatch = bytecodePatch(
         } else {
             patchLog.warning("Add Repeat to the message menu: ${linkPreviewPhoto.missing}. The patch goes on without Send photo in the link preview menu.")
         }
+        val viewJson = resolveViewJson()
+        if (viewJson.missing == null) {
+            viewJson.apply(this)
+            enableCapability("viewJson")
+        } else {
+            patchLog.warning("Add Repeat to the message menu: ${viewJson.missing}. The patch goes on without View JSON.")
+        }
         enableStatus("messageMenuRepeat")
     }
 }

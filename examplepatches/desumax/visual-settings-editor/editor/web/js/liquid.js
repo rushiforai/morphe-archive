@@ -26,13 +26,13 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED } from "./list.js";
-import { theme, lensSplit, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
+import { theme, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
 
 // (the tabs' pill swells 15 % less than the other parts' glass: Max, Dec 5)
 const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, BTN_BEND = 1.5, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
   WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200, BTN_DRAG = .22;
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn, .kidbtn:not(.kidin)";
-const LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"];
+const LOOK_PROPS = GLASS_LOOK_PROPS;
 // the device level the glass runs at: 2 Full, 1 Light, 0 Flat; -1 no liquid glass (another design, reduced motion)
 const liquidTier = () => theme === "glass" && !GLIDE_REDUCED.matches ? +($("phone").dataset.gt || 0) : -1;
 // the bend maps are made ahead of time unless the preview's page turns that off (to measure the difference)
@@ -171,14 +171,14 @@ function liquidFilter(copy, tier, caps) {
 // ---- the part's own look while the glass stands in for it ----
 function lqUnpick(s, el) {
   if (!el || el._lqSaved != null) return;
-  el._lqSaved = el.getAttribute("style") || "";
+  el._lqSaved = el.getAttribute("style") || ""; glassStyled.add(el);
   if (s.kind.look === "thumb") { el.classList.add("lqhide"); return; }
   if (s.kind.look === "pseudo") return; // (.seg.lqhold::before, glass.css)
   const ref = s.kind.look === "unpick" ? s.kind.items(s.box).find(e => e !== el && !e.contains(el)) : null;
   // (the sibling's plain look, read from a hidden copy of it: the tapped sibling itself is :active, and its pressed
   // shade copied onto the old pick left it, and then the glass, a lighter shade until the landing)
   let cs = null, p0 = null;
-  if (ref) { p0 = ref.cloneNode(false); if (ref._lqSaved) p0.setAttribute("style", ref._lqSaved); else p0.removeAttribute("style"); p0.style.position = "absolute"; p0.style.visibility = "hidden"; p0.style.pointerEvents = "none"; p0.style.transition = "none"; ref.parentNode.appendChild(p0); cs = getComputedStyle(p0); }
+  if (ref) { p0 = ref.cloneNode(false); p0._lqProbe = true; if (ref._lqSaved) p0.setAttribute("style", ref._lqSaved); else p0.removeAttribute("style"); p0.style.position = "absolute"; p0.style.visibility = "hidden"; p0.style.pointerEvents = "none"; p0.style.transition = "none"; ref.parentNode.appendChild(p0); cs = getComputedStyle(p0); }
   for (const p of LOOK_PROPS) el.style.setProperty(p, cs ? cs.getPropertyValue(p) : (p === "background-color" || p === "border-color" ? "transparent" : "none"), "important");
   p0?.remove();
 }
@@ -212,7 +212,7 @@ function lqRealLook(s, fill) {
     if (fill.closest("#list, #tabs, #pickGrid, #dlgBox, .appbar")) queueMicrotask(liquidWarm);
     return memo.o;
   }
-  const p = fill.cloneNode(false); if (fill._lqSaved) p.setAttribute("style", fill._lqSaved); else p.removeAttribute("style");
+  const p = fill.cloneNode(false); p._lqProbe = true; if (fill._lqSaved) p.setAttribute("style", fill._lqSaved); else p.removeAttribute("style");
   p.style.position = "absolute"; p.style.visibility = "hidden"; p.style.pointerEvents = "none"; p.style.transition = "none";
   fill.parentNode.appendChild(p); const cs = getComputedStyle(p), o = {}; ["backgroundColor", "backgroundImage", "boxShadow", "borderTopLeftRadius", "borderTopWidth", "borderTopStyle", "borderTopColor"].forEach(k => o[k] = cs[k]); p.remove(); lqLookMemo.set(fill, { sig, o }); return o;
 }
@@ -466,7 +466,7 @@ function lqDraw(s) {
   bub.style.width = w + "px"; bub.style.height = h + "px"; bub.style.borderRadius = r + "px";
   bub.style.transform = `translate(${s.cx - w / 2}px,${s.cy - h / 2}px) scale(${sx},${sy})`;
   // once the glass rests on the pick, the tab or pill under it is drawn clear: the glass alone carries its look
-  if (s.kind.look === "unpick" && s.settling && Math.abs(s.p) < .03 && s.fillEl && s.cleared !== s.fillEl) { s.cleared = s.fillEl; for (const p of LOOK_PROPS) s.fillEl.style.setProperty(p, p === "background-color" || p === "border-color" ? "transparent" : "none", "important");
+  if (s.kind.look === "unpick" && s.settling && Math.abs(s.p) < .03 && s.fillEl && s.cleared !== s.fillEl) { s.cleared = s.fillEl; glassStyled.add(s.fillEl); for (const p of LOOK_PROPS) s.fillEl.style.setProperty(p, p === "background-color" || p === "border-color" ? "transparent" : "none", "important");
  }
   // the part's look, read again now and then while the glass settles and at every frame of its last wobble (the part's
   // own state may still change after the pick: its tone, a colour it eases to), so the glass hands over to exactly it

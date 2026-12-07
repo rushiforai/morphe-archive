@@ -106,4 +106,282 @@
             if (removed > 0) youtv.report("shorts-everywhere: removed " + removed + " item(s)");
         }
     });
+
+    // ---- Shorts Auto-Scroll -------------------------------------------------------------------
+    var cachedAutoScroll = false;
+    var autoScrollCheckedAt = 0;
+    function isAutoScrollEnabled(forceRefresh) {
+        var now = Date.now();
+        if (!forceRefresh && autoScrollCheckedAt && (now - autoScrollCheckedAt) < 2000) {
+            return cachedAutoScroll;
+        }
+        autoScrollCheckedAt = now;
+        try {
+            var raw = localStorage.getItem("yt.leanback.default::YOUTV_SHORTS_AUTOSCROLL");
+            if (!raw) {
+                cachedAutoScroll = false;
+                return false;
+            }
+            var p = youtv.rawParse ? youtv.rawParse(raw) : JSON.parse(raw);
+            cachedAutoScroll = p === true || (p && p.data === true);
+            return cachedAutoScroll;
+        } catch (e) {
+            cachedAutoScroll = false;
+            return false;
+        }
+    }
+
+    if (typeof document !== "undefined" && typeof window !== "undefined") {
+        var lastUserKeyAt = 0;
+        var lastAdvanceAt = 0;
+        var lastShortVid = "";
+        var prevShortTime = 0;
+        var boundShortVideo = null;
+
+        var inSyntheticDown = false;
+        if (typeof window.addEventListener === "function") {
+            window.addEventListener("keydown", function (e) {
+                if (inSyntheticDown || (e && e.isTrusted === false)) return;
+                lastUserKeyAt = Date.now();
+            }, true);
+        }
+
+        function isAnyBirdyOverlayOpen() {
+            try {
+                if (typeof document.getElementById !== "function") return false;
+                var ids = ["birdy-yt-settings-screen", "birdy-speed-drawer", "birdy-browse-overlay"];
+                for (var i = 0; i < ids.length; i++) {
+                    var el = document.getElementById(ids[i]);
+                    if (el && el.classList && el.classList.contains("show")) return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function isElementVisible(el) {
+            if (!el || typeof el.getBoundingClientRect !== "function") return false;
+            try {
+                var r = el.getBoundingClientRect();
+                return r.width > 10 && r.height > 10;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function findShortPlayer() {
+            try {
+                if (typeof document.getElementById === "function") {
+                    var p = document.getElementById("movie_player");
+                    if (p) return p;
+                }
+                if (typeof document.querySelector === "function") {
+                    return document.querySelector(".html5-video-player");
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function hasShortsAncestor(el) {
+            var node = el;
+            var depth = 0;
+            while (node && node !== document.documentElement && depth < 20) {
+                var tag = node.tagName ? String(node.tagName).toLowerCase() : "";
+                var cls = typeof node.className === "string" ? node.className.toLowerCase() : "";
+                if (tag.indexOf("short") !== -1 || tag.indexOf("reel") !== -1 ||
+                    cls.indexOf("short") !== -1 || cls.indexOf("reel") !== -1) {
+                    return true;
+                }
+                node = node.parentElement;
+                depth++;
+            }
+            return false;
+        }
+
+        function isShortsPlayerActive(video) {
+            try {
+                if (typeof window.birdyIsCurrentShort === "function" && window.birdyIsCurrentShort()) {
+                    return true;
+                }
+                var href = (location.href || "") + " " + (location.hash || "");
+                if (/\/shorts\b|reelWatchEndpoint|isShorts|\breel\b/i.test(href)) return true;
+                var player = findShortPlayer();
+                if (player && typeof player.getPlayerResponse === "function") {
+                    var pr = player.getPlayerResponse();
+                    if (pr && pr.videoDetails && pr.videoDetails.isShortsEligible) return true;
+                }
+                if (video && hasShortsAncestor(video)) return true;
+                if (typeof document.querySelector === "function") {
+                    var shortsEl = document.querySelector(
+                        "ytlr-shorts-page, ytlr-reel-player-overlay-renderer, ytlr-shorts-player-overlay-renderer, ytlr-reel-video-renderer, ytlr-shorts-player, [class*='reel-player-overlay'], [class*='shorts-player']"
+                    );
+                    if (shortsEl && isElementVisible(shortsEl)) return true;
+                }
+                if (video && video.videoHeight > video.videoWidth && video.videoWidth > 0) {
+                    var dur = video.duration;
+                    if (isFinite(dur) && dur > 0 && dur <= 185) {
+                        var watchMeta = typeof document.querySelector === "function"
+                            ? document.querySelector("ytlr-watch-metadata")
+                            : null;
+                        if (video.loop || !watchMeta || !isElementVisible(watchMeta)) return true;
+                    }
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function getCurrentShortId() {
+            try {
+                var player = findShortPlayer();
+                if (player && typeof player.getVideoData === "function") {
+                    var d = player.getVideoData();
+                    if (d && d.video_id) return String(d.video_id);
+                }
+            } catch (e) {}
+            var m = /(?:\/shorts\/|[?&#]v=)([A-Za-z0-9_-]{11})/.exec((location.hash || "") + " " + (location.href || ""));
+            return m ? m[1] : "";
+        }
+
+        function getPlaybackTimes(video) {
+            var dur = video ? video.duration : NaN;
+            var cur = video ? video.currentTime : NaN;
+            if (!isFinite(dur) || dur <= 0 || !isFinite(cur)) {
+                try {
+                    var player = findShortPlayer();
+                    if (player) {
+                        if ((!isFinite(dur) || dur <= 0) && typeof player.getDuration === "function") {
+                            dur = player.getDuration();
+                        }
+                        if (!isFinite(cur) && typeof player.getCurrentTime === "function") {
+                            cur = player.getCurrentTime();
+                        }
+                    }
+                } catch (e) {}
+            }
+            return { cur: cur, dur: dur };
+        }
+
+        var lastLoggedVid = "";
+
+        function findActiveVideo() {
+            if (typeof document.querySelectorAll !== "function") {
+                return typeof document.querySelector === "function" ? document.querySelector("video") : null;
+            }
+            var vids = document.querySelectorAll("video");
+            if (!vids || !vids.length) return null;
+            var best = null;
+            for (var i = 0; i < vids.length; i++) {
+                var v = vids[i];
+                if (!v) continue;
+                if (!v.paused && v.readyState >= 2 && isFinite(v.duration) && v.duration > 0) {
+                    return v;
+                }
+                if (!best && (v.readyState >= 1 || (isFinite(v.duration) && v.duration > 0))) {
+                    best = v;
+                }
+            }
+            return best || vids[0];
+        }
+
+        function fireDownKey() {
+            inSyntheticDown = true;
+            try {
+                var target = document.activeElement || document.body || window;
+                var ev = new KeyboardEvent("keydown", { key: "ArrowDown", code: "ArrowDown", bubbles: true, cancelable: true });
+                try { Object.defineProperty(ev, "keyCode", { get: function () { return 40; } }); } catch (e) {}
+                try { Object.defineProperty(ev, "which", { get: function () { return 40; } }); } catch (e) {}
+                target.dispatchEvent(ev);
+                var evUp = new KeyboardEvent("keyup", { key: "ArrowDown", code: "ArrowDown", bubbles: true, cancelable: true });
+                try { Object.defineProperty(evUp, "keyCode", { get: function () { return 40; } }); } catch (e) {}
+                try { Object.defineProperty(evUp, "which", { get: function () { return 40; } }); } catch (e) {}
+                target.dispatchEvent(evUp);
+            } catch (e) {
+            } finally {
+                inSyntheticDown = false;
+            }
+        }
+
+        function triggerNextShort(reason, video) {
+            var now = Date.now();
+            if (now - lastAdvanceAt < 2000) return;
+            if (isAnyBirdyOverlayOpen()) return;
+            if (!isAutoScrollEnabled() || !isShortsPlayerActive(video)) return;
+            lastAdvanceAt = now;
+            prevShortTime = 0;
+            youtv.report("shorts-autoscroll: advancing (" + reason + ")");
+            fireDownKey();
+        }
+
+        function checkShortProgress(video) {
+            if (!video || !isAutoScrollEnabled()) return;
+            if (isAnyBirdyOverlayOpen() || video.paused || video.seeking) return;
+
+            var times = getPlaybackTimes(video);
+            var dur = times.dur;
+            var cur = times.cur;
+            var vid = getCurrentShortId();
+            var isShort = isShortsPlayerActive(video);
+            var now = Date.now();
+
+            if (!isShort) {
+                prevShortTime = 0;
+                return;
+            }
+
+            if (!isFinite(cur)) return;
+
+            if (vid && vid !== lastShortVid) {
+                lastShortVid = vid;
+                prevShortTime = cur;
+                return;
+            }
+
+            var userRecentlyPressed = (now - lastUserKeyAt) < 1200;
+
+            // Detect loop-back (works even if video.duration is NaN/Infinity or slightly off)
+            if (!userRecentlyPressed && prevShortTime > 2.5 && cur < 1.5 && (prevShortTime - cur) > 2.0) {
+                triggerNextShort("loop", video);
+                return;
+            }
+
+            // Detect reaching the very end of the Short when duration is valid
+            if (isFinite(dur) && dur >= 1.2 && dur <= 190) {
+                if (!userRecentlyPressed && prevShortTime > 0.5 && cur >= dur - 0.35) {
+                    triggerNextShort("end", video);
+                    return;
+                }
+            }
+
+            prevShortTime = cur;
+        }
+
+        function bindShortVideo() {
+            if (document.hidden || !isAutoScrollEnabled(false)) return;
+            var video = findActiveVideo();
+            if (!video) return;
+            if (video !== boundShortVideo) {
+                boundShortVideo = video;
+                prevShortTime = 0;
+                if (typeof video.addEventListener === "function") {
+                    video.addEventListener("ended", function () {
+                        if (isAutoScrollEnabled(false) && isShortsPlayerActive(video)) {
+                            triggerNextShort("ended", video);
+                        }
+                    });
+                    video.addEventListener("timeupdate", function () {
+                        checkShortProgress(video);
+                    });
+                }
+            }
+            checkShortProgress(video);
+        }
+
+        window.birdyIsShortsPlayerActive = function () {
+            return isShortsPlayerActive(findActiveVideo());
+        };
+        window.birdySyncShortsAutoScroll = function () {
+            isAutoScrollEnabled(true);
+        };
+
+        setInterval(bindShortVideo, 250);
+    }
 })();

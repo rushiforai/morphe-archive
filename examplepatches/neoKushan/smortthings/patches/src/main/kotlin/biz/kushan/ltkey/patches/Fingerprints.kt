@@ -18,15 +18,29 @@ object EditDeviceOnCreateFingerprint : Fingerprint(
 )
 
 /**
- * `mm.e.g()` in 1.8.52.23 and 1.8.54.23 — the app's "is this a Samsung device" gate
- * (`"samsung".equals(Build.MANUFACTURER) && !MODEL.contains("Nexus")`, cached in a static int).
- * Every sign-in site branches on it: true → the on-device Samsung Account path (which validates the
- * APK signature and so fails for a re-signed app), false → the "Ged" web-OAuth path that works on
- * non-Samsung phones. A sibling class has an identical check, so we pin the exact obfuscated
- * class+name (plus its two string constants) to hit only this one; it fails closed on other builds.
+ * The app's "is this a Samsung device" gate (`"samsung".equals(Build.MANUFACTURER) &&
+ * !MODEL.contains("Nexus")`, cached in a static int). Every sign-in site branches on it: true →
+ * the on-device Samsung Account path (which validates the APK signature and so fails for a
+ * re-signed app), false → the "Ged" web-OAuth path that works on non-Samsung phones. A sibling
+ * class has an identical check, so each slot pins the exact obfuscated class+name (plus its two
+ * string constants) to hit only the gate.
+ *
+ * R8 re-shuffles the obfuscated package letters between builds, so the slot moves: each
+ * supported build's slot is pinned separately below, [SamsungLoginPatch] tries them in order,
+ * and an unknown slot fails closed. Semantics verified identical by disassembly on both slots.
  */
-object IsSamsungDeviceFingerprint : Fingerprint(
+/** `mm.e.g()` — 1.8.52.23 and 1.8.54.23. */
+object IsSamsungDeviceFingerprintMm : Fingerprint(
     definingClass = "Lmm/e;",
+    name = "g",
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("samsung", "Nexus"),
+)
+
+/** `om.e.g()` — 1.8.55.6 (same gate, package re-shuffled mm → om). */
+object IsSamsungDeviceFingerprintOm : Fingerprint(
+    definingClass = "Lom/e;",
     name = "g",
     returnType = "Z",
     parameters = emptyList(),

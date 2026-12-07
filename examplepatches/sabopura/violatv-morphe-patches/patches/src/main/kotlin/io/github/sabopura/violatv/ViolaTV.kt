@@ -34,6 +34,8 @@ import io.github.sabopura.violatv.targets.firstStaticCall
 import io.github.sabopura.violatv.targets.firstStaticCallAfter
 import io.github.sabopura.violatv.targets.mutableMethod
 import io.github.sabopura.violatv.targets.playUpdateInfo
+import io.github.sabopura.violatv.targets.reactNativeBundleFile
+import io.github.sabopura.violatv.targets.reactNativeBundleUpdate
 import io.github.sabopura.violatv.targets.playerCues
 import io.github.sabopura.violatv.targets.theatrePictureInPicture
 import io.github.sabopura.violatv.targets.theatreShrink
@@ -61,6 +63,7 @@ private const val OPEN_SETTINGS = "Lio/github/sabopura/violatv/ui/OpenSettings;"
 private const val START_SCREEN = "Lio/github/sabopura/violatv/fix/StartScreen;"
 private const val WEB_PAGES = "Lio/github/sabopura/violatv/fix/WebPages;"
 private const val UPDATE_PROMPTS = "Lio/github/sabopura/violatv/fix/UpdatePrompts;"
+private const val SHIPPED_SCREENS = "Lio/github/sabopura/violatv/fix/ShippedScreens;"
 private const val HOME_TABS = "Lio/github/sabopura/violatv/layout/HomeTabs;"
 private const val REACT_ANSWERS = "Lio/github/sabopura/violatv/layout/ReactAnswers;"
 private const val BUNDLE_GET_INT = "Landroid/os/BaseBundle;->getInt(Ljava/lang/String;)I"
@@ -130,9 +133,10 @@ val violaTvPatch = bytecodePatch(name = Group.CORE.patchName, description = Grou
             bridge(Ext(PLAYER_EVENTS, "stateOf"), "$IVS_PLAYER->getState()Lcom/amazonaws/ivs/player/Player\$State;")
             bridge(Ext(PLAYER_EVENTS, "durationOf"), "$IVS_PLAYER->getDuration()J")
             bridge(Ext(PLAYER_EVENTS, "latencyOf"), "$IVS_PLAYER->getLiveLatency()J")
+            bridge(Ext(PLAYER_EVENTS, "positionOf"), "$IVS_PLAYER->getPosition()J")
+            bridge(Ext(PLAYER_EVENTS, "volumeOf"), "$IVS_PLAYER->getVolume()F")
+            bridge(Ext(PLAYER_EVENTS, "setVolume"), "$IVS_PLAYER->setVolume(F)V")
             bridge(Ext(PLAYER_EVENTS, "setSpeed"), "$IVS_PLAYER->setPlaybackRate(F)V")
-            bridge(Ext(PLAYER_EVENTS, "setMuted"), "$IVS_PLAYER->setMuted(Z)V")
-            bridge(Ext(PLAYER_EVENTS, "mutedOf"), "$IVS_PLAYER->isMuted()Z")
             bridge(Ext(PLAYER_EVENTS, "setLowLatency"), "$IVS_PLAYER->setLiveLowLatencyEnabled(Z)V")
         }
         applyFeature(Registry.homeTabs) {
@@ -178,6 +182,11 @@ val violaTvPatch = bytecodePatch(name = Group.CORE.patchName, description = Grou
             bridge(Ext(SETTINGS_ROW, "drawRow"), row.descriptor())
             hook(section.method, Hook.ReplaceCalls(row.descriptor(), Ext(SETTINGS_ROW, "row")))
         }
+        // The health list and the new version notice live on ViolaTV's own settings screen: nothing of Twitch's changes.
+        applyFeature(Registry.health) { usesSharedHooks(Registry.settingsScreen.id) }
+        applyFeature(Registry.updateNotice) { usesSharedHooks(Registry.settingsScreen.id) }
+        // The notification check only reads Android's state, from ViolaTV's own settings screen.
+        applyFeature(Registry.notificationCheck) { usesSharedHooks(Registry.settingsScreen.id) }
         applyFeature(Registry.startScreen) {
             // The fallback does what Twitch does on Branch's error: drop a Branch link (the routing's
             // own test for one), route, then what Twitch always calls right after routing. Each runs
@@ -216,6 +225,17 @@ val violaTvPatch = bytecodePatch(name = Group.CORE.patchName, description = Grou
             // Play's answer is read once, out of its Bundle; every in-app update prompt starts from it.
             val info = find(playUpdateInfo)
             hook(info.method, Hook.ReplaceResult(info.resultOfRead("update.availability", BUNDLE_GET_INT), Ext(UPDATE_PROMPTS, "availability")))
+        }
+        applyFeature(Registry.shippedScreens) {
+            // React Native's host asks the updater which code to launch when it starts: the one call in the
+            // gateway taking nothing and returning a path. The updater's answer is also what JavaScript later reads
+            // as the running bundle; JavaScript has new code downloaded, answering the download's promise.
+            val file = find(reactNativeBundleFile)
+            val launch = file.firstCall(listOf(), "Ljava/lang/String;").descriptor()
+            bridge(Ext(SHIPPED_SCREENS, "launch"), launch)
+            hook(file.method, Hook.ReplaceCalls(launch, Ext(SHIPPED_SCREENS, "bundle")))
+            bridge(Ext(SHIPPED_SCREENS, "reject"), "Lcom/facebook/react/bridge/Promise;->reject(Ljava/lang/String;Ljava/lang/String;)V")
+            hook(find(reactNativeBundleUpdate).method, Hook.SkipIf(Ext(SHIPPED_SCREENS, "skipUpdate"), listOf(Arg.Param(1)), Result.Void))
         }
         applyFeature(Registry.webPageErrors) {
             // Each web page client hands a certificate error to the page's listener, which closes the page;

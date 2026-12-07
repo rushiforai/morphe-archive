@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartLife Liquid Glass lab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1c1f; color: #ddd; font: 13px system-ui, sans-serif; }
+  #bar { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #26272b; flex-wrap: wrap; }
+  #bar label { display: flex; gap: 4px; align-items: center; }
+  #stage { display: flex; justify-content: center; align-items: center; height: calc(100% - 46px); }
+  canvas { max-width: 96%; max-height: 96%; border-radius: 12px; background: #fff; touch-action: none; }
+  #status { margin-left: auto; opacity: 0.7; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <label>View <select id="view"><option>screen</option><option>closeup</option></select></label>
+  <label>Clip <select id="clip"></select></label>
+  <label>Density <input id="density" type="number" value="2.625" step="0.125" min="0.5" max="8" style="width:60px"></label>
+  <label><input id="interactive" type="checkbox"> Interactive (drag the bar)</label>
+  <button id="play">Pause</button>
+  <button id="restart">Restart</button>
+  <span id="status"></span>
+</div>
+<div id="stage"><canvas id="c"></canvas></div>
+<script src="scene.js"></script>
+<script src="shaders.js"></script>
+<script src="glass.js"></script>
+<script>
+'use strict';
+const { GlassRenderer, Motion, Timeline, CLIPS, VIEWS, CONFIG } = window.Glass;
+const canvas = document.getElementById('c');
+const ui = (id) => document.getElementById(id);
+const status = (s) => { ui('status').textContent = s; };
+const renderer = new GlassRenderer(canvas);
+const FPS = 60;
+let motion, timeline, clip, t = 0, playing = true, view, density, scroll = 0;
+// Interactive mode: each page keeps its own scroll (renderer.pageKey).
+let scrolls = {};
+
+for (const name of Object.keys(CLIPS)) ui('clip').add(new Option(name));
+
+async function setup() {
+  density = parseFloat(ui('density').value);
+  clip = CLIPS[ui('clip').value];
+  CONFIG.selected = clip.selected;
+  CONFIG.homeVariant = clip.home || 'full';
+  CONFIG.page = clip.page || 'home';
+  view = VIEWS[ui('view').value](density);
+  canvas.width = Math.round(view.w * density);
+  canvas.height = Math.round(view.h * density);
+  renderer.density = 0;
+  await renderer.setDensity(density);
+  motion = new Motion(density);
+  timeline = new Timeline(clip, motion);
+  t = 0;
+  scrolls = {};
+}
+
+function tick() {
+  if (playing) {
+    const interactive = ui('interactive').checked;
+    if (!interactive) {
+      if (t >= clip.duration) { motion = new Motion(density); timeline = new Timeline(clip, motion); t = 0; }
+      scroll = timeline.apply(t);
+    } else {
+      if (scrolls.clip === undefined) scrolls.clip = scroll; // where the clip left its page
+      scroll = scrolls[renderer.pageKey(motion)] ?? 0;
+    }
+    motion.step(1 / FPS);
+    t += 1 / FPS;
+    renderer.render(motion, scroll, view);
+    status(`t=${t.toFixed(2)}s  press=${motion.press.toFixed(2)}  selected=${motion.selected}`);
+  }
+  requestAnimationFrame(tick);
+}
+
+// Interactive mode: pointer on the canvas drives the bar like a finger.
+function barX(e) {
+  const r = canvas.getBoundingClientRect();
+  const dpX = view.x + (e.clientX - r.left) / r.width * view.w;
+  const dpY = view.y + (e.clientY - r.top) / r.height * view.h;
+  const L = motion.L;
+  return { x: (dpX - L.leftDp) * density, dpX, dpY,
+    inside: dpY >= L.topDp - 8 && dpY <= L.topDp + CONFIG.barH + 8 };
+}
+let pointerDown = false;
+canvas.addEventListener('pointerdown', (e) => {
+  if (!ui('interactive').checked) return;
+  const p = barX(e);
+  if (!p.inside) {
+    // A tap on the page itself (the Smart page's Tap-to-Run / Automation texts).
+    renderer.tapContent(motion, p.dpX, p.dpY, scroll);
+    return;
+  }
+  pointerDown = true;
+  canvas.setPointerCapture(e.pointerId);
+  motion.down(p.x);
+});
+canvas.addEventListener('pointermove', (e) => { if (pointerDown) motion.move(barX(e).x); });
+canvas.addEventListener('pointerup', (e) => { if (pointerDown) { pointerDown = false; motion.up(barX(e).x); } });
+canvas.addEventListener('wheel', (e) => {
+  if (!ui('interactive').checked) return;
+  const key = renderer.pageKey(motion);
+  scroll = scrolls[key] = Math.max(0, Math.min(renderer.maxScroll(key), scroll + e.deltaY * 0.5));
+  e.preventDefault();
+}, { passive: false });
+
+ui('play').onclick = () => { playing = !playing; ui('play').textContent = playing ? 'Pause' : 'Play'; };
+ui('restart').onclick = () => setup();
+for (const id of ['view', 'clip', 'density']) ui(id).onchange = () => setup();
+
+/**
+ * Renders a clip frame by frame and uploads each PNG to the local server (server.mjs),
+ * which writes promo/out/<name>/frames/. Deterministic: fixed 1/fps steps.
+ */
+window.exportClip = async ({ name, clipName = 'demo', viewName = 'screen', dens = 2.625, fps = 60 }) => {
+  playing = false;
+  ui('clip').value = clipName; ui('view').value = viewName; ui('density').value = dens;
+  await setup();
+  await fetch(`/reset?name=${encodeURIComponent(name)}`, { method: 'POST' });
+  const frames = Math.round(clip.duration * fps);
+  const started = performance.now();
+  for (let f = 0; f < frames; f++) {
+    const tt = f / fps;
+    scroll = timeline.apply(tt);
+    motion.step(1 / fps);
+    renderer.render(motion, scroll, view);
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+    await fetch(`/frame?name=${encodeURIComponent(name)}&i=${f}`, { method: 'POST', body: blob });
+    status(`export ${name}: ${f + 1}/${frames}`);
+  }
+  return { frames, seconds: (performance.now() - started) / 1000, width: canvas.width, height: canvas.height };
+};
+
+setup().then(() => requestAnimationFrame(tick)).catch((e) => { status(String(e)); console.error(e); });
+</script>
+</body>
+</html>

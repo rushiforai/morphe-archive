@@ -1,0 +1,36 @@
+/*
+ * Copyright (C) 2026 hxreborn
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package app.fyfix.patches.monet.misc.premium
+
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.returnEarly
+import app.fyfix.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+@Suppress("unused")
+val unlockPremiumPatch = patch(
+    name = "Unlock premium",
+    description = "Unlocks Monet Premium.",
+) {
+    compatibleWith(AppCompatibilities.MONET)
+
+    execute {
+        val billingManager = BillingManagerConstructorFingerprint.match()
+        val stateType = billingManager.method
+            .getInstruction(billingManager.instructionMatches.single().index)
+            .getReference<MethodReference>()!!
+            .definingClass
+
+        val stateConstructor = premiumStateConstructorFingerprint(stateType).match()
+        val isPremiumName = stateConstructor.method
+            .getInstruction(stateConstructor.instructionMatches.single().index)
+            .getReference<MethodReference>()!!
+            .name
+
+        isPremiumFingerprint(stateType, isPremiumName).method.returnEarly(true)
+    }
+}

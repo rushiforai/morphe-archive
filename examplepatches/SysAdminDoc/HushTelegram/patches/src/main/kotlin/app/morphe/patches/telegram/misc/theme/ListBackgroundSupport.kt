@@ -162,16 +162,20 @@ internal fun BytecodePatchContext.resolveBarFade(): BarFadeSite {
     val tested = (body[check] as TwoRegisterInstruction)
     val source = tested.registerB
     val sourceType = (body[check] as ReferenceInstruction).reference.toString()
-    val read = body[check + 3]
+    // 13.4 hoists the draw's matrix reads between the check and its test.
+    val branch = (check + 1 until body.size).first { body[it].opcode != Opcode.IGET_OBJECT ||
+        (body[it] as TwoRegisterInstruction).registerA in setOf(tested.registerA, source) }
+    controlShape(branch + 3 < body.size, "the bar fade no longer checks for a plain color source")
+    val read = body[branch + 2]
     val readField = read.controlField()
-    controlShape(body[check + 1].opcode == Opcode.IF_EQZ && body[check + 1].namedRegisters() == listOf(tested.registerA) &&
-        body[check + 2].opcode == Opcode.CHECK_CAST && body[check + 2].namedRegisters() == listOf(source) &&
-        (body[check + 2] as ReferenceInstruction).reference.toString() == sourceType &&
+    controlShape(body[branch].opcode == Opcode.IF_EQZ && body[branch].namedRegisters() == listOf(tested.registerA) &&
+        body[branch + 1].opcode == Opcode.CHECK_CAST && body[branch + 1].namedRegisters() == listOf(source) &&
+        (body[branch + 1] as ReferenceInstruction).reference.toString() == sourceType &&
         read.opcode == Opcode.IGET && (read as TwoRegisterInstruction).registerB == source &&
         readField != null && readField.definingClass == sourceType && readField.type == "I",
         "the bar fade no longer reads its plain color source's color")
     val color = (read as TwoRegisterInstruction).registerA
-    val at = check + 4
+    val at = branch + 3
     // The color goes to the gradient builder as it was read.
     val built = (at until body.size).firstOrNull { body[it].call()?.reference() == builder.reference() }
     controlShape(built != null && body[built].opcode == Opcode.INVOKE_STATIC && body[built].namedRegisters().first() == color &&

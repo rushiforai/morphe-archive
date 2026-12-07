@@ -1,3 +1,85 @@
+## Unreleased
+
+### Features
+
+* **YouTube – Shorts ambient mode:** When enabled, the glow now reaches the visible status and navigation bars,
+  including behind the system gesture handle and around the **Glass** navigation capsule. The video and bar icons
+  stay unobscured.
+  ([#142](https://github.com/lavinhoque33/revanced-patches/issues/142))
+
+### Bug Fixes
+
+* **YouTube Music – Discord Rich Presence:** Fixed an Android error that prevented activity updates from being
+  created after a successful Discord login.
+  ([#144](https://github.com/lavinhoque33/revanced-patches/issues/144))
+
+## [1.62.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.61.0...v1.62.0) (2026-12-07)
+
+### Features
+
+* **YouTube Music – Glass miniplayer:** Turn on **Merge glass miniplayer and navigation bar** to join the collapsed
+  miniplayer and navigation bar in one glass dock. On Music 9.39 and newer, the option is off by default and
+  requires both surfaces to use glass and the navigation bar to be visible.
+  ([#133](https://github.com/lavinhoque33/revanced-patches/issues/133))
+* **YouTube – Fullscreen video scale:** **Custom** adjusts how much of the available width and height a video fills
+  independently, without cropping it. Your adjustments are saved. **16:10** and **3:2** presets are also available.
+  ([#139](https://github.com/lavinhoque33/revanced-patches/issues/139))
+* **YouTube – Video delay:** Set a Bluetooth video delay between −5,000 and +5,000 ms. A negative value
+  advances the video relative to the audio. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Playlists:** **Restore old playlist button** brings back the previous next-video bar
+  on supported newer versions. Leaving it off keeps YouTube's choice.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Comments:** **Hide 'Visit the Community'** controls that entry separately from community posts.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Ghost mode:** During an active Ghost session, searches are sent without your account, even
+  with **Anonymize playback requests** off. This does not change searches outside the session.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Ghost mode:** Choose whether to open video links from other apps normally, ask each time,
+  or open them in Ghost mode. The choice applies only to the linked video.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Shorts:** Turn on **Enable scrolling in incognito** to swipe to more Shorts without
+  signing in or changing other Incognito requests. The option is off by default. Shorts ads may still
+  appear in that Incognito feed even if **Hide video ads** is on.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Feed:** **Hide Premium-exclusive videos** leaves Members-only videos and Premium promotions
+  to their own settings. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Feed:** **Duration filter** hides videos shorter or longer than you choose. Enable it separately
+  for Home, Search and Subscriptions. Videos without a duration stay visible.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Return YouTube Dislike:** The description's **Video details** shows a **Dislikes** row when a
+  count is available for that video. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Return YouTube Dislike:** Choose where the feed thumbnail like count appears: above the duration,
+  next to the view count, middle right, or top left.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Seekbar:** **Smooth seekbar** moves the played portion and thumb between progress updates.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Seekbar:** Hide the **Chapters** and **In this video** timestamp buttons independently on
+  YouTube 21.39.525 and 21.45.90. The chapter labels and description controls are unchanged.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Force animations:** Floating menus fade and zoom with **Always on**, including when Glass menus
+  is enabled. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Fullscreen video scale:** In **Fit** and **Custom**, align the picture to the top, center or
+  bottom. An optional player button cycles between them.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Floating miniplayer:** **Snap to nearest side** keeps the dropped height instead of snapping to a
+  corner. **Stop auto-move on scroll** keeps the miniplayer in place when the navigation bar hides or reappears.
+  The two options are independent and off by default. ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Minimal miniplayer:** The title and controls fade with the drag in Type 1 and Type 2, including
+  glass styles, instead of waiting for the bar to settle.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Feed:** Enable **Mark as watched** to add a video to your signed-in watch history from its feed menu
+  without playing it. The action respects Ghost mode and **Block watch history**.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+* **YouTube – Downloads:** **Mark downloads as watched** adds successfully saved in-app downloads to your
+  signed-in watch history. It is off by default and respects the same privacy settings.
+  ([#140](https://github.com/lavinhoque33/revanced-patches/issues/140))
+
+### Bug Fixes
+
+* **YouTube – Swipe controls:** The vertical volume and brightness overlays now appear on the opposite side from
+  where you started swiping, so your finger does not cover the overlay.
+  ([#82](https://github.com/lavinhoque33/revanced-patches/issues/82))
+
 ## [1.61.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.60.0...v1.61.0) (2026-12-06)
 
 ### Features

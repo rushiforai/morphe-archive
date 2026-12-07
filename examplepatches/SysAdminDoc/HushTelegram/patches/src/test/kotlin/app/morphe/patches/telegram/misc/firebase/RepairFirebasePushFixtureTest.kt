@@ -69,9 +69,12 @@ private fun Method.isPushRequest() =
     origName == "registerForPush" && parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/String;") && returnType == "V"
 
 private val DELEGATE_PARAMETERS = listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/TLRPC\$TL_error;")
-/** The merged delegate's constructor: the controller, push type, token, then the case number. */
-private val DELEGATE_INIT = listOf("Ljava/lang/Object;", "I", "Ljava/lang/Object;", "I")
+/** The merged delegate's constructor: the controller, push type, token, then the case number (an int, a byte from 13.4). */
+private val DELEGATE_INITS = listOf("I", "B").map { listOf("Ljava/lang/Object;", "I", "Ljava/lang/Object;", it) }
 private const val BOOL_TRUE = "Lorg/telegram/tgnet/TLRPC\$TL_boolTrue;"
+private val PRE_SWITCH_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+/** What a merged delegate's run does before its switch: copies, field reads and constants. */
+private val PRE_SWITCH = PRE_SWITCH_MOVES + setOf(Opcode.IGET, Opcode.IGET_OBJECT, Opcode.IGET_BYTE, Opcode.CONST_4)
 
 /** A RequestDelegate's answer method, where 13.2's R8 merged registerForPush's answer in as one case. */
 private fun Method.isDelegateRun() = name == "run" && parameterTypes.map(CharSequence::toString) == DELEGATE_PARAMETERS && returnType == "V"
@@ -585,26 +588,40 @@ class RepairFirebasePushFixtureTest {
         assertEquals("${build.name}: no answer lambda left on the controller", 0,
             hosts.single { it.origType == PUSH_CONTROLLER }.methods.count { it.origName.startsWith(ANSWER_CALLBACK) })
         val owner = hosts.single { it.type == type }
-        val init = owner.methods.single { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == DELEGATE_INIT }
+        val init = owner.methods.single { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) in DELEGATE_INITS }
         val self = init.implementation!!.registerCount - 5
         fun kept(parameter: Int) = init.instructions().single {
-            it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_OBJECT) && it.namedRegisters() == listOf(self + parameter, self)
+            it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_OBJECT, Opcode.IPUT_BYTE) && it.namedRegisters() == listOf(self + parameter, self)
         }.reference()
         val original = owner.methods.single { it.isDelegateRun() }
         assertTrue("${build.name}: instance answer", !AccessFlags.STATIC.isSet(original.accessFlags))
         val registers = original.implementation!!.registerCount
         val before = original.instructions()
-        assertEquals(Opcode.IGET, before[0].opcode)
-        assertEquals("${build.name}: run switches on the case number first", kept(4), before[0].reference())
-        assertEquals(Opcode.PACKED_SWITCH, before[1].opcode)
+        // 13.2 reads the case and switches. 13.4 also reads the other fields and a zero first, and Plus,
+        // whose parameters sit past v15, copies this, the response and the error down before anything.
+        val switch = before.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH }
+        assertTrue("${build.name}: nothing but copies, field reads and constants before the switch",
+            before.subList(0, switch).all { it.opcode in PRE_SWITCH })
+        fun low(parameter: Int) = if (parameter <= 15) parameter else before.subList(0, switch).single {
+            it.opcode in PRE_SWITCH_MOVES && (it as TwoRegisterInstruction).registerB == parameter
+        }.namedRegisters()[0]
+        val caseRead = before.indexOfFirst { it.reference() == kept(4) }
+        assertTrue("${build.name}: run reads the case number before switching", caseRead in 0 until switch &&
+            before[caseRead].opcode in setOf(Opcode.IGET, Opcode.IGET_BYTE))
+        assertEquals("${build.name}: run reads the case from this", low(registers - 3), before[caseRead].namedRegisters()[1])
+        assertEquals("${build.name}: run switches on the case number", listOf(before[caseRead].namedRegisters()[0]), before[switch].namedRegisters())
         val address = before.runningFold(0) { at, instruction -> at + instruction.codeUnits }
-        val payload = before[address.indexOf(address[1] + (before[1] as OffsetInstruction).codeOffset)] as SwitchPayload
-        val start = address.indexOf(address[1] + payload.switchElements.single { it.key == case }.offset)
+        val payload = before[address.indexOf(address[switch] + (before[switch] as OffsetInstruction).codeOffset)] as SwitchPayload
+        val start = address.indexOf(address[switch] + payload.switchElements.single { it.key == case }.offset)
         val oldFlow = ControlFlow.of(original)
-        assertEquals("${build.name}: only the switch enters the case", listOf(1), before.indices.filter { start in oldFlow.normal[it] })
+        assertEquals("${build.name}: only the switch enters the case", listOf(switch), before.indices.filter { start in oldFlow.normal[it] })
         val test = (start until before.size).first { before[it].opcode == Opcode.INSTANCE_OF }
         assertEquals("${build.name}: the case tests the answer for boolTrue first", BOOL_TRUE, before[test].reference())
-        assertEquals("${build.name}: stock test reads the response", registers - 2, (before[test] as TwoRegisterInstruction).registerB)
+        // The response or its low copy, or a copy the case makes of it first (13.4).
+        val tested = (before[test] as TwoRegisterInstruction).registerB
+        val copy = (start until test).lastOrNull { before[it].opcode.setsRegister() && before[it].namedRegisters()[0] == tested }
+        assertEquals("${build.name}: stock test reads the response", low(registers - 2),
+            if (copy == null) tested else before[copy].takeIf { it.opcode in PRE_SWITCH_MOVES }?.namedRegisters()?.get(1))
         assertEquals("${build.name}: one accepted-registration write", 1, before.count {
             it.opcode == Opcode.IPUT_BOOLEAN && it.field()?.origName == "registeredForPush"
         })
@@ -621,16 +638,17 @@ class RepairFirebasePushFixtureTest {
         val controller = load.namedRegisters()[0]
         val pushType = read.namedRegisters()[0]
         assertEquals("${build.name}: the delegate's controller", kept(1), load.reference())
-        assertEquals(listOf(controller, registers - 3), load.namedRegisters())
+        assertEquals(listOf(controller, low(registers - 3)), load.namedRegisters())
         assertEquals("${build.name}: the delegate's push type", kept(2), read.reference())
-        assertEquals(listOf(pushType, registers - 3), read.namedRegisters())
+        assertEquals(listOf(pushType, low(registers - 3)), read.namedRegisters())
         assertEquals(ANSWER_HOOK, call.reference())
         assertEquals("${build.name}: controller, push type, then the response and error parameters",
-            listOf(controller, pushType, registers - 2, registers - 1), call.namedRegisters())
-        // The two it borrows are ones the case writes before it reads them.
+            listOf(controller, pushType, low(registers - 2), low(registers - 1)), call.namedRegisters())
+        // The two it borrows are ones the case writes before it reads them, and never this, the response or the error.
         val live = RegisterLiveness.of(original).liveInto(start)
+        val parameters = (1..3).flatMap { listOf(registers - it, low(registers - it)) }
         assertTrue("${build.name}: v$controller and v$pushType are free at the case start",
-            controller != pushType && listOf(controller, pushType).none { it in live || it >= registers - 3 })
+            controller != pushType && listOf(controller, pushType).none { it in live || it in parameters || it > 15 })
         assertEquals("${build.name}: every stock instruction follows unchanged", stock.map { operation(before[it]) },
             (now.take(hook) + now.drop(hook + 3)).map { operation(after[it]) })
         assertEquals(registers, patched.implementation!!.registerCount)
@@ -708,7 +726,12 @@ class RepairFirebasePushFixtureTest {
             val method = callback(context)
             val at = test(method)
             val test = method.instructions()[at] as TwoRegisterInstruction
-            method.replaceInstruction(at, "instance-of v${test.registerA}, v${method.implementation!!.registerCount - 1}, $BOOL_TRUE")
+            // The error, or the low copy Plus 13.4 makes of it: a four-bit test can't read past v15.
+            val error = method.implementation!!.registerCount - 1
+            val other = if (error <= 15) error else method.instructions().first {
+                it.opcode in PRE_SWITCH_MOVES && (it as TwoRegisterInstruction).registerB == error
+            }.namedRegisters()[0]
+            method.replaceInstruction(at, "instance-of v${test.registerA}, v$other, $BOOL_TRUE")
         }
         mutations["push answer no longer records the registration"] = { context ->
             val method = callback(context)
@@ -730,7 +753,8 @@ class RepairFirebasePushFixtureTest {
         val made = (0 until send).last { body[it].opcode == Opcode.NEW_INSTANCE && body[it].namedRegisters() == listOf(delegate) }
         val built = (made until send).single { body[it].opcode == Opcode.INVOKE_DIRECT && body[it].namedRegisters()[0] == delegate }
         val selector = body[built].namedRegisters().last()
-        val case = (made until built).last { body[it].namedRegisters().firstOrNull() == selector }
+        // 13.4 builds it from the zero it set for no_muted, ahead of the accounts loop and the delegate.
+        val case = (0 until built).last { body[it].opcode.setsRegister() && body[it].namedRegisters().firstOrNull() == selector }
         return (body[made] as ReferenceInstruction).reference.toString() to (body[case] as NarrowLiteralInstruction).narrowLiteral
     }
 

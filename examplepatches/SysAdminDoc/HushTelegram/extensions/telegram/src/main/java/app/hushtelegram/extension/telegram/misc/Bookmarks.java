@@ -464,7 +464,7 @@ public final class Bookmarks {
         private static Object stored(int account, long dialog) throws Exception {
             Object storage = instance("org.telegram.messenger.MessagesStorage", account);
             Method get = HostNames.method(storage.getClass(), dialog > 0 ? "getUser" : "getChat", long.class);
-            Object queue = HostNames.method(storage.getClass(), "getStorageQueue").invoke(storage);
+            Object queue = HostNames.getterOrField(storage, "getStorageQueue", "storageQueue");
             if (queue == null) throw new IllegalStateException("no storage queue");
             AtomicReference<Object> found = new AtomicReference<>();
             AtomicReference<Throwable> failed = new AtomicReference<>();

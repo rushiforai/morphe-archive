@@ -25,7 +25,7 @@
 > **Rule:** Never hardcode R8 obfuscated names (`y9/i0`, `ca/g0`, `b7/s6`, etc.) in Kotlin patches — always resolve via `Fingerprint` filters and instruction/field introspection. The obfuscated class names below are for `1.6.5` orientation only.
 
 ### Shared Patches (`shared/`)
-- `pairIpCompatibilityPatch` (`shared/PairIpCompatibilityPatch.kt`): Required directly by all eight feature patches. Adapts Doom's standalone patch to the PairIP classes in NeoFilm `1.6.5` (`versionCode` `52`). Targets PairIP's license initialization and callbacks, response validation, signature checks, VM entry points, and repeated-check flag. Method replacement preserves declarations and uses a fresh body with explicit register sizing. Other application methods that call `VMRunner.invoke` retain their original bodies. [Upstream attribution](../NOTICE)
+- `pairIpCompatibilityPatch` (`shared/PairIpCompatibilityPatch.kt`): Unnamed Morphe internal patch (`internal val pairIpCompatibilityPatch = patch { ... }`) required by all eight feature patches and `neofilmExtensionPatch` across all NeoFilm versions (`1.6.5`, `1.6.6`, `1.7.1`, and future `com.zerodev.neofilm` builds). Adapts Doom's standalone patch to NeoFilm's PairIP classes, targeting license initialization (`initializeLicenseCheck`), callbacks (`lambda$retryOrThrow$0`, `onLicenseCheckTimeout`, `processResponse`, `startErrorDialogActivity`, `startLicenseActivity`, `startPaywallActivity`), `performLocalInstallerCheck`, `LicenseResponseHelper.validateResponse`, `ResponseValidator`, signature checks, VM entry points, and `repeatedCheckEnabled`. Method replacement preserves declarations and uses a fresh body with explicit register sizing. Other application methods that call `VMRunner.invoke` retain their original bodies. [Upstream attribution](../NOTICE)
 - `neofilmExtensionPatch` (`shared/NeoFilmExtensionPatch.kt`): Bundles `extensions/neofilm.mpe` and hooks `NeoFilmApplication.onCreate` → `NeoFilmPrefs.init(this)`.
 - `settingsActionDispatcherPatch` (`shared/SettingsActionDispatcherPatch.kt`): Resolves Context-capturing `Function0` (`ba.h`) from `SettingsAboutCardFingerprint` and injects sentinel `98` → `FilmCraftSettingsDialog.show` and sentinel `99` → `CameraInfoDialog.show` exactly once so `FilmCraft settings` and `Camera hardware info` never conflict.
 - `FilmCraftConfigHelpers.kt`: Top-level `setFilmCraftConfigBoolean`, `setFilmCraftConfigInt`, `setFilmCraftConfigString` (note: Morphe Patcher 2.5 `execute { ... }` uses context-free `mutableClassDefBy`, not `BytecodePatchContext` receiver).
@@ -54,10 +54,11 @@
 | Camera Top-Bar Pro Slot + Divider (`b7/s6.c`) | `CameraTopBarProSettingsPillFingerprint` | Collapses `"proSlotAnimation"` width (`40.dp` → `0.dp`) via `resolveTopBarProSlotWidth` (keeping `40.dp` register untouched for Settings gear) and skips the `1.dp` vertical divider `Lr0/o;->a`. |
 
 ### Patches 3–7 (Upgraded from v1.0.0)
-- `Customize camera feedback` (`feedback/`): Hooks `SoundManagerImpl` (`playShutterSound`, `previewShutterSound`, `playReloadSound`) and haptic helper (`pa/a.n`) using live `CameraFeedbackHook` getters.
-- `Custom export filenames` (`export/`): Hooks gallery saver (`pa/a.u`), RAW DNG (`CameraManagerImpl$saveDngToMediaStore$2`), `CameraManagerImpl.takePhoto`, and Collage saver (`b1/j`) for live template, `getExportAlbum()`, and `getJpegQuality()`.
+- `Customize camera feedback` (`feedback/`): Hooks `SoundManagerImpl` (`playShutterSound`, `previewShutterSound`, `playReloadSound`) and replaces `MechanicalHapticHelperFingerprint` (`pa/a.n` on `1.6.5`, `pa/a.u` on `1.6.6`) with a fresh 1-register `MutableMethod` invoking `CameraFeedbackHook.performLiveHaptic(View)` so legacy `try/catch` tables do not linger.
+- `Custom export filenames` (`export/`): Hooks `1.6.5` monolithic `CentralGalleryExportFingerprint` (`pa/a.u`) or auto-detects `1.6.6` `ModularGalleryExportFingerprint` (`pa/a.E`, shared `ContentValues` album helper `pa/a.f`, RAW DNG `pa/a.k` → `rawStem`, Studio `pa/a.l` → `studioStem`) via `ExportFilenameHook`, plus `CameraManagerImpl$saveDngToMediaStore$2`, `CameraManagerImpl.takePhoto`, and Collage saver (`b1/j`).
 - `Remember camera preferences` (`preferences/`): Hooks camera UI state (`s9/n1`) and `SettingsRepositoryImpl$resetAllSettings$2` via `CameraPrefsHook`.
 - `Camera hardware info` (`camerainfo/`): Hooks Settings → About → VERSION (`y9/h0.invoke`) with `CameraInfoDialog.formatVersionSubtitle` and `ba.h` sentinel `99`.
+- `FilmCraft settings` (`settings/`): Also installs `UpdateReminder.kt` on `AppUpdateService$checkForUpdatesIfNeeded$1.invokeSuspend`, rewriting obfuscated `PlayUpdateInfo` field names into `FilmCraftConfig` so `UpdateReminder.skip` suppresses repeat optional reminders only when `fc_remind_once` is enabled and no immediate/in-progress Play flow exists.
 - Analog imperfections uses one pre-border hook per render branch. Color Lab registers native stock LUTs earlier in the pipeline.
 
 ---
@@ -67,7 +68,7 @@
 1. **Never search backward for `SGET_OBJECT` in `packed-switch` lambdas** — always target the case's own `RETURN_OBJECT` (or verify `SGET_OBJECT` is immediately followed by `RETURN_OBJECT`).
 2. **Always audit JADX output on Mac for `Type inference failed`** across every modified class — it catches ART `VerifyError` register-type merge bugs before they ever reach the phone.
 3. **Never use `floatOption`** or option keys containing Morphe Desktop's file/folder picker heuristic words (`file`, `path`, `folder`, `icon`, `image`, `logo`, `banner`, `png`, `jpg`).
-4. Keep PairIP edits within the authorized NeoFilm `1.6.5` compatibility patch. Preserve Play Billing, RevenueCat, and NeoFilm's Pro/VIP entitlement behavior.
+4. Keep PairIP edits within the internal `com.zerodev.neofilm` compatibility patch. Preserve Play Billing, RevenueCat, and NeoFilm's Pro/VIP entitlement behavior.
 
 ### Color Lab native selector investigation (1.6.5)
 

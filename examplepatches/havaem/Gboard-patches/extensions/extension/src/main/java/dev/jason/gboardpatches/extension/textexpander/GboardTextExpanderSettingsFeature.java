@@ -82,19 +82,48 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                         throw new IllegalStateException("Unable to save text expander");
                     }
                 });
+        var personalDictionary = new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_text_expander_personal_dictionary_title),
+                text(R.string.gboard_patches_text_expander_personal_dictionary_summary), writable,
+                GboardTextExpanderSettings.personalDictionary(preferences),
+                value -> {
+                    if (!preferences.edit()
+                            .putBoolean(GboardTextExpanderSettings.PERSONAL_DICTIONARY, value)
+                            .commit()) {
+                        throw new IllegalStateException("Unable to save text expander");
+                    }
+                });
+        var stripAccents = new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_text_expander_strip_accents_title),
+                text(R.string.gboard_patches_text_expander_strip_accents_summary), writable,
+                GboardTextExpanderSettings.stripAccents(preferences),
+                value -> {
+                    if (!preferences.edit()
+                            .putBoolean(GboardTextExpanderSettings.STRIP_ACCENTS, value)
+                            .commit()) {
+                        throw new IllegalStateException("Unable to save text expander");
+                    }
+                });
 
         Map<String, String> shortcuts = GboardTextExpanderSettings.shortcuts(preferences);
+        Map<String, String> appLabels = GboardTextExpanderSettings.recentApps(preferences);
         List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
         for (Map.Entry<String, String> entry : shortcuts.entrySet()) {
-            rows.add(new GboardPatchesSettingsContract.ActionRow(entry.getKey(),
-                    preview(entry.getValue()), writable,
-                    () -> GboardTextExpanderEditDialog.show(host, shortcuts, entry.getKey(),
+            String key = entry.getKey();
+            String summary = preview(entry.getValue());
+            if (!GboardTextExpander.apps(key).isEmpty()) {
+                summary = GboardTextExpanderEditDialog.appsLabel(context,
+                        GboardTextExpander.apps(key), appLabels) + "\n" + summary;
+            }
+            rows.add(new GboardPatchesSettingsContract.ActionRow(GboardTextExpander.name(key),
+                    summary, writable,
+                    () -> GboardTextExpanderEditDialog.show(host, shortcuts, appLabels, key,
                             updated -> save(host, preferences, updated))));
         }
         rows.add(new GboardPatchesSettingsContract.CommandRow(
                 text(R.string.gboard_patches_text_expander_add),
                 shortcuts.isEmpty() ? text(R.string.gboard_patches_text_expander_empty) : "",
-                writable, () -> GboardTextExpanderEditDialog.show(host, shortcuts, null,
+                writable, () -> GboardTextExpanderEditDialog.show(host, shortcuts, appLabels, null,
                         updated -> save(host, preferences, updated))));
         List<GboardPatchesSettingsContract.Row> fileRows = List.of(
                 new GboardPatchesSettingsContract.ActionRow(
@@ -111,7 +140,7 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                 text(R.string.gboard_patches_text_expander_summary), List.of(),
                 List.of(new GboardPatchesSettingsContract.Section(
                                 text(R.string.gboard_patches_flag_patch_section_feature),
-                                List.of(toggle, suggestions)),
+                                List.of(toggle, suggestions, personalDictionary, stripAccents)),
                         new GboardPatchesSettingsContract.Section(
                                 text(R.string.gboard_patches_text_expander_section_shortcuts),
                                 rows),

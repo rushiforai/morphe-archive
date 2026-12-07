@@ -84,6 +84,7 @@ jobs:
           ./gradlew --no-daemon \
             :extensions:extension:testDebugUnitTest \
             --tests "dev.jason.gboardpatches.extension.advancedvoice.*" \
+            --tests "dev.jason.gboardpatches.extension.backuprestore.*" \
             --tests "dev.jason.gboardpatches.extension.rambler.*" \
             --tests "dev.jason.gboardpatches.extension.settings.*" \
             --tests "dev.jason.gboardpatches.extension.swiftkey.*"

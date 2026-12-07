@@ -71,22 +71,41 @@ class KeepTimedMediaFixtureTest {
 
             val arm = armStart(emptying)
             val code = emptying.implementation!!.instructions.toList()
-            val hookCode = code.subList(arm, arm + EMPTYING_HOOK.size)
-            assertEquals("$name: the switch lands on the question", EMPTYING_HOOK, hookCode.map { it.opcode })
+            val chatField = "${runnable.type}->${runnable.fields.single { it.type == "J" }.name}:J"
+            // Up to 13.3 the question reads the chat ID itself; 13.4 already holds it from run()'s start.
+            val reads = code[arm].opcode == Opcode.MOVE_OBJECT_FROM16
+            val hookShape = if (reads) EMPTYING_HOOK else EMPTYING_HOOK.drop(2)
+            val hookCode = code.subList(arm, arm + hookShape.size)
+            assertEquals("$name: the switch lands on the question", hookShape, hookCode.map { it.opcode })
             assertEquals("$name: where the arm used to start", stockArm, arm)
-            assertEquals("$name: then the arm's own code", stockFirst, code[arm + EMPTYING_HOOK.size].opcode)
-            val holder = hookCode[0].namedRegisters()
-            assertEquals("$name: the runnable itself", emptying.implementation!!.registerCount - 1, holder[1])
-            assertEquals("$name: is what's read", holder[0], hookCode[1].namedRegisters()[1])
-            assertEquals("$name: the chat ID it holds", "${runnable.type}->${runnable.fields.single { it.type == "J" }.name}:J",
-                hookCode[1].controlRef())
-            val pair = hookCode[1].namedRegisters()[0]
-            assertEquals("$name: is what's asked", listOf(pair, pair + 1), hookCode[2].namedRegisters())
-            assertEquals("$name: the emptying asks keepStored", TIMED_KEEP_STORED, hookCode[2].controlRef())
-            assertEquals("$name: no answer goes on to the arm", arm + EMPTYING_HOOK.size,
-                (hookCode[4] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$name: then the arm's own code", stockFirst, code[arm + hookShape.size].opcode)
+            val ask = hookCode[hookShape.size - 4]
+            val pair = if (reads) {
+                val holder = hookCode[0].namedRegisters()
+                assertEquals("$name: the runnable itself", emptying.implementation!!.registerCount - 1, holder[1])
+                assertEquals("$name: is what's read", holder[0], hookCode[1].namedRegisters()[1])
+                assertEquals("$name: the chat ID it holds", chatField, hookCode[1].controlRef())
+                hookCode[1].namedRegisters()[0]
+            } else {
+                // Read independently: the one read of the chat ID ahead of the switch, kept to the arm.
+                val switch = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
+                val read = (0 until switch).single { code[it].opcode == Opcode.IGET_WIDE && code[it].controlRef() == chatField }
+                val held = code[read].namedRegisters()[0]
+                assertTrue("$name: nothing writes the chat ID before the switch", (read + 1..switch).none { i ->
+                    code[i].opcode.setsRegister() && code[i].namedRegisters().first().let { written ->
+                        written == held || written == held + 1 || code[i].opcode.setsWideRegister() && written == held - 1
+                    }
+                })
+                held
+            }
+            assertEquals("$name: is what's asked", listOf(pair, pair + 1), ask.namedRegisters())
+            assertEquals("$name: the emptying asks keepStored", TIMED_KEEP_STORED, ask.controlRef())
+            val answer = hookCode[hookShape.size - 3].namedRegisters().single()
+            assertTrue("$name: the answer takes no half of the chat ID", answer != pair && answer != pair + 1)
+            assertEquals("$name: no answer goes on to the arm", arm + hookShape.size,
+                (hookCode[hookShape.size - 2] as BuilderOffsetInstruction).target.location.index)
             assertEquals("$name: the rest of run() is unchanged", before.getValue("stored media emptying"),
-                code.filterIndexed { i, _ -> i !in arm until arm + EMPTYING_HOOK.size }.filter { it.opcode != Opcode.NOP }.map(::shape))
+                code.filterIndexed { i, _ -> i !in arm until arm + hookShape.size }.filter { it.opcode != Opcode.NOP }.map(::shape))
 
             for (site in plan.sites.take(3)) {
                 val method = site.method

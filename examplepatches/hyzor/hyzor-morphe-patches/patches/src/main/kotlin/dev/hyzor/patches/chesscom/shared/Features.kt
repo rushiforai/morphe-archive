@@ -3,7 +3,7 @@ package dev.hyzor.patches.chesscom.shared
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
 
-/** Makes the extension's `Features.<marker>()` return true, so Noam's Patches lists the feature. */
+/** Makes the extension's `Features.<marker>()` return true, so hyzor's Patches lists the feature. */
 internal fun markFeaturePatched(marker: String) {
     mutableClassDefBy(Constants.FEATURES).methods.first { it.name == marker }
         .replaceInstructions(

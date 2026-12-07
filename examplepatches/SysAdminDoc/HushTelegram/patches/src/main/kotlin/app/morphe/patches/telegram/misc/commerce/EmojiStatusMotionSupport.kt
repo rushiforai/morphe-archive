@@ -70,10 +70,20 @@ internal fun BytecodePatchContext.resolveMovingEmojiStatus(): MovingEmojiStatusP
     val receiver = tgClassDefByOrNull(STATUS_IMAGE_RECEIVER) ?: return missing("ImageReceiver is gone")
     val setters = receiver.methods.filter { it.setsPlayCount() }
     val setter = setters.singleOrNull() ?: return missing("ImageReceiver no longer sets how many times an image plays in one place")
+    // Since 13.4 R8 types the ladder's parameter as the drawable's own ImageReceiver subclass.
+    fun isReceiver(type: String): Boolean {
+        var at: String? = type
+        val seen = mutableSetOf<String>()
+        while (at != null && seen.add(at)) {
+            if (at == setter.definingClass) return true
+            at = tgClassDefByOrNull(at)?.superclass
+        }
+        return false
+    }
     val query = Mention.type(STATUS_IMAGE_RECEIVER) and Mention.allOf(STATUS_CACHE_TYPES.map { Mention.literal(it) })
     val ladders = classDefsMentioning(query).filter { classDef ->
-        classDef.methods.any { it.weighsCacheType(setter) }
-    }.flatMap { classDef -> tgMutableClassDefBy(classDef).methods.filter { it.weighsCacheType(setter) } }
+        classDef.methods.any { it.weighsCacheType(setter, ::isReceiver) }
+    }.flatMap { classDef -> tgMutableClassDefBy(classDef).methods.filter { it.weighsCacheType(setter, ::isReceiver) } }
     val ladder = ladders.singleOrNull() ?: return missing(
         if (ladders.isEmpty()) "AnimatedEmojiDrawable no longer sets a status's play count by its cache type"
         else "${ladders.size} places set an emoji status's play count by its cache type")
@@ -100,11 +110,11 @@ private fun Method.setsPlayCount(): Boolean {
 }
 
 /**
- * Takes an ImageReceiver, reads an int field of its own class first and calls [setter] on the
- * ImageReceiver: the shape of AnimatedEmojiDrawable's updateAutoRepeat.
+ * Takes an ImageReceiver (one that [isReceiver] accepts), reads an int field of its own class first
+ * and calls [setter] on the ImageReceiver: the shape of AnimatedEmojiDrawable's updateAutoRepeat.
  */
-private fun Method.weighsCacheType(setter: Method): Boolean {
-    if (returnType != "V" || parameterTypes.map(CharSequence::toString) != listOf(setter.definingClass) ||
+private fun Method.weighsCacheType(setter: Method, isReceiver: (String) -> Boolean): Boolean {
+    if (returnType != "V" || parameterTypes.size != 1 || !isReceiver(parameterTypes.single().toString()) ||
         AccessFlags.STATIC.isSet(accessFlags)) return false
     val body = controlBody()
     val read = body.firstOrNull() ?: return false

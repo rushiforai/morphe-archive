@@ -13,9 +13,11 @@
     names the same member in either build, so a correction made by hand survives the rerun. A kept
     class row that overrules the match also drops the member rows matched through the wrong pair,
     so add hand rows for the members of that class the patches use.
-    A new build starts with no kept rows. The matcher only pairs classes that stay in
-    org.telegram.messenger, so write the previous table's gap-fill and hand rows again with the
-    new build's names, add them under the generated rows, then run the script again.
+    A new build starts with no kept rows, so write the previous table's gap-fill and hand rows again
+    with the new build's names, add them under the generated rows, then run the script again. The
+    kept rows also seed the match: from 13.4, R8 moves the classes it renames to the root package,
+    where a big class's votes can split or land on the wrong class. A kept class row for it (check
+    the classes whose member rows dropped against the previous table) brings its members back.
 
     The matcher holds both builds' dex in memory and takes several minutes.
 
@@ -37,7 +39,7 @@
     The matcher's Java heap cap. 6g is comfortable for 13.2; lower it on a machine with less memory.
 
 .EXAMPLE
-    scripts/name-table.ps1 -Apk fixtures/telegram-web-13.3.1-73469.apk -Named C:\apks\telegram-web-13.1.1-72379.apk -DesktopJar C:\tools\morphe-desktop-all.jar
+    scripts/name-table.ps1 -Apk fixtures/telegram-web-13.4.4-74079.apk -Named C:\apks\telegram-web-13.1.1-72379.apk -DesktopJar C:\tools\morphe-desktop-all.jar
 #>
 [CmdletBinding()]
 param(

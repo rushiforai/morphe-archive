@@ -7,7 +7,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -18,6 +20,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.animation.LayoutTransition;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
@@ -144,27 +147,110 @@ public class DanmakuButtonTest {
         when(gear.getAlpha()).thenReturn(0.5f);
         doReturn(View.GONE).when(button).getVisibility();
         button.onAttachedToWindow();
-        ArgumentCaptor<ViewTreeObserver.OnPreDrawListener> listener = ArgumentCaptor.forClass(ViewTreeObserver.OnPreDrawListener.class);
-        verify(observer).addOnPreDrawListener(listener.capture());
+        verify(observer).addOnPreDrawListener(button);
         verify(button).setVisibility(View.VISIBLE);
         verify(button).setAlpha(0.5f);
-        // Each frame looks again; the same state changes nothing.
+        // Each frame looks again and is drawn (a frame not drawn showed a dark band over the player, Q12-band); the
+        // same state changes nothing.
         doReturn(View.VISIBLE).when(button).getVisibility();
         doReturn(0.5f).when(button).getAlpha();
-        assertTrue(listener.getValue().onPreDraw());
+        assertTrue(button.onPreDraw());
         verify(button, times(1)).setVisibility(View.VISIBLE);
         verify(button, never()).invalidate();
         // Danmaku turned on in the settings: the button draws it so.
         turn(Features.DANMAKU_CHAT, true);
-        button.follow();
+        assertTrue(button.onPreDraw());
         verify(button).invalidate();
         verify(button, atLeastOnce()).setContentDescription("Danmaku on. Tap to turn it off; long-press for its settings");
-        // The gear goes: so does the button.
+        // The gear goes: so does the button, and the frame is drawn all the same.
         when(gear.getVisibility()).thenReturn(View.GONE);
-        button.follow();
+        assertTrue(button.onPreDraw());
         verify(button).setVisibility(View.GONE);
         button.onDetachedFromWindow();
-        verify(observer).removeOnPreDrawListener(listener.getValue());
+        verify(observer).removeOnPreDrawListener(button);
+    }
+
+    @Test
+    public void itComesAndGoesWithTheGearBeforeTheRowIsLaidOut() {
+        // Q3-5: the controls tell their transition's listeners of each child Twitch's render shows or hides, before the
+        // row is laid out, and the button follows the gear there and then: the row is laid out with it in place.
+        DanmakuButton button = button();
+        int[] visibility = {View.GONE};
+        doAnswer(call -> visibility[0]).when(button).getVisibility();
+        doAnswer(call -> visibility[0] = call.getArgument(0)).when(button).setVisibility(anyInt());
+        when(gear.getVisibility()).thenReturn(View.GONE);
+        button.onAttachedToWindow();
+        ArgumentCaptor<LayoutTransition> given = ArgumentCaptor.forClass(LayoutTransition.class);
+        verify(parent).setLayoutTransition(given.capture());
+        when(parent.getLayoutTransition()).thenReturn(given.getValue());
+        when(gear.getVisibility()).thenReturn(View.VISIBLE);
+        button.startTransition(given.getValue(), parent, mock(View.class), LayoutTransition.APPEARING);
+        assertEquals("another child shown: nothing", View.GONE, visibility[0]);
+        button.startTransition(given.getValue(), parent, gear, LayoutTransition.APPEARING);
+        assertEquals(View.VISIBLE, visibility[0]);
+        when(gear.getVisibility()).thenReturn(View.GONE);
+        button.startTransition(given.getValue(), parent, gear, LayoutTransition.DISAPPEARING);
+        button.endTransition(given.getValue(), parent, gear, LayoutTransition.DISAPPEARING);
+        assertEquals(View.GONE, visibility[0]);
+        // Switched off: the transition it gave goes, and the controls are as Twitch made them.
+        turn(Features.DANMAKU_BUTTON, false);
+        assertTrue(button.onPreDraw());
+        verify(parent).setLayoutTransition(null);
+        when(parent.getLayoutTransition()).thenReturn(null);
+        // Twitch's own transition is listened to, and stays when the button stops listening.
+        turn(Features.DANMAKU_BUTTON, true);
+        LayoutTransition twitchs = mock(LayoutTransition.class);
+        when(parent.getLayoutTransition()).thenReturn(twitchs);
+        button.onPreDraw();
+        verify(twitchs).addTransitionListener(button);
+        button.onDetachedFromWindow();
+        verify(twitchs).removeTransitionListener(button);
+        verify(parent, times(1)).setLayoutTransition(null);
+        // Out of the controls, there is nothing to listen to.
+        doReturn(null).when(button).getParent();
+        button.hear(true);
+        verify(twitchs, times(1)).addTransitionListener(button);
+    }
+
+    @Test
+    public void aFailureWhileItListensStopsTheButtonAndAFailureAsItStopsListeningToo() {
+        DanmakuButton button = button();
+        when(gear.getVisibility()).thenReturn(View.VISIBLE);
+        button.onAttachedToWindow();
+        verify(parent).setLayoutTransition(any());
+        when(gear.getVisibility()).thenThrow(new IllegalStateException("gone"));
+        doThrow(new IllegalStateException("taken out")).when(button).getParent();
+        button.follow();
+        assertTrue(Guard.failed(Features.DANMAKU_BUTTON));
+        verify(button).setVisibility(View.GONE);
+    }
+
+    @Test
+    public void itTellsDanmakuWhenThePlayersControlsShowWithItsSwitchOnOrOff() {
+        turn(Features.DANMAKU_BUTTON, false);
+        DanmakuButton button = button();
+        ViewGroup controls = mock(ViewGroup.class);
+        when(gear.getVisibility()).thenReturn(View.VISIBLE);
+        when(gear.isShown()).thenReturn(true);
+        when(gear.getAlpha()).thenReturn(0.5f);
+        when(gear.getParent()).thenReturn(controls);
+        when(controls.getAlpha()).thenReturn(1f);
+        try (MockedStatic<Danmaku> danmaku = mockStatic(Danmaku.class, CALLS_REAL_METHODS)) {
+            button.onAttachedToWindow();
+            danmaku.verify(() -> Danmaku.controls(button, true));
+            verify(button, never()).setVisibility(View.VISIBLE);
+            // A video's player fades its controls out and leaves them visible: they are gone all the same.
+            when(controls.getAlpha()).thenReturn(0f);
+            button.follow();
+            danmaku.verify(() -> Danmaku.controls(button, false));
+            when(controls.getAlpha()).thenReturn(1f);
+            when(gear.isShown()).thenReturn(false);
+            button.follow();
+            danmaku.verify(() -> Danmaku.controls(button, false), times(2));
+            // Taken out of the window, its controls are gone too.
+            button.onDetachedFromWindow();
+            danmaku.verify(() -> Danmaku.controls(button, false), times(3));
+        }
     }
 
     @Test
@@ -189,12 +275,21 @@ public class DanmakuButtonTest {
         DanmakuButton button = button();
         doThrow(new IllegalStateException("no observer")).when(button).getViewTreeObserver();
         button.onAttachedToWindow();
-        button.onDetachedFromWindow();
+        try (MockedStatic<Danmaku> danmaku = mockStatic(Danmaku.class, CALLS_REAL_METHODS)) {
+            button.onDetachedFromWindow();
+            // Its observer failing as it leaves, it still tells danmaku its controls went, so the messages don't stay faint.
+            danmaku.verify(() -> Danmaku.controls(button, false));
+        }
         when(gear.getVisibility()).thenThrow(new IllegalStateException("gone"));
         Field held = DanmakuButton.class.getDeclaredField("gear");
         held.setAccessible(true);
         held.set(button, gear);
-        button.follow();
+        try (MockedStatic<Danmaku> danmaku = mockStatic(Danmaku.class, CALLS_REAL_METHODS)) {
+            button.follow();
+            // Failing after it told danmaku, it hides and tells danmaku again that its controls are gone, so the
+            // messages don't stay faint.
+            danmaku.verify(() -> Danmaku.controls(button, false), times(2));
+        }
         verify(button).setVisibility(View.GONE);
         doReturn(null).when(button).getResources();
         button.onDraw(new Canvas());

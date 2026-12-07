@@ -13,7 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructionsWithLabels
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels as rawAddInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions as rawAddInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -37,6 +37,7 @@ import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -239,6 +240,9 @@ private fun lambdaPushAnswer(controller: MutableClass): Triple<MutableMethod, In
  * switches on a case number the constructor stores, and keeps the controller and push type in
  * fields. The request names its case, so the hook goes at that case's start, loads the two fields
  * into registers the case writes before it reads them, and passes run's own response and error.
+ * 13.4 keeps the case as a byte, sets it from a zero registerForPush wrote long before the
+ * delegate, and run reads its fields before the switch, so the case starts by casting them. Plus's
+ * run has registers past v15 and works from low copies of this, the response and the error.
  */
 private fun BytecodePatchContext.mergedPushAnswer(
     sender: Method, send: Int, senderSelf: Int, senderType: Int, controller: String,
@@ -253,20 +257,20 @@ private fun BytecodePatchContext.mergedPushAnswer(
     }.unique("push registration answer delegate constructor")
     val init = sending[built].call()!!
     val operands = sending[built].namedRegisters()
-    val case = (made + 1 until built).lastOrNull { operands.size == 5 && sending[it].writesRegister(operands[4]) }
-        ?.let { sending[it] as? NarrowLiteralInstruction }?.takeIf { it.opcode in CONSTANTS }?.narrowLiteral
-    shape(init.definingClass == type && init.hasShape(listOf(OBJECT, "I", OBJECT, "I"), "V") && operands.size == 5 &&
+    // The one constant that reaches the constructor's last operand, wherever the request set it.
+    val case = operands.getOrNull(4)?.let { ControlFlow.of(sender).writesReaching(built, it).singleOrNull() }
+        ?.takeIf { it >= 0 }?.let { sending[it] as? NarrowLiteralInstruction }?.takeIf { it.opcode in CONSTANTS }?.narrowLiteral
+    shape(init.definingClass == type && DELEGATE_INITS.any { init.hasShape(it, "V") } && operands.size == 5 &&
         operands[1] == senderSelf && operands[2] == senderType && operands[3] == senderType + 1 && case != null &&
         (made + 1 until send).none { it != built && sending[it].writesRegister(delegate!!) },
         "push registration answer delegate no longer takes the controller, push type and token with its case")
 
     val owner = mutableClassDefByOrNull(type)
         ?: throw PatchException("$PATCH: push registration answer delegate $type is missing; refuses before editing")
-    val constructor = owner.methods.filter { it.name == "<init>" && it.hasShape(listOf(OBJECT, "I", OBJECT, "I"), "V") }
-        .unique("push answer delegate constructor")
+    val constructor = owner.methods.filter { it.name == "<init>" && it.same(init) }.unique("push answer delegate constructor")
     val self = constructor.implementation!!.registerCount - 5
     val stores = constructor.instructions().filter {
-        it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_OBJECT) && it.namedRegisters().getOrNull(1) == self
+        it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_OBJECT, Opcode.IPUT_BYTE) && it.namedRegisters().getOrNull(1) == self
     }
     fun stored(parameter: Int) = stores.filter { it.namedRegisters()[0] == self + parameter }.mapNotNull { it.field() }.singleOrNull()
     val caseField = stored(4)
@@ -274,10 +278,10 @@ private fun BytecodePatchContext.mergedPushAnswer(
     val typeField = stored(2)
     val kept = listOfNotNull(caseField, controllerField, typeField).map { it.toString() }
     shape(kept.size == 3 && kept.distinct().size == 3 && listOf(caseField, controllerField, typeField).all { it!!.definingClass == type } &&
-        caseField!!.type == "I" && controllerField!!.type == OBJECT && typeField!!.type == "I" &&
+        caseField!!.type == init.parameterTypes[3].toString() && controllerField!!.type == OBJECT && typeField!!.type == "I" &&
         constructor.instructions().none { instruction -> (1..4).any { instruction.writesRegister(self + it) } } &&
         owner.methods.filter { it.name != "<init>" }.none { method -> method.instructions().any {
-            it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_OBJECT) && it.field()?.toString() in kept
+            it.opcode in setOf(Opcode.IPUT, Opcode.IPUT_OBJECT, Opcode.IPUT_BYTE) && it.field()?.toString() in kept
         } },
         "push answer delegate no longer keeps its case, controller and push type as it's built")
 
@@ -287,22 +291,36 @@ private fun BytecodePatchContext.mergedPushAnswer(
     val receiver = registers - 3
     val response = registers - 2
     val error = registers - 1
-    shape(error <= 15, "push answer delegate parameters are out of a hook's reach")
     val body = run.instructions()
-    val selector = body.getOrNull(0)?.namedRegisters()?.firstOrNull()
-    shape(body.getOrNull(0)?.opcode == Opcode.IGET && body[0].field()?.toString() == caseField.toString() &&
-        body[0].namedRegisters().getOrNull(1) == receiver && selector !in setOf(receiver, response, error) &&
-        body.getOrNull(1)?.opcode in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH) && body[1].namedRegisters() == listOf(selector),
+    val flow = ControlFlow.of(run)
+    // Whether [register] holds [parameter] at [index]: the parameter's own register untouched since
+    // entry, or one copy of it. 13.4's Plus copies this, the response and the error to v0, v2 and v3
+    // first, since its parameters sit past v15.
+    fun holds(index: Int, register: Int, parameter: Int): Boolean {
+        val writes = flow.writesReaching(index, register)
+        if (register == parameter) return writes == setOf(-1)
+        val write = writes.singleOrNull()?.takeIf { it >= 0 } ?: return false
+        return body[write].opcode in OBJECT_MOVES && (body[write] as TwoRegisterInstruction).registerB == parameter &&
+            flow.writesReaching(write, parameter) == setOf(-1)
+    }
+    // 13.4 reads the other fields, a constant and those copies between the case and the switch.
+    val switch = body.indexOfFirst { it.opcode in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH) }
+    val selector = body.getOrNull(switch)?.namedRegisters()?.singleOrNull()
+    val caseRead = selector?.let { flow.writesReaching(switch, it).singleOrNull() }?.takeIf { it >= 0 }
+    shape(switch > 0 && caseRead != null && body[caseRead].opcode in setOf(Opcode.IGET, Opcode.IGET_BYTE) &&
+        body[caseRead].field()?.toString() == caseField.toString() && holds(caseRead, body[caseRead].namedRegisters()[1], receiver) &&
+        selector !in setOf(receiver, response, error) &&
+        (0 until switch).all { body[it].opcode in BEFORE_SWITCH && flow.normal[it] == listOf(it + 1) } &&
+        (0 until switch).none { index -> listOf(receiver, response, error).any { body[index].writesRegister(it) } },
         "push answer delegate no longer switches on its case first")
     val address = IntArray(body.size + 1)
     for (index in body.indices) address[index + 1] = address[index] + body[index].codeUnits
-    fun at(offset: Int) = body.indices.firstOrNull { address[it] == address[1] + offset }
-    val payload = at((body[1] as OffsetInstruction).codeOffset)?.let { body[it] as? SwitchPayload }
+    fun at(offset: Int) = body.indices.firstOrNull { address[it] == address[switch] + offset }
+    val payload = at((body[switch] as OffsetInstruction).codeOffset)?.let { body[it] as? SwitchPayload }
     val start = payload?.switchElements?.filter { it.key == case }?.singleOrNull()?.let { at(it.offset) }
-    val flow = ControlFlow.of(run)
-    shape(start != null && body.indices.filter { start in flow.normal[it] || start in flow.exceptional[it] } == listOf(1),
+    shape(start != null && body.indices.filter { start in flow.normal[it] || start in flow.exceptional[it] } == listOf(switch),
         "push answer delegate's case $case is missing or shared")
-    // The case's own boolTrue test of the response, with nothing before it but straight-line code.
+    // The case's own boolTrue test of the response, or of a copy, with nothing before it but straight-line code.
     val test = (start!! until body.size).firstOrNull { body[it].opcode == Opcode.INSTANCE_OF }
     val reached = mutableSetOf<Int>()
     val pending = ArrayDeque(listOf(start))
@@ -311,28 +329,42 @@ private fun BytecodePatchContext.mergedPushAnswer(
         if (reached.add(index)) pending.addAll(flow.normal[index] + flow.exceptional[index])
     }
     shape(test != null && (body[test] as ReferenceInstruction).reference.origString() == BOOL_TRUE &&
-        (body[test] as TwoRegisterInstruction).registerB == response &&
-        (start until test).all { flow.normal[it] == listOf(it + 1) && !body[it].writesRegister(response) } &&
+        holds(test, (body[test] as TwoRegisterInstruction).registerB, response) &&
+        (start until test).all { flow.normal[it] == listOf(it + 1) } &&
         reached.count { body[it].opcode == Opcode.INSTANCE_OF && (body[it] as ReferenceInstruction).reference.origString() == BOOL_TRUE } == 1,
         "push answer delegate's case is no longer tested for boolTrue first")
     shape(reached.count { body[it].opcode == Opcode.IPUT_BOOLEAN && body[it].origRef() == "$USER_CONFIG->registeredForPush:Z" } == 1,
         "push answer delegate's case no longer records an accepted registration")
-    shape(body.getOrNull(start + 1)?.opcode == Opcode.CHECK_CAST && body[start].opcode == Opcode.IGET_OBJECT &&
-        body[start].field()?.toString() == controllerField.toString() && body[start].namedRegisters().getOrNull(1) == receiver &&
-        (body[start + 1] as ReferenceInstruction).reference.toString() == controller &&
-        body[start + 1].namedRegisters() == listOf(body[start].namedRegisters().first()),
+    // Before its test the case casts the delegate's controller field, read there or ahead of the switch.
+    val cast = (start until test!!).singleOrNull {
+        body[it].opcode == Opcode.CHECK_CAST && (body[it] as ReferenceInstruction).reference.toString() == controller
+    }
+    val read = cast?.let { flow.writesReaching(it, body[it].namedRegisters().first()).singleOrNull() }
+    shape(read != null && read >= 0 && body[read].opcode == Opcode.IGET_OBJECT && body[read].field()?.toString() == controllerField.toString() &&
+        holds(read, body[read].namedRegisters()[1], receiver) && (read in 0 until switch || read in start until cast!!),
         "push answer delegate's case no longer starts from its controller")
+    // The hook's four-bit call reads this, the response and the error from registers up to v15 that hold them as the case starts.
+    fun held(parameter: Int) = (0..minOf(15, registers - 1)).firstOrNull { holds(start, it, parameter) }
+    val heldThis = held(receiver)
+    val answer = held(response)
+    val failure = held(error)
+    shape(heldThis != null && answer != null && failure != null, "push answer delegate parameters are out of a hook's reach")
     val live = RegisterLiveness.of(run).liveInto(start)
-    val scratch = (0..minOf(15, registers - 1)).filter { it !in live && it !in setOf(receiver, response, error) }.take(2)
+    val scratch = (0..minOf(15, registers - 1)).filter { it !in live && it !in setOf(heldThis, answer, failure, receiver, response, error) }.take(2)
     shape(scratch.size == 2, "push answer delegate's case leaves no register for the hook")
     return Triple(run, start, """
-        iget-object v${scratch[0]}, v$receiver, $controllerField
-        iget v${scratch[1]}, v$receiver, $typeField
-        invoke-static {v${scratch[0]}, v${scratch[1]}, v$response, v$error}, $ANSWER_HOOK
+        iget-object v${scratch[0]}, v$heldThis, $controllerField
+        iget v${scratch[1]}, v$heldThis, $typeField
+        invoke-static {v${scratch[0]}, v${scratch[1]}, v$answer, v$failure}, $ANSWER_HOOK
     """)
 }
 
 private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+private val BEFORE_SWITCH = CONSTANTS + OBJECT_MOVES + setOf(Opcode.IGET, Opcode.IGET_OBJECT, Opcode.IGET_BYTE, Opcode.IGET_BOOLEAN, Opcode.IGET_WIDE)
+
+/** The merged delegate's constructor: controller, push type, token, then the case, an int through 13.3 and a byte in 13.4. */
+private val DELEGATE_INITS = listOf(listOf(OBJECT, "I", OBJECT, "I"), listOf(OBJECT, "I", OBJECT, "B"))
 
 private fun Instruction.writesRegister(register: Int): Boolean {
     if (!opcode.setsRegister()) return false
@@ -391,15 +423,23 @@ internal fun BytecodePatchContext.resolveLocalNotificationReaders(): LocalNotifi
     val active = read(user, "isClientActivated", "Z", false)
     val body = active.instructions()
     val flow = ControlFlow.of(active)
-    shape(active.implementation!!.registerCount == 3 && body.map { it.opcode } == listOf(
+    // 13.4's R8 reads the user into this's own register and moves the handler's move-exception past the throw.
+    val self = active.implementation!!.registerCount - 1
+    val (handler, handlerRegisters) = if (self == 2) {
+        listOf(Opcode.MOVE_EXCEPTION, Opcode.MONITOR_EXIT, Opcode.THROW) to listOf(listOf(1), listOf(0), listOf(1))
+    } else {
+        listOf(Opcode.MONITOR_EXIT, Opcode.THROW, Opcode.MOVE_EXCEPTION, Opcode.GOTO) to listOf(listOf(0), listOf(1), listOf(1), emptyList())
+    }
+    shape(self in 1..2 && body.map { it.opcode } == listOf(
         Opcode.IGET_OBJECT, Opcode.MONITOR_ENTER, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.CONST_4,
-        Opcode.GOTO, Opcode.CONST_4, Opcode.MONITOR_EXIT, Opcode.RETURN, Opcode.MOVE_EXCEPTION, Opcode.MONITOR_EXIT, Opcode.THROW,
-    ) && body.map { it.namedRegisters() } == listOf(listOf(0, 2), listOf(0), listOf(1, 2), listOf(1), listOf(1),
-        emptyList(), listOf(1), listOf(0), listOf(1), listOf(1), listOf(0), listOf(1)) &&
+        Opcode.GOTO, Opcode.CONST_4, Opcode.MONITOR_EXIT, Opcode.RETURN,
+    ) + handler && body.map { it.namedRegisters() } == listOf(listOf(0, self), listOf(0), listOf(1, self), listOf(1), listOf(1),
+        emptyList(), listOf(1), listOf(0), listOf(1)) + handlerRegisters &&
         body[0].origRef() == "$USER_CONFIG->sync:Ljava/lang/Object;" &&
         body[2].origRef() == "$USER_CONFIG->currentUser:Lorg/telegram/tgnet/TLRPC\$User;" &&
         (body[4] as NarrowLiteralInstruction).narrowLiteral == 1 && (body[6] as NarrowLiteralInstruction).narrowLiteral == 0 &&
-        flow.normal[3].toSet() == setOf(4, 6) && flow.normal[5] == listOf(7), "active account reader changed")
+        flow.normal[3].toSet() == setOf(4, 6) && flow.normal[5] == listOf(7) && (self == 2 || flow.normal[12] == listOf(9)),
+        "active account reader changed")
     val initialize = user.methods.filter { it.origName == "<clinit>" }.unique("local account array initializer").instructions()
     val slots = (initialize.firstOrNull() as? NarrowLiteralInstruction)?.narrowLiteral
     shape(initialize.map { it.opcode } in listOf(Opcode.CONST_4, Opcode.CONST_16).map { listOf(it, Opcode.NEW_ARRAY, Opcode.SPUT_OBJECT, Opcode.RETURN_VOID) } &&
@@ -444,7 +484,7 @@ internal fun BytecodePatchContext.resolveLocalNotificationReaders(): LocalNotifi
     fun method(owner: ClassDef, name: String, registers: Int, smali: String, original: Method? = null, raw: Boolean = false): MutableMethod =
         ImmutableMethod(owner.type, name, original?.parameters ?: emptyList(), "I", original?.accessFlags ?: publicStatic,
             original?.annotations ?: emptySet(), original?.hiddenApiRestrictions ?: emptySet(), MutableMethodImplementation(registers))
-            .toMutable().apply { if (raw) rawAddInstructionsWithLabels(0, smali) else addInstructionsWithLabels(0, smali) }
+            .toMutable().apply { if (raw) rawAddInstructions(0, smali) else addInstructionsWithLabels(0, smali) }
     val runtime = tgMutableClassDefBy(FIREBASE_PUSH)
     fun stub(name: String, target: String): Triple<MutableClass, MutableMethod?, MutableMethod> {
         val original = runtime.methods.filter { it.origName == name }.unique("extension $name stub")

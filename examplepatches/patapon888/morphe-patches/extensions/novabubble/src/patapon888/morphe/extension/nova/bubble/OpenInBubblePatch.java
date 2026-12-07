@@ -18,9 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import i10.j1;
 import kotlin.jvm.functions.Function1;
-import r1.f1;
+import r1.d1;
 
 /**
  * Adds an "Open in bubble" long-press popup item to Nova Launcher, backed by the
@@ -35,7 +34,7 @@ public final class OpenInBubblePatch {
     private static final String KEY_HOME = "home";
     private static final Pattern PACKAGE_NAME = Pattern.compile("[A-Za-z0-9_.]+");
 
-    private static f1 visibilityState;
+    private static d1 visibilityState;
 
     /**
      * Injection point: called with Nova's list of long-press popup item factories.
@@ -58,15 +57,15 @@ public final class OpenInBubblePatch {
         try {
             Context context = getContext();
             if (context == null) return rows;
-            f1 state = getVisibilityState(context);
+            d1 state = getVisibilityState(context);
             // Reading the state inside composition makes the screen recompose when it changes.
-            j1 value = (j1) state.getValue();
+            a10.r1 value = (a10.r1) state.getValue();
             Function1<Object, Object> onChange = newValue -> {
-                setVisibility(context, (j1) newValue);
+                setVisibility(context, (a10.r1) newValue);
                 return kotlin.Unit.a;
             };
             ArrayList<Object> list = new ArrayList<>(rows);
-            list.add(new z00.h(
+            list.add(new r00.h(
                     resId(context, "string", "morphe_nova_bubble_settings_title"),
                     resId(context, "drawable", "morphe_ic_bubble"),
                     value, true, true, onChange));
@@ -81,16 +80,16 @@ public final class OpenInBubblePatch {
         return context.getResources().getIdentifier(name, type, context.getPackageName());
     }
 
-    static synchronized f1 getVisibilityState(Context context) {
+    static synchronized d1 getVisibilityState(Context context) {
         if (visibilityState == null) {
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            j1 value = new j1(prefs.getBoolean(KEY_DRAWER, true), prefs.getBoolean(KEY_HOME, true));
-            visibilityState = androidx.compose.runtime.d.j(value, r1.h1.b);
+            a10.r1 value = new a10.r1(prefs.getBoolean(KEY_DRAWER, true), prefs.getBoolean(KEY_HOME, true));
+            visibilityState = androidx.compose.runtime.d.j(value, r1.f1.b);
         }
         return visibilityState;
     }
 
-    private static synchronized void setVisibility(Context context, j1 value) {
+    private static synchronized void setVisibility(Context context, a10.r1 value) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean(KEY_DRAWER, value.a)
                 .putBoolean(KEY_HOME, value.b)
@@ -113,7 +112,7 @@ public final class OpenInBubblePatch {
         return Build.VERSION.SDK_INT >= 36;
     }
 
-    static String getBubblePackage(ia.e item, Context context) {
+    static String getBubblePackage(ja.e item, Context context) {
         ComponentName component = item.l();
         if (component == null) return null;
         String packageName = component.getPackageName();
@@ -162,19 +161,19 @@ public final class OpenInBubblePatch {
     /**
      * Popup item factory (implements Nova's long-press shortcut factory interface).
      */
-    public static final class BubbleShortcutFactory implements ma.q {
+    public static final class BubbleShortcutFactory implements na.q {
         @Override
-        public ma.s a(Context context, ia.e item) {
+        public na.s b(Context context, ja.e item) {
             return null;
         }
 
         @Override
-        public ma.s b(com.teslacoilsw.launcher.NovaLauncher launcher, ia.e item, ia.e item2, View view) {
+        public na.s a(com.teslacoilsw.launcher.NovaLauncher launcher, ja.e item, ja.e item2, View view) {
             try {
                 if (!isSupported() || item == null) return null;
                 if (getBubblePackage(item, launcher) == null) return null;
-                j1 visibility = (j1) getVisibilityState(launcher).getValue();
-                if (!o30.j.r(launcher, view, item, visibility.a, visibility.b)) {
+                a10.r1 visibility = (a10.r1) getVisibilityState(launcher).getValue();
+                if (!nu.a0.l(launcher, view, item, visibility.a, visibility.b)) {
                     return null;
                 }
                 return new BubbleShortcut(
@@ -188,11 +187,11 @@ public final class OpenInBubblePatch {
         }
     }
 
-    public static final class BubbleShortcut extends ma.s {
+    public static final class BubbleShortcut extends na.s {
         private final com.teslacoilsw.launcher.NovaLauncher launcher;
-        private final ia.e target;
+        private final ja.e target;
 
-        public BubbleShortcut(int icon, int label, com.teslacoilsw.launcher.NovaLauncher launcher, ia.e item) {
+        public BubbleShortcut(int icon, int label, com.teslacoilsw.launcher.NovaLauncher launcher, ja.e item) {
             super(icon, label, launcher, item);
             this.launcher = launcher;
             this.target = item;
@@ -202,7 +201,7 @@ public final class OpenInBubblePatch {
         public void onClick(View view) {
             try {
                 String packageName = getBubblePackage(target, launcher);
-                com.teslacoilsw.launcher.NovaLauncher.e1(launcher);
+                com.teslacoilsw.launcher.NovaLauncher.f1(launcher);
                 if (packageName != null) openInBubble(launcher, packageName);
             } catch (Throwable t) {
                 Log.e(TAG, "onClick failure", t);

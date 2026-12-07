@@ -3,25 +3,16 @@ package dev.hyzor.patches.chesscom.stockfish
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.filePathOption
+import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.stringOption
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
 import dev.hyzor.patches.chesscom.shared.returnString
-import java.io.BufferedInputStream
 import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.DigestInputStream
-import java.security.DigestOutputStream
-import java.security.MessageDigest
-import java.util.logging.Logger
-import java.util.zip.GZIPInputStream
 
 private const val ANALYSIS = "${Constants.EXTENSION_PACKAGE}/stockfish/Analysis;"
 /** The board's state: a plain data class with the position in field a. */
@@ -29,287 +20,64 @@ private const val BOARD_STATE = "Lcom/chess/chessboard/vm/movesinput/y;"
 private const val OLD_BOARD = "Lcom/chess/chessboard/view/ChessBoardView;"
 private const val V2_BOARD = "Lcom/chess/chessboard/v2/ChessBoardView;"
 
-/** Stockfish's own Android build, downloaded while patching so the patches don't carry it. */
-private const val STOCKFISH_URL =
-    "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz"
-private const val STOCKFISH_ARCHIVE_SHA256 = "ebb24051aa4a222b4daaf049b882ecf1163d370c128fe02316602643f4d5e426"
-private const val STOCKFISH_MEMBER = "stockfish/stockfish-android-arm64-universal"
-private const val STOCKFISH_SHA256 = "ffd8fc2004d3d19f9fdab95d84c92709aea92e8d3af405eda0b281b23cf1daf8"
-
-private val stockfishResourcePatch = patch(
-    description = "Adds the official Stockfish 19 to the app's native libraries, downloaded (80 MB) from " +
-        "Stockfish's GitHub while patching.",
-) {
-    execute {
-        // A copy downloaded before is used again when it still checks out.
-        val engine = File(System.getProperty("java.io.tmpdir"), "morphe-stockfish-19-${STOCKFISH_SHA256.take(16)}")
-        if (!engine.isFile || sha256(engine) != STOCKFISH_SHA256) download(engine)
-        // Android extracts native libraries into the one folder an app may run programs from.
-        val target = resourceFile("lib/arm64-v8a/libstockfish.so")
-        target.parentFile.mkdirs()
-        engine.copyTo(target, overwrite = true)
-    }
-}
-
-/** The pauses before the second and third tries: a connection that fails often works the next time. */
-private val RETRY_PAUSES_MS = longArrayOf(5_000, 15_000)
-private const val CONNECT_TIMEOUT_MS = 45_000
-private const val READ_TIMEOUT_MS = 60_000
-private const val GITHUB = "github.com"
-
-private val logger = Logger.getLogger("Stockfish analysis")
-
-/** Downloads Stockfish, trying again after a failure; the last failure says what to check. */
-private fun download(engine: File) {
-    for (attempt in 0..RETRY_PAUSES_MS.size) {
-        try {
-            downloadOnce(engine)
-            return
-        } catch (e: IOException) {
-            if (attempt == RETRY_PAUSES_MS.size) throw PatchException(failure(e), e)
-            val pause = RETRY_PAUSES_MS[attempt]
-            logger.warning("Stockfish 19 download failed (${describe(e)}), trying again in ${pause / 1000} s")
-            Thread.sleep(pause)
-        }
-    }
-}
-
-/**
- * Streams the official archive (never holding it in memory, as Morphe Manager patches on a phone),
- * unpacks Stockfish from it and checks the archive and the engine against their published SHA-256.
- */
-private fun downloadOnce(engine: File) {
-    val partial = File(engine.path + ".part")
-    try {
-        val archiveDigest = MessageDigest.getInstance("SHA-256")
-        val engineDigest = MessageDigest.getInstance("SHA-256")
-        val connection = open()
-        val found = try {
-            DigestInputStream(BufferedInputStream(connection.inputStream, BUFFER), archiveDigest).use { raw ->
-                val gzip = GZIPInputStream(raw, BUFFER)
-                val copied = Tar(gzip).copy(STOCKFISH_MEMBER) { member ->
-                    DigestOutputStream(partial.outputStream().buffered(BUFFER), engineDigest).use { member.copyTo(it, BUFFER) }
-                }
-                // The archive's checksum is over every byte of it, not just the part Stockfish is in.
-                drain(gzip)
-                drain(raw)
-                copied
-            }
-        } finally {
-            connection.disconnect()
-        }
-        val archive = hex(archiveDigest.digest())
-        if (archive != STOCKFISH_ARCHIVE_SHA256) {
-            throw PatchException(
-                "The Stockfish 19 download does not match its published SHA-256 ($archive instead of " +
-                    "$STOCKFISH_ARCHIVE_SHA256). Patch again; if it keeps happening, something changed the download.",
-            )
-        }
-        if (!found) throw PatchException("The official Stockfish 19 archive has no $STOCKFISH_MEMBER.")
-        val unpacked = hex(engineDigest.digest())
-        if (unpacked != STOCKFISH_SHA256) {
-            throw PatchException("Stockfish 19 from the archive does not match its SHA-256 ($unpacked instead of $STOCKFISH_SHA256).")
-        }
-        if (!partial.renameTo(engine)) partial.copyTo(engine, overwrite = true)
-    } finally {
-        partial.delete()
-    }
-}
-
-/**
- * The archive's connection. GitHub answers with a redirect to its download server; it is followed
- * here rather than by the connection, so a failure can say which of the two didn't answer.
- */
-private fun open(): HttpURLConnection {
-    var url = URL(STOCKFISH_URL)
-    repeat(5) {
-        val connection = url.openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = false
-        connection.connectTimeout = CONNECT_TIMEOUT_MS
-        connection.readTimeout = READ_TIMEOUT_MS
-        val code = try {
-            connection.responseCode
-        } catch (e: IOException) {
-            connection.disconnect()
-            throw Unanswered(url.host, e)
-        }
-        if (code == HttpURLConnection.HTTP_OK) return connection
-        val location = connection.getHeaderField("Location")
-        connection.disconnect()
-        if (code !in 300..399 || location == null) throw IOException("${url.host} answered $code")
-        url = URL(url, location)
-        if (url.protocol != "https") throw IOException("${url.host} sent the download to ${url.protocol}")
-    }
-    throw IOException("Too many redirects from $STOCKFISH_URL")
-}
-
-/** A server that couldn't be reached. */
-private class Unanswered(val host: String, cause: IOException) : IOException(cause.message, cause)
-
-/** "SocketTimeoutException: Connect timed out": an exception's message alone can be just a host. */
-private fun describe(e: IOException): String {
-    val cause = if (e is Unanswered) e.cause ?: e else e
-    return "${cause.javaClass.simpleName}: ${cause.message}"
-}
-
-private fun failure(e: IOException): String {
-    val start = "Couldn't download Stockfish 19 (${RETRY_PAUSES_MS.size + 1} tries)"
-    val end = "then patch again, or leave out Stockfish analysis."
-    return when (val host = (e as? Unanswered)?.host) {
-        null -> "$start: ${describe(e)}. Check the internet connection, $end"
-        GITHUB -> "$start: $GITHUB didn't answer (${describe(e)}). Check the internet connection and that no " +
-            "VPN, DNS or ad blocker or firewall blocks $GITHUB, $end"
-        else -> "$start: $GITHUB answered, but its download server $host didn't (${describe(e)}). Something on " +
-            "this device or network is likely blocking that server, such as a VPN, a DNS or ad blocker or a " +
-            "firewall. Check that $STOCKFISH_URL downloads in the browser, $end"
-    }
-}
-
-private const val BUFFER = 64 * 1024
-
-private fun drain(input: InputStream) {
-    val buffer = ByteArray(BUFFER)
-    while (input.read(buffer) >= 0) Unit
-}
-
-private fun sha256(file: File): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-    file.inputStream().use { input ->
-        val buffer = ByteArray(BUFFER)
-        while (true) {
-            val n = input.read(buffer)
-            if (n < 0) break
-            digest.update(buffer, 0, n)
-        }
-    }
-    return hex(digest.digest())
-}
-
-private fun hex(bytes: ByteArray): String {
-    val digits = "0123456789abcdef"
-    val out = StringBuilder(bytes.size * 2)
-    for (byte in bytes) {
-        val value = byte.toInt() and 0xFF
-        out.append(digits[value shr 4]).append(digits[value and 0xF])
-    }
-    return out.toString()
-}
-
-/** Just enough of the tar format (ustar headers, GNU long names) to stream one file out of an archive. */
-private class Tar(private val input: InputStream) {
-    private val header = ByteArray(BLOCK)
-
-    /** Hands [name]'s contents to [write]; false when the archive ends without it. */
-    fun copy(name: String, write: (InputStream) -> Unit): Boolean {
-        var longName: String? = null
-        while (readFully(header)) {
-            if (header.all { it == 0.toByte() }) return false
-            val size = size()
-            val type = header[156].toInt().toChar()
-            val entry = longName ?: name()
-            longName = null
-            when {
-                type == 'L' -> {
-                    val bytes = ByteArray(size.toInt())
-                    if (!readFully(bytes)) return false
-                    longName = String(bytes, Charsets.UTF_8).trimEnd('\u0000')
-                    skip(padding(size))
-                }
-                (type == '0' || type == '\u0000') && entry == name -> {
-                    val member = Bounded(input, size)
-                    write(member)
-                    skip(member.left + padding(size))
-                    return true
-                }
-                else -> skip(size + padding(size))
-            }
-        }
-        return false
-    }
-
-    private fun name(): String {
-        val name = text(0, 100)
-        val prefix = if (String(header, 257, 5, Charsets.US_ASCII) == "ustar") text(345, 155) else ""
-        return if (prefix.isEmpty()) name else "$prefix/$name"
-    }
-
-    private fun text(offset: Int, length: Int): String {
-        var end = offset
-        while (end < offset + length && header[end] != 0.toByte()) end++
-        return String(header, offset, end - offset, Charsets.UTF_8)
-    }
-
-    /** The size field: octal digits, or big-endian binary when its top bit is set. */
-    private fun size(): Long {
-        if (header[124].toInt() and 0x80 != 0) {
-            var value = 0L
-            for (i in 125 until 136) value = (value shl 8) or (header[i].toLong() and 0xFF)
-            return value
-        }
-        return text(124, 12).trim().ifEmpty { "0" }.toLong(8)
-    }
-
-    private fun padding(size: Long) = (BLOCK - size % BLOCK) % BLOCK
-
-    private fun readFully(buffer: ByteArray): Boolean {
-        var read = 0
-        while (read < buffer.size) {
-            val n = input.read(buffer, read, buffer.size - read)
-            if (n < 0) return false
-            read += n
-        }
-        return true
-    }
-
-    private fun skip(count: Long) {
-        var left = count
-        val buffer = ByteArray(BLOCK)
-        while (left > 0) {
-            val n = input.read(buffer, 0, minOf(left, BLOCK.toLong()).toInt())
-            if (n < 0) throw IOException("The Stockfish archive ends early")
-            left -= n
-        }
-    }
-
-    /** [size] bytes of the archive, then the end. */
-    private class Bounded(private val input: InputStream, size: Long) : InputStream() {
-        var left = size
-            private set
-
-        override fun read(): Int {
-            if (left <= 0) return -1
-            val b = input.read()
-            if (b >= 0) left--
-            return b
-        }
-
-        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-            if (left <= 0) return -1
-            val n = input.read(buffer, offset, minOf(length.toLong(), left).toInt())
-            if (n > 0) left -= n
-            return n
-        }
-    }
-
-    private companion object {
-        const val BLOCK = 512
-    }
-}
+/** The "Engine build" option's value for every ABI the app has an engine for. */
+private const val EVERY_ABI = "every"
 
 @Suppress("unused")
 val stockfishPatch = patch(
     name = "Stockfish analysis",
-    description = "Stockfish 19 on your phone, offline (arm64): best-move arrows on finished games, the " +
-        "analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess " +
-        "didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game " +
-        "is being played or in puzzles. Patching downloads the official Stockfish 19 (80 MB) from " +
-        "Stockfish's GitHub, so it needs internet.",
+    description = "Stockfish 19 on your phone, offline (arm64-v8a, armeabi-v7a and x86_64): " +
+        "best-move arrows on finished games, the analysis boards, the game explorer and Game Review " +
+        "(in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has " +
+        "none of its own. It never shows while a game is being played or in puzzles. Patching downloads " +
+        "Stockfish 19 (80 MB per engine) while it runs, so it needs internet.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
-    dependsOn(settingsPatch, stockfishResourcePatch)
+    dependsOn(settingsPatch)
+
+    val engineAbi by stringOption(
+        key = "stockfishEngine",
+        default = EVERY_ABI,
+        values = mapOf(
+            "Every native ABI in the app" to EVERY_ABI,
+            "arm64-v8a (64-bit ARM phones and tablets)" to "arm64-v8a",
+            "armeabi-v7a (32-bit ARM phones and tablets)" to "armeabi-v7a",
+            "x86_64 (emulators, Windows Subsystem for Android)" to "x86_64",
+        ),
+        title = "Engine build",
+        description = "Which native ABIs get an engine. Every ABI follows whichever build of the app " +
+            "is installed; picking one leaves out the other 80 MB downloads.",
+        required = true,
+    )
+
+    val engineArchive by filePathOption(
+        key = "stockfishArchive",
+        title = "Downloaded Stockfish archive",
+        description = "Optional: a Stockfish 19 Android archive downloaded by hand, used instead of " +
+            "the download when this device cannot reach GitHub.",
+        required = false,
+        allowedExtensions = listOf("gz", "tgz"),
+    )
 
     execute {
+        val nativeAbis = Engines.abisIn(listApkEntries("lib/"))
+        val wanted = engineAbi ?: EVERY_ABI
+        val chosen = if (wanted == EVERY_ABI) {
+            Engines.abis.filter { it in nativeAbis }.toSet()
+        } else {
+            if (wanted !in nativeAbis) {
+                val has = nativeAbis.sorted().joinToString(", ").ifEmpty { "no lib/ folder" }
+                throw PatchException(
+                    "The app has no $wanted native code, so there is nothing for Stockfish 19 to run " +
+                        "from: it has $has. " +
+                        "Pick another Engine build, or leave out Stockfish analysis.",
+                )
+            }
+            setOf(wanted)
+        }
+        Engines.install(chosen, nativeAbis, engineArchive?.takeIf { it.isNotBlank() }?.let(::File))
+
         markFeaturePatched("stockfishPatched")
 
         val positionType = mutableClassDefBy(V2_BOARD).methods.single {

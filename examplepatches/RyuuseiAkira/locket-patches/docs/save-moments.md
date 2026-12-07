@@ -10,8 +10,8 @@
 
 Guarded behind `RNFBConfigModule["android_history_share_config"]`:
 
-1. **Restricted/celebrity sharing (`useCurrentHistoryMoment`):** Forces `canShare = true` before `PutNewOwnById ..., "canShare"`, exposing the Share option in History overflow and share sheets on celebrity/restricted accounts.
-2. **Watermark-free Rewind exports (Rewind config mapper):** Forces `tikTokWatermark = false` before `PutNewOwnById ..., "tikTokWatermark"` so exported Rewind videos have no TikTok watermark.
-3. **Raw `.mp4` video Memory sharing (`useShareMoment`):** When `moment.video_url` is present, downloads `moment.video_url` with `.mp4` extension instead of `thumbnail_url` (`.jpg`) and jumps past the `markImage` photo-watermarking block directly to `Share.open({ url })` (remapping all exception-handler tables and generator resume offsets).
+1. **Restricted/celebrity sharing (`useCurrentHistoryMoment`):** Forces `canShare = true` before `PutNewOwnById ..., "canShare"`, unlocking Save & Share on friends' or celebrity moments even when sharing is restricted.
+2. **Clean `.mp4` video Moment exports (`useShareMoment`):** When `moment.video_url` is present, downloads `moment.video_url` as a clean `.mp4` file instead of saving/sharing a watermarked thumbnail photo, skipping the `markImage` photo-watermarking block directly to `Share.open({ url })` (remapping all exception-handler tables and generator resume offsets).
+3. **Watermark-free Monthly Rewind exports (Rewind config mapper):** Forces `tikTokWatermark = false` before `PutNewOwnById ..., "tikTokWatermark"` so Monthly Rewind video exports have no TikTok watermark.
 
 - Enabled by default (`default: true`), toggleable in **Locket Patches** (`Restart` required).

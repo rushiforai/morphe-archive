@@ -1,9 +1,9 @@
 package io.github.sabopura.violatv.danmaku
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import io.github.sabopura.violatv.TWITCH
-import io.github.sabopura.violatv.hooks.Injection
-import io.github.sabopura.violatv.hooks.Ledger
+import io.github.sabopura.violatv.hooks.Plan
 import io.github.sabopura.violatv.ledgerPatch
 import io.github.sabopura.violatv.registry.Registry
 import org.w3c.dom.Document
@@ -67,20 +67,34 @@ internal fun placeDanmakuButton(document: Document): Boolean {
     return true
 }
 
-/** Feature "Danmaku button in the player": the button goes into Twitch's player controls. */
+/**
+ * Feature danmaku.button's plan, once danmaku.chat is decided: the button turns danmaku.chat on and off, so it is in only
+ * while danmaku.chat is (a health check showed it working where danmaku was left out, Q4-3). [places] are where
+ * [danmakuButtonPatch] put it.
+ */
+internal fun Plan.danmakuButton(places: List<String>) {
+    usesSharedHooks(Registry.danmaku.id)
+    if (places.isEmpty()) throw PatchException("no player controls with a settings button in ${PLAYER_CONTROLS.joinToString()}")
+    places.forEach(::resource)
+}
+
+/**
+ * The places [danmakuButtonPatch] put the button in this patching run, for feature danmaku.button's entry in the ledger
+ * (danmakuPatch, once danmaku.chat is decided). Empty when no player controls have a gear.
+ */
+internal var danmakuButtonPlaces: List<String> = emptyList()
+    private set
+
+/**
+ * Feature "Danmaku button in the player": the button goes into Twitch's player controls. Whether the feature counts as
+ * in is decided with danmaku.chat, which it needs (danmakuPatch); while it is out the button stays hidden.
+ */
 internal val danmakuButtonPatch = resourcePatch(description = "Puts ViolaTV's danmaku button beside the player's settings button.") {
     compatibleWith(TWITCH)
     dependsOn(ledgerPatch)
 
     execute {
-        val feature = Registry.danmakuButton.id
-        val placed = PLAYER_CONTROLS.filter { path -> get(path).exists() && document(path).use(::placeDanmakuButton) }
-        if (placed.isEmpty()) {
-            Ledger.skip(feature, "no player controls with a settings button in ${PLAYER_CONTROLS.joinToString()}")
-            return@execute
-        }
-        for (path in placed) {
-            Ledger.record(Injection(feature, "Resource", "${path.removePrefix("res/").removeSuffix(".xml")}: +$DANMAKU_BUTTON_VIEW before @id/$GEAR"))
-        }
+        danmakuButtonPlaces = PLAYER_CONTROLS.filter { path -> get(path).exists() && document(path).use(::placeDanmakuButton) }
+            .map { path -> "${path.removePrefix("res/").removeSuffix(".xml")}: +$DANMAKU_BUTTON_VIEW before @id/$GEAR" }
     }
 }

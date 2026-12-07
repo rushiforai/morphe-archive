@@ -16,6 +16,8 @@ import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
 import app.morphe.patches.telegram.misc.extension.freeLocalsAt
+import app.morphe.patches.telegram.misc.extension.liveAcrossInjection
+import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.telegram.misc.extension.requireParameterIntact
@@ -31,12 +33,16 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
 import app.morphe.util.one
+import app.morphe.util.writesReaching
+import app.morphe.patches.telegram.misc.chattypefolders.switchCaseStart
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -89,6 +95,11 @@ private const val WEB_PAGE = "Lorg/telegram/tgnet/TLRPC\$WebPage;"
 private const val ENCRYPTED_CHAT = "Lorg/telegram/tgnet/TLRPC\$EncryptedChat;"
 private const val BOT_WEB_PAGE = "Lorg/telegram/tgnet/TLRPC\$TL_botInlineMessageMediaWebPage;"
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+private val CASE_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+private val SWITCHES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH)
+private val CASE_READS = setOf(Opcode.IGET, Opcode.IGET_BYTE, Opcode.IGET_SHORT)
+/** What 13.4 loads between the story check's cancel and its branch: a flag and two constants. */
+private val STORY_BRANCH_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.IGET, Opcode.IGET_BOOLEAN, Opcode.IGET_OBJECT)
 
 @Suppress("unused")
 val disableDraftPreviewsPatch = bytecodePatch(
@@ -184,6 +195,8 @@ internal fun BytecodePatchContext.resolveDraftPreviewHooks(): Map<DraftPreviewTa
             builder.origDefiningClass == MESSAGES_CONTROLLER && builder.origName == "reloadWebPages" -> null
             builder.isStatic() && builder.params().take(2) == listOf("Landroid/content/Context;", "Landroid/net/Uri;") -> null
             builder.isStatic() && builder.hasShape(listOf(builder.definingClass, CHAR_SEQUENCE, MESSAGES_CONTROLLER, "Z"), "V") -> DraftPreviewTarget.CHAT
+            // 13.4's R8 makes the chat screen's static link search one of its own methods.
+            !builder.isStatic() && builder.hasShape(listOf(CHAR_SEQUENCE, MESSAGES_CONTROLLER, "Z"), "V") -> DraftPreviewTarget.CHAT
             !builder.isStatic() && builder.hasShape(listOf(CHAR_SEQUENCE, "Z"), "V") -> DraftPreviewTarget.SHARE
             !builder.isStatic() && builder.origReturnType == "V" && builder.params().size == 2 && builder.params()[0] == "I" -> DraftPreviewTarget.POLL
             !builder.isStatic() && builder.origName == "run" && builder.hasShape(emptyList(), "V") &&
@@ -210,19 +223,23 @@ internal fun BytecodePatchContext.resolveDraftPreviewHooks(): Map<DraftPreviewTa
 }
 
 /** ChatActivity's link search, inlined with its cache: the hook sits on the secret-chat question in front of the request. */
-private fun chatHook(method: MutableMethod): DraftPreviewHook {
+private fun BytecodePatchContext.chatHook(method: MutableMethod): DraftPreviewHook {
     val body = method.instructions()
-    val fragment = method.parameterRegisterNumber(0)
+    // A static helper takes the chat screen first; 13.4's is the screen's own method.
+    val static = method.isStatic()
+    val fragment = if (static) method.parameterRegisterNumber(0) else method.parameterRegisterNumber(0) - 1
+    val controller = method.parameterRegisterNumber(if (static) 2 else 1)
     val request = requestSite(method)
+    val flow = ControlFlow.of(method)
     val secret = body.indices.filter { body[it].opcode == Opcode.IGET_OBJECT && body[it].field()?.let { field ->
         field.origDefiningClass == method.origDefiningClass && field.origType == ENCRYPTED_CHAT } == true }.one("chat secret-chat read", ::refuse)
     val secretBranch = secret + 1
     val mode = secret + 2
     shape(body[secret].namedRegisters() == listOf(body[secret].namedRegisters()[0], fragment) &&
         body.getOrNull(secretBranch)?.opcode == Opcode.IF_EQZ && body[secretBranch].namedRegisters() == listOf(body[secret].namedRegisters()[0]) &&
-        request in ControlFlow.of(method).normal[secretBranch] &&
+        request in flow.normal[secretBranch] &&
         body.getOrNull(mode)?.opcode == Opcode.IGET && body[mode].field()?.let { it.origDefiningClass == MESSAGES_CONTROLLER && it.origName == "secretWebpagePreview" } == true &&
-        body[mode].namedRegisters()[1] == method.parameterRegisterNumber(2), "secret-chat preview question no longer leads to the request")
+        body[mode].namedRegisters()[1] == controller, "secret-chat preview question no longer leads to the request")
     // A draft with no links stores the empty result and posts Telegram's own clear. That one sits in the
     // link search's try block, whose handler reads registers the hook holds differently, so a skip goes to
     // the same clear Telegram posts after the block for text too short to hold a link.
@@ -230,14 +247,20 @@ private fun chatHook(method: MutableMethod): DraftPreviewHook {
         field.origDefiningClass == method.origDefiningClass && field.origType == ARRAY_LIST } == true &&
         body[it].namedRegisters().getOrNull(1) == fragment }.one("found link list store", ::refuse)
     val noLinks = store + 1
-    shape(body.getOrNull(noLinks)?.opcode == Opcode.IF_NEZ && body[noLinks].namedRegisters() == listOf(body[store].namedRegisters()[0]) &&
-        clearRunnable(method, store + 2, fragment), "no-link clear changed")
-    val flow = ControlFlow.of(method)
-    val clear = body[store + 2].reference()
-    val finish = body.indices.filter { it != store + 2 && clearRunnable(method, it, fragment) && body[it].reference() == clear &&
-        (it..it + 3).all { at -> flow.exceptional[at].isEmpty() } }.one("no-link clear outside the link search", ::refuse)
+    shape(body.getOrNull(noLinks)?.opcode == Opcode.IF_NEZ && body[noLinks].namedRegisters() == listOf(body[store].namedRegisters()[0]),
+        "no-link clear changed")
+    val linkless = clearRunnable(method, flow, store + 2, fragment) ?: refuse("no-link clear changed")
+    // 13.4 posts the two clears as different cases of one merged runnable whose two arms do the same.
+    val outside = body.indices.filter { it != store + 2 }.mapNotNull { clearRunnable(method, flow, it, fragment) }
+        .filter { it.type == linkless.type && sameClearWork(it.type, it.case, linkless.case) &&
+            (it.start..it.end).all { at -> flow.exceptional[at].isEmpty() } }.one("no-link clear outside the link search", ::refuse)
+    val finish = outside.start
     shape(finish > secret, "no-link clear outside the link search moved in front of the request")
-    method.requireParameterIntact(PATCH, 0, listOf(secret, finish + 2))
+    // A case R8 loads once at the top must still hold it where the hook leaves for the clear.
+    shape(!outside.hoisted || caseConstant(flow, secret, outside.caseRegister) == outside.case,
+        "no-link clear's case isn't set where the hook leaves for it")
+    if (static) method.requireParameterIntact(PATCH, 0, listOf(secret, outside.initialize))
+    else method.requireThisIntact(PATCH, listOf(secret, outside.initialize))
     // The links were stored before the hook. A draft with none stores null there, and so does a skip,
     // or the same links would read as unchanged and fetch nothing once the switch is off again.
     shape(fragment <= 15, "chat fragment register v$fragment is out of iput-object's reach")
@@ -254,19 +277,23 @@ private fun shareHook(method: MutableMethod): DraftPreviewHook {
     val join = body.indices.filter { body[it].call()?.let { call -> call.origDefiningClass == "Landroid/text/TextUtils;" &&
         call.origName == "join" && call.hasShape(listOf(CHAR_SEQUENCE, "Ljava/lang/Iterable;"), STRING) } == true }.one("share link join", ::refuse)
     val index = join - 1
-    val skip = index - 1
-    val emptyBranch = index - 2
-    val empty = index - 4
-    val nullBranch = index - 5
-    val links = body.getOrNull(nullBranch)?.namedRegisters()?.singleOrNull()
-    shape(body.getOrNull(index)?.opcode == Opcode.CONST_STRING && body[index].string() == " " &&
+    // Up to 13.3 links branch onto the join with an if-eqz and an empty list falls into a goto to the
+    // reset; 13.4 jumps to the reset with an if-nez and falls onto the join. 13.4 also checks the list
+    // for null before it refills the sheet's own list, not right in front of isEmpty.
+    val skips = body.getOrNull(index - 1)?.opcode in GOTOS
+    val emptyBranch = if (skips) index - 2 else index - 1
+    val empty = emptyBranch - 2
+    val links = body.getOrNull(empty)?.namedRegisters()?.singleOrNull()
+    val nullBranch = (empty - 1 downTo maxOf(0, empty - 2)).firstOrNull { body[it].opcode == Opcode.IF_EQZ && body[it].namedRegisters() == listOf(links) }
+    shape(body.getOrNull(index)?.opcode == Opcode.CONST_STRING && body[index].string() == " " && links != null &&
         body[join].namedRegisters() == listOf(body[index].namedRegisters()[0], links) &&
-        body.getOrNull(skip)?.opcode in GOTOS && body.getOrNull(emptyBranch)?.opcode == Opcode.IF_EQZ &&
-        index in flow.normal[emptyBranch] && body.getOrNull(nullBranch)?.opcode == Opcode.IF_EQZ &&
+        body.getOrNull(emptyBranch)?.opcode == (if (skips) Opcode.IF_EQZ else Opcode.IF_NEZ) && index in flow.normal[emptyBranch] &&
+        body.getOrNull(emptyBranch - 1)?.opcode == Opcode.MOVE_RESULT && body[emptyBranch - 1].namedRegisters() == body[emptyBranch].namedRegisters() &&
         body.getOrNull(empty)?.call()?.let { it.origDefiningClass == ARRAY_LIST && it.origName == "isEmpty" } == true &&
-        body[empty].namedRegisters() == listOf(links), "share link presence checks changed")
-    val finish = flow.normal[skip].single()
-    shape(finish in flow.normal[nullBranch] && finish > request, "share no-link reset is no longer shared")
+        nullBranch != null && (nullBranch + 1 until empty).all { at -> body[at].call()?.let { it.origDefiningClass == ARRAY_LIST &&
+            it.origName == "addAll" } == true }, "share link presence checks changed")
+    val finish = if (skips) flow.normal[index - 1].single() else flow.normal[emptyBranch].single { it != index }
+    shape(finish in flow.normal[nullBranch!!] && finish > request, "share no-link reset is no longer shared")
     // The reset cancels the pending request and drops the preview it held.
     val thisRegister = method.parameterRegisterNumber(0) - 1
     shape(body[finish].call()?.let { it.origDefiningClass == method.origDefiningClass && it.hasShape(emptyList(), "V") } == true &&
@@ -298,26 +325,34 @@ private fun pollHook(method: MutableMethod): DraftPreviewHook {
     val contains = body.indices.filter { body[it].call()?.let { call -> call.origDefiningClass == HASH_MAP && call.origName == "containsKey" } == true }
     shape(contains.size == 2, "poll preview loader has ${contains.size} cache checks")
     val (cached, loading) = contains
-    val cachedBranch = cached + 2
+    // 13.4 loads the false the end passes on between the cache check's answer and its test.
+    val cachedBranch = if (body.getOrNull(cached + 2)?.opcode == Opcode.CONST_4) cached + 3 else cached + 2
     val index = loading
+    // 13.3 jumps over a goto to the request when nothing is loading; 13.4 jumps to the end when something is.
+    val skipsLoad = body.getOrNull(request - 1)?.opcode == Opcode.IF_NEZ
     shape(body.getOrNull(cached + 1)?.opcode == Opcode.MOVE_RESULT && body.getOrNull(cachedBranch)?.opcode == Opcode.IF_EQZ &&
         index in flow.normal[cachedBranch] && body.getOrNull(index - 1)?.opcode in GOTOS &&
-        body.getOrNull(request - 1)?.opcode in GOTOS && body.getOrNull(request - 2)?.opcode == Opcode.IF_EQZ &&
-        request in flow.normal[request - 2], "poll preview cache and loading checks changed")
+        (skipsLoad || body.getOrNull(request - 1)?.opcode in GOTOS && body.getOrNull(request - 2)?.opcode == Opcode.IF_EQZ &&
+            request in flow.normal[request - 2]), "poll preview cache and loading checks changed")
     val finish = flow.normal[index - 1].single()
-    shape(flow.normal[request - 1].single() == finish && finish > request, "poll cache hit and pending load no longer meet")
-    // There Telegram shows the link without a preview: checkPollLinkMedia(link, false).
+    val loaded = if (skipsLoad) flow.normal[request - 1].singleOrNull { it != request } else flow.normal[request - 1].single()
+    shape(loaded == finish && finish > request, "poll cache hit and pending load no longer meet")
+    // There Telegram shows the link without a preview: checkPollLinkMedia(link, false), its false
+    // loaded right there or, on 13.4, once above the cache check.
+    val check = if (body[finish].opcode == Opcode.CONST_4) finish + 1 else finish
     val media = method.parameterRegisterNumber(1)
     val linkType = body.indices.filter { body[it].opcode == Opcode.INSTANCE_OF && body[it].namedRegisters()[1] == media }
         .one("poll attached link test", ::refuse).let { body[it].reference() }
     val link = body.indices.filter { body[it].opcode == Opcode.CHECK_CAST && body[it].reference() == linkType }.one("poll link cast", ::refuse)
     val linkRegister = body[link].namedRegisters()[0]
     val thisRegister = method.parameterRegisterNumber(0) - 1
-    val check = body.getOrNull(finish + 1)?.call()
-    shape(body[finish].opcode == Opcode.CONST_4 && (body[finish] as NarrowLiteralInstruction).narrowLiteral == 0 &&
-        check != null && check.origDefiningClass == method.origDefiningClass && check.origReturnType == "V" &&
-        check.params() == listOf(linkType, "Z") &&
-        body[finish + 1].namedRegisters() == listOf(thisRegister, linkRegister, body[finish].namedRegisters()[0]) &&
+    val shown = body.getOrNull(check)?.call()
+    val flag = body.getOrNull(check)?.namedRegisters()?.getOrNull(2)
+    val flagWrites = flag?.let { flow.writesReaching(check, it) }.orEmpty()
+    shape(shown != null && shown.origDefiningClass == method.origDefiningClass && shown.origReturnType == "V" &&
+        shown.params() == listOf(linkType, "Z") && body[check].namedRegisters() == listOf(thisRegister, linkRegister, flag) &&
+        flagWrites.isNotEmpty() && flagWrites.all { it >= 0 && body[it].opcode == Opcode.CONST_4 &&
+            (body[it] as NarrowLiteralInstruction).narrowLiteral == 0 } &&
         link < cached, "poll link check without preview changed")
     return gate(DraftPreviewTarget.POLL, method, index, finish, request)
 }
@@ -334,15 +369,27 @@ internal fun Method.storySheet(): String? {
     val request = body.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE && it.reference() == WEB_PAGE_PREVIEW }
     val read = body.getOrNull(request + 2)?.takeIf { request >= 0 && it.opcode == Opcode.IGET_OBJECT } ?: return null
     val field = read.field() ?: return null
-    return field.type.takeIf { field.definingClass == definingClass && read.namedRegisters()[1] == implementation!!.registerCount - 1 }
+    val self = implementation!!.registerCount - 1
+    if (field.definingClass == definingClass && read.namedRegisters()[1] == self) return field.type
+    // 13.4's R8 merges the runnable with the sheet's other lambdas: run() reads the sheet over this
+    // before switching on its case, and the request's case reads the sheet's own field.
+    val holder = read.namedRegisters()[1]
+    val loaded = ControlFlow.of(this).writesReaching(request + 2, holder).singleOrNull()?.takeIf { it >= 0 } ?: return null
+    val sheet = body[loaded].field()?.takeIf {
+        body[loaded].opcode == Opcode.IGET_OBJECT && it.definingClass == definingClass && body[loaded].namedRegisters()[1] == self
+    } ?: return null
+    return sheet.type.takeIf { field.definingClass == it }
 }
 
 /** The story link sheet: the builder is a delayed runnable, so the hook sits where its URL check would post it. */
 private fun BytecodePatchContext.storyHook(builder: MutableMethod): DraftPreviewHook {
     val sheet = builder.storySheet()!!
-    val checks = tgMutableClassDefBy(sheet).methods.filter { it.isStatic() && it.hasShape(listOf(sheet, STRING), "V") &&
-        it.instructions().any { instruction -> instruction.call()?.let { call -> call.origDefiningClass == UTILITIES && call.origName == "cancelRunOnUIThread" } == true } }
+    // 13.4's R8 makes the sheet's static URL check one of its own methods.
+    val checks = tgMutableClassDefBy(sheet).methods.filter {
+        (it.isStatic() && it.hasShape(listOf(sheet, STRING), "V") || !it.isStatic() && it.hasShape(listOf(STRING), "V")) &&
+            it.instructions().any { instruction -> instruction.call()?.let { call -> call.origDefiningClass == UTILITIES && call.origName == "cancelRunOnUIThread" } == true } }
     val method = checks.one("story link URL check", ::refuse)
+    val sheetRegister = if (method.isStatic()) method.parameterRegisterNumber(0) else method.localRegisterCount()
     val body = method.instructions()
     val flow = ControlFlow.of(method)
     val cancel = body.indices.filter { body[it].call()?.let { call -> call.origDefiningClass == UTILITIES && call.origName == "cancelRunOnUIThread" } == true }.one("story preview cancel", ::refuse)
@@ -355,16 +402,18 @@ private fun BytecodePatchContext.storyHook(builder: MutableMethod): DraftPreview
         "story URL check doesn't post the runnable it read")
     val runnableType = body[load].field()!!.type
     // 13.2's runnable is the builder itself.
-    shape(body[load].namedRegisters()[1] == method.parameterRegisterNumber(0) && (runnableType == builder.definingClass && builder.origName == "run" ||
+    shape(body[load].namedRegisters()[1] == sheetRegister && (runnableType == builder.definingClass && builder.origName == "run" ||
         tgClassDefByOrNull(runnableType)?.methods?.any { it.origName == "run" && it.instructions().any { instruction ->
             instruction.call()?.let { call -> call.origDefiningClass == sheet && call.origName == builder.origName } == true } } == true),
         "story preview runnable no longer builds the request")
     val result = body.indices.filter { body[it].opcode == Opcode.MOVE_RESULT && body.getOrNull(it - 1)?.call()?.let { call ->
         call.origDefiningClass == sheet && call.hasShape(listOf(STRING), "Z") } == true }.one("story containsURL result", ::refuse)
     val hasUrl = body[result].namedRegisters().single()
-    val branch = cancel + 3
+    // The branch follows the cancel; 13.4 reads a flag and loads two constants in between.
+    val branch = (cancel + 1 until post).firstOrNull { body[it].opcode !in STORY_BRANCH_LOADS } ?: -1
     val index = branch + 1
-    shape(body.getOrNull(branch)?.opcode == Opcode.IF_EQZ && body[branch].namedRegisters() == listOf(hasUrl) &&
+    shape(branch > cancel && body[branch].opcode == Opcode.IF_EQZ && body[branch].namedRegisters() == listOf(hasUrl) &&
+        (cancel + 1 until branch).none { hasUrl in body[it].writes() } &&
         result < cancel && index < post, "story URL check no longer branches before the post")
     val finish = flow.normal[branch].single { it != index }
     shape(finish > post, "story no-URL path no longer follows the post")
@@ -372,7 +421,7 @@ private fun BytecodePatchContext.storyHook(builder: MutableMethod): DraftPreview
     val enable = body.indices.filter { body[it].call()?.origName == "setEnabled" }.one("story Done button", ::refuse)
     shape(enable > finish && body[enable].namedRegisters().last() == hasUrl &&
         body.indices.none { it > result && hasUrl in body[it].writes() }, "story Done button no longer reads the URL check")
-    method.requireParameterIntact(PATCH, 0, listOf(index, finish))
+    if (method.isStatic()) method.requireParameterIntact(PATCH, 0, listOf(index, finish)) else method.requireThisIntact(PATCH, listOf(index, finish))
     return gate(DraftPreviewTarget.STORY, method, index, finish, post)
 }
 
@@ -420,11 +469,28 @@ private fun BytecodePatchContext.botShareHook(method: MutableMethod): DraftPrevi
     return DraftPreviewHook(method, index, finish, code, 8)
 }
 
-/** A skip to [finish]; [forget], given a free register, is two instructions run on a skip before it leaves. */
+/**
+ * A skip to [finish]; [forget], given a free register, is two instructions run on a skip before it leaves.
+ * Where every local is still wanted, as in 13.4's story URL check, which loads its flag and two constants
+ * before its branch, a plain skip takes its answer in a local holding a small constant loaded earlier and
+ * loads that constant again on both ways out, so each goes on with what it had.
+ */
 private fun gate(target: DraftPreviewTarget, method: MutableMethod, index: Int, finish: Int, request: Int,
                  forget: ((Int) -> String)? = null): DraftPreviewHook {
     requireGuarded(method, index, request)
-    val answer = method.freeLocalsAt(PATCH, index, 1, targets = listOf(finish), highest = if (forget == null) 255 else 15).single()
+    val highest = if (forget == null) 255 else 15
+    val live = method.liveAcrossInjection(index, listOf(finish))
+    if (forget == null && (0 until minOf(method.localRegisterCount(), highest + 1)).all { it in live }) {
+        val flow = ControlFlow.of(method)
+        val borrowed = (0 until minOf(method.localRegisterCount(), 16)).firstOrNull { caseConstant(flow, index, it)?.let { value -> value in -8..7 } == true }
+        if (borrowed != null) {
+            val value = caseConstant(flow, index, borrowed)!!
+            val load = "const/4 v$borrowed, ${if (value < 0) "-" else ""}0x${Math.abs(value).toString(16)}"
+            return DraftPreviewHook(method, index, finish, listOf("invoke-static {}, $DRAFT_PREVIEWS->${target.hook}()Z",
+                "move-result v$borrowed", "if-eqz v$borrowed, :hush_fetch", load, "goto/16 :hush_done", ":hush_fetch", load).joinToString("\n"), 6)
+        }
+    }
+    val answer = method.freeLocalsAt(PATCH, index, 1, targets = listOf(finish), highest = highest).single()
     val ask = "invoke-static {}, $DRAFT_PREVIEWS->${target.hook}()Z\nmove-result v$answer"
     if (forget == null) return DraftPreviewHook(method, index, finish, "$ask\nif-nez v$answer, :hush_done", 3)
     return DraftPreviewHook(method, index, finish,
@@ -447,20 +513,88 @@ private fun requireGuarded(method: Method, hook: Int, request: Int) {
     shape(!seen[request], "${method.definingClass}->${method.name} reaches its preview request without the switch")
 }
 
-/** Telegram's clear: new runnable(fragment, case), posted to the UI thread, then return. */
-private fun clearRunnable(method: Method, at: Int, fragment: Int): Boolean {
+/**
+ * Telegram's clear from [start]: a new [type] taking the chat screen and [case], made at [initialize],
+ * posted to the UI thread, then the return at [end]. 13.3 loads the case right before the constructor;
+ * 13.4's R8 loads it once at the top of the method, so it's [hoisted] there.
+ */
+private class ClearPost(val type: String, val start: Int, val initialize: Int, val end: Int,
+                        val caseRegister: Int, val case: Int, val hoisted: Boolean)
+
+/** The clear Telegram posts from [at], or null when there's none there. */
+private fun clearRunnable(method: Method, flow: ControlFlow, at: Int, fragment: Int): ClearPost? {
     val body = method.instructions()
-    val runnable = body.getOrNull(at)?.takeIf { it.opcode == Opcode.NEW_INSTANCE } ?: return false
-    val type = runnable.reference()
+    val runnable = body.getOrNull(at)?.takeIf { it.opcode == Opcode.NEW_INSTANCE } ?: return null
+    val type = runnable.reference() ?: return null
     val register = runnable.namedRegisters().single()
-    val case = body.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.CONST_16 || it.opcode == Opcode.CONST_4 } ?: return false
-    val initialize = body.getOrNull(at + 2)?.call() ?: return false
-    val post = body.getOrNull(at + 3)?.call() ?: return false
-    return initialize.origDefiningClass == type && initialize.origName == "<init>" &&
-        initialize.params() == listOf(method.definingClass, "I") &&
-        body[at + 2].namedRegisters() == listOf(register, fragment, case.namedRegisters()[0]) &&
+    val hoisted = body.getOrNull(at + 1)?.opcode !in CASE_LOADS
+    val initialize = if (hoisted) at + 1 else at + 2
+    val made = body.getOrNull(initialize)?.call() ?: return null
+    val post = body.getOrNull(initialize + 1)?.call() ?: return null
+    val caseRegister = body[initialize].namedRegisters().getOrNull(2) ?: return null
+    if (!hoisted && body[at + 1].namedRegisters() != listOf(caseRegister)) return null
+    val fits = made.origDefiningClass == type && made.origName == "<init>" &&
+        made.params().let { it.size == 2 && it[0] == method.origDefiningClass && it[1] in setOf("I", "B") } &&
+        body[initialize].namedRegisters() == listOf(register, fragment, caseRegister) &&
         post.origDefiningClass == UTILITIES && post.origName == "runOnUIThread" && post.params() == listOf(RUNNABLE) &&
-        body[at + 3].namedRegisters() == listOf(register) && body.getOrNull(at + 4)?.opcode == Opcode.RETURN_VOID
+        body[initialize + 1].namedRegisters() == listOf(register) && body.getOrNull(initialize + 2)?.opcode == Opcode.RETURN_VOID
+    if (!fits) return null
+    val case = caseConstant(flow, initialize, caseRegister) ?: return null
+    return ClearPost(type, at, initialize, initialize + 2, caseRegister, case, hoisted)
+}
+
+/** The one constant every write of [register] that can reach [use] loads, or null. */
+private fun caseConstant(flow: ControlFlow, use: Int, register: Int): Int? {
+    val writes = flow.writesReaching(use, register)
+    if (writes.isEmpty() || -1 in writes) return null
+    val values = writes.map { at -> flow.instructions[at].takeIf { it.opcode in CASE_LOADS }?.let { (it as NarrowLiteralInstruction).narrowLiteral } }
+    return values.distinct().singleOrNull()
+}
+
+/**
+ * Whether [type]'s run does the same for cases [a] and [b]: the same case, or, in a lambda R8 merged,
+ * two arms of the one switch on the case that take the same straight steps to a return without
+ * reading the case. 13.4 posts its two link clears as two such cases. Plus's in-try clear [b] (13.2.2.1
+ * and 13.4.3.0 alike) also skips the panel refresh once while a flag of its own is set and then lowers
+ * the flag; with that guard taken out it's the clear [a] the skip goes to, which always refreshes.
+ */
+private fun BytecodePatchContext.sameClearWork(type: String, a: Int, b: Int): Boolean {
+    if (a == b) return true
+    val run = tgClassDefByOrNull(type)?.methods?.singleOrNull { it.origName == "run" && it.hasShape(emptyList(), "V") && !it.isStatic() }
+        ?: return false
+    val body = run.instructions()
+    val switch = body.indices.singleOrNull { body[it].opcode in SWITCHES } ?: return false
+    val case = body[switch].namedRegisters().single()
+    val load = (switch - 1 downTo 0).firstOrNull { case in body[it].writes() } ?: return false
+    val field = body[load].takeIf { it.opcode in CASE_READS && it.namedRegisters()[1] == run.implementation!!.registerCount - 1 }?.field()
+        ?: return false
+    val reads = body.count { it.field()?.let { f -> f.definingClass == field.definingClass && f.name == field.name } == true }
+    if (field.definingClass != type || reads != 1) return false
+    val flow = ControlFlow.of(run)
+    // Plus's one-shot guard at [at]: read a boolean of the screen the arm clears, step over the one
+    // instruction after the branch while it's set, and lower the same boolean right behind it.
+    fun guard(start: Int, at: Int): Boolean {
+        val read = body[at].takeIf { it.opcode == Opcode.IGET_BOOLEAN } ?: return false
+        val flag = read.field() ?: return false
+        val screen = body[start].takeIf { it.opcode == Opcode.IPUT_OBJECT }?.field()?.definingClass
+        val lower = body.getOrNull(at + 3)?.takeIf { it.opcode == Opcode.IPUT_BOOLEAN } ?: return false
+        return flag.definingClass == screen && read.namedRegisters()[1] == body[start].namedRegisters()[1] &&
+            body[at + 1].opcode == Opcode.IF_NEZ && body[at + 1].namedRegisters() == listOf(read.namedRegisters()[0]) &&
+            flow.normal[at + 1].toSet() == setOf(at + 2, at + 3) && body[at + 2] !is OffsetInstruction &&
+            lower.namedRegisters()[1] == read.namedRegisters()[1] && lower.field() == flag
+    }
+    fun arm(key: Int, guarded: Boolean): List<Instruction>? {
+        val start = switchCaseStart(body, key)?.takeIf { it > switch } ?: return null
+        val end = (start until body.size).firstOrNull { body[it].opcode == Opcode.RETURN_VOID } ?: return null
+        val skipped = if (guarded) (start until end).firstOrNull { guard(start, it) }?.let { setOf(it, it + 1, it + 3) }.orEmpty() else emptySet()
+        return (start..end).filter { it !in skipped }.map { body[it] }
+            .takeIf { steps -> steps.none { it is OffsetInstruction || case in it.namedRegisters() } }
+    }
+    val first = arm(a, guarded = false) ?: return false
+    val second = arm(b, guarded = true) ?: return false
+    return first.size == second.size && first.zip(second).all { (x, y) -> x.opcode == y.opcode &&
+        x.namedRegisters() == y.namedRegisters() && x.reference() == y.reference() &&
+        (x as? WideLiteralInstruction)?.wideLiteral == (y as? WideLiteralInstruction)?.wideLiteral }
 }
 
 private fun requestSite(method: Method): Int {

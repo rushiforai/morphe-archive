@@ -9,7 +9,9 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.telegram.misc.extension.TELEGRAM_APPLICATION
+import app.morphe.patches.telegram.misc.extension.requireThisIntact
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -61,7 +63,7 @@ class SettingsVendorFixtureTest {
             for (method in listOf(application, create, intent)) {
                 val added = method.operations().filter { it.second?.startsWith("Lapp/hushtelegram/extension/") == true }
                 val expected = when (method) {
-                    application -> listOf("setContext") + List(returns) { "onApplicationCreate" }
+                    application -> listOf("setContext", "onApplicationStart") + List(returns) { "onApplicationCreate" }
                     create -> listOf("onActivityCreate")
                     else -> listOf("onNewIntent")
                 }
@@ -70,6 +72,15 @@ class SettingsVendorFixtureTest {
                 assertEquals("${build.name}: native operations survive ${method.signature()}", original.getValue(method.signature()),
                     method.operations().filterNot { it.second?.startsWith("Lapp/hushtelegram/extension/") == true })
             }
+            // 13.4's R8 writes other values into `this`'s register before the returns, and a hook that
+            // read it there handed ART an xs8 for a Context, which failed the whole class at launch.
+            val self = application.implementation!!.registerCount - 1
+            val readsThis = application.implementation!!.instructions.withIndex().filter { (_, instruction) ->
+                (instruction as? ReferenceInstruction)?.reference?.origString()?.startsWith("Lapp/hushtelegram/extension/") == true &&
+                    self in instruction.namedRegisters()
+            }.map { it.index }
+            assertEquals("${build.name}: only the entry hooks read this", listOf(0, 1), readsThis)
+            application.requireThisIntact("${build.name}: application onCreate hooks", readsThis)
         }
     }
 

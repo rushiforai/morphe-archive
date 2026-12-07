@@ -1,0 +1,20 @@
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+index a7e5d80e25d64ad7e896709a771184077ea75db1..a03270ac54c0043d75bd225b6799a5b004e82b4b 100644
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -1,4 +1,4 @@
+-import { z } from 'zod';
++import { z } from 'zod/v3';
+ 
+ type ThumbnailFull = z.infer<typeof ThumbnailFull>;
+ declare const ThumbnailFull: z.ZodObject<{
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index a7e5d80e25d64ad7e896709a771184077ea75db1..a03270ac54c0043d75bd225b6799a5b004e82b4b 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,4 +1,4 @@
+-import { z } from 'zod';
++import { z } from 'zod/v3';
+ 
+ type ThumbnailFull = z.infer<typeof ThumbnailFull>;
+ declare const ThumbnailFull: z.ZodObject<{

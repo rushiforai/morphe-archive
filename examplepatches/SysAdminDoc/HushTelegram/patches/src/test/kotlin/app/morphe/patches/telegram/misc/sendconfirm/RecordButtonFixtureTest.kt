@@ -38,14 +38,17 @@ import java.io.File
 /** Hide the record button and Record voice messages only (#140): where each hook goes in on every build, and what a changed build loses. */
 class RecordButtonFixtureTest {
     private val enterView = "Lorg/telegram/ui/Components/ChatActivityEnterView;"
-    private val cancelCamera = "Lorg/telegram/messenger/camera/CameraController;->cancelOnInitRunnable(Ljava/lang/Runnable;)V"
+    private val slideProgress = "$enterView->setSlideToCancelProgress(F)V"
     private val hidden = "$RECORD_BUTTON->hidden(Ljava/lang/Object;)Z"
     private val camera = "$RECORD_BUTTON->camera(I)I"
     private val voice = "$RECORD_BUTTON->voice(I)I"
 
-    /** The record button's touch handler: the one outside the chat bar and its slide text that lets go of a camera still starting. */
+    /**
+     * The record button's touch handler: the one outside the chat bar and its slide text that moves the
+     * slide-to-cancel text (13.3's also let go of a camera still starting, a call 13.4's R8 inlines away).
+     */
     private fun isRecordTouch(m: Method) = m.name == "onTouchEvent" && m.returnType == "Z" && "ChatActivityEnterView" !in m.definingClass &&
-        m.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == cancelCamera } == true
+        m.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString() == slideProgress } == true
 
     private class Hosts(val context: BytecodePatchContext, val touch: MutableMethod)
 

@@ -282,10 +282,11 @@ internal fun BytecodePatchContext.resolveChannelPullSites(): ChannelPullSites {
         shape(to !in releaseGate until retract || from in releaseGate until retract || from == releaseGate - 1 && to == releaseGate,
             "channel release can be entered around its eligibility checks")
     }
+    // Since Telegram 13.4 the opener is the activity's own method, no longer a static accessor handed it.
     val transitionCall = (releaseGate until retract).filter { touchBody[it].call()?.let { call ->
-        call.origDefiningClass == owner.origType && call.origParameterTypes == listOf(owner.type) && call.origReturnType == "V" } == true }.one("next-chat release", ::refuse)
+        call.origDefiningClass == owner.origType && call.origParameterTypes.isEmpty() && call.origReturnType == "V" } == true }.one("next-chat release", ::refuse)
     val transition = touchBody[transitionCall].call()!!
-    shape(touchBody[transitionCall].opcode == Opcode.INVOKE_STATIC && touchBody[transitionCall].namedRegisters() == listOf(activity),
+    shape(touchBody[transitionCall].opcode == Opcode.INVOKE_VIRTUAL && touchBody[transitionCall].namedRegisters() == listOf(activity),
         "release no longer opens through its own activity")
     val opener = owner.methods.filter { it.origName == transition.origName && it.origParameterTypes == transition.origParameterTypes && it.origReturnType == transition.origReturnType }
         .one("next-chat opener", ::refuse).instructions()

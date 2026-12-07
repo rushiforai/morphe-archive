@@ -32,16 +32,25 @@ public final class GlobalSearchHome {
             "o.getAvailabilityStatus$r8lambdavCwjfXDiSGcirCy4I008VOiJ_lw";
 
     private static final class Type {
-        final Class<?> row,kind;final String enumField,queryField;
+        final Class<?> row;
+        final Field enumField,queryField;
+        final Constructor<?> constructor;
+        final Map<String,Object> kinds=new HashMap<>();
+        final boolean legacy;
         Type(ClassLoader loader,String version)throws Exception{
             String name=version.contains("191")?"o.onAdDisplayed$setHasDecor":version.contains("226")?"o.Yy2$value":MODERN_SEARCH_ROW;
-            row=loader.loadClass(name);Constructor<?> ctor=row.getConstructors()[0];kind=ctor.getParameterTypes()[1];
-            enumField=version.contains("226")?"c":"a";queryField=version.contains("242")?"d":"e";
+            legacy=version.contains("191");
+            row=loader.loadClass(name);
+            Class<?> kind=row.getConstructors()[0].getParameterTypes()[1];
+            constructor=row.getConstructor(String.class,kind,String.class);
+            for(Object value:kind.getEnumConstants())kinds.put(((Enum<?>)value).name(),value);
+            enumField=NativeFields.find(row,version.contains("226")?"c":"a");
+            queryField=NativeFields.find(row,version.contains("242")?"d":"e");
         }
         Object make(String title,String query,String value)throws Exception{
-            Object item=null;for(Object k:kind.getEnumConstants())if(((Enum<?>)k).name().equals(value))item=k;
+            Object item=kinds.get(value);
             if(item==null)throw new IllegalStateException("Unknown native search action");
-            return row.getConstructor(String.class,kind,String.class).newInstance(title,item,query);
+            return constructor.newInstance(title,item,query);
         }
     }
     static boolean enabled(Context c){return c!=null&&SettingsProfiles.prefs(c).getBoolean(BACKGROUND,true);}
@@ -87,19 +96,27 @@ public final class GlobalSearchHome {
     }
     public static List<?> rows(List<?> input){
         Context c=Haiagaru.applicationContextForExtension();
-        input=withoutRegionalBoardDuplicates(c,input);
-        if(input==null||!enabled(c))return input;
+        if(input==null||c==null)return input;
         try{
-            Type t=type(c);ArrayList<Object> out=new ArrayList<>();
+            Type t=type(c);
+            if(t.legacy)input=withoutRegionalBoardDuplicates(c,input);
+            if(!enabled(c))return input;
+            ArrayList<Object> out=null;
             Map<String,Integer> localRows=new HashMap<>(),globalRows=new HashMap<>();
             Map<String,Object> extra=new LinkedHashMap<>();
+            int index=0;
             for(Object row:input){
-                if(!t.row.isInstance(row)){out.add(row);continue;}
-                String query=(String)NativeFields.find(t.row,t.queryField).get(row);
-                String kind=((Enum<?>)NativeFields.find(t.row,t.enumField).get(row)).name();
-                if(!"FF2CH".equals(kind)&&!"LOCAL".equals(kind)){out.add(row);continue;}
-                if(query==null||query.trim().isEmpty()){out.add(row);continue;}
-                if(ACTIONS.containsKey(row)&&ACTIONS.get(row).id!=null){continue;} // Do not duplicate inserted history controls.
+                int current=index++;
+                if(!t.row.isInstance(row)){if(out!=null)out.add(row);continue;}
+                String query=(String)t.queryField.get(row);
+                String kind=((Enum<?>)t.enumField.get(row)).name();
+                if((!"FF2CH".equals(kind)&&!"LOCAL".equals(kind))||query==null||query.trim().isEmpty()){
+                    if(out!=null)out.add(row);
+                    continue;
+                }
+                if(out==null){out=new ArrayList<>(input.size());out.addAll(input.subList(0,current));}
+                Action previous=ACTIONS.get(row);
+                if(previous!=null&&previous.id!=null)continue; // Do not duplicate inserted history controls.
                 if("LOCAL".equals(kind)){
                     localRows.putIfAbsent(query,out.size());
                     out.add(t.make("取得済みのスレから検索",query,kind));continue;
@@ -118,6 +135,7 @@ public final class GlobalSearchHome {
                         ACTIONS.put(saved,new Action(query,id));extra.put(query,saved);}
                 }
             }
+            if(out==null)return input;
             if(extra.isEmpty())return out;
             Map<Integer,Object> after=new HashMap<>();
             for(Map.Entry<String,Object> item:extra.entrySet()){
@@ -165,7 +183,7 @@ public final class GlobalSearchHome {
     public static void menu(Object fragment,Menu menu){
         if(menu==null)return;Activity a=Haiagaru.toolbarActivity(fragment);if(a==null)return;
         final int itemId=0x4847387;MenuItem item=menu.findItem(itemId);
-        String query=DISPLAY_QUERY.get(a);boolean visible=enabled(a)&&query!=null&&query.equals(filterText(a.getWindow().getDecorView()));
+        String query=DISPLAY_QUERY.get(a);boolean visible=enabled(a)&&query!=null&&query.equals(filterText(homeToolbar(fragment,a)));
         if(item==null&&visible){item=menu.add(0,itemId,menu.size(),"全板検索を最新に更新");item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);}
         if(item!=null){item.setVisible(visible);item.setOnMenuItemClickListener(v->{String q=DISPLAY_QUERY.get(a);if(q!=null)start(a,fragment,q);return true;});}
     }
@@ -180,8 +198,8 @@ public final class GlobalSearchHome {
         Activity a=Haiagaru.toolbarActivity(fragment);if(!enabled(a))return false;
         try{
             Type t=type(a);if(!t.row.isInstance(row))return false;
-            String kind=((Enum<?>)NativeFields.find(t.row,t.enumField).get(row)).name();if(!"FF2CH".equals(kind)){DISPLAYED.remove(a);DISPLAY_QUERY.remove(a);return false;}
-            String query=(String)NativeFields.find(t.row,t.queryField).get(row);
+            String kind=((Enum<?>)t.enumField.get(row)).name();if(!"FF2CH".equals(kind)){DISPLAYED.remove(a);DISPLAY_QUERY.remove(a);return false;}
+            String query=(String)t.queryField.get(row);
             Action action=ACTIONS.get(row);
             if(action!=null&&action.id!=null){show(a,fragment,action.id);return true;}
             GlobalTitleSearchService.Job running=GlobalTitleSearchService.running(query);
@@ -242,7 +260,7 @@ public final class GlobalSearchHome {
             Object fragment=ref.get();if(fragment==null)continue;Activity a=Haiagaru.toolbarActivity(fragment);
             if(a==null||a.isFinishing()||!partial(a)||!query.equals(DISPLAY_QUERY.get(a)))continue;
             try{View root=(View)fragment.getClass().getMethod("getView").invoke(fragment);if(root==null||!root.isShown())continue;
-                String current=filterText(a.getWindow().getDecorView());
+                String current=filterText(homeToolbar(fragment,a));
                 if(current==null||!query.equals(current)){DISPLAYED.remove(a);DISPLAY_QUERY.remove(a);continue;}
             }catch(Exception ignored){continue;}
             String id=DISPLAYED.get(a);GlobalTitleSearchService.Job running=GlobalTitleSearchService.byId(id);
@@ -273,7 +291,7 @@ public final class GlobalSearchHome {
         Activity a=Haiagaru.toolbarActivity(fragment);Type type=type(a);Object row=type.make("全板から「"+query+"」を検索",query,"FF2CH");
         BYPASS.set(true);OVERRIDE.set(row);
         try{
-            filter(a.getWindow().getDecorView(),query);
+            filter(homeToolbar(fragment,a),query);
             if(fragment.getClass().getName().equals("jp.syoboi.a2chMate.ui.home.HomeFragment")){
                 Method dispatch=fragment.getClass().getDeclaredMethod("d",type.row.getSuperclass());dispatch.setAccessible(true);dispatch.invoke(fragment,row);
             }else{
@@ -337,6 +355,30 @@ public final class GlobalSearchHome {
         }
         return null;
     }
+
+    private static View homeToolbar(Object fragment, Activity activity) {
+        try {
+            View root = (View) fragment.getClass().getMethod("getView").invoke(fragment);
+            View toolbar = findSearchToolbar(root);
+            if (toolbar != null) return toolbar;
+        } catch (ReflectiveOperationException ignored) { }
+        // A tablet Activity owns several independent search controls.
+        return "jp.syoboi.a2chMate.activity.HomeActivity".equals(activity.getClass().getName())
+                ? findSearchToolbar(activity.getWindow().getDecorView()) : null;
+    }
+
+    private static View findSearchToolbar(View view) {
+        if (view == null || !view.isShown()) return null;
+        if (searchToolbar(view)) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findSearchToolbar(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
     private static EditText input(View root){
         if(root instanceof EditText)return (EditText)root;
         if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int i=0;i<group.getChildCount();i++){EditText text=input(group.getChildAt(i));if(text!=null)return text;}}
@@ -350,7 +392,6 @@ public final class GlobalSearchHome {
             EditText edit=input(root);if(edit!=null&&!query.contentEquals(edit.getText()))edit.setText(query);
             method.invoke(root,query);return true;
         }catch(ReflectiveOperationException ignored){}
-        if(root instanceof ViewGroup){ViewGroup group=(ViewGroup)root;for(int i=0;i<group.getChildCount();i++)if(filter(group.getChildAt(i),query))return true;}
         return false;
     }
     private GlobalSearchHome(){}

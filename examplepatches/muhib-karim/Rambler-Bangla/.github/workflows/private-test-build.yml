@@ -90,15 +90,15 @@ jobs:
           cp "$RUNNER_TEMP/input.apk" "$RUNNER_TEMP/stripped.apk"
           zip -q -d "$RUNNER_TEMP/stripped.apk" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.EC' 'META-INF/*.DSA' 'META-INF/MANIFEST.MF' || true
           zipalign_help="$("$bt/zipalign" 2>&1 || true)"
-          if grep -qE '(^|[[:space:]])-P[[:space:]]' <<< "$zipalign_help"; then
-            # AOSP zipalign rejects combining -P with -p; -P 16 already enforces 16 KiB
-            # page alignment for uncompressed .so entries (4 aligns all other entries).
-            echo "zipalign supports -P 16; aligning uncompressed .so entries to 16 KiB pages"
-            "$bt/zipalign" -f -P 16 4 "$RUNNER_TEMP/stripped.apk" "$RUNNER_TEMP/aligned.apk"
-          else
-            echo "zipalign does not advertise -P; falling back to legacy -p 4 alignment"
-            "$bt/zipalign" -f -p 4 "$RUNNER_TEMP/stripped.apk" "$RUNNER_TEMP/aligned.apk"
+          if ! grep -qE '(^|[[:space:]])-P[[:space:]]' <<< "$zipalign_help"; then
+            echo "::error::zipalign at $bt does not support -P 16 (requires Android build-tools 35+); refusing legacy -p 4 fallback"
+            exit 1
           fi
+          # AOSP zipalign rejects combining -P with -p; -P 16 enforces 16 KiB
+          # page alignment for uncompressed .so entries (4 aligns all other entries).
+          echo "zipalign supports -P 16; aligning uncompressed .so entries to 16 KiB pages"
+          "$bt/zipalign" -f -P 16 4 "$RUNNER_TEMP/stripped.apk" "$RUNNER_TEMP/aligned.apk"
+          "$bt/zipalign" -c -P 16 4 "$RUNNER_TEMP/aligned.apk"
           "$bt/apksigner" sign \
             --ks "$RUNNER_TEMP/rambler-maintainer.keystore" \
             --ks-key-alias "$RAMBLER_KEY_ALIAS" \
@@ -108,9 +108,10 @@ jobs:
             "$RUNNER_TEMP/aligned.apk"
           rm -f "$RUNNER_TEMP/rambler-maintainer.keystore" "$RUNNER_TEMP/stripped.apk" "$RUNNER_TEMP/aligned.apk"
 
-      - name: Verify signer with apksigner
+      - name: Verify signer and 16 KiB alignment
         run: |
           set -euo pipefail
+          "$BUILD_TOOLS/zipalign" -c -P 16 4 "$RUNNER_TEMP/$OUTPUT_NAME"
           "$BUILD_TOOLS/apksigner" verify -v --print-certs "$RUNNER_TEMP/$OUTPUT_NAME" > "$RUNNER_TEMP/verify.txt"
           digests="$(grep -E 'certificate SHA-256 digest:' "$RUNNER_TEMP/verify.txt" | awk '{print $NF}' | sort -u)"
           [ "$digests" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::signer digest mismatch: $digests"; exit 1; }

@@ -31,7 +31,7 @@ internal object NavigationBarStateToStringFingerprint : Fingerprint(
 val customTabsPatch = patch(
     name = "Customize bottom bar",
     description = "Choose the tabs between Home and More (Puzzles, Learn, Watch, Bots, Train) and " +
-        "their order, in Noam's Patches → Bottom bar.",
+        "their order, in hyzor's Patches → Bottom bar.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 

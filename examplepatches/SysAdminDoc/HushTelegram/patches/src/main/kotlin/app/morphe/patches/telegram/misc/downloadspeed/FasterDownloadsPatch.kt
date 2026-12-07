@@ -15,6 +15,8 @@ import app.morphe.patches.telegram.misc.extension.enableStatus
 import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_BOOLEAN_VALUE
+import app.morphe.patches.telegram.misc.localcontrols.configBoolean
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
@@ -36,7 +38,8 @@ import app.morphe.util.names.tgMutableClassDefByOrNull
 
 internal const val DOWNLOAD_SPEED = "$EXTENSION_PACKAGE/misc/DownloadSpeed;"
 internal const val LOAD_OPERATION = "Lorg/telegram/messenger/FileLoadOperation;"
-internal const val EXPERIMENTAL_PARAMS = "Lorg/telegram/messenger/MessagesController;->getfileExperimentalParams:Z"
+/** The server's big-piece flag, which 13.4 keeps in AppGlobalConfig. */
+internal val EXPERIMENTAL_PARAMS = configBoolean("getfileExperimentalParams")
 internal const val FORCE_SMALL_CHUNK = "$LOAD_OPERATION->forceSmallChunk:Z"
 internal const val CHUNK_SIZE = "$LOAD_OPERATION->downloadChunkSizeBig:I"
 internal const val MAX_REQUESTS = "$LOAD_OPERATION->maxDownloadRequests:I"
@@ -123,11 +126,13 @@ internal fun insertDownloadSpeedGate(target: MutableMethod, plan: FasterDownload
 }
 
 /**
- * FileLoadOperation.updateParams reads MessagesController.getfileExperimentalParams, and an if-eqz
- * on it jumps to the 128 KB, 4-request tier. Otherwise it reads forceSmallChunk, whose if-nez
- * jumps to the same tier, and falls through to the 512 KB, 8-request one. The one read of the flag
- * is the only thing that changes, so forceSmallChunk keeps the last word. Plus Messenger asks its
- * own speed setting first and where a no lands, then jumps to a 512 KB tier its setting shares.
+ * FileLoadOperation.updateParams reads getfileExperimentalParams, which 13.4 keeps in an
+ * AppGlobalConfig holder whose value R8 reads in place of get(), and an if-eqz on it jumps to the
+ * 128 KB, 4-request tier. Otherwise it reads forceSmallChunk, whose if-nez jumps to the same tier,
+ * and falls through to the 512 KB, 8-request one. The one read of the flag is the only thing that
+ * changes, so forceSmallChunk keeps the last word. Plus Messenger asks its own speed setting first
+ * and where a no lands, and 13.4 Plus turns forceSmallChunk's test around: an if-eqz jumps to the
+ * 512 KB tier its setting shares, and a forced small piece falls into the no.
  */
 internal fun BytecodePatchContext.resolveFasterDownloads(): FasterDownloadsPlan {
     requireStatusMethod("fasterDownloads")
@@ -137,8 +142,12 @@ internal fun BytecodePatchContext.resolveFasterDownloads(): FasterDownloadsPlan 
     val method = owner!!.methods.filter { it.origName == "updateParams" && it.parameterTypes.isEmpty() && it.origReturnType == "V" && it.implementation != null }
         .controlSingle("the download piece size choice")
     val body = method.controlBody()
-    val read = body.indices.filter { body[it].opcode == Opcode.IGET_BOOLEAN && body[it].controlRef() == EXPERIMENTAL_PARAMS }
+    val holder = body.indices.filter { body[it].opcode == Opcode.IGET_OBJECT && body[it].controlRef() == EXPERIMENTAL_PARAMS }
         .controlSingle("the server's big-piece flag")
+    val read = holder + 1
+    controlShape(body.getOrNull(read)?.let { it.opcode == Opcode.IGET_BOOLEAN && it.controlRef() == CONFIG_BOOLEAN_VALUE &&
+        (it as TwoRegisterInstruction).registerB == (body[holder] as TwoRegisterInstruction).registerA } == true,
+        "the server's flag is no longer read from its holder")
     val register = (body[read] as TwoRegisterInstruction).registerA
     val flow = ControlFlow.of(method)
     val branch = body.getOrNull(read + 1)
@@ -148,12 +157,25 @@ internal fun BytecodePatchContext.resolveFasterDownloads(): FasterDownloadsPlan 
     controlShape(smallTierFrom(body, flow, no!!) != null, "the small-piece tier is missing or ambiguous")
     controlShape(flow.normal.indices.none { it != read && (read + 1) in flow.normal[it] },
         "something else jumps to the server's flag check")
-    val fallback = body.getOrNull(read + 3)
+    val big = bigFrom(body, flow, read + 3, no)
     controlShape(body.getOrNull(read + 2)?.let { it.opcode == Opcode.IGET_BOOLEAN && it.controlRef() == FORCE_SMALL_CHUNK } == true &&
-        fallback?.opcode == Opcode.IF_NEZ && flow.normal[read + 3].toSet() == setOf(read + 4, no),
-        "Telegram's small-piece fallback no longer follows the server's flag")
-    controlShape(bigTier(body, flow, read + 4) != null, "the big-piece tier no longer sets 512 KB pieces and its request counts")
+        big != null, "Telegram's small-piece fallback no longer follows the server's flag")
+    controlShape(bigTier(body, flow, big!!) != null, "the big-piece tier no longer sets 512 KB pieces and its request counts")
     return FasterDownloadsPlan(method, read, register)
+}
+
+/**
+ * Where forceSmallChunk's test at [at] sends an unforced piece, when a forced one goes to the flag's
+ * [no]: Telegram's if-nez jumps to the no and falls into the big tier, 13.4 Plus's if-eqz jumps to
+ * the big tier and falls into the no.
+ */
+internal fun bigFrom(body: List<Instruction>, flow: ControlFlow, at: Int, no: Int): Int? {
+    val ways = flow.normal.getOrNull(at)?.toSet() ?: return null
+    return when (body.getOrNull(at)?.opcode) {
+        Opcode.IF_NEZ -> (at + 1).takeIf { ways == setOf(at + 1, no) }
+        Opcode.IF_EQZ -> if (no == at + 1 && ways.size == 2 && no in ways) ways.single { it != no } else null
+        else -> null
+    }
 }
 
 private fun Instruction.piece(size: Long) = (this as? WideLiteralInstruction)?.wideLiteral == size
@@ -204,7 +226,10 @@ internal fun bigTier(body: List<Instruction>, flow: ControlFlow, from: Int): Int
         else -> return null
     }
     val tier = generateSequence(store) { i -> (i + 1).takeIf { flow.normal[i] == listOf(i + 1) } }.toList()
-    return at.takeIf { tier.any { body[it].controlRef() == MAX_REQUESTS } && tier.any { body[it].controlRef() == MAX_REQUESTS_BIG } }
+    return at.takeIf { tier.any { body[it].setsCount(MAX_REQUESTS) } && tier.any { body[it].setsCount(MAX_REQUESTS_BIG) } }
 }
+
+/** Whether this stores the request [count]: 13.4's R8 narrows both counts to bytes, since every value fits one. */
+internal fun Instruction.setsCount(count: String) = controlRef().let { it == count || it == count.removeSuffix(":I") + ":B" }
 
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)

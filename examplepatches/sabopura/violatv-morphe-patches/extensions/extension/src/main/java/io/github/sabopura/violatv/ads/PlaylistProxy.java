@@ -46,20 +46,27 @@ public final class PlaylistProxy {
     private PlaylistProxy() {
     }
 
-    /** Hook (ReplaceCalls of Request.getUrl in IVS's network client): the address IVS fetches. */
+    /**
+     * Hook (ReplaceCalls of Request.getUrl in IVS's network client): the address IVS fetches. The request is read
+     * once; an error of that read goes on to IVS as it would without ViolaTV, one of the proxy's stops the feature.
+     */
     public static String url(Object request) {
         String url = null;
         boolean read = false;
         try {
             url = urlOf(request);
             read = true;
-            if (!on()) return url;
+            // A channel the viewer supports (A8) plays from Twitch, with its ads.
+            if (!on() || url != null && Support.watches(StitchedAds.channelOf(url))) return url;
             String proxied = proxied(url, address());
             if (proxied != null && reachable(proxied, System.currentTimeMillis())) return proxied;
         } catch (Throwable error) {
+            // Before [read] only the bridge ran, which throws nothing checked.
+            if (!read && error instanceof Error) throw (Error) error;
+            if (!read) throw (RuntimeException) error;
             Guard.failed(FEATURE, error);
         }
-        return read ? url : urlOf(request);
+        return url;
     }
 
     /** The address of the proxy the viewer picked (for their own, its first https line), or null. */

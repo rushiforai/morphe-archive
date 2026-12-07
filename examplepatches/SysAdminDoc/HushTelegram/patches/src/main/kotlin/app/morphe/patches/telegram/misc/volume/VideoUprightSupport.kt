@@ -16,8 +16,11 @@ import app.morphe.patches.telegram.misc.localcontrols.controlField
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.forEachClassMentioning
+import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -112,7 +115,7 @@ internal fun BytecodePatchContext.resolveVideoUpright(turn: FullScreenTurn): Upr
                 if (hook == LISTENER_ON_HOOK || hook == LISTENER_OFF_HOOK) {
                     // Another player in the app has a sensor listener of its own (13.2 builds both from one merged
                     // class), so a switch counts only when the listener comes from the viewer's own field.
-                    switches += edit to listenerRead(body, i)
+                    switches += edit to listenerRead(m, body, i)
                 } else {
                     edits += edit
                 }
@@ -132,15 +135,17 @@ internal fun BytecodePatchContext.resolveVideoUpright(turn: FullScreenTurn): Upr
 }
 
 /**
- * The field a listener switch at [at] got its listener from, or null. The viewer's
- * release checks the listener for null between the read and the switch, so null checks on the
- * listener's register are passed over.
+ * The field a listener switch at [at] got its listener from, or null: the one field read that
+ * reaches it. The viewer's release checks the listener for null between the read and the switch,
+ * and 13.4 reads the listener once before its canDetectOrientation() test, whose branch lands on the stop.
  */
-private fun listenerRead(body: List<Instruction>, at: Int): FieldReference? {
+private fun listenerRead(method: Method, body: List<Instruction>, at: Int): FieldReference? {
     val listener = body[at].namedRegisters().firstOrNull() ?: return null
-    var read = at - 1
-    while (read >= 0 && body[read].opcode in NULL_CHECKS && body[read].namedRegisters() == listOf(listener)) read--
-    return body.getOrNull(read)?.takeIf { it.opcode == Opcode.IGET_OBJECT && it.namedRegisters().first() == listener }?.controlField()
+    val flow = try {
+        ControlFlow.of(method)
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    val read = flow.writesReaching(at, listener).singleOrNull()?.takeIf { it >= 0 } ?: return null
+    return body[read].takeIf { it.opcode == Opcode.IGET_OBJECT }?.controlField()
 }
-
-private val NULL_CHECKS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)

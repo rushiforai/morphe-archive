@@ -1,11 +1,11 @@
 <!-- HEADER_START -->
 # <img src="../../assets/icons/com.google.android.inputmethod.latin.png" width="36" height="36" align="top" alt=""> Gboard
 
-![version](https://img.shields.io/badge/version-18.6.10.1002251336--release--arm64--v8a-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-7-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Loki%20Patches%20in%20the%20app%20list-6e7681?style=for-the-badge&labelColor=0d1117)
+![version](https://img.shields.io/badge/version-18.8.3.1022711984--release--arm64--v8a-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-7-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Loki%20Patches%20in%20the%20app%20list-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.google.android.inputmethod.latin`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.8.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.8.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.google.android.inputmethod.latin`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.8.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.8.1)
 
-**🎯 Supported versions:** `18.6.10.1002251336-release-arm64-v8a`
+**🎯 Supported versions:** `18.6.10.1002251336-release-arm64-v8a` · `18.8.3.1022711984-release-arm64-v8a`
 <!-- HEADER_END -->
 
 ## Features

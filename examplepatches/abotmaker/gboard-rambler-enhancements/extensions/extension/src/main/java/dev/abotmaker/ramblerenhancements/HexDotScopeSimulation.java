@@ -38,6 +38,8 @@ public final class HexDotScopeSimulation {
 
     private static final float ENTER = 0.42f;
     private static final float WIPE = 0.30f;
+    private static final float COMMIT_WIPE_S = 0.20f;
+    private static final float COMMIT_LIFT_MAX_DP = 4.2f;
     private static final float PASS_INSET = 9.0f;
     private static final float PHOSPHOR_HEAD = 0.15f;
     private static final float PHOSPHOR_TAIL = 0.60f;
@@ -79,6 +81,9 @@ public final class HexDotScopeSimulation {
     private float elapsed = 0.0f;
     private float speedAtDone = 0.0f;
     private float doneFrom = 0.0f;
+    private boolean doneWasProcessing = false;
+    private boolean commitPulseActive = false;
+    private float commitPulseElapsed = 0.0f;
     private float flowOffset = 0.0f;
     private float flowTurn = 0.0f;
 
@@ -236,6 +241,9 @@ public final class HexDotScopeSimulation {
         this.elapsed = 0.0f;
         this.speedAtDone = 0.0f;
         this.doneFrom = 0.0f;
+        this.doneWasProcessing = false;
+        this.commitPulseActive = false;
+        this.commitPulseElapsed = 0.0f;
         this.flowOffset = 0.0f;
         this.flowTurn = 0.0f;
         this.level = 0.0f;
@@ -263,6 +271,43 @@ public final class HexDotScopeSimulation {
         java.util.Arrays.fill(dotFresh, 0.0f);
     }
 
+    public void triggerCommitPulse() {
+        this.commitPulseActive = true;
+        this.commitPulseElapsed = 0.0f;
+        if (this.stage == Stage.DONE) {
+            this.elapsed = 0.0f;
+        }
+    }
+
+    public void clearCommitPulse() {
+        this.commitPulseActive = false;
+        this.commitPulseElapsed = 0.0f;
+    }
+
+    public boolean isCommitPulseActive() {
+        return commitPulseActive;
+    }
+
+    public float getCommitProgress() {
+        return commitPulseActive ? clamp(commitPulseElapsed / COMMIT_WIPE_S, 0.0f, 1.0f) : 0.0f;
+    }
+
+    public float getCommitBloom() {
+        if (!commitPulseActive) {
+            return 0.0f;
+        }
+        float p = getCommitProgress();
+        return (float) Math.sin(PI * p);
+    }
+
+    public float getCommitLiftDp() {
+        if (!commitPulseActive || reduceMotion) {
+            return 0.0f;
+        }
+        float p = getCommitProgress();
+        return -COMMIT_LIFT_MAX_DP * (float) Math.sin(PI * p);
+    }
+
     public void advance(
             float dtSeconds,
             Stage targetStage,
@@ -270,6 +315,9 @@ public final class HexDotScopeSimulation {
             float loudnessDb,
             boolean reduceMotion) {
         Stage nextStage = targetStage == null ? Stage.RECORDING : targetStage;
+        if (nextStage == Stage.RECORDING && this.commitPulseActive) {
+            clearCommitPulse();
+        }
         if (nextStage != this.stage) {
             if (nextStage == Stage.DONE) {
                 armDone();
@@ -429,7 +477,14 @@ public final class HexDotScopeSimulation {
         float turn = restTurn + (flowTurnHz() - restTurn) * this.flowTurn;
         this.carrier = (this.carrier + h * TAU * turn * speed) % TAU;
 
-        float coolTarget = working ? 1.0f : 0.0f;
+        float coolTarget;
+        if (this.stage == Stage.PROCESSING) {
+            coolTarget = 1.0f;
+        } else if (this.stage == Stage.DONE) {
+            coolTarget = this.doneWasProcessing ? 1.0f : 0.0f;
+        } else {
+            coolTarget = 0.0f;
+        }
         float failTarget = (this.stage == Stage.FAILED) ? 1.0f : 0.0f;
         float shownTarget = visible ? 1.0f : 0.0f;
 
@@ -448,6 +503,9 @@ public final class HexDotScopeSimulation {
         }
 
         this.elapsed += h;
+        if (this.commitPulseActive) {
+            this.commitPulseElapsed += h;
+        }
         this.time += h;
         this.steps++;
         if ((this.steps & 1L) == 0L) {
@@ -477,7 +535,8 @@ public final class HexDotScopeSimulation {
 
     private void armDone() {
         this.speedAtDone = 1.5f * pulseSpeed();
-        this.doneFrom = (this.stage == Stage.PROCESSING) ? this.elapsed : 0.0f;
+        this.doneWasProcessing = (this.stage == Stage.PROCESSING);
+        this.doneFrom = this.doneWasProcessing ? this.elapsed : 0.0f;
     }
 
     private float processHead(float elapsedSec) {
@@ -536,18 +595,34 @@ public final class HexDotScopeSimulation {
             return;
         }
         if (this.stage == Stage.DONE) {
-            float target = width * 0.5f + 8.0f;
-            float front = hermite(0.0f, this.speedAtDone, target, e / WIPE);
             boolean sweep = (this.processingMode == ProcessingMode.SWEEP);
+            float target = width * 0.5f + (this.commitPulseActive ? 10.0f : 8.0f);
+            float front;
+            if (this.commitPulseActive) {
+                float p = clamp(e / COMMIT_WIPE_S, 0.0f, 1.0f);
+                float inv = 1.0f - p;
+                float eased = 1.0f - inv * inv * inv;
+                front = target * eased;
+            } else {
+                front = hermite(0.0f, this.speedAtDone, target, e / WIPE);
+            }
             scan.kind = ScanState.CLEAR;
+            scan.isCommitSweep = this.commitPulseActive;
             scan.helix = sweep ? 0.0f : WORK_HELIX;
-            scan.decay = 1.0f - 0.6f * smoothstep(0.0f, 0.12f, e);
-            scan.tail = 1.0f - smoothstep(0.0f, 0.15f, e);
-            scan.grid = 1.0f - smoothstep(0.2f, 0.4f, e);
+            scan.decay = this.commitPulseActive
+                    ? (1.0f - 0.35f * smoothstep(0.0f, 0.14f, e))
+                    : (1.0f - 0.6f * smoothstep(0.0f, 0.12f, e));
+            scan.tail = 1.0f - smoothstep(0.0f, this.commitPulseActive ? 0.16f : 0.15f, e);
+            scan.grid = this.commitPulseActive
+                    ? (1.0f - smoothstep(0.14f, 0.24f, e))
+                    : (1.0f - smoothstep(0.2f, 0.4f, e));
             scan.front = front;
-            scan.head = 2.8f * smoothstep(0.0f, 0.04f, e) * (1.0f - smoothstep(0.22f, 0.32f, e));
+            scan.head = this.commitPulseActive
+                    ? (4.2f * smoothstep(0.0f, 0.025f, e) * (1.0f - smoothstep(0.14f, 0.22f, e)))
+                    : (2.8f * smoothstep(0.0f, 0.04f, e) * (1.0f - smoothstep(0.22f, 0.32f, e)));
             scan.beam = (sweep && this.doneFrom > 0.0f)
-                    ? processHead(this.doneFrom + e) * (1.0f - smoothstep(0.0f, BEAM_FADE, e))
+                    ? processHead(this.doneFrom + e)
+                            * (1.0f - smoothstep(0.0f, this.commitPulseActive ? 0.10f : BEAM_FADE, e))
                     : 0.0f;
             scan.beamAt = processFront(this.doneFrom + e, width);
             scan.field = sweep ? 0.0f : 1.0f;
@@ -557,7 +632,8 @@ public final class HexDotScopeSimulation {
             scan.workSpeed = pulseSpeed();
             scan.flowOffset = this.flowOffset;
             scan.flowSpacing = flowSpacing();
-            scan.glow = (sweep ? 0.0f : 2.5f) * SHIMMER * (1.0f - smoothstep(0.0f, 0.18f, e));
+            scan.glow = (sweep ? 0.0f : 2.5f) * SHIMMER
+                    * (1.0f - smoothstep(0.0f, this.commitPulseActive ? 0.14f : 0.18f, e));
             scan.swell = 0.9f;
             scan.halfWidth = width * 0.5f;
             return;
@@ -991,6 +1067,7 @@ public final class HexDotScopeSimulation {
         float swell;
         float halfWidth;
         boolean isPulse;
+        boolean isCommitSweep;
         float workTime;
         float workPeriod;
         float workSpeed;
@@ -1029,9 +1106,10 @@ public final class HexDotScopeSimulation {
             float d = Math.abs(x);
             float keep = field * smoothstep(front - 12.0f, front - 2.0f, d);
             float light = evalWorkingLight(x);
+            float crestWidth = isCommitSweep ? 9.0f : 6.0f;
             out[0] = keep;
             out[1] = keep * (1.0f + glow * light)
-                    + head * bump(d - front, 6.0f)
+                    + head * bump(d - front, crestWidth)
                     + beam * bump(x - beamAt, 5.0f);
             out[2] = keep * swell * light;
         }

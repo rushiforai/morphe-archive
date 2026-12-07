@@ -6,7 +6,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** For tests: SharedPreferences kept in a map (android.jar's stubs keep nothing). */
+/**
+ * For tests: SharedPreferences kept in a map (android.jar's stubs keep nothing). A read of a value stored as another
+ * type throws ClassCastException, as Android's does (it once returned the fallback, so no test saw that throw).
+ */
 public class MemoryPreferences implements SharedPreferences {
     final Map<String, Object> values = new HashMap<>();
 
@@ -18,7 +21,7 @@ public class MemoryPreferences implements SharedPreferences {
     @Override
     public String getString(String key, String fallback) {
         Object value = values.get(key);
-        return value instanceof String ? (String) value : fallback;
+        return value == null ? fallback : (String) value;
     }
 
     @Override
@@ -31,25 +34,25 @@ public class MemoryPreferences implements SharedPreferences {
     @Override
     public int getInt(String key, int fallback) {
         Object value = values.get(key);
-        return value instanceof Integer ? (Integer) value : fallback;
+        return value == null ? fallback : (Integer) value;
     }
 
     @Override
     public long getLong(String key, long fallback) {
         Object value = values.get(key);
-        return value instanceof Long ? (Long) value : fallback;
+        return value == null ? fallback : (Long) value;
     }
 
     @Override
     public float getFloat(String key, float fallback) {
         Object value = values.get(key);
-        return value instanceof Float ? (Float) value : fallback;
+        return value == null ? fallback : (Float) value;
     }
 
     @Override
     public boolean getBoolean(String key, boolean fallback) {
         Object value = values.get(key);
-        return value instanceof Boolean ? (Boolean) value : fallback;
+        return value == null ? fallback : (Boolean) value;
     }
 
     @Override

@@ -2,8 +2,10 @@ package dev.jason.gboardpatches.patches.gboard.features.rambler
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import dev.jason.gboardpatches.patches.gboard.shared.GboardFieldTarget
 import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
@@ -101,8 +103,31 @@ internal fun installRamblerAutoStop(callback: MutableClass, timer: MutableClass)
     callback.addHelperMethodIfMissing(LEVEL_HELPER, listOf("I"), "V",
         AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, 4, ramblerAutoStopCallbackLevelBody())
     // Index 0 is not a branch target in either body; Gboard's code runs unchanged afterwards.
-    start.addInstructions(0, "invoke-direct {p0}, $RAMBLER_AUTO_STOP_CALLBACK->$START_HELPER()V")
-    level.addInstructions(0, "invoke-direct {p0, p1}, $RAMBLER_AUTO_STOP_CALLBACK->$LEVEL_HELPER(I)V")
+    start.addInstructions(0, buildAutoStopDirectInvoke(start, START_HELPER, emptyList()))
+    level.addInstructions(0, buildAutoStopDirectInvoke(level, LEVEL_HELPER, listOf("I")))
+}
+
+internal fun buildAutoStopDirectInvoke(
+    method: MutableMethod,
+    helperName: String,
+    parameterTypes: List<String>,
+): String {
+    val impl = method.implementation
+        ?: throw PatchException("Rambler auto-stop target ${method.definingClass}->${method.name} has no implementation")
+    val paramWords = 1 + parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
+    if (impl.registerCount < paramWords) {
+        throw PatchException(
+            "Rambler auto-stop target ${method.definingClass}->${method.name} register count " +
+                "${impl.registerCount} is smaller than required parameter words $paramWords",
+        )
+    }
+    val descriptor = "(${parameterTypes.joinToString("")})V"
+    return if (impl.registerCount <= 16) {
+        val regs = (0 until paramWords).joinToString(", ") { "p$it" }
+        "invoke-direct {$regs}, $RAMBLER_AUTO_STOP_CALLBACK->$helperName$descriptor"
+    } else {
+        "invoke-direct/range {p0 .. p${paramWords - 1}}, $RAMBLER_AUTO_STOP_CALLBACK->$helperName$descriptor"
+    }
 }
 
 /** Timer side of the session start: the length field is private, so the timer reads it. */

@@ -29,6 +29,20 @@ public class PatchedTest {
         assertEquals(1, patched.skippedIn(Features.GROUP_CORE));
     }
 
+    /** Q11b-3: a part a feature works without that this Twitch lacks is noted under "<feature>.<part>". */
+    @Test
+    public void aPartLeftOutBelongsToItsFeature() {
+        Patched patched = Patched.parse("{\"twitch\":\"33.0.0\",\"applied\":{\"chat.timestamps\":[\"a\"],\"ads.client_video\":[\"b\"]},"
+                + "\"skipped\":{\"chat.timestamps.sent_time\":\"chat.row matched 0 methods\",\"ads.client_video.supported_channels\":\"holds 2\","
+                + "\"gone.feature.part\":\"x\"}}");
+        assertTrue(patched.applied(Features.CHAT_TIMESTAMPS));
+        assertFalse(patched.skipped(Features.CHAT_TIMESTAMPS));
+        assertEquals(java.util.Collections.singletonMap("sent_time", "chat.row matched 0 methods"), patched.partsLeftOut(Features.CHAT_TIMESTAMPS));
+        assertEquals(java.util.Collections.singletonMap("supported_channels", "holds 2"), patched.partsLeftOut(Features.ADS_CLIENT_VIDEO));
+        assertTrue(patched.partsLeftOut(Features.CHAT_FILTERS).isEmpty());
+        assertEquals(0, patched.skippedCount());
+    }
+
     @Test
     public void anUnpatchedAppShowsNothing() {
         Patched patched = Patched.parse("{}");

@@ -83,6 +83,9 @@ private val logger = Logger.getLogger(ResourcePatchContext::class.java.name)
  */
 private val morpheIconNames = mapOf(
     "morphe_reload_video_button" to "morphe_reload_video",
+    "morphe_fullscreen_video_alignment_top" to "revanced_fullscreen_video_alignment_top",
+    "morphe_fullscreen_video_alignment_center" to "revanced_fullscreen_video_alignment_center",
+    "morphe_fullscreen_video_alignment_bottom" to "revanced_fullscreen_video_alignment_bottom",
     "morphe_fullscreen_video_scale_fit" to "revanced_fullscreen_video_scale_fit",
     "morphe_fullscreen_video_scale_stretch" to "revanced_fullscreen_video_scale_stretch",
     "morphe_fullscreen_video_scale_zoom" to "revanced_fullscreen_video_scale_zoom",

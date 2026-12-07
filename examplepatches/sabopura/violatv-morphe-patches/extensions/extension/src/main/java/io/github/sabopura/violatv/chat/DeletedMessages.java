@@ -20,6 +20,8 @@ public final class DeletedMessages {
     private static final int FEATURE = Features.CHAT_DELETED_MESSAGES;
     static final int DIM = 0x99FFFFFF;
     static final String CLEARED_USER = "target-user-id";
+    /** Unicode's right-to-left isolate, which Twitch puts first in a line of a right-to-left language. */
+    static final char RIGHT_TO_LEFT = '⁧';
     /** The line being redrawn and where its message starts, between the two hooks (Twitch draws on its main thread). */
     private static SpannedString line;
     private static int body = -1;
@@ -32,29 +34,34 @@ public final class DeletedMessages {
         int end = -1;
         boolean read = false;
         try {
+            line = null;
             end = redrawn.getSpanEnd(name);
             read = true;
             if (on() && end >= 0) {
-                line = redrawn;
                 body = Math.min(redrawn.length(), end + (startsWith(redrawn, end, ": ") ? 2 : 0));
+                line = redrawn;
                 return redrawn.length();
             }
         } catch (Throwable error) {
+            if (!read) throw error;
             Guard.failed(FEATURE, error);
         }
-        line = null;
-        return read ? end : redrawn.getSpanEnd(name);
+        return end;
     }
 
     /** Hook (ReplaceCalls of SpannableStringBuilder.append there): the whole line, struck through, instead of the placeholder. */
     public static SpannableStringBuilder append(SpannableStringBuilder builder, CharSequence text) {
         try {
             SpannedString redrawn = line;
-            if (redrawn != null && builder.length() == redrawn.length() && builder.toString().equals(redrawn.toString())) {
+            // A line in a right-to-left language starts with Twitch's mark of that direction, which its copy leaves
+            // out (QA 1.1.0, Q6-R2-37): the copy is the line from after it.
+            int skip = redrawn != null && redrawn.length() > 0 && redrawn.charAt(0) == RIGHT_TO_LEFT ? 1 : 0;
+            if (redrawn != null && builder.length() == redrawn.length() - skip && builder.toString().equals(redrawn.toString().substring(skip))) {
                 line = null;
-                if (body < builder.length()) {
-                    builder.setSpan(new StrikethroughSpan(), body, builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    builder.setSpan(new ForegroundColorSpan(DIM), body, builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                int start = Math.max(0, body - skip);
+                if (start < builder.length()) {
+                    builder.setSpan(new StrikethroughSpan(), start, builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    builder.setSpan(new ForegroundColorSpan(DIM), start, builder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
                 return builder;
             }
@@ -73,9 +80,10 @@ public final class DeletedMessages {
             read = true;
             if (CLEARED_USER.equals(key) && (value == null || "".equals(value)) && on()) return "0";
         } catch (Throwable error) {
+            if (!read) throw error;
             Guard.failed(FEATURE, error);
         }
-        return read ? value : tags.get(key);
+        return value;
     }
 
     static boolean startsWith(CharSequence text, int at, String part) {

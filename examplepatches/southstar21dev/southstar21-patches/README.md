@@ -70,7 +70,7 @@
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.7.2](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.7.2)**, 19 patches. Click a patch for its settings and how it works.
+**[v1.7.3](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.7.3)**, 19 patches. Click a patch for its settings and how it works.
 
 <details open>
 <summary><b>Instagram</b>&nbsp;&nbsp;10 patches, 457.0.0.55.73</summary>

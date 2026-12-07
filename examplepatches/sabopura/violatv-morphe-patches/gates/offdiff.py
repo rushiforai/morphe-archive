@@ -13,7 +13,15 @@ The gate compares the store's APKM itself with the patched app: re-signing alone
 registration, which feature B3 restores, so nothing else may differ. Comparing the APKM with the
 original re-signed by the gates' key (patched with no patch) shows what re-signing alone changes.
 
-usage: python -I gates/offdiff.py <serial> <original.apkm|re-signed.apk> <patched.apk> <out-dir> [--runs 3]
+A comparison that saw nothing is no pass: every run must leave a capture (the emulator writes it in its own AVD's
+folder, which it is asked for), and each must hold the connections Twitch's start screen always makes (CERTAIN).
+Until 2026-12-01 the gate looked for the capture under ANDROID_AVD_HOME, where the second emulator's AVD is not, read
+no capture at all and compared 0 hosts with 0 hosts.
+
+--on KEY,... turns those switches on in the patched app (the rest stay off): a check of the gate itself, which must
+then fail (core.update_notice reaches raw.githubusercontent.com at the start).
+
+usage: python -I gates/offdiff.py <serial> <original.apkm|re-signed.apk> <patched.apk> <out-dir> [--runs 3] [--on KEY,...]
 """
 import argparse
 import json
@@ -38,6 +46,10 @@ PACKAGE = "tv.twitch.android.app"
 LAUNCH = f"{PACKAGE}/{PACKAGE}.core.LandingActivity"
 WAIT = 10
 LIMIT = 45
+# Connections Twitch's start screen makes in every run, signed out, both apps (captures of 2026-12-01): a run without
+# them did not see the app's traffic.
+CERTAIN = ("gql.twitch.tv",)
+FEWEST = 3  # TLS hosts a run of the start screen shows at the least (it shows 10 to 14)
 EXCEPTION = re.compile(r"\b([\w.$]+(?:Exception|Error))\b(?::\s*(.*))?")
 
 
@@ -121,17 +133,38 @@ def run_once(serial, out, label, index, prepare=None):
     adb(serial, "emu", "network", "capture", "stop")
     log = adb(serial, "logcat", "-d")
     (out / f"{label}-{index}.log").write_text(log, encoding="utf-8")
-    pcap = AVD_HOME / f"{avd_name(serial)}.avd" / "console_out" / capture
-    hosts = netlog.hosts(pcap.read_bytes()) if pcap.exists() else {"dns": set(), "tls": set()}
+    pcap = capture_folder(serial) / capture
+    captured = pcap.exists()
+    hosts = netlog.hosts(pcap.read_bytes()) if captured else {"dns": set(), "tls": set()}
     pcap.unlink(missing_ok=True)
     # A host counts as contacted when it was looked up or connected to: the device caches DNS answers,
     # so a lookup alone comes and goes with the cache while the connection does not.
     return {"screen": seen, "hosts": hosts["dns"] | hosts["tls"], "dns": hosts["dns"], "tls": hosts["tls"],
-            "exceptions": exceptions(log, pid), "alive": bool(pid)}
+            "exceptions": exceptions(log, pid), "alive": bool(pid), "captured": captured}
 
 
-def avd_name(serial):
-    return adb(serial, "emu", "avd", "name").splitlines()[0].strip()
+def capture_folder(serial):
+    """Where the emulator writes a capture: console_out in its own AVD's folder, which the emulator tells
+    ("emu avd path"); ANDROID_AVD_HOME only when it doesn't (the second emulator's AVD is on C:, not there)."""
+    lines = adb(serial, "emu", "avd", "path").splitlines()
+    if lines and lines[0].strip() and lines[0].strip() != "OK" and not lines[0].startswith("KO"):
+        return pathlib.Path(lines[0].strip()) / "console_out"
+    name = adb(serial, "emu", "avd", "name").splitlines()[0].strip()
+    return AVD_HOME / f"{name}.avd" / "console_out"
+
+
+def blind(runs):
+    """Why the capture can't be trusted (empty when it can): a run left no capture, or its capture lacks what
+    Twitch's start screen always connects to. Two empty captures look alike, so this fails the gate, not passes it."""
+    problems = []
+    for label, rs in runs.items():
+        for i, r in enumerate(rs):
+            if not r.get("captured", True):
+                problems.append(f"{label} run {i}: the emulator left no capture")
+            elif len(r["tls"]) < FEWEST or not set(CERTAIN) <= r["tls"]:
+                problems.append(f"{label} run {i}: the capture saw {len(r['tls'])} TLS hosts, without "
+                                f"{', '.join(sorted(set(CERTAIN) - r['tls'])) or 'enough of them'}")
+    return problems
 
 
 # A DNS lookup comes and goes with the device's resolver cache (a host looked up in all three runs of one
@@ -157,23 +190,9 @@ def compare(original_runs, patched_runs, kinds=VERDICT):
     return result
 
 
-def main(argv):
-    parser = argparse.ArgumentParser()
-    parser.add_argument("serial")
-    parser.add_argument("original")
-    parser.add_argument("patched")
-    parser.add_argument("out")
-    parser.add_argument("--runs", type=int, default=3)
-    a = parser.parse_args(argv[1:])
-    out = pathlib.Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    # Every switch off: written into ViolaTV's settings file after each clear of the app's data, which
-    # is private (the gates' emulator runs adb as root). Without it the app would run its defaults.
-    adb(a.serial, "root")
-    adb(a.serial, "wait-for-device")
-    keys = pairwise.switches()
-    all_off = lambda: pairwise.write_settings(a.serial, keys, [False] * len(keys), out)
-    prepares = {"original": None, "patched": all_off}
+def measure(a, out, prepares, round_label=""):
+    """Each app's runs, the two apps taking turns: the capture sees the whole device, whose own traffic changes over
+    time, so whatever the system does at a given time falls on both."""
     adb(a.serial, "shell", "svc", "wifi", "disable")
     try:
         runs = {"original": [], "patched": []}
@@ -182,21 +201,65 @@ def main(argv):
         else:
             original = lambda: install_patched(a.serial, a.original)
         installs = {"original": original, "patched": lambda: install_patched(a.serial, a.patched)}
-        # The capture sees the whole device, whose own traffic changes over time, so the two apps take
-        # turns: whatever the system does at a given time falls on both.
         for i in range(a.runs):
             for label, install in installs.items():
                 if not install():
                     sys.exit(f"could not install the {label} app")
-                run_once(a.serial, out, f"{label}-warmup", i, prepares[label])  # the first start after install compiles and lags
-                runs[label].append(run_once(a.serial, out, label, i, prepares[label]))
+                run_once(a.serial, out, f"{label}{round_label}-warmup", i, prepares[label])  # the first start after install compiles and lags
+                runs[label].append(run_once(a.serial, out, label + round_label, i, prepares[label]))
         for label, rs in runs.items():
-            print(f"{label}: " + ", ".join(f"{len(r['screen'])} views, {len(r['dns'])} names, {len(r['tls'])} TLS hosts, "
-                                           f"{len(r['exceptions'])} exceptions" for r in rs))
+            print(f"{label}{round_label}: " + ", ".join(f"{len(r['screen'])} views, {len(r['dns'])} names, {len(r['tls'])} TLS hosts, "
+                                                         f"{len(r['exceptions'])} exceptions" for r in rs))
+        return runs
     finally:
         adb(a.serial, "shell", "svc", "wifi", "enable")
         adb(a.serial, "uninstall", PACKAGE)
+
+
+def agreed(first, second):
+    """The differences both rounds found. Twitch's own hosts come and go between rounds (cloudflare.com from the
+    sign-in page, trowel.twitch.tv's analytics, 2026-11-25 and 11-29), each once in all three runs of one app; a
+    difference ViolaTV makes is there every round."""
+    return {kind: {side: sorted(set(items) & set(second[kind][side])) for side, items in d.items()} for kind, d in first.items()}
+
+
+def main(argv):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("serial")
+    parser.add_argument("original")
+    parser.add_argument("patched")
+    parser.add_argument("out")
+    parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument("--on", default="", help="switches turned on in the patched app (a check of the gate)")
+    a = parser.parse_args(argv[1:])
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    # Every switch off: written into ViolaTV's settings file after each clear of the app's data, which
+    # is private (the gates' emulator runs adb as root). Without it the app would run its defaults.
+    adb(a.serial, "root")
+    adb(a.serial, "wait-for-device")
+    keys = pairwise.switches()
+    on = [key for key in a.on.split(",") if key]
+    unknown = [key for key in on if key not in keys]
+    if unknown:
+        sys.exit(f"not a switch: {', '.join(unknown)}")
+    all_off = lambda: pairwise.write_settings(a.serial, keys, [key in on for key in keys], out)
+    prepares = {"original": None, "patched": all_off}
+    runs = measure(a, out, prepares)
+    unseen = blind(runs)
+    if unseen:
+        for line in unseen:
+            print(f"  BLIND {line}")
+        (out / "offdiff.json").write_text(json.dumps({"blind": unseen, "hostsPerRun": {
+            label: [sorted(r["hosts"]) for r in rs] for label, rs in runs.items()}}, indent=2) + "\n", encoding="utf-8")
+        print("G6 FAIL: the capture did not see the apps' traffic, so nothing was compared")
+        return 2  # nothing was verified (not a rejection: gates/hostcanary.py counts only 1)
     differences = compare(runs["original"], runs["patched"])
+    if any(items for d in differences.values() for items in d.values()):
+        # Measured again: only what both rounds show counts.
+        print("  differences found; measuring a second round")
+        again = measure(a, out, prepares, "-2")
+        differences = agreed(differences, compare(again["original"], again["patched"]))
     dead = [label for label, rs in runs.items() if not all(r["alive"] for r in rs)]
     report = {"differences": differences, "notAlive": dead,
               "detail": compare(runs["original"], runs["patched"], DETAIL),

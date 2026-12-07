@@ -1,11 +1,11 @@
 ![HushPinterest. Keep the pins. Lose the ads.](assets/readme-hero.png)
 
 <p>
-  <img src="https://img.shields.io/badge/version-0.0.15-E60023" alt="Version 0.0.15">
+  <img src="https://img.shields.io/badge/version-0.0.16-E60023" alt="Version 0.0.16">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%2010%2B-3DDC84" alt="Platform Android 10+">
-  <img src="https://img.shields.io/badge/Pinterest-14.45.0-E60023" alt="Pinterest 14.45.0">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.7.0%2B-8A2BE2" alt="For Morphe Manager 2.7.0 or newer">
+  <img src="https://img.shields.io/badge/Pinterest-14.46.0-E60023" alt="Pinterest 14.46.0">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
 </p>
 
 <p>
@@ -24,7 +24,7 @@ HushPinterest is a set of [Morphe](https://morphe.software) patches for Pinteres
 
 Hide ads, Disable analytics, Strip link tracking, Hide advertising ID and Fix push notifications start on. Every other switch starts off, so a freshly patched Pinterest looks like stock until you turn something on. What changed in each version is in the [changelog](CHANGELOG.md).
 
-The latest release is [v0.0.15](https://github.com/SysAdminDoc/HushPinterest/releases/tag/v0.0.15), with 59 patches. Add this repo to Morphe Manager as a patch source and it'll offer each new release when it comes out.
+The latest release is [v0.0.16](https://github.com/SysAdminDoc/HushPinterest/releases/tag/v0.0.16), with 59 patches. Add this repo to Morphe Manager as a patch source and it'll offer each new release when it comes out.
 
 **[Add HushPinterest to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushPinterest)**
 
@@ -33,9 +33,9 @@ The latest release is [v0.0.15](https://github.com/SysAdminDoc/HushPinterest/rel
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.7.0 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.10.2 or newer.
 2. Add HushPinterest as a patch source with the link above. Or in Manager open **Sources**, tap **+**, choose **Remote** and enter `github.com/SysAdminDoc/HushPinterest`.
-3. Get Pinterest 14.45.0, version code 14458020. APKMirror has it as a plain APK for Android 10 or newer, so there's nothing to merge. Pick that file in Manager.
+3. Get Pinterest 14.46.0, version code 14468010. APKMirror has it as a plain APK for Android 10 or newer, so there's nothing to merge. Pick that file in Manager.
 4. Patch it with the default selection. It holds every switch, so you don't need Expert mode. GmsCore support, Spoof signature for Google sign-in and Change package name are left out. If you want one, turn on **Settings > Advanced > Expert mode** in Manager and pick it before you patch.
 
 A patched Pinterest can't install over the stock app, because Android only accepts an update signed with the same key. Save anything local you need, uninstall stock Pinterest, then install the patched one. Your boards and pins come back when you sign in. Local settings and drafts don't. If you'd rather keep stock Pinterest, patch with Change package name and the patched app installs beside it as a separate app with its own sign-in.
@@ -111,16 +111,16 @@ There are 59 patches. Where a patch has a switch, its description names the sett
 | `Hide closeup buttons` | Lets you hide the buttons on a pin you open, each with its own switch. That covers the back arrow and the visual search (lens) button that float over the picture, the like, comment, share and more buttons under it, the Remix button, the Visit site button, the Made with Shuffles chip and the Remixed from line under a remixed pin. Another switch keeps the lens but drops its glow and the Search image label Pinterest puts on it for your first pins each day. Two more rows draw the red Save button smaller or paint it a color you pick, and another gives Pinterest's other red buttons, like Follow, that color too. Your phone's back gesture still leaves the pin, and Search image in the pin menu still works. They all start off. Turn them on in HushPinterest settings > Interface. |
 | `Hide comments` | Collapses the comments and comment previews under pins. It doesn't change who can comment on your pins. Good for a quieter pin page. Hide comment previews, a separate switch, hides only the previews and comment photos, so the comment box and the way into all comments stay. Another switch hides the suggested replies next to the comment box. All three start off. Turn them on in HushPinterest settings > Interface. |
 | `Hide creator name on pins` | Hides the creator's name and badge under a pin you open and keeps their picture, which still opens their profile. Starts off. Turn it on in HushPinterest settings > Interface. |
-| `Hide header buttons` | Hides the small icon buttons at the end of the top bar. Back buttons, text buttons and account controls stay. Good for a cleaner top bar. Starts off. Turn it on in HushPinterest settings > Interface. |
+| `Hide header buttons` | Hides the small icon buttons at the end of the top bar. Back buttons, text buttons and account controls stay. Good for a cleaner top bar. A second switch takes the Creator Hub button and board suggestions off your profile. Both start off. Turn them on in HushPinterest settings > Interface. |
 | `Hide Inbox updates` | Leaves the Updates section out of your Inbox, so it doesn't load. The pin ideas Pinterest puts there go, and so do the activity updates in that section. Your messages stay. Starts off. Turn it on in HushPinterest settings > Notifications. |
-| `Hide navigation buttons` | Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Starts off. Turn them on in HushPinterest settings > Interface. |
+| `Hide navigation buttons` | Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. Starts off. Turn them on in HushPinterest settings > Interface. |
 | `Hide pin author` | Removes the creator's whole row, picture and name included, from under a pin you open. Starts off. Turn it on in HushPinterest settings > Interface. |
 | `Hide pin title and description` | Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. Two more switches take the title and the "..." button off the pins in Home, search, boards and related pins. Long-pressing a pin still opens its menu. They all start off. Turn them on in HushPinterest settings > Interface. |
-| `Hide pop-up banners` | Closes pop-up banners such as "Shop recommended merchants" the way their X does, so Pinterest records that you dismissed them. A second switch hides the bar at the top that says you're offline, then back online. Both start off. Turn them on in HushPinterest settings > Interface. |
+| `Hide pop-up banners` | Closes pop-up banners such as "Shop recommended merchants" the way their X does, so Pinterest records that you dismissed them. A second switch hides the bar at the top that says you're offline, then back online. A third turns down Pinterest's how-to tips, the first-time tours it shows again and the "Invite collaborators" pop-up after you save. All start off. Turn them on in HushPinterest settings > Interface. |
 | `Hide related pins` | Leaves the grid of related pins out from under a pin you open, so it doesn't load. The pin, its comments and its buttons stay. Starts off. Turn it on in HushPinterest settings > Interface. |
 | `Hide save toasts` | Stops the pop-up Pinterest shows after you save a pin, such as the Saved to your board message or a suggestion to follow the creator. The pin is still saved. A second switch does the same for the messages after a download. Starts off. Turn them on in HushPinterest settings > Interface. |
 | `Hide search history` | Hides your recent searches on the search screen of this phone. It doesn't delete your account's search history. A second switch leaves only the search bar on the Search page, and a third hides the colored suggested searches under the search bar on search results. All start off. Turn them on in HushPinterest settings > Interface. |
-| `Hide shopping and product pins` | Hides shoppable pins, shopping stories, featured boards and the Shop the look section under a pin. Good if you want to browse ideas, not products. Starts off. Turn it on in HushPinterest settings > Feed. |
+| `Hide shopping and product pins` | Hides shoppable pins, shopping stories, other people's shop boards and the Shop the look section under a pin. Your own boards stay. A second switch hides pins tagged Paid link. Good if you want to browse ideas, not products. Both start off. Turn them on in HushPinterest settings > Feed. |
 | `Hide suggested boards` | Hides the board Pinterest suggests under your own boards when you save a pin, such as one it offers to make for you. Your boards and Profile stay. Starts off. Turn it on in HushPinterest settings > Interface. |
 | `Hide survey prompts` | Turns down Pinterest's "Got a minute?" survey invite before it pops up, the same way tapping Maybe later does, so the same survey doesn't come back. Advertiser-sponsored polls don't pop up either. Starts off. Turn it on in HushPinterest settings > Interface. |
 | `Hide topic suggestions` | Hides the Ideas you might love row of topic bubbles under pins, without leaving a gap. Comments and related pins stay. Starts off. Turn it on in HushPinterest settings > Interface. |
@@ -155,7 +155,7 @@ Every patch but GmsCore support, Spoof signature for Google sign-in and Change p
   - Over your own patched copy, it fails when the new build was signed with a different key, usually after reinstalling Manager or moving to a new phone. Restore your old key under **Settings > System > Import & export > Signing key** in Manager and patch again, or uninstall the patched copy first (its settings go with it). Back that key up once and every later update installs over the top.
   - If Android says it isn't allowed to install unknown apps from this source, it's asking once for whichever app opened the APK. Tap **Settings** on that prompt and allow Morphe Manager, or the file manager you used.
   - For any other message, open an issue with the exact wording plus your phone model and Android version.
-- **Manager rejects the APK, or a patch fails.** Use Pinterest 14.45.0, version code 14458020, unmodified. Each patch finds its code by what it does in that build, and Pinterest renames almost everything between releases, so a patch that can't find its spot stops instead of patching the wrong place.
+- **Manager rejects the APK, or a patch fails.** Use Pinterest 14.46.0, version code 14468010, unmodified. Each patch finds its code by what it does in that build, and Pinterest renames almost everything between releases, so a patch that can't find its spot stops instead of patching the wrong place.
 - **Google sign-in fails.** Use your email and a Pinterest password. See [Signing in](#signing-in).
 
 ### Reporting a problem
@@ -179,15 +179,15 @@ Disable analytics stops Pinterest's usage uploads, the AppsFlyer and Bugsnag tra
 | Field | Value |
 | --- | --- |
 | Package | `com.pinterest` |
-| Version | Pinterest 14.45.0 |
-| Version code | `14458020` |
+| Version | Pinterest 14.46.0 |
+| Version code | `14468010` |
 | APK | APKMirror's universal APK (`.apk`) |
 | Minimum Android version | Android 10 |
 
 Each release patches its own build only, so an older Pinterest is refused. SHA-256 of the stock APK the patches were checked against:
 
 ```text
-14458020  44b55011fa101614cd343bd356257345808d5c05ba8a5e23cf1dd4856c131c7a
+14468010  b63eb2217df4f8f629cd91d205640df0a58f55810bfc88f1b54721a13f0cacc8
 ```
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\pinterest.apk`. Other Pinterest versions aren't supported.

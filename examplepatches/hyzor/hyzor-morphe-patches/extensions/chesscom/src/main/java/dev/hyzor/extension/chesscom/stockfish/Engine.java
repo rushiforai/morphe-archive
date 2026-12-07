@@ -2,7 +2,7 @@
  * Copyright 2026 PrathxmOp
  * https://github.com/PrathxmOp/Prathxm-Patches
  *
- * Ported into Noam's chess.com patches (GPL-3.0).
+ * Ported into hyzor's chess.com patches (GPL-3.0).
  */
 
 package dev.hyzor.extension.chesscom.stockfish;
@@ -23,7 +23,7 @@ import java.util.List;
 import dev.hyzor.extension.chesscom.Utils;
 
 /**
- * Stockfish as a child process spoken to over UCI. The binary ships as lib/arm64-v8a/libstockfish.so
+ * Stockfish as a child process spoken to over UCI. The binary ships as lib/<abi>/libstockfish.so
  * so Android extracts it into the native library folder, the one place an app may run a program from.
  */
 /**
@@ -96,7 +96,7 @@ public final class Engine {
     public boolean start(Context context) {
         File binary = new File(context.getApplicationInfo().nativeLibraryDir, "libstockfish.so");
         if (!binary.canExecute()) {
-            Utils.log("Stockfish is not in " + binary.getParent());
+            Utils.log("Stockfish is not in " + binary.getParent() + ": no engine was patched for this device's ABI");
             return false;
         }
         try {

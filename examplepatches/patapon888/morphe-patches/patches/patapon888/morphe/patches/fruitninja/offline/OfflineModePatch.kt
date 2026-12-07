@@ -60,6 +60,10 @@ val offlineModePatch = resourcePatch(
                 // app can't use its Play Games account, so it would sign in to a new empty PlayFab account
                 // whose server data then replaces the local save.
                 LibraryEdit(0x32C3270, "fe57bea9 f44f01a9 157e00f0", "e20301aa 211040f9 ca010014"),
+                // halfbrickPlusSystem.StartFetch coroutine: no Firebase Remote Config fetch, it goes straight to
+                // FetchComplete (which activates the cached config). Without network, the fetch task may
+                // never complete, and the loading screen waits for it forever (black screen).
+                LibraryEdit(0x2D843F0, "e0031faa", "1d000014"), // mov x0, xzr -> b to the FetchComplete call
                 // UnitySocialAuthWrapper.Authenticate coroutine ends at once: no Play Games sign-in pop-up.
                 LibraryEdit(0x1D2B990, "e80f1bfc fe6701a9", RETURN_FALSE),
                 // BankPlayerDataObject.ApplyDelta reads TotalEarned[code], which throws when a save has no

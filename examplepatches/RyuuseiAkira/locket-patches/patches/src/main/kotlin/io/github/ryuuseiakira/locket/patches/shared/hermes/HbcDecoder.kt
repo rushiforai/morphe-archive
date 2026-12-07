@@ -12,12 +12,17 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL_DI
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL_DIRECT_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CATCH
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_ASYNC_CLOSURE
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_ASYNC_CLOSURE_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_GENERATOR
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_GENERATOR_CLOSURE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_GENERATOR_CLOSURE_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_GENERATOR_LONG_INDEX
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DECLARE_GLOBAL_VAR
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEL_BY_ID
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEL_BY_ID_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_ID
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_ID_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_ID_SHORT
@@ -29,6 +34,8 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT_L
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_PARAM
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_PARAM_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_BY_ID
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_BY_ID_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_BY_ID
@@ -39,6 +46,8 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RESUME_GENERATOR
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RET
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_START_GENERATOR
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_THROW
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_THROW_IF_HAS_RESTRICTED_GLOBAL_PROPERTY
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_TRY_GET_BY_ID
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_TRY_GET_BY_ID_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_TRY_PUT_BY_ID
@@ -57,6 +66,7 @@ internal data class GetByIdMatch(
 internal data class PutByIdMatch(
     val objReg: Int,
     val valReg: Int,
+    val cacheIdx: Int,
     val stringId: Int,
     val len: Int,
 )
@@ -147,6 +157,7 @@ internal object HbcDecoder {
             PutByIdMatch(
                 objReg = code[pos + 1].toInt() and 0xff,
                 valReg = code[pos + 2].toInt() and 0xff,
+                cacheIdx = code[pos + 3].toInt() and 0xff,
                 stringId = HbcOpcodes.readU16Le(code, pos + 4),
                 len = 6,
             )
@@ -155,6 +166,7 @@ internal object HbcDecoder {
             PutByIdMatch(
                 objReg = code[pos + 1].toInt() and 0xff,
                 valReg = code[pos + 2].toInt() and 0xff,
+                cacheIdx = code[pos + 3].toInt() and 0xff,
                 stringId = HbcOpcodes.readU32Le(code, pos + 4).toInt(),
                 len = 8,
             )
@@ -223,10 +235,10 @@ internal object HbcDecoder {
         generatorsOnly: Boolean? = null,
     ): ClosureMatch? {
         val m = when (code[pos]) {
-            OP_CREATE_CLOSURE -> if (pos + 5 <= codeEnd) {
+            OP_CREATE_CLOSURE, OP_CREATE_ASYNC_CLOSURE -> if (pos + 5 <= codeEnd) {
                 ClosureMatch(code[pos + 1].toInt() and 0xff, code[pos + 2].toInt() and 0xff, HbcOpcodes.readU16Le(code, pos + 3), false, 5)
             } else null
-            OP_CREATE_CLOSURE_LONG_INDEX -> if (pos + 7 <= codeEnd) {
+            OP_CREATE_CLOSURE_LONG_INDEX, OP_CREATE_ASYNC_CLOSURE_LONG_INDEX -> if (pos + 7 <= codeEnd) {
                 ClosureMatch(code[pos + 1].toInt() and 0xff, code[pos + 2].toInt() and 0xff, HbcOpcodes.readU32Le(code, pos + 3).toInt(), false, 7)
             } else null
             OP_CREATE_GENERATOR_CLOSURE, OP_CREATE_GENERATOR -> if (pos + 5 <= codeEnd) {
@@ -301,15 +313,17 @@ internal object HbcDecoder {
 
     /** Returns string ID referenced by an instruction at [pos], if it carries a string/identifier operand. */
     fun extractStringId(code: ByteArray, pos: Int, codeEnd: Int = code.size): Int? = when (code[pos]) {
+        OP_DECLARE_GLOBAL_VAR, OP_THROW_IF_HAS_RESTRICTED_GLOBAL_PROPERTY ->
+            if (pos + 5 <= codeEnd) HbcOpcodes.readU32Le(code, pos + 1).toInt() else null
         OP_GET_BY_ID_SHORT -> if (pos + 5 <= codeEnd) code[pos + 4].toInt() and 0xff else null
         OP_GET_BY_ID, OP_TRY_GET_BY_ID, OP_PUT_BY_ID, OP_TRY_PUT_BY_ID ->
             if (pos + 6 <= codeEnd) HbcOpcodes.readU16Le(code, pos + 4) else null
         OP_GET_BY_ID_LONG, OP_TRY_GET_BY_ID_LONG, OP_PUT_BY_ID_LONG, OP_TRY_PUT_BY_ID_LONG ->
             if (pos + 8 <= codeEnd) HbcOpcodes.readU32Le(code, pos + 4).toInt() else null
         OP_PUT_NEW_OWN_BY_ID_SHORT -> if (pos + 4 <= codeEnd) code[pos + 3].toInt() and 0xff else null
-        OP_PUT_NEW_OWN_BY_ID, OP_PUT_NEW_OWN_NE_BY_ID ->
+        OP_PUT_NEW_OWN_BY_ID, OP_PUT_NEW_OWN_NE_BY_ID, OP_DEL_BY_ID ->
             if (pos + 5 <= codeEnd) HbcOpcodes.readU16Le(code, pos + 3) else null
-        OP_PUT_NEW_OWN_BY_ID_LONG, OP_PUT_NEW_OWN_NE_BY_ID_LONG ->
+        OP_PUT_NEW_OWN_BY_ID_LONG, OP_PUT_NEW_OWN_NE_BY_ID_LONG, OP_DEL_BY_ID_LONG ->
             if (pos + 7 <= codeEnd) HbcOpcodes.readU32Le(code, pos + 3).toInt() else null
         OP_LOAD_CONST_STRING -> if (pos + 4 <= codeEnd) HbcOpcodes.readU16Le(code, pos + 2) else null
         OP_LOAD_CONST_STRING_LONG_INDEX -> if (pos + 6 <= codeEnd) HbcOpcodes.readU32Le(code, pos + 2).toInt() else null
@@ -318,6 +332,8 @@ internal object HbcDecoder {
 
     /** Returns the string ID if the instruction requires `StringKind::Identifier` in Hermes VM. */
     fun extractRequiredIdentifierId(code: ByteArray, pos: Int, codeEnd: Int = code.size): Int? = when (code[pos]) {
+        OP_DECLARE_GLOBAL_VAR,
+        OP_THROW_IF_HAS_RESTRICTED_GLOBAL_PROPERTY,
         OP_GET_BY_ID_SHORT,
         OP_GET_BY_ID,
         OP_GET_BY_ID_LONG,
@@ -332,6 +348,8 @@ internal object HbcDecoder {
         OP_PUT_NEW_OWN_BY_ID_LONG,
         OP_PUT_NEW_OWN_NE_BY_ID,
         OP_PUT_NEW_OWN_NE_BY_ID_LONG,
+        OP_DEL_BY_ID,
+        OP_DEL_BY_ID_LONG,
         -> extractStringId(code, pos, codeEnd)
         else -> null
     }
@@ -378,12 +396,25 @@ internal object HbcDecoder {
         return false
     }
 
+    fun findGeneratorResumeOffset(code: ByteArray): Int {
+        if (code.size < 12 || code[0] != OP_START_GENERATOR) return -1
+        var pos = 1
+        while (pos < code.size && (code[pos] == OP_LOAD_PARAM || code[pos] == OP_LOAD_PARAM_LONG)) {
+            val step = HbcOpcodes.stepInstruction(code, pos, code.size)
+            if (step <= 0 || pos + step > code.size) return -1
+            pos += step
+        }
+        return if (pos + 3 <= code.size && code[pos] == OP_RESUME_GENERATOR) pos else -1
+    }
+
     fun generatorPostResumeOffset(code: ByteArray): Int {
-        if (code.size < 12 || code[0] != OP_START_GENERATOR || code[1] != OP_RESUME_GENERATOR) return -1
-        val afterResume = 4
+        val resumePos = findGeneratorResumeOffset(code)
+        if (resumePos < 0) return -1
+        val afterResume = resumePos + 3
+        if (afterResume >= code.size) return -1
         val afterBranch = when (code[afterResume]) {
-            OP_JMP_TRUE -> afterResume + 3
-            OP_JMP_TRUE_LONG -> afterResume + 6
+            OP_JMP_TRUE -> if (afterResume + 3 <= code.size) afterResume + 3 else return -1
+            OP_JMP_TRUE_LONG -> if (afterResume + 6 <= code.size) afterResume + 6 else return -1
             else -> return -1
         }
         return if (afterBranch + 5 <= code.size) afterBranch else -1
@@ -445,6 +476,7 @@ internal object HbcDecoder {
         fromRelPc: Int,
         maxLocalRegs: Int,
         excluded: Set<Int>,
+        frameSize: Int = -1,
     ): Int {
         val roots = ArrayList<Int>(4)
         roots.add(fromRelPc)
@@ -457,12 +489,17 @@ internal object HbcDecoder {
         }
         for (candidate in (maxLocalRegs - 1) downTo 0) {
             if (candidate in excluded) continue
-            if (!canReadBeforeWrite(code, roots, candidate)) return candidate
+            if (!canReadBeforeWrite(code, roots, candidate, frameSize)) return candidate
         }
         throw IllegalArgumentException("No dead scratch register available below $maxLocalRegs.")
     }
 
-    fun canReadBeforeWrite(code: ByteArray, roots: List<Int>, targetReg: Int): Boolean {
+    fun canReadBeforeWrite(
+        code: ByteArray,
+        roots: List<Int>,
+        targetReg: Int,
+        frameSize: Int = -1,
+    ): Boolean {
         val visited = HashSet<Int>()
         val queue = ArrayDeque<Int>()
         for (root in roots) {
@@ -471,7 +508,7 @@ internal object HbcDecoder {
         while (queue.isNotEmpty()) {
             val pc = queue.removeFirst()
             if (pc !in 0 until code.size) continue
-            val access = HbcOpcodes.instructionRegAccess(code, pc, code.size)
+            val access = HbcOpcodes.instructionRegAccess(code, pc, code.size, frameSize)
             if (targetReg in access.reads) return true
             if (targetReg in access.writes) continue
 
@@ -486,7 +523,7 @@ internal object HbcDecoder {
                     val next = pc + len
                     if (next in 0 until code.size && visited.add(next)) queue.addLast(next)
                 }
-            } else if (op != (OP_RET.toInt() and 0xff) && op != 0x5e && op != 0x00) {
+            } else if (op != (OP_RET.toInt() and 0xff) && op != (OP_THROW.toInt() and 0xff) && op != 0x00) {
                 val next = pc + len
                 if (next in 0 until code.size && visited.add(next)) queue.addLast(next)
             }
@@ -501,6 +538,7 @@ internal object HbcDecoder {
         maxLocalRegs: Int,
         count: Int,
         excluded: Set<Int>,
+        frameSize: Int = -1,
     ): List<Int> {
         val roots = ArrayList<Int>(4)
         roots.add(fromRelPc)
@@ -514,7 +552,7 @@ internal object HbcDecoder {
         val result = ArrayList<Int>(count)
         for (candidate in (maxLocalRegs - 1) downTo 0) {
             if (candidate in excluded) continue
-            if (!canReadBeforeWrite(code, roots, candidate)) {
+            if (!canReadBeforeWrite(code, roots, candidate, frameSize)) {
                 result.add(candidate)
                 if (result.size == count) return result
             }

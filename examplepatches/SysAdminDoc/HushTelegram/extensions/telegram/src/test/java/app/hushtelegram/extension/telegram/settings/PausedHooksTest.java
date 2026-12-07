@@ -115,6 +115,7 @@ public class PausedHooksTest {
     public static class IdScope {
         @Implementation protected static android.view.View nativeAddRow(Object menu, String text) {
             android.widget.TextView row = new android.widget.TextView(((android.view.View) menu).getContext());
+            row.setText(text);
             ((android.widget.FrameLayout) menu).addView(row);
             return row;
         }
@@ -242,7 +243,9 @@ public class PausedHooksTest {
         probes.put(PatchFamily.SHOW_LOCAL_IDS, Arrays.asList(() -> {
             android.widget.FrameLayout menu = new android.widget.FrameLayout(RuntimeEnvironment.getApplication());
             app.hushtelegram.extension.telegram.misc.LocalIds.addToProfile(menu, 42, 0);
-            return menu.getChildCount() == 1;
+            // The ID row goes first; other switches (Ignore in groups) add rows of their own under it.
+            return menu.getChildCount() > 0
+                    && "User ID 42".equals(((android.widget.TextView) menu.getChildAt(0)).getText().toString());
         }, () -> app.hushtelegram.extension.telegram.misc.ProfileDcForTests.row(
                 new android.widget.FrameLayout(RuntimeEnvironment.getApplication())),
                 app.hushtelegram.extension.telegram.misc.SpecialContactsForTests::records));
@@ -397,9 +400,10 @@ public class PausedHooksTest {
         // A mention in a muted chat stays quiet.
         probes.put(PatchFamily.IGNORE_MUTED_MENTIONS, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.MutedMentionsForTests.on()));
-        // A blocked person's group messages are left out.
-        probes.put(PatchFamily.HIDE_BLOCKED_IN_GROUPS, Collections.singletonList(
-                () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.on()));
+        // A blocked person's group messages are left out, and so are an ignored person's.
+        probes.put(PatchFamily.HIDE_BLOCKED_IN_GROUPS, Arrays.asList(
+                () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.on(),
+                () -> app.hushtelegram.extension.telegram.misc.BlockedSendersForTests.ignoreListOn()));
         // Messages that match a filter are left out.
         probes.put(PatchFamily.HIDE_BY_KEYWORD, Collections.singletonList(
                 () -> app.hushtelegram.extension.telegram.misc.MessageFiltersForTests.on()));

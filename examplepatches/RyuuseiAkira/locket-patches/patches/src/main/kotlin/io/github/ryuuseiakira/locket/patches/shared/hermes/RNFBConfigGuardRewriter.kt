@@ -6,7 +6,7 @@ package io.github.ryuuseiakira.locket.patches.shared.hermes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.MAX_SMALL_FRAME_SIZE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UNDEFINED
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_NULL
 
 /**
  * Emits a cached synchronous runtime toggle check against `LocketPatchesRuntime`'s published
@@ -49,9 +49,10 @@ internal object RNFBConfigGuardRewriter {
             "Bundle lacks both '__turboModuleProxy' and 'nativeModuleProxy' strings."
         }
 
-        val lblTryLegacy = asm.createLabel("tryLegacy")
-        val lblHaveModule = asm.createLabel("haveModule")
-        val lblTryDirect = asm.createLabel("tryDirect")
+        val lblTryLegacy = if (turboProxyId != null && legacyProxyId != null) asm.createLabel("tryLegacy") else null
+        val lblTryDirect = if (legacyProxyId != null && getConstantsId != null) asm.createLabel("tryDirect") else null
+        val needsCacheBlock = (turboProxyId != null && getConstantsId != null) || legacyProxyId != null
+        val lblCacheConstants = if (needsCacheBlock) asm.createLabel("cacheConstants") else null
 
         // Fast path: r1 = global["RNFBConfigModule"]; if (r1) goto onLoaded
         asm.getGlobalObject(r0)
@@ -60,59 +61,62 @@ internal object RNFBConfigGuardRewriter {
         asm.jmpTrue(r1, onLoaded)
 
         // Cold path 1: Bridgeless / TurboModule: global.__turboModuleProxy("RNFBConfigModule")
+        // Never cache a raw TurboModule HostObject directly: require a truthy getConstants() object.
         if (turboProxyId != null) {
+            val onTurboMiss = lblTryLegacy ?: onMissing
             asm.getProp(dst = r1, obj = r0, keyScratchReg = r2, stringId = turboProxyId)
-            asm.jmpFalse(r1, if (legacyProxyId != null) lblTryLegacy else onMissing)
+            asm.jmpFalse(r1, onTurboMiss)
             asm.loadConstString(r2, moduleStrId)
             asm.call2(dst = r1, callee = r1, thisArg = r0, arg0 = r2)
-            if (legacyProxyId != null) {
-                asm.jmpTrue(r1, lblHaveModule)
+            asm.jmpFalse(r1, onTurboMiss)
+            if (getConstantsId != null) {
+                asm.getProp(dst = r2, obj = r1, keyScratchReg = r0, stringId = getConstantsId)
+                asm.jmpFalse(r2, onMissing)
+                asm.call1(dst = r0, callee = r2, thisArg = r1)
+                asm.jmpFalse(r0, onMissing)
+                asm.jmp(lblCacheConstants!!)
             } else {
-                asm.jmpFalse(r1, onMissing)
+                asm.jmp(onMissing)
             }
         }
 
         // Cold path 2: Old Architecture fallback: global.nativeModuleProxy?.["RNFBConfigModule"]
         if (legacyProxyId != null) {
-            asm.bind(lblTryLegacy)
+            if (lblTryLegacy != null) asm.bind(lblTryLegacy)
             asm.getProp(dst = r1, obj = r0, keyScratchReg = r2, stringId = legacyProxyId)
             asm.jmpFalse(r1, onMissing)
             asm.loadConstString(r2, moduleStrId)
             asm.getByVal(r1, r1, r2)
             asm.jmpFalse(r1, onMissing)
+
+            if (getConstantsId != null) {
+                asm.getProp(dst = r2, obj = r1, keyScratchReg = r0, stringId = getConstantsId)
+                asm.jmpFalse(r2, lblTryDirect!!)
+                asm.call1(dst = r0, callee = r2, thisArg = r1)
+                asm.jmpFalse(r0, lblTryDirect)
+                asm.jmp(lblCacheConstants!!)
+
+                // Direct module fallback strictly for legacy nativeModuleProxy when getConstants() is absent/falsy.
+                asm.bind(lblTryDirect)
+            }
+            asm.mov(r0, r1)
         }
 
-        // Cold path 3a: mod.getConstants() -> cache on global["RNFBConfigModule"]
-        if (turboProxyId != null && legacyProxyId != null) {
-            asm.bind(lblHaveModule)
-        }
-        if (getConstantsId != null) {
-            asm.getProp(dst = r2, obj = r1, keyScratchReg = r0, stringId = getConstantsId)
-            asm.jmpFalse(r2, lblTryDirect)
-            asm.call1(dst = r0, callee = r2, thisArg = r1)
-            asm.jmpFalse(r0, lblTryDirect)
-
-            // Cache truthy constants object on global["RNFBConfigModule"]
+        // Cache truthy constants object in r0 onto global["RNFBConfigModule"], return in r1.
+        if (lblCacheConstants != null) {
+            asm.bind(lblCacheConstants)
             asm.getGlobalObject(r1)
             asm.loadConstString(r2, moduleStrId)
             asm.putByVal(obj = r1, keyReg = r2, valReg = r0)
             asm.mov(r1, r0)
             asm.jmp(onLoaded)
         }
-
-        // Cold path 3b: direct module fallback when getConstants() is absent
-        if (getConstantsId != null) {
-            asm.bind(lblTryDirect)
-        }
-        asm.getGlobalObject(r0)
-        asm.loadConstString(r2, moduleStrId)
-        asm.putByVal(obj = r0, keyReg = r2, valReg = r1)
-        asm.jmp(onLoaded)
     }
 
     /**
-     * Reads `rConst[valueKeyId]` into [rDst] (using [rTmp] as scratch). If the key is absent
-     * (`=== undefined`), invokes [emitFallback] to populate [rDst] with the patch-time default.
+     * Reads `rConst[valueKeyId]` into [rDst] (using [rTmp] as scratch). If the key is nullish
+     * (`== null`, i.e. `null` or `undefined`), invokes [emitFallback] to populate [rDst] with the
+     * patch-time default (preserving falsy values `0`, `false`, and `""`).
      */
     fun emitReadConfigValue(
         asm: HbcAssembler,
@@ -128,8 +132,8 @@ internal object RNFBConfigGuardRewriter {
         val lblDone = asm.createLabel("cfgValDone")
         asm.loadConstString(rTmp, valueKeyId)
         asm.getByVal(rDst, rConst, rTmp)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, rTmp)
-        asm.jStrictNotEqual(rDst, rTmp, lblDone)
+        asm.loadConstOp(OP_LOAD_CONST_NULL, rTmp)
+        asm.jNotEqual(rDst, rTmp, lblDone)
         emitFallback(rDst)
         asm.bind(lblDone)
     }

@@ -1007,7 +1007,7 @@ Turn on Show if a profile follows you to use this choice.	请启用“显示账�
 Show it as an icon at the top	以图标显示在顶部
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	对方关注你时，在主页顶部的菜单旁加绿色勾勾，没有时加红色叉叉，取代文字或标签。点一下可查看 Instagram 提供的你们之间的其他信息.
-Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	隐藏从主页转发标签页打开的 Reel 下方的“添加评论”列。仍可通过评论按钮打开评论。
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	隐藏从主页转发标签页打开的 Reel 下方的“添加评论”列。仍可通过评论按钮打开评论。
 Hide the comment bar on all reels	隐藏所有 Reels 的评论栏
 Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	隐藏每则 Reel 下方的“添加评论”列，包括 Reels 标签页中的视频。仍可通过评论按钮打开评论。
 Keep the comment bar's space	保留评论栏的空间
@@ -2035,7 +2035,7 @@ AMOLED black	AMOLED 纯黑
 The glass takes Instagram's own colors, dark or light with its theme.	玻璃沿用 Instagram 自己的颜色，随 Instagram 显示深色或浅色。
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	无论 Instagram 是深色还是浅色，都显示磨砂白玻璃，上面的标签图标为深色。
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	无论 Instagram 是深色还是浅色，都显示深灰色玻璃，上面的标签图标为白色。
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	无光泽的黑色胶囊，适合 AMOLED 屏幕。调低“染色强度”可透出后方的内容。
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	无光泽的黑色胶囊，适合 AMOLED 屏幕。Instagram 为浅色主题时变为白色磨砂玻璃。调低“染色强度”可透出后方的内容。
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	玻璃采用 Android 从你的壁纸选取的强调色。需要 Android 12 或更高版本。较旧的手机保留 Instagram 默认颜色。
 The glass takes the color you type under Custom tint color.	玻璃采用你在“自订染色颜色”输入的颜色。
 Custom tint color	自订染色颜色
@@ -3752,3 +3752,11 @@ Stopped there, that took too long	花太久了，停在这里
 Save chat photos and videos	保存聊天照片和视频
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	在聊天中长按照片或视频的菜单内添加“保存”。以只能看一次或可重播方式发送的照片与视频不会提供此选项，即使开启了“保留在聊天”也一样。
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	在搜索中的 Reel 保留标签栏
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	从搜索或探索打开的 Reel 播放时下方保留标签栏，进度条位于标签栏上方.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	长按时不打开菜单
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	长按 Reel 不再打开 Instagram 的菜单。按住边缘仍会以 2 倍速播放，开启“长按时显示浮动按钮”时仍会显示其按钮.

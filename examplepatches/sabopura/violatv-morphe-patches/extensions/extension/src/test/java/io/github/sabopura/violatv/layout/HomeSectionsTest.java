@@ -58,37 +58,39 @@ public class HomeSectionsTest {
 
     @Test
     public void eachStepHidesMoreThanTheOneBefore() {
-        assertFalse(HomeSections.resumeWatching());
+        List<String> items = Arrays.asList("a", "b");
+        assertSame(items, HomeSections.resumeWatching(items));
         assertFalse(HomeSections.hides(1));
         hide("watched");
-        assertTrue(HomeSections.resumeWatching());
-        assertTrue(HomeSections.offline());
+        assertTrue(HomeSections.resumeWatching(items).isEmpty());
+        assertTrue(HomeSections.offline(items).isEmpty());
         assertFalse(HomeSections.hides(2));
-        assertFalse(HomeSections.recommended());
+        assertSame(items, HomeSections.recommended(items));
         assertFalse(HomeSections.hidesLiveTab());
         hide("extras");
         assertTrue(HomeSections.hides(2));
-        assertFalse(HomeSections.recommended());
+        assertSame(items, HomeSections.recommended(items));
         hide("followed_live");
-        assertTrue(HomeSections.recommended());
+        assertTrue(HomeSections.recommended(items).isEmpty());
         assertTrue(HomeSections.hidesLiveTab());
-        assertTrue(HomeSections.offline());
+        assertTrue(HomeSections.offline(items).isEmpty());
     }
 
     @Test
     public void eachPartGoesWithoutTheOthers() {
+        List<String> items = Arrays.asList("a");
         Switches.set(Features.INTERFACE_HIDE_HOME_SECTIONS, true);
         Switches.tick(WATCHED, false);
         Switches.tick(RECOMMENDED, true);
-        assertTrue(HomeSections.recommended());
+        assertTrue(HomeSections.recommended(items).isEmpty());
         assertTrue(HomeSections.hidesLiveTab());
-        assertFalse(HomeSections.resumeWatching());
+        assertSame(items, HomeSections.resumeWatching(items));
         assertFalse(HomeSections.hides(2));
         Switches.tick(RECOMMENDED, false);
         Switches.tick(EXTRAS, true);
         assertTrue(HomeSections.hides(2));
-        assertFalse(HomeSections.offline());
-        assertFalse(HomeSections.recommended());
+        assertSame(items, HomeSections.offline(items));
+        assertSame(items, HomeSections.recommended(items));
     }
 
     @Test
@@ -180,16 +182,16 @@ public class HomeSectionsTest {
             settings.when(() -> Settings.checked(org.mockito.ArgumentMatchers.anyInt())).thenThrow(new IllegalStateException("broken"));
             // Without self-repair each call fails on its own and answers as Twitch would.
             assertTrue(HomeSections.flag(arguments, HomeSections.STORIES_FLAG));
-            assertFalse(HomeSections.resumeWatching());
-            assertFalse(HomeSections.offline());
-            assertFalse(HomeSections.recommended());
+            assertSame(recaps, HomeSections.resumeWatching(recaps));
+            assertSame(recaps, HomeSections.offline(recaps));
+            assertSame(recaps, HomeSections.recommended(recaps));
             assertSame(recap, HomeSections.recap(recap));
             assertEquals(Arrays.asList(shelf, "x"), feed(Arrays.asList(shelf), Arrays.asList("x")));
             assertSame(recaps, drawn(HomeSections.RECAPS_SHELF_KEY, recaps));
             assertArrayEquals(CONTINUE_WATCHING, HomeSections.response(CONTINUE_WATCHING));
             assertFalse(Guard.failed(Features.INTERFACE_HIDE_HOME_SECTIONS));
             settings.when(() -> Settings.enabled(Features.CORE_SELF_REPAIR)).thenReturn(true);
-            assertFalse(HomeSections.resumeWatching());
+            assertSame(recaps, HomeSections.resumeWatching(recaps));
         }
         assertTrue(Guard.failed(Features.INTERFACE_HIDE_HOME_SECTIONS));
     }

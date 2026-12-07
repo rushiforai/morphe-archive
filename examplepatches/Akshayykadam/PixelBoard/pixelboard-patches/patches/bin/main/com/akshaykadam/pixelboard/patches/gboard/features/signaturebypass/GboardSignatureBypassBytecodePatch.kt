@@ -26,7 +26,9 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.isFieldReference
 import com.akshaykadam.pixelboard.patches.gboard.shared.isLiteralWrite
 import com.akshaykadam.pixelboard.patches.gboard.shared.isMethodReference
 import com.akshaykadam.pixelboard.patches.gboard.shared.isOpcode
-import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD_SIGNATURE_BYPASS
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 
 private const val SIGNATURE_UTILS_CLASS = "Lrpv;"
 private const val SIGNATURE_UTILS_CLASS_1831 = "Lajpz;"
@@ -38,9 +40,14 @@ private const val SIGNATURE_UTILS_CLASS_1863_RELEASE = "Lrzu;"
 internal val gboardSignatureBypassBytecodePatch = bytecodePatch(
     description = "Force bypass Gboard signature whitelist checks."
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(COMPATIBILITY_GBOARD_SIGNATURE_BYPASS)
 
     execute {
+        if (packageMetadata.versionName == GBOARD_18610_RELEASE ||
+            packageMetadata.versionName == GBOARD_1883_RELEASE
+        ) {
+            return@execute
+        }
         injectSignatureBypass()
     }
 }

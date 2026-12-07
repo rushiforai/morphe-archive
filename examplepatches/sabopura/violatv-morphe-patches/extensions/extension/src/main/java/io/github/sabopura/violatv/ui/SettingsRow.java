@@ -20,6 +20,8 @@ public final class SettingsRow {
     private static final int DEFAULTS_NO_TRAILING = 0x10;
 
     private static String preferences;
+    /** The language [preferences] was read in: the app's language can change while it runs (QA 1.1.0, R3-60). */
+    private static String language;
     private static int icon;
 
     private SettingsRow() {
@@ -47,7 +49,9 @@ public final class SettingsRow {
 
     /** Whether this is the Preferences row, and Twitch has the icon ViolaTV's row needs. */
     static boolean isPreferences(String title, int rowIcon) {
-        if (preferences == null) {
+        String now = Locale.getDefault().toLanguageTag();
+        if (preferences == null || !now.equals(language)) {
+            language = now;
             Context context = App.context();
             Resources resources = context.getResources();
             String owner = resources.getResourcePackageName(rowIcon);

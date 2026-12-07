@@ -999,7 +999,7 @@ Turn on Show if a profile follows you to use this choice.	Hãy bật Hiện tran
 Show it as an icon at the top	Hiện dạng biểu tượng ở trên cùng
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	Đặt dấu tích xanh lá cạnh menu ở đầu trang cá nhân khi tài khoản đó theo dõi bạn và dấu X đỏ khi không theo dõi, thay cho dòng chữ hoặc nhãn. Chạm vào để xem những gì khác Instagram đã cho biết về hai bạn.
-Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Ẩn thanh Thêm bình luận bên dưới reel bạn mở từ mục đăng lại của một trang cá nhân. Nút bình luận vẫn mở phần bình luận.
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Ẩn thanh Thêm bình luận bên dưới reel bạn mở từ mục đăng lại của một trang cá nhân. Nút bình luận vẫn mở phần bình luận.
 Hide the comment bar on all reels	Ẩn thanh bình luận trên mọi reel
 Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Ẩn thanh Thêm bình luận bên dưới mọi reel, kể cả trong tab Reels. Nút bình luận vẫn mở phần bình luận.
 Keep the comment bar's space	Giữ chỗ của thanh bình luận
@@ -1947,7 +1947,7 @@ AMOLED black	Đen AMOLED
 The glass takes Instagram's own colors, dark or light with its theme.	Kính lấy màu của chính Instagram, tối hoặc sáng theo Instagram.
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	Kính trắng mờ dù Instagram tối hay sáng, với biểu tượng tab màu tối trên đó.
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	Kính xám đậm dù Instagram tối hay sáng, với biểu tượng tab màu trắng trên đó.
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	Viên thanh màu đen không bóng, cho màn hình AMOLED. Độ đậm màu thấp hơn sẽ để lộ phía sau.
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	Viên thanh màu đen không bóng, cho màn hình AMOLED. Khi Instagram ở giao diện sáng, nó chuyển thành kính trắng mờ. Độ đậm màu thấp hơn sẽ để lộ phía sau.
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	Kính lấy màu nhấn mà Android chọn từ hình nền của bạn. Android 12 trở lên. Điện thoại cũ hơn giữ màu của Instagram.
 The glass takes the color you type under Custom tint color.	Kính lấy màu bạn nhập trong Màu kính tùy chỉnh.
 Custom tint color	Màu kính tùy chỉnh
@@ -3664,3 +3664,11 @@ Stopped there, that took too long	Đã dừng ở đây vì mất quá lâu
 Save chat photos and videos	Lưu ảnh và video trong đoạn chat
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Thêm Lưu vào menu hiện khi bạn nhấn giữ ảnh hoặc video trong cuộc trò chuyện. Ảnh hoặc video gửi dạng xem một lần hoặc xem lại được thì không bao giờ có mục này, kể cả khi bật Giữ trong cuộc trò chuyện.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	Giữ thanh tab ở reel từ Tìm kiếm
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	Reel bạn mở từ Tìm kiếm hoặc Khám phá sẽ phát với thanh tab bên dưới, và thanh tua nằm phía trên thanh đó.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	Không mở menu khi nhấn giữ
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	Nhấn giữ một reel sẽ không còn mở menu của Instagram. Giữ mép màn hình vẫn phát reel ở 2x, và Nút nổi khi nhấn giữ vẫn hiện các nút khi được bật.

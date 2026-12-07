@@ -1,0 +1,33 @@
+# Build outputs & Gradle
+.gradle/
+.kotlin/
+build/
+**/build/
+*.log
+local.properties
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# STRICTLY EXCLUDED: Never commit APKs, splits, keystores, or heavy binary models
+*.apk
+*.apks
+*.xapk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.pk8
+*.pem
+*.gguf
+mozc.data
+*.mpp
+
+# Prebuilt native libs & local release staging (never committed to git)
+patches/src/main/resources/panta/libs/
+release-assets/
+output/
+input/
+tmp/

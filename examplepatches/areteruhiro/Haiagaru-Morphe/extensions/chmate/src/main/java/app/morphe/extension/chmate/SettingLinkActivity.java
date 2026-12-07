@@ -1,65 +1,365 @@
 package app.morphe.extension.chmate;
-import android.app.*;import android.content.*;import android.net.Uri;import android.os.*;import android.view.View;import android.widget.*;import android.text.Editable;import android.text.TextWatcher;import java.util.*;
 
-/** All incoming links are resolved against real controls and confirmed before a user action is applied. */
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Incoming toggle actions use the existing settings controls and require explicit confirmation. */
 public final class SettingLinkActivity extends HaiagaruComposeActivity {
- private final ArrayList<SettingLinkEntry> entries=new ArrayList<>();private final Handler handler=new Handler(Looper.getMainLooper());
- private SettingLinkRequest request;private LinearLayout root,list;private TextView status;private EditText search;private boolean applied;
- private String[] categories;
- @Override public void onCreate(Bundle state){super.onCreate(state);applied=state!=null&&state.getBoolean("applied",false);
-  try{if(getIntent().getData()!=null)request=SettingLinkRequest.parse(getIntent().getData().toString());}
-  catch(IllegalArgumentException invalid){error(invalid.getMessage());return;}
-  root=new LinearLayout(this);root.setOrientation(1);int pad=(int)(16*getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);
-  Button close=new Button(this);close.setText("閉じる");close.setOnClickListener(v->finish());root.addView(close);
-  status=new TextView(this);status.setText("設定項目を読み込んでいます…");root.addView(status);
-  HaiagaruUi.showModel(this,request==null?"設定リンクを作成":"設定リンク",root);
-  categories=request!=null&&!request.category.isEmpty()?new String[]{request.category}:Arrays.stream(SettingsSections.Category.values()).map(Enum::name).toArray(String[]::new);
-  handler.post(()->load(0));
- }
- private void load(int index){if(isFinishing()||isDestroyed())return;
-  if(index<categories.length){try{entries.addAll(SettingLinkCatalog.category(this,categories[index]));}catch(RuntimeException failure){android.util.Log.w("Haiagaru","Setting link category unavailable: "+categories[index],failure);}
-   handler.postDelayed(()->load(index+1),16);return;}
-  if(request==null){catalog();return;}
-  ArrayList<SettingLinkEntry> found=new ArrayList<>();for(SettingLinkEntry entry:entries)if(entry.matches(request))found.add(entry);
-  if(found.size()!=1){error(found.isEmpty()?"この版・構成では対応する設定が見つかりません。":"同名の設定が複数あります。カテゴリ付きのリンクを作成してください。");return;}
-  SettingLinkEntry entry=found.get(0);
-  if(request.value==null){openSetting(entry);return;}
-  if(!entry.toggle()){error("この設定はオン／オフする項目ではありません。「設定を開く」リンクを使用してください。");return;}
-  if(applied){status.setText("設定リンクを適用しました："+entry.label);return;}
-  CompoundButton control=(CompoundButton)entry.control;
-  status.setText(entry.label+"\n現在："+(control.isChecked()?"オン":"オフ")+" → 変更後："+(request.value?"オン":"オフ")+"\n\n「適用」を押すまで設定は変更しません。");
-  Button open=new Button(this);open.setText("設定を開く");open.setOnClickListener(v->openSetting(entry));root.addView(open);
-  Button apply=new Button(this);apply.setText("適用");root.addView(apply);apply.setEnabled(entry.available());
-  if(!entry.available())status.append("\nこの項目は現在変更できません。設定画面で親の項目などを確認してください。");
-  apply.setOnClickListener(v->{if(!entry.available())return;
-   if(control.isChecked()!=request.value)control.performClick();
-   if(control.isChecked()!=request.value){status.append("\n変更できませんでした。設定画面を確認してください。");return;}
-   applied=true;apply.setEnabled(false);status.setText(entry.label+"を"+(request.value?"オン":"オフ")+"にしました。\n反映方法は元の設定画面の説明に従ってください。");
-  });
- }
- private void catalog(){
-  status.setText("設定を選び、「設定を開く」またはオン／オフのリンクをコピーできます。数値・文字列・選択肢・操作ボタンは「設定を開く」に対応します。");
-  search=new EditText(this);search.setSingleLine(true);search.setHint("設定名で検索");root.addView(search);
-  ScrollView scroll=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(1);scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-  search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){render();}public void afterTextChanged(Editable e){}});render();
- }
- private void render(){list.removeAllViews();String query=search.getText().toString();int count=0;
-  for(SettingLinkEntry entry:entries){if(!SettingsSections.matches(entry.label+" "+entry.category,query))continue;
-   if(count++>=60){TextView more=new TextView(this);more.setText("設定名を入力して絞り込んでください。");list.addView(more);break;}
-   Button button=new Button(this);button.setAllCaps(false);button.setText(entry.label+"\n"+SettingsSections.Category.valueOf(entry.category).ja);button.setOnClickListener(v->copyActions(entry));list.addView(button);
-  }
- }
- private void copyActions(SettingLinkEntry entry){String[] actions=entry.toggle()?new String[]{"設定を開く","オンにする","オフにする"}:new String[]{"設定を開く"};
-  new HaiagaruDialog.Builder(this).setTitle(entry.label).setItems(actions,(d,index)->{
-   SettingLinkRequest link=new SettingLinkRequest(entry.label,entry.category,index==0?null:index==1);
-   new HaiagaruDialog.Builder(this).setTitle("リンクの形式").setItems(new String[]{"設定リンクURL","書き込み用の文字列","AndroidインテントURL"},(dialog,format)->{
-    String text=format==0?link.url():format==1?link.command():new Intent(Intent.ACTION_VIEW,Uri.parse(link.url())).setPackage(getPackageName()).toUri(Intent.URI_INTENT_SCHEME);
-    ClipboardManager clipboard=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);clipboard.setPrimaryClip(ClipData.newPlainText("Haiagaru設定リンク",text));Toast.makeText(this,"設定リンクをコピーしました",Toast.LENGTH_SHORT).show();
-   }).setNegativeButton("キャンセル",null).show();
-  }).setNegativeButton("キャンセル",null).show();
- }
- private void openSetting(SettingLinkEntry entry){startActivity(new Intent(this,HaiagaruSettingsActivity.class).putExtra("haiagaru.settings.highlight",entry.label).putExtra("haiagaru.settings.category",entry.category));finish();}
- private void error(String text){new HaiagaruDialog.Builder(this).setTitle("設定リンクを開けません").setMessage(text).setPositiveButton("閉じる",(d,w)->finish()).setOnCancelListener(d->finish()).show();}
- @Override public void onSaveInstanceState(Bundle out){out.putBoolean("applied",applied);super.onSaveInstanceState(out);}
- @Override public void onDestroy(){handler.removeCallbacksAndMessages(null);entries.clear();if(applied)Haiagaru.settingsClosed();super.onDestroy();}
+    private final Map<String, SettingLinkEntry> matches = new HashMap<>();
+    private final Set<String> ambiguous = new HashSet<>();
+    private final List<SettingLinkEntry> entries = new ArrayList<>();
+    private final Map<String, SettingLinkRequest> selected = new LinkedHashMap<>();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private SettingLinkRequest request;
+    private SettingLinkBatch batch;
+    private LinearLayout root, list;
+    private TextView status;
+    private EditText search;
+    private Button copySelected;
+    private CheckBox batchMode, selectedOnly;
+    private String outcome;
+    private boolean changed;
+    private boolean restoreBatchMode;
+    private String restoreQuery = "";
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (state != null) {
+            outcome = state.getString("outcome");
+            changed = state.getBoolean("changed");
+            restoreBatchMode = state.getBoolean("batchMode");
+            restoreQuery = state.getString("query", "");
+            ArrayList<String> saved = state.getStringArrayList("selected");
+            if (saved != null) for (String url : saved) {
+                SettingLinkRequest selection = SettingLinkRequest.parse(url);
+                selected.put(key(selection.category, selection.name), selection);
+            }
+        }
+        try {
+            if (getIntent().getData() != null) {
+                String input = getIntent().getData().toString();
+                if (SettingsProfileLink.isProfile(input)) {
+                    SettingsProfiles.loadLink(this, input);
+                    return;
+                }
+                if (SettingLinkBatch.isBatch(input)) batch = SettingLinkBatch.parse(input);
+                else request = SettingLinkRequest.parse(input);
+            }
+        } catch (IllegalArgumentException invalid) {
+            error(invalid.getMessage());
+            return;
+        }
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(16 * getResources().getDisplayMetrics().density);
+        root.setPadding(pad, pad, pad, pad);
+        root.addView(button("閉じる", this::finish));
+        status = new TextView(this);
+        status.setText("設定項目を読み込んでいます…");
+        root.addView(status);
+        HaiagaruUi.showModel(this, request == null && batch == null ? "設定リンクを作成" : "設定リンク", root);
+
+        Set<String> categories = new LinkedHashSet<>();
+        if (batch != null) for (SettingLinkRequest change : batch.changes) categories.add(change.category);
+        else if (request != null && !request.category.isEmpty()) categories.add(request.category);
+        else for (SettingsSections.Category category : SettingsSections.Category.values()) categories.add(category.name());
+        List<String> loading = new ArrayList<>(categories);
+        handler.post(() -> load(loading, 0));
+    }
+
+    private void load(List<String> categories, int index) {
+        if (isFinishing() || isDestroyed()) return;
+        if (index < categories.size()) {
+            String category = categories.get(index);
+            try {
+                entries.addAll(SettingLinkCatalog.category(this, category));
+            } catch (RuntimeException failure) {
+                android.util.Log.w("Haiagaru", "Setting link category unavailable: " + category, failure);
+            }
+            handler.postDelayed(() -> load(categories, index + 1), 16);
+            return;
+        }
+        for (SettingLinkEntry entry : entries) {
+            if (!entry.toggle()) continue;
+            String key = key(entry.category, entry.batchId());
+            if (matches.putIfAbsent(key, entry) != null) ambiguous.add(key);
+        }
+        if (outcome != null) status.setText(outcome);
+        else if (batch != null) confirm(batch.changes);
+        else if (request != null) {
+            SettingLinkEntry entry = resolve(request);
+            if (entry == null) error("この版・構成では対応する設定を1件に絞れません。");
+            else if (request.value == null) openSetting(entry);
+            else confirm(Collections.singletonList(request));
+        } else catalog();
+    }
+
+    private static String key(String category, String name) {
+        return category + ":" + SettingLinkRequest.normalize(name);
+    }
+
+    private SettingLinkEntry resolve(SettingLinkRequest change) {
+        if (batch != null) {
+            String key = key(change.category, change.name);
+            return ambiguous.contains(key) ? null : matches.get(key);
+        }
+        SettingLinkEntry found = null;
+        for (SettingLinkEntry entry : entries) if (entry.matches(change)) {
+            if (found != null) return null;
+            found = entry;
+        }
+        return found;
+    }
+
+    private void confirm(List<SettingLinkRequest> changes) {
+        List<SettingLinkEntry> resolved = new ArrayList<>();
+        Set<String> targets = new HashSet<>();
+        for (SettingLinkRequest change : changes) {
+            SettingLinkEntry entry = resolve(change);
+            if (entry == null || !entry.toggle() || !targets.add(key("", entry.locator()))) {
+                error("適用できるトグルを特定できませんでした。リンク元とHaiagaruの版や設定言語を確認してください。");
+                return;
+            }
+            resolved.add(entry);
+        }
+        status.setText("変更内容を確認してください。「適用」を押すとまとめて変更します。");
+        LinearLayout preview = scrollList();
+        boolean available = true;
+        for (int i = 0; i < changes.size(); i++) {
+            SettingLinkEntry entry = resolved.get(i);
+            CompoundButton control = (CompoundButton) entry.control;
+            boolean canChange = entry.available() || control.isChecked() == changes.get(i).value;
+            available &= canChange;
+            TextView row = new TextView(this);
+            row.setText(title(entry) + "\n現在：" + stateLabel(control.isChecked())
+                    + "　→　変更後：" + stateLabel(changes.get(i).value)
+                    + (canChange ? "" : "\n現在変更できません。親の設定などを確認してください。"));
+            int verticalPadding = Math.round(8 * getResources().getDisplayMetrics().density);
+            row.setPadding(0, verticalPadding, 0, verticalPadding);
+            preview.addView(row);
+        }
+        if (resolved.size() == 1) root.addView(button("設定を開く", () -> openSetting(resolved.get(0))));
+        Button apply = new Button(this);
+        apply.setText("適用");
+        apply.setEnabled(available);
+        apply.setOnClickListener(view -> {
+            apply.setEnabled(false);
+            applyChanges(changes, resolved);
+            preview.removeAllViews();
+            if (preview.getParent() instanceof View) ((View) preview.getParent()).setVisibility(View.GONE);
+        });
+        root.addView(apply);
+    }
+
+    private void applyChanges(List<SettingLinkRequest> changes, List<SettingLinkEntry> resolved) {
+        List<String> failures = new ArrayList<>();
+        // Apply enabled targets first, then turn off targets in reverse order so a child can be
+        // disabled before a parent when the parent was selected first.
+        for (boolean enable : new boolean[]{true, false}) {
+            for (int index = 0; index < changes.size(); index++) {
+                int i = enable ? index : changes.size() - 1 - index;
+                if (changes.get(i).value != enable) continue;
+                SettingLinkEntry entry = resolved.get(i);
+                CompoundButton control = (CompoundButton) entry.control;
+                if (control.isChecked() == enable) continue;
+                try {
+                    if (entry.available()) {
+                        changed = true;
+                        control.performClick();
+                    }
+                } catch (RuntimeException failure) {
+                    android.util.Log.w("Haiagaru", "Could not complete setting link action", failure);
+                    failures.add(entry.label);
+                    continue;
+                }
+                if (control.isChecked() != enable) failures.add(entry.label);
+            }
+        }
+        outcome = failures.isEmpty()
+                ? changes.size() + "件の設定を適用しました。\n反映方法は元の設定画面の説明に従ってください。"
+                : "一部の設定を適用できませんでした。設定画面で確認してください。\n" + android.text.TextUtils.join("\n", failures);
+        status.setText(outcome);
+    }
+
+    private void catalog() {
+        status.setText("通常の設定リンクは項目をタップして作成します。一括で切り替える場合は、複数のトグルを選んでください。");
+        batchMode = new CheckBox(this);
+        batchMode.setText("複数のトグルを選ぶ");
+        batchMode.setChecked(restoreBatchMode);
+        root.addView(batchMode);
+        search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("設定名で検索");
+        search.setText(restoreQuery);
+        root.addView(search);
+        selectedOnly = new CheckBox(this);
+        selectedOnly.setText("選択済みだけ表示");
+        root.addView(selectedOnly);
+        list = scrollList();
+        copySelected = button("", this::copyBatch);
+        root.addView(copySelected);
+        batchMode.setOnCheckedChangeListener((v, checked) -> render());
+        selectedOnly.setOnCheckedChangeListener((v, checked) -> render());
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) { render(); }
+            public void afterTextChanged(Editable value) {}
+        });
+        render();
+    }
+
+    private LinearLayout scrollList() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        return content;
+    }
+
+    private void render() {
+        boolean multiple = batchMode.isChecked(), review = multiple && selectedOnly.isChecked();
+        selectedOnly.setVisibility(multiple ? View.VISIBLE : View.GONE);
+        copySelected.setVisibility(multiple ? View.VISIBLE : View.GONE);
+        copySelected.setEnabled(selected.size() >= 2);
+        copySelected.setText("一括リンクをコピー（" + selected.size() + "件）");
+        list.removeAllViews();
+        String query = search.getText().toString();
+        int shown = 0;
+        for (SettingLinkEntry entry : entries) {
+            String key = key(entry.category, entry.batchId());
+            SettingLinkRequest choice = selected.get(key);
+            if (multiple && (!entry.toggle() || ambiguous.contains(key))) continue;
+            if (review ? choice == null : !SettingsSections.matches(title(entry) + " " + entry.category, query)) continue;
+            if (shown++ >= 60) {
+                TextView more = new TextView(this);
+                more.setText("設定名を入力して絞り込んでください。");
+                list.addView(more);
+                break;
+            }
+            String label = title(entry);
+            if (choice != null && multiple) label += "　→　" + stateLabel(choice.value);
+            list.addView(button(label, () -> {
+                if (multiple) selectToggle(entry);
+                else copyActions(entry);
+            }));
+        }
+    }
+
+    private void selectToggle(SettingLinkEntry entry) {
+        String key = key(entry.category, entry.batchId());
+        new HaiagaruDialog.Builder(this).setTitle(entry.label)
+                .setItems(new String[]{"オンにする", "オフにする", "選択から外す"}, (dialog, index) -> {
+                    if (index == 2) selected.remove(key);
+                    else if (selected.size() < SettingLinkBatch.MAX_ITEMS || selected.containsKey(key))
+                        selected.put(key, new SettingLinkRequest(entry.batchId(), entry.category, index == 0));
+                    else {
+                        Toast.makeText(this, "設定は最大" + SettingLinkBatch.MAX_ITEMS + "件です。", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    render();
+                }).setNegativeButton("キャンセル", null).show();
+    }
+
+    private void copyBatch() {
+        try {
+            String url = new SettingLinkBatch(new ArrayList<>(selected.values())).url();
+            chooseFormat(url, url);
+        } catch (IllegalArgumentException invalid) {
+            Toast.makeText(this, invalid.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void copyActions(SettingLinkEntry entry) {
+        String[] actions = entry.toggle() ? new String[]{"設定を開く", "オンにする", "オフにする"} : new String[]{"設定を開く"};
+        new HaiagaruDialog.Builder(this).setTitle(entry.label).setItems(actions, (dialog, index) -> {
+            SettingLinkRequest link = new SettingLinkRequest(entry.label, entry.category, index == 0 ? null : index == 1);
+            chooseFormat(link.url(), link.command());
+        }).setNegativeButton("キャンセル", null).show();
+    }
+
+    private void chooseFormat(String url, String postingText) {
+        String[] formats = url.equals(postingText)
+                ? new String[]{"設定リンクURL（書き込みにも使用）", "AndroidインテントURL"}
+                : new String[]{"設定リンクURL", "書き込み用の文字列", "AndroidインテントURL"};
+        new HaiagaruDialog.Builder(this).setTitle("リンクの形式").setItems(formats, (dialog, format) -> {
+            String text = format == 0 ? url : format < formats.length - 1 ? postingText
+                    : new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(getPackageName()).toUri(Intent.URI_INTENT_SCHEME);
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("Haiagaru設定リンク", text));
+            Toast.makeText(this, "設定リンクをコピーしました", Toast.LENGTH_SHORT).show();
+        }).setNegativeButton("キャンセル", null).show();
+    }
+
+    private Button button(String label, Runnable action) {
+        Button button = new Button(this);
+        button.setAllCaps(false);
+        button.setText(label);
+        button.setOnClickListener(view -> action.run());
+        return button;
+    }
+
+    private static String title(SettingLinkEntry entry) {
+        return entry.label + "\n" + SettingsSections.Category.valueOf(entry.category).ja;
+    }
+
+    private static String stateLabel(boolean enabled) {
+        return enabled ? "オン" : "オフ";
+    }
+
+    private void openSetting(SettingLinkEntry entry) {
+        startActivity(new Intent(this, HaiagaruSettingsActivity.class)
+                .putExtra("haiagaru.settings.highlight", entry.label)
+                .putExtra("haiagaru.settings.category", entry.category));
+        finish();
+    }
+
+    private void error(String text) {
+        new HaiagaruDialog.Builder(this).setTitle("設定リンクを開けません").setMessage(text)
+                .setPositiveButton("閉じる", (dialog, which) -> finish())
+                .setOnCancelListener(dialog -> finish()).show();
+    }
+
+    @Override public void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("outcome", outcome);
+        out.putBoolean("changed", changed);
+        out.putBoolean("batchMode", batchMode != null && batchMode.isChecked());
+        if (search != null) out.putString("query", search.getText().toString());
+        ArrayList<String> links = new ArrayList<>();
+        for (SettingLinkRequest selection : selected.values()) links.add(selection.url());
+        out.putStringArrayList("selected", links);
+    }
+
+    @Override public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        if (changed && !isChangingConfigurations()) Haiagaru.settingsClosed();
+        super.onDestroy();
+    }
 }

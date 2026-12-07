@@ -1004,7 +1004,7 @@ Turn on Show if a profile follows you to use this choice.	Ative Mostrar se um pe
 Show it as an icon at the top	Mostrar como ícone no topo
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	Coloca um visto verde ao lado do menu no topo do perfil quando a conta segue você e um X vermelho quando não segue, no lugar do texto ou do chip. Toque nele para ver todo o resto que o Instagram disse sobre vocês dois.
-Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Esconde a barra Adicionar comentário abaixo de um reel que você abre a partir dos reposts de um perfil. O botão de comentários continua abrindo os comentários.
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Esconde a barra Adicionar comentário abaixo de um reel que você abre a partir dos reposts de um perfil. O botão de comentários continua abrindo os comentários.
 Hide the comment bar on all reels	Ocultar a barra de comentários em todos os reels
 Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Esconde a barra Adicionar um comentário abaixo de cada reel, inclusive os da aba Reels. O botão de comentários continua abrindo os comentários.
 Keep the comment bar's space	Manter o espaço da barra de comentários
@@ -2032,7 +2032,7 @@ AMOLED black	Preto AMOLED
 The glass takes Instagram's own colors, dark or light with its theme.	O vidro usa as cores do próprio Instagram, escuro ou claro como o Instagram estiver.
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	Vidro branco fosco com o Instagram escuro ou claro, com os ícones das abas escuros sobre ele.
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	Vidro cinza-escuro com o Instagram escuro ou claro, com os ícones das abas brancos sobre ele.
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	Uma pílula preta sem brilho, para telas AMOLED. Com uma Intensidade do tom menor, o que está atrás aparece.
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	Uma pílula preta sem brilho, para telas AMOLED. Com o Instagram no tema claro, ela vira vidro branco fosco. Com uma Intensidade do tom menor, o que está atrás aparece.
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	O vidro usa a cor de destaque que o Android escolhe do seu papel de parede. Android 12 ou mais recente. Celulares mais antigos mantêm as cores do Instagram.
 The glass takes the color you type under Custom tint color.	O vidro usa a cor que você digitar em Cor do tom personalizada.
 Custom tint color	Cor do tom personalizada
@@ -3749,3 +3749,11 @@ Stopped there, that took too long	Parou aqui, estava demorando demais
 Save chat photos and videos	Salvar fotos e vídeos do chat
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Adiciona Salvar ao menu que aparece ao segurar uma foto ou um vídeo em um chat. Os enviados como visualização única ou reproduzíveis nunca recebem essa opção, nem com Manter na conversa ativado.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	Manter a barra de abas nos reels da Pesquisa
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	Um reel que você abre pela Pesquisa ou pelo Explorar toca com a barra de abas embaixo, e a barra de progresso fica acima da barra.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	Sem menu ao tocar e segurar
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	Segurar um reel não abre mais o menu do Instagram. Segurar a borda ainda toca em 2x, e Botões flutuantes ao tocar e segurar ainda mostra os botões quando está ativado.

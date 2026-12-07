@@ -80,10 +80,10 @@ final class ReleaseFeatureOptions {
                 case CRASH_REPORTING:return "クラッシュ・ANRログの送信への同意を管理します。";
                 case LOCAL_IMAGES:return "保存画像の内容と元URLを照合して表示します。追加の検索フォルダや、改名済み画像との手動関連付けも設定できます。";
                 case WACCHOI_COPY_UPPER:case WACCHOI_COPY_LOWER:return "ワッチョイ部分の長押しから、上4桁はaabb-、下4桁は-XXXXの形式でコピーできます。元の大文字・小文字・記号を保持します。";
-                case SETTINGS_LINKS:return "本文に書かれたHaiagaruの設定リンクから、設定を開いたり切り替えたりできます。";
+                case SETTINGS_LINKS:return "本文に書かれたHaiagaruの設定リンクから設定を開けます。複数のトグルや共有用の設定も、受け取った側が「適用」を押すとまとめて変更できます。";
                 case SITE_GROUPS:return "標準の分類にない外部板を、ホストごとの項目にまとめます。反映には再起動が必要です。";
                 case EDGE:case ORG:case BAKUSAI:case FUTABA:case ANIMAN:return "このサイトを使用するか切り替えます。板の追加・取得はChMateの掲示板設定から行います。OFFにしても保存済みのログは削除しません。";
-                case REPORTER_SEARCH:return "記者IDやスレ名の過去スレを期間指定で検索できます。初期ONです。OFFにするとNG登録画面とHaiagaru設定の検索ボタンを非表示にします。";
+                case REPORTER_SEARCH:return "エッヂの過去スレを、記者IDやスレ名と期間を指定して検索できます。初期ONです。OFFにするとNG登録画面とHaiagaru設定の検索ボタンを非表示にします。";
                 case REPORTER_MENU:return "記者IDの表示と操作項目をレスメニューに追加します。";
                 case REPORTER_BOARD:return "対応する板のスレ一覧に記者IDを表示します。";
                 case THREAD_THUMBNAILS:return "スレ一覧に冒頭レスの画像を表示します。大きさ・枚数・対象の板は画像・動画の設定で変更できます。";

@@ -30,7 +30,7 @@ import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from ".
 import { press, LONG, kbPredict, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset,
   wheelHTML } from "./press.js";
 import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, layoutPos, lensMap, lensInstance,
-  LENS_MOTION, motionLensOK, glassSample, applyAppColors, applyLayout } from "./layout.js";
+  LENS_MOTION, glassOwns, glassPlain, motionLensOK, glassSample, applyAppColors, applyLayout } from "./layout.js";
 import { liquidGlide } from "./liquid.js";
 
 // ------------------------------------------------------------------ rendering
@@ -65,7 +65,9 @@ const listNote = recs => {
 // one-line titles are measured again a frame after anything in the list changed (a selection can change a
 // card's width); only a title whose fit changed gets its class changed
 let fitLinesRaf = 0;
-const listSeen = new MutationObserver(recs => { listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
+// (not what the press glass writes: it draws, every frame of a press, and the title under it was fitted again every
+// frame, moving the part the glass was drawn over: glassOwns)
+const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r)); if (!recs.length) return; listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
 // A card that stops being the selected one fades its tint out (Max, Dec 1: the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
@@ -76,7 +78,7 @@ const selSeen = new MutationObserver(recs => recs.forEach(m => { const e = m.tar
 selSeen.observe($("list"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
 // a step that only finishes how new cards are drawn (fitting pills, clamping descriptions): what it sets is
 // part of the card as drawn, not a change to it; anything noticed before it still counts
-function listQuiet(fn) { listNote(listSeen.takeRecords()); const r = fn(); listSeen.takeRecords(); return r; }
+function listQuiet(fn) { listNote(listSeen.takeRecords().filter(r => !glassOwns(r))); const r = fn(); listSeen.takeRecords(); return r; }
 // renderList hands over the screen in pieces, so an unchanged card is recognised from its text alone and is
 // neither parsed nor compared in the page: a heading's markup, or a group as an array of its cards' markup.
 const cardKey = e => e.matches(".unit") ? "u:" + (e.firstElementChild?.dataset.row || "") : e.matches(".shared") ? "s:" + (e.querySelector(".row")?.dataset.row || "") : e.dataset.row ? "r:" + e.dataset.row : e.dataset.h !== undefined ? "h:" + e.dataset.h : e.className;
@@ -1829,7 +1831,8 @@ function fitLocks(root) {
 // everything else keep their place. (Not the one-line titles of two-column cells, which slide, see FIT_LINE.)
 const TITLE_GAP = 6;
 const FIT_TITLE = ".row > .txt > .ttl";
-const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:last-child");
+// (the line's last part: not the glass's lens copy, which follows the pill while it is pressed, list.css)
+const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:not(.lenscopy, .tghost):not(:has(~ :not(.lenscopy, .tghost)))");
 // a title's layout: ext px past its column, split (the pieces on a line of their own), pill (the sub-options pill up in
 // the card's top right corner, above the toggle, which its column moves down to make room)
 // (pill: the pill's height, read beforehand: writes only, so setting many titles lays the page out once, not once each)
@@ -1850,13 +1853,22 @@ function titlePillPlace({ t, row, k }) {
 // of the corner pill. Checked with every description folded (.tmeas): a selected card's unfolded description makes the
 // card taller and moves its toggle down, so a title fitted only then would jump back to two lines when another card is
 // picked.
+// a title's boxes as a range over it gives them (its parts' boxes, its words' lines), but not the press glass's bubble and
+// lens copies (drawing over its own parts, grown with the press: they made a title being pressed look too wide)
+const LENS_NODES = ".lqbub, .lenscopy";
+function titleInk(t) {
+  const out = [], walk = n => { for (const c of n.childNodes) {
+    if (c.nodeType === 1) { if (c.matches(LENS_NODES)) continue; out.push(...c.getClientRects()); walk(c); }
+    else if (c.nodeType === 3) { const g = document.createRange(); g.selectNodeContents(c); out.push(...g.getClientRects()); } } };
+  walk(t); return out;
+}
 function titleClear({ t, row, lh, k }, split, pill) {
   if (Math.round(t.offsetHeight / lh) !== (split ? 2 : 1)) return false; // (split: the pieces' line is the second, so the words fit the first)
   const r = document.createRange(); r.selectNodeContents(t);
   const p = split && t.querySelector(".tico"), pb = p && p.getBoundingClientRect(); // (the pieces' line is a block as wide as the title: its pieces count, not it)
   const cp = pill && titlePill(t), cb = cp && cp.getBoundingClientRect();
   const inside = q => cb && q.left >= cb.left - .5 && q.right <= cb.right + .5 && q.top >= cb.top - .5 && q.bottom <= cb.bottom + .5;
-  const ink = [...r.getClientRects()].filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top) && !inside(q));
+  const ink = (t.querySelector(LENS_NODES) ? titleInk(t) : [...r.getClientRects()]).filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top) && !inside(q));
   // (the "Needs ..." line by its letters: its box is as wide as its widest allowed line, its lines are centred in it)
   const parts = [...row.querySelectorAll(":scope > .side > *")].flatMap(c => { if (!c.matches(".need3")) return [c.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(c); return [...g.getClientRects()]; }).filter(q => q.width > 0 && q.height > 0);
   const hit = (a, q, gx, gy) => q.left < a.right + gx && q.right > a.left - gx && q.top < a.bottom + gy && q.bottom > a.top - gy;
@@ -1869,7 +1881,7 @@ function titleClear({ t, row, lh, k }, split, pill) {
 // many titles wrap: Dec 4, the Niconico comments taps on GitHub's machines.)
 const titleFits = new Map();
 const titleSig = (t, row) => { const sd = row.querySelector(":scope > .side"), sm = row.querySelector(":scope > .txt > .sum");
-  return [row.offsetWidth, document.documentElement.className, document.fonts ? document.fonts.status : "", t.innerHTML, sd ? sd.innerHTML : "", sm ? sm.textContent : ""].join("\u0001"); };
+  return [row.offsetWidth, document.documentElement.className, document.fonts ? document.fonts.status : "", glassPlain(t), sd ? glassPlain(sd) : "", sm ? sm.textContent : ""].join("\u0001"); };
 function titleUse(t, f) { titleSet(t, f.ext, f.split, f.pill); if (f.pill) { t.style.setProperty("--tpx", f.tpx); t.style.setProperty("--tpy", f.tpy); } }
 function fitTitles(root) {
   const all = [...root.querySelectorAll(FIT_TITLE)].filter(t => !t.closest(".kin.duo2") && !t.querySelector(".tw"));
@@ -4004,22 +4016,23 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets,
   fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
   FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
-  titlePillPlace: () => titlePillPlace, titleClear: () => titleClear, titleFits: () => titleFits,
-  titleSig: () => titleSig, titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens,
-  titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS, titleReflow: () => titleReflow, MQ_FADE: () => MQ_FADE,
-  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
-  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
-  SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
-  NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph,
-  lastGone: () => lastGone, syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure,
-  fitPills: () => fitPills, fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
+  titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
+  titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
+  fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
+  titleReflow: () => titleReflow, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
+  rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP,
+  LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
+  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
+  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
   setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
   GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
   glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
@@ -4108,44 +4121,45 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), packCols: v => (packCols = v),
   packTry: v => (packTry = v), packBullets: v => (packBullets = v), fitLines: v => (fitLines = v),
   fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
-  titleClear: v => (titleClear = v), titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v),
-  titleWords: v => (titleWords = v), titleReflow: v => (titleReflow = v), mqLast: v => (mqLast = v),
-  slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v),
-  rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v),
-  shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v),
-  stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v), relate: v => (relate = v),
-  keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v),
-  peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
-  setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v), renderList: v => (renderList = v),
-  unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v),
-  optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
-  fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
-  gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
-  glideNow: v => (glideNow = v), fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v),
-  afterGlides: v => (afterGlides = v), glideStop: v => (glideStop = v), settled: v => (settled = v),
-  settledBg: v => (settledBg = v), settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v),
-  inkRun: v => (inkRun = v), inkClear: v => (inkClear = v), glideShade: v => (glideShade = v),
-  glideWords: v => (glideWords = v), glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v),
-  toggleGlide: v => (toggleGlide = v), thumbSettle: v => (thumbSettle = v),
-  glassSwitchGlide: v => (glassSwitchGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
-  pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),
-  optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v), headBody: v => (headBody = v),
-  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
-  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
-  unlockPlan: v => (unlockPlan = v), carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v),
-  ulkLensRaf: v => (ulkLensRaf = v), lockLens: v => (lockLens = v), lockLensBuild: v => (lockLensBuild = v),
-  ulkLensFrame: v => (ulkLensFrame = v), searching: v => (searching = v), query: v => (query = v),
-  setQuery: v => (setQuery = v), searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v),
-  searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v),
-  renderSearch: v => (renderSearch = v), openResult: v => (openResult = v), renderInspector: v => (renderInspector = v),
-  selectPre: v => (selectPre = v), renderAll: v => (renderAll = v), commit: v => (commit = v),
-  stageDiffers: v => (stageDiffers = v), commitAnswer: v => (commitAnswer = v), cardTap: v => (cardTap = v),
-  cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v),
-  cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v),
-  cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v),
-  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), lowFit: v => (lowFit = v),
-  closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
-  savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
+  titleInk: v => (titleInk = v), titleClear: v => (titleClear = v), titleUse: v => (titleUse = v),
+  fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v), titleReflow: v => (titleReflow = v),
+  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v),
+  rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
+  subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
+  posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
+  relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
+  lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
+  lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
+  renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v),
+  syncLocked: v => (syncLocked = v), optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v),
+  fitPills: v => (fitPills = v), fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v),
+  setGlideStyle: v => (setGlideStyle = v), gSpring: v => (gSpring = v), rimParts: v => (rimParts = v),
+  gooFilter: v => (gooFilter = v), gRect: v => (gRect = v), glideNow: v => (glideNow = v),
+  fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v), afterGlides: v => (afterGlides = v),
+  glideStop: v => (glideStop = v), settled: v => (settled = v), settledBg: v => (settledBg = v),
+  settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
+  inkClear: v => (inkClear = v), glideShade: v => (glideShade = v), glideWords: v => (glideWords = v),
+  glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v),
+  thumbSettle: v => (thumbSettle = v), glassSwitchGlide: v => (glassSwitchGlide = v),
+  modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
+  optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
+  hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
+  foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
+  unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
+  carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v), ulkLensRaf: v => (ulkLensRaf = v),
+  lockLens: v => (lockLens = v), lockLensBuild: v => (lockLensBuild = v), ulkLensFrame: v => (ulkLensFrame = v),
+  searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
+  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
+  searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
+  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
+  commitAnswer: v => (commitAnswer = v), cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v),
+  cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v),
+  cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v),
+  dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v),
+  openDialog: v => (openDialog = v), lowFit: v => (lowFit = v), closeDialog: v => (closeDialog = v),
+  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
+  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
   seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), seg3Ruler: v => (seg3Ruler = v),
   seg3KeepWidth: v => (seg3KeepWidth = v), placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v),

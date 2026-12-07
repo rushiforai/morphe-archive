@@ -44,14 +44,18 @@ class MenuSubpagesFixtureTest {
      * The stack's methods asking for the page update, per build. 587 moved the push's and the pop's
      * shared body into one static taking the stack (`LX/0B3f;->A00` on arm64, `LX/0B37;->A00` on
      * 32-bit), so it has one where earlier builds have two. 588 is back to a push and a pop of their
-     * own (`LX/0AWY;->A00` and `A01`, 32-bit `LX/0AWb;`), each asking for the update.
+     * own (`LX/0AWY;->A00` and `A01`, 32-bit `LX/0AWb;`), each asking for the update, and 589 keeps
+     * the two. A build listed here has another count.
      */
-    private val pageChangeCounts = mapOf("588.0.0.42.55" to 2)
+    private val pageChangeCounts = emptyMap<String, Int>()
 
-    /** Builds whose Menu makes the stack's WeakReference through a static factory: 589 arm64 `LX/03fG;->A14`. */
+    /** Builds whose Menu makes the stack's WeakReference through a static factory: 589 arm64 `LX/03fh;->A14`. */
     private val weakFactoryBuilds = setOf("589.0.0.103.55")
 
-    /** Builds whose push and pop make the page update through a static factory: 589 arm64 `LX/07cJ;->A0U`. */
+    /**
+     * Builds whose push and pop make the page update through a static factory: 589 arm64
+     * `LX/0Amp;->A0X`, which takes the empty array alone and loads the literal itself.
+     */
     private val updateFactoryBuilds = setOf("589.0.0.103.55")
 
     private fun pageChangeCount(bundle: String): Int =
@@ -116,8 +120,11 @@ class MenuSubpagesFixtureTest {
                 val body = FixtureDex.classes(bundle, setOf(factory!!.definingClass)).getValue(factory.definingClass)
                     .methods.single { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == "$factory" }
                     .code()
+                // A factory taking the array alone loads the update's literal first, and the helper hands it the array alone too.
+                val literal = if (found.update.kind == null) listOf(Opcode.CONST_4) else emptyList()
+                assertEquals("$name: ${factory.name}'s parameters", if (found.update.kind == null) 1 else 2, factory.parameterTypes.size)
                 assertEquals("$name: ${factory.name} only makes a ${found.update.type}",
-                    listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT), body.map { it.opcode })
+                    literal + listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT), body.map { it.opcode })
             } else {
                 assertEquals("$name: an update factory", null, found.update.factory)
                 assertEquals("$name: the helper's update maker", listOf("<init>"), makers.map { it.name })

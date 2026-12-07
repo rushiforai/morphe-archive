@@ -29,7 +29,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  */
 @Suppress("unused")
 val telegramAntiDisappearingMediaPatch = bytecodePatch(
-    name = "Anti-disappearing media",
+    name = "03 Anti-disappearing media",
     description = "Сохраняет секретные медиа (фото/видео с таймером) в устройстве после " +
             "просмотра: callback уничтожения при закрытии проигрывателя пропускается для секретных сообщений.",
     default = false,

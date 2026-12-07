@@ -3,6 +3,7 @@
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_EXCEPTION_HANDLER
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL2
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_COMPLETE_GENERATOR
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP
@@ -117,13 +118,45 @@ internal object SimpleMutationsRewriter {
             "Expected 1 synchronous match for ${mutation.label}, found ${matching.size}."
         }
         val fn = matching.single()
-        doc.writeBytes(fn.codeOffset, mutation.replacement)
+        require(fn.frameSize >= 1) {
+            "Function fn#${fn.index} (${mutation.label}) has frameSize=${fn.frameSize} < 1."
+        }
+        val origCode = doc.copySlice(fn.codeOffset, fn.codeSize)
+        var boundary = 0
+        while (boundary < mutation.replacement.size) {
+            val step = HbcOpcodes.stepInstruction(origCode, boundary, origCode.size)
+            require(step > 0 && boundary + step <= origCode.size) {
+                "Truncated instruction at +$boundary in fn#${fn.index} (${mutation.label})."
+            }
+            boundary += step
+        }
+        val patchedCode = origCode.copyOf()
+        System.arraycopy(mutation.replacement, 0, patchedCode, 0, mutation.replacement.size)
+        for (i in mutation.replacement.size until boundary) {
+            patchedCode[i] = OP_UNREACHABLE
+        }
+
+        val clearExcFlag = !fn.overflowed && (fn.flags and FLAG_HAS_EXCEPTION_HANDLER) != 0
+        val excHandlers = if (clearExcFlag) emptyList() else HbcRelocator.readExceptionHandlers(doc, fn)
+        HbcValidator.validateFunction(
+            doc = doc,
+            code = patchedCode,
+            frameSize = fn.frameSize,
+            highestReadCacheIndex = fn.highestReadCacheIndex,
+            exceptionHandlers = excHandlers,
+            highestWriteCacheIndex = fn.highestWriteCacheIndex,
+        )
+
+        doc.writeBytes(fn.codeOffset, patchedCode, 0, boundary)
+        if (clearExcFlag) {
+            doc.clearSmallFuncExceptionHandlerFlag(fn.index)
+        }
 
         return AppliedSite(
             label = mutation.label,
             functionIndex = fn.index,
             patchOffset = fn.codeOffset,
-            byteCount = mutation.replacement.size,
+            byteCount = boundary,
             register = 0,
         )
     }
@@ -137,27 +170,63 @@ internal object SimpleMutationsRewriter {
         val reqIds = mutation.requiredStrings.map(stringIds::getValue)
         val matching = doc.functionsNamed(fnNameId).mapNotNull { fn ->
             val code = doc.copySlice(fn.codeOffset, fn.codeSize)
+            val resumePos = HbcDecoder.findGeneratorResumeOffset(code)
             val relOff = HbcDecoder.generatorPostResumeOffset(code)
-            if (relOff >= 0 && HbcDecoder.containsAllStringRefs(code, reqIds)) fn to relOff else null
+            if (resumePos >= 0 && relOff >= 0 && HbcDecoder.containsAllStringRefs(code, reqIds)) {
+                Triple(fn, resumePos, relOff)
+            } else {
+                null
+            }
         }
         require(matching.size == 1) {
             "Expected 1 generator match for ${mutation.label}, found ${matching.size}."
         }
-        val (fn, relOff) = matching.single()
-        val absOff = fn.codeOffset + relOff
-        val doneReg = doc.byteAt(fn.codeOffset + 3)
+        val (fn, resumePos, relOff) = matching.single()
+        require(fn.frameSize >= 1) {
+            "Generator fn#${fn.index} (${mutation.label}) has frameSize=${fn.frameSize} < 1."
+        }
+        val origCode = doc.copySlice(fn.codeOffset, fn.codeSize)
+        val doneReg = origCode[resumePos + 2]
+        val doneRegInt = doneReg.toInt() and 0xff
+        require(doneRegInt in 0 until fn.frameSize) {
+            "Generator fn#${fn.index} (${mutation.label}) doneReg r$doneRegInt out of frameSize ${fn.frameSize}."
+        }
 
-        doc.writeBytes(
-            absOff,
-            byteArrayOf(mutation.returnOpcode, doneReg, OP_COMPLETE_GENERATOR, OP_RET, doneReg),
+        val stub = byteArrayOf(mutation.returnOpcode, doneReg, OP_COMPLETE_GENERATOR, OP_RET, doneReg)
+        val overwriteEnd = relOff + stub.size
+        var boundary = relOff
+        while (boundary < overwriteEnd) {
+            val step = HbcOpcodes.stepInstruction(origCode, boundary, origCode.size)
+            require(step > 0 && boundary + step <= origCode.size) {
+                "Truncated instruction at +$boundary in generator fn#${fn.index} (${mutation.label})."
+            }
+            boundary += step
+        }
+
+        val patchedCode = origCode.copyOf()
+        System.arraycopy(stub, 0, patchedCode, relOff, stub.size)
+        for (i in overwriteEnd until boundary) {
+            patchedCode[i] = OP_UNREACHABLE
+        }
+
+        HbcValidator.validateFunction(
+            doc = doc,
+            code = patchedCode,
+            frameSize = fn.frameSize,
+            highestReadCacheIndex = fn.highestReadCacheIndex,
+            exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
+            highestWriteCacheIndex = fn.highestWriteCacheIndex,
         )
+
+        val absOff = fn.codeOffset + relOff
+        doc.writeBytes(absOff, patchedCode, relOff, boundary - relOff)
 
         return AppliedSite(
             label = mutation.label,
             functionIndex = fn.index,
             patchOffset = absOff,
-            byteCount = 5,
-            register = doneReg.toInt() and 0xff,
+            byteCount = boundary - relOff,
+            register = doneRegInt,
         )
     }
 

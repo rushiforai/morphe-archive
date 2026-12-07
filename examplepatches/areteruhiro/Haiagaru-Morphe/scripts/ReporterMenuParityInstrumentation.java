@@ -25,7 +25,7 @@ public final class ReporterMenuParityInstrumentation extends Instrumentation {
     private int checks;
     private static final String TITLE="Haiagaru fixture [A1b2C3d4★]";
     private static final String KEY="bbs.eddibb.cc%2Fliveedge";
-    private static final String[] LABELS={"記者IDだけをNG","前半4桁NG","後半4桁NG","記者ID・スレ名で過去スレ検索"};
+    private static final String[] LABELS={"記者IDだけをNG","前半4桁NG","後半4桁NG","エッヂ:記者ID/スレ名から過去スレを検索"};
     private void ok(boolean value,String label){if(!value)throw new AssertionError(label);checks++;}
     private Method method(Class<?> type,String name,Class<?>...args)throws Exception{Method m=type.getDeclaredMethod(name,args);m.setAccessible(true);return m;}
     private Field field(Class<?> type,String name)throws Exception{Field f=type.getDeclaredField(name);f.setAccessible(true);return f;}

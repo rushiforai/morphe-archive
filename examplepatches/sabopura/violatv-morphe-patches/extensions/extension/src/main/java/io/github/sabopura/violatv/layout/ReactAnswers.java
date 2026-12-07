@@ -19,6 +19,9 @@ public final class ReactAnswers {
         byte[] answer = body;
         try {
             if (HomeTabs.applied(Features.INTERFACE_HIDE_HOME_SECTIONS)) answer = HomeSections.response(answer);
+            if (HomeTabs.applied(Features.INTERFACE_HIDE_RECOMMENDED)) answer = Recommendations.response(answer);
+            if (HomeTabs.applied(Features.INTERFACE_FOLLOWING_ORDER)) answer = FollowingOrder.response(answer);
+            if (HomeTabs.applied(Features.INTERFACE_CONTINUE_WATCHING)) answer = ContinueWatching.response(answer);
             if (HomeTabs.applied(Features.INTERFACE_UPSELLS)) answer = Upsells.response(answer);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);

@@ -36,8 +36,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
@@ -309,6 +312,18 @@ internal fun Method.pickerShaped(): Boolean {
         parameters.subList(1, 7) == PICKED_CHATS && parameters[0].startsWith("L") && parameters[7].startsWith("L")
 }
 
+/** R8 merged several lambdas into this class: a method reads its own byte field, the kind, and switches on it. */
+private fun ClassDef.switchesOnKind() = methods.any { m ->
+    val body = m.controlBody()
+    body.indices.any { at ->
+        val kind = (body[at].takeIf { it.opcode == Opcode.IGET_BYTE } as? ReferenceInstruction)?.reference as? FieldReference
+        kind?.definingClass == type && body.subList(at + 1, minOf(body.size, at + 6)).any {
+            (it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH) &&
+                it.namedRegisters().firstOrNull() == (body[at] as TwoRegisterInstruction).registerA
+        }
+    }
+}
+
 /**
  * The forwards the chat picker sends by itself when you pick several chats, with no preview to
  * turn Hide sender's name on in: a send in the picker's callback, or in a lambda the callback
@@ -318,7 +333,9 @@ private fun BytecodePatchContext.pickerSends(sends: List<ForwardSend>): List<Fla
     val lambdas = mutableMapOf<String, Boolean>()
     fun madeByPicker(cls: ClassDef) = lambdas.getOrPut(cls.origType) {
         var made = false
-        if (cls.origSuperclass == "Ljava/lang/Object;" && cls.interfaces.isNotEmpty()) {
+        // 13.4's pickers also make one of R8's merged lambda classes for a dialog button, and another
+        // kind of that class sends a forward of its own, so only a lambda with one job counts.
+        if (cls.origSuperclass == "Ljava/lang/Object;" && cls.interfaces.isNotEmpty() && !cls.switchesOnKind()) {
             forEachClassMentioning(Mention.type(cls.origType)) { maker ->
                 made = made || maker.methods.any { m ->
                     m.pickerShaped() && m.controlBody().any { it.opcode == Opcode.NEW_INSTANCE && it.controlRef() == cls.origType }
@@ -429,8 +446,13 @@ private fun BytecodePatchContext.resolveShareSheet(sends: List<ForwardSend>): Sh
                 val operands = tick.namedRegisters()
                 if (tick.opcode != Opcode.INVOKE_VIRTUAL || !uncheck.endsWith("->setChecked(Z)V") ||
                     operands.size != 2 || operands[1] != (set as TwoRegisterInstruction).registerA) continue
-                if (set.opcode == Opcode.IGET_BOOLEAN) shown = true
-                else popups += Popup(cls, m, i + 2, (set as TwoRegisterInstruction).registerB, operands[0], uncheck)
+                if (set.opcode == Opcode.IGET_BOOLEAN) { shown = true; continue }
+                // The menu ticks an item it has just made. 13.4's merged click lambda for the menu's
+                // items sets the flag and ticks too, but on items it holds in its own fields.
+                val made = (i - 1 downTo 0).firstOrNull { at -> code[at].opcode.setsRegister() &&
+                    (code[at] as? OneRegisterInstruction)?.registerA == operands[0] }
+                if (made == null || code[made].opcode != Opcode.NEW_INSTANCE) continue
+                popups += Popup(cls, m, i + 2, (set as TwoRegisterInstruction).registerB, operands[0], uncheck)
             }
         }
     }

@@ -4,6 +4,7 @@ A changed class inventory or executable requires an explicit new review profile.
 Do not infer the expected values from the candidate being checked.
 """
 from hashlib import sha256
+from io import BytesIO
 from struct import unpack_from
 from zipfile import ZipFile
 import re
@@ -50,10 +51,10 @@ def digest(data):
 
 def requires_profile(version):
     m = re.fullmatch(r'2\.3\.3-dev\.(\d+)', version)
-    return (m is not None and int(m[1]) >= 13) or version == '2.3.3' or version.startswith('2.3.3-rc.') or version.startswith('2.4.0-rc.') or version == '2.4.0'
+    return version in {'2.4.1-dev.1', '2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} or (m is not None and int(m[1]) >= 13) or version == '2.3.3' or version.startswith('2.3.3-rc.') or version.startswith('2.4.0-rc.') or version == '2.4.0'
 
 
-def dex_inventory(data):
+def dex_inventory(data, *, forbid_unrelocated_cast_types=False):
     require(len(data) >= 112 and data[:4] == b'dex\n' and data[7] == 0, 'Invalid DEX')
     def u32(offset):
         require(0 <= offset <= len(data)-4, 'DEX offset outside file')
@@ -66,9 +67,7 @@ def dex_inventory(data):
     ns, strings = table(56, 4)
     nt, types = table(64, 4)
     nc, classes = table(96, 32)
-    names = []
-    for i in range(nc):
-        t = u32(classes+i*32)
+    def read_type(t):
         require(t < nt, 'Invalid DEX class type')
         s = u32(types+t*4)
         require(s < ns, 'Invalid DEX type string')
@@ -83,14 +82,56 @@ def dex_inventory(data):
             raise ValueError('Invalid DEX string length')
         end = data.find(b'\0', p)
         require(end >= p, 'Unterminated DEX string')
-        descriptor = data[p:end].decode('ascii')
+        return data[p:end].decode('ascii')
+
+    if forbid_unrelocated_cast_types:
+        prefixes = ('Landroidx/', 'Landroid/support/', 'Lkotlin/', 'Lkotlinx/')
+        for t in range(nt):
+            descriptor = read_type(t).lstrip('[')
+            require(not descriptor.startswith(prefixes), 'Unrelocated Cast SDK type: ' + descriptor)
+    names = []
+    for i in range(nc):
+        descriptor = read_type(u32(classes+i*32))
         require(descriptor.startswith('L') and descriptor.endswith(';'), 'Invalid class descriptor')
         names.append(descriptor)
     require(len(set(names)) == nc, 'Duplicate DEX class descriptor')
     return nc, digest(('\n'.join(sorted(names))+'\n').encode('ascii'))
 
 
+# Derived from the published 2.4.0 Cast parts and the four reviewed player helpers.
+LATE_CAST_241 = {
+    'entrypoints.dex': (3, '7b89910a5f7f93dc247ac8b529d59c621370cd2f656ec6161305f897732add7a'),
+    'sdk-1.dex': (2430, '8347c18cfcc7f13b2d8198125750b87163f3423a1d7dfec66e1c011cab5e2433'),
+    'sdk-2.dex': (2451, '5634bca406e77bdfa6967816e1d903d069f16262bc80a543ea0a5c402c01b287'),
+    'sdk-3.dex': (2433, 'b44ee77446d5889f78e52db3025d6d9d8ffa840f02946c0c764cd47298f6017c'),
+}
+
+
 def verify_payloads(read, version):
+    if version in {'2.4.1-dev.1', '2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'}:
+        inventories = dict(INVENTORIES)
+        if version == '2.4.1-dev.1':
+            inventories['nicoid/helpers.mpe'] = (8913, '3dc34c069356ed642e8eb5407c86592fcb29fbcac4b938a3ba497926e6257925')
+        for name, expected in EXECUTABLES_46.items():
+            require(digest(read(name)) == expected, 'Unreviewed or stale executable: ' + name)
+        for name, expected in inventories.items():
+            require(dex_inventory(read(name)) == expected, 'Unreviewed class inventory: ' + name)
+        late_parts = 0
+        if version in {'2.4.1-dev.2', '2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'}:
+            with ZipFile(BytesIO(read('nicoid/cast-sdk.zip'))) as late:
+                require(late.namelist() == list(LATE_CAST_241), 'Invalid late DEX layout')
+                for name, expected in LATE_CAST_241.items():
+                    if version == '2.4.1-dev.5' and name == 'sdk-3.dex':
+                        expected = (2433, '60c6a4e372cc91a0be24b2a2b2c5e4e9a94608253c30c19c95890d29d0f75885')
+                    if version in {'2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} and name == 'sdk-3.dex':
+                        expected = (2434, '058be9e2bf94cf256049b2e3620cc271ef088ac1044150a8f5b84b98b837f6a5')
+                    if version in {'2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} and name == 'sdk-3.dex':
+                        expected = (2437, '273053584042d4f1238a1e5561c91eb3f9a3bab5e55158ac21be947c4dd79455')
+                    check_types = version in {'2.4.1-dev.3', '2.4.1-dev.4', '2.4.1-dev.5', '2.4.1-dev.6', '2.4.1-dev.7', '2.4.1-dev.8', '2.4.1-dev.9', '2.4.1-dev.10', '2.4.1'} and name != 'entrypoints.dex'
+                    require(dex_inventory(late.read(name), forbid_unrelocated_cast_types=check_types) == expected,
+                            'Unreviewed late class inventory: ' + name)
+                late_parts = len(LATE_CAST_241)
+        return {'profile': version, 'executables': len(EXECUTABLES_46), 'inventories': len(inventories) + late_parts}
     require(version in {'2.3.3-dev.46','2.3.3-dev.47','2.3.3-dev.48','2.3.3-dev.49','2.3.3-dev.50','2.3.3-dev.51','2.3.3-dev.52','2.3.3-dev.53','2.4.0-rc.1','2.4.0'} or version in PROFILE_VERSIONS or version in {'2.3.3-dev.27','2.3.3-dev.29','2.3.3-dev.30','2.3.3-dev.31','2.3.3-dev.32','2.3.3-dev.33','2.3.3-dev.34','2.3.3-dev.35','2.3.3-dev.36','2.3.3-dev.37','2.3.3-dev.38','2.3.3-dev.39','2.3.3-dev.40','2.3.3-dev.41','2.3.3-dev.42','2.3.3-dev.43','2.3.3-dev.44','2.3.3-dev.45'}, 'No reviewed dual-runtime inventory profile for '+version)
     executables = EXECUTABLES_46 if version in {'2.3.3-dev.46','2.3.3-dev.47','2.3.3-dev.48','2.3.3-dev.49','2.3.3-dev.50','2.3.3-dev.51','2.3.3-dev.52','2.3.3-dev.53','2.4.0-rc.1','2.4.0'} else EXECUTABLES_29 if version in {'2.3.3-dev.29','2.3.3-dev.30','2.3.3-dev.31','2.3.3-dev.32','2.3.3-dev.33','2.3.3-dev.34','2.3.3-dev.35','2.3.3-dev.36','2.3.3-dev.37','2.3.3-dev.38','2.3.3-dev.39','2.3.3-dev.40','2.3.3-dev.41','2.3.3-dev.42','2.3.3-dev.43','2.3.3-dev.44','2.3.3-dev.45'} else EXECUTABLES_27 if version == '2.3.3-dev.27' else EXECUTABLES
     for name, expected in executables.items():

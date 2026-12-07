@@ -43,9 +43,15 @@ public class HomeResponsesTest {
         return text.getBytes(StandardCharsets.UTF_8);
     }
 
+    /** The changed answer as text, or null when [body] came back as it was. */
+    private static String without(String body) throws JSONException {
+        byte[] sent = bytes(body), got = HomeResponses.without(sent);
+        return got == sent ? null : new String(got, StandardCharsets.UTF_8);
+    }
+
     @Test
     public void continueWatchingLeavesFollowingAndTheRestStays() throws JSONException {
-        String changed = HomeResponses.without(TAB);
+        String changed = without(TAB);
         JSONObject user = user(changed);
         assertEquals(0, user.getJSONObject("viewedVideos").getJSONArray("edges").length());
         assertEquals("雑談", user.getJSONObject("followedGames").getJSONArray("nodes").getJSONObject(0).getString("displayName"));
@@ -58,24 +64,24 @@ public class HomeResponsesTest {
 
     @Test
     public void theFeedsContinueWatchingCardIsLeftWithoutAVideo() throws JSONException {
-        JSONObject current = new JSONObject(HomeResponses.without(CARD)).getJSONObject("data").getJSONObject("currentUser");
+        JSONObject current = new JSONObject(without(CARD)).getJSONObject("data").getJSONObject("currentUser");
         assertEquals(0, current.getJSONObject("viewedVideos").getJSONArray("edges").length());
         // The same videos asked for by another query are that screen's.
-        assertNull(HomeResponses.without(CARD.replace("ContinueWatchingFeedVod", "VideoHistory")));
-        assertNull(HomeResponses.without(CARD.replace(",\"extensions\":{\"operationName\":\"ContinueWatchingFeedVod\"}", "")));
+        assertNull(without(CARD.replace("ContinueWatchingFeedVod", "VideoHistory")));
+        assertNull(without(CARD.replace(",\"extensions\":{\"operationName\":\"ContinueWatchingFeedVod\"}", "")));
     }
 
     @Test
     public void videosAskedForByAnotherScreenAreLeftAlone() throws JSONException {
         String browse = "{\"data\":{\"user\":{\"id\":\"1\",\"viewedVideos\":{\"edges\":[{\"node\":{\"id\":\"v\"}}]}}}}";
-        assertNull(HomeResponses.without(browse));
+        assertNull(without(browse));
         String empty = "{\"data\":{\"user\":{\"followedLiveUsers\":{\"edges\":[]},\"viewedVideos\":{\"edges\":[]}}}}";
-        assertNull(HomeResponses.without(empty));
+        assertNull(without(empty));
     }
 
     @Test
     public void offlineChannelsLeaveTheListAndLiveOnesStay() throws JSONException {
-        JSONObject root = new JSONObject(HomeResponses.without(OFFLINE));
+        JSONObject root = new JSONObject(without(OFFLINE));
         JSONObject follows = root.getJSONObject("data").getJSONObject("user").getJSONObject("follows");
         assertEquals(1, follows.getJSONArray("edges").length());
         assertEquals("11", follows.getJSONArray("edges").getJSONObject(0).getJSONObject("node").getString("id"));
@@ -89,10 +95,10 @@ public class HomeResponsesTest {
     public void aPageWithoutOfflineChannelsIsLeftAlone() throws JSONException {
         String live = "{\"data\":{\"user\":{\"follows\":{\"pageInfo\":{\"hasNextPage\":true},\"edges\":["
                 + "{\"node\":{\"id\":\"11\",\"lastBroadcast\":{\"id\":\"c\"},\"stream\":{\"id\":\"s\"}}}]}}}}";
-        assertNull(HomeResponses.without(live));
+        assertNull(without(live));
         // A page without pageInfo still loses its offline channels.
         String bare = "{\"data\":{\"user\":{\"follows\":{\"edges\":[{\"node\":{\"id\":\"10\",\"lastBroadcast\":{},\"stream\":null}}]}}}}";
-        assertEquals(0, user(HomeResponses.without(bare)).getJSONObject("follows").getJSONArray("edges").length());
+        assertEquals(0, user(without(bare)).getJSONObject("follows").getJSONArray("edges").length());
     }
 
     @Test
@@ -101,35 +107,35 @@ public class HomeResponsesTest {
                 + "{\"cursor\":\"a\",\"node\":null},"
                 + "{\"cursor\":\"b\",\"node\":{\"id\":\"10\",\"lastBroadcast\":{\"id\":\"b\"},\"stream\":null}},"
                 + "{\"cursor\":\"c\",\"node\":{\"id\":\"11\",\"lastBroadcast\":{\"id\":\"c\"},\"stream\":{\"id\":\"s\"}}}]}}}}";
-        JSONArray edges = user(HomeResponses.without(page)).getJSONObject("follows").getJSONArray("edges");
+        JSONArray edges = user(without(page)).getJSONObject("follows").getJSONArray("edges");
         assertEquals(1, edges.length());
         assertEquals("11", edges.getJSONObject(0).getJSONObject("node").getString("id"));
         // Nothing but gone accounts tells nothing about what the list is.
-        assertNull(HomeResponses.without("{\"data\":{\"user\":{\"follows\":{\"edges\":[{\"cursor\":\"a\",\"node\":null}]}}}}"));
+        assertNull(without("{\"data\":{\"user\":{\"follows\":{\"edges\":[{\"cursor\":\"a\",\"node\":null}]}}}}"));
         // A list of channels that don't name a last broadcast is another screen's.
-        assertNull(HomeResponses.without("{\"data\":{\"user\":{\"follows\":{\"edges\":[{\"node\":{\"id\":\"10\",\"stream\":null}}]}}}}"));
+        assertNull(without("{\"data\":{\"user\":{\"follows\":{\"edges\":[{\"node\":{\"id\":\"10\",\"stream\":null}}]}}}}"));
     }
 
     @Test
     public void queriesAnsweredTogetherAreEachLookedAt() throws JSONException {
         String other = "{\"data\":{\"requestInfo\":{\"countryCodeAlpha2\":\"JP\"}}}";
-        JSONArray answers = new JSONArray(HomeResponses.without("[" + other + "," + TAB + "," + OFFLINE + ",7]"));
+        JSONArray answers = new JSONArray(without("[" + other + "," + TAB + "," + OFFLINE + ",7]"));
         assertEquals(4, answers.length());
         assertEquals("JP", answers.getJSONObject(0).getJSONObject("data").getJSONObject("requestInfo").getString("countryCodeAlpha2"));
         assertEquals(0, answers.getJSONObject(1).getJSONObject("data").getJSONObject("user").getJSONObject("viewedVideos").getJSONArray("edges").length());
         assertEquals(1, answers.getJSONObject(2).getJSONObject("data").getJSONObject("user").getJSONObject("follows").getJSONArray("edges").length());
-        assertNull(HomeResponses.without("[" + other + "]"));
+        assertNull(without("[" + other + "]"));
     }
 
     @Test
     public void answersOfAnotherShapeAreLeftAlone() throws JSONException {
-        assertNull(HomeResponses.without("{\"errors\":[{\"message\":\"service timeout\"}]}"));
-        assertNull(HomeResponses.without("{\"data\":null}"));
-        assertNull(HomeResponses.without("{\"data\":{\"user\":null}}"));
-        assertNull(HomeResponses.without("{\"data\":{\"user\":{\"followedLiveUsers\":null,\"viewedVideos\":{\"edges\":null},\"follows\":{\"edges\":[null]}}}}"));
-        assertNull(HomeResponses.without("\"text\""));
-        assertNull(HomeResponses.without(TAB + "\n" + TAB));
-        assertEquals(0, user(HomeResponses.without(TAB + " \r\n")).getJSONObject("viewedVideos").getJSONArray("edges").length());
+        assertNull(without("{\"errors\":[{\"message\":\"service timeout\"}]}"));
+        assertNull(without("{\"data\":null}"));
+        assertNull(without("{\"data\":{\"user\":null}}"));
+        assertNull(without("{\"data\":{\"user\":{\"followedLiveUsers\":null,\"viewedVideos\":{\"edges\":null},\"follows\":{\"edges\":[null]}}}}"));
+        assertNull(without("\"text\""));
+        assertNull(without(TAB + "\n" + TAB));
+        assertEquals(0, user(without(TAB + " \r\n")).getJSONObject("viewedVideos").getJSONArray("edges").length());
     }
 
     @Test(expected = JSONException.class)
@@ -153,7 +159,7 @@ public class HomeResponsesTest {
     }
 
     private static boolean holds(String body, String name) {
-        return HomeResponses.holds(bytes(body), name);
+        return GqlAnswers.holds(bytes(body), name);
     }
 
     @Test

@@ -43,14 +43,6 @@ import java.util.Set;
  */
 @SuppressWarnings("unused")
 public final class CameraInfoDialog {
-    private static final int COLOR_BG_DIALOG = 0xFF141418;
-    private static final int COLOR_BG_CARD = 0xFF1D1D23;
-    private static final int COLOR_BORDER = 0xFF33333C;
-    private static final int COLOR_ACCENT_GOLD = 0xFFD4AF37;
-    private static final int COLOR_TEXT_PRIMARY = 0xFFF4EFE6;
-    private static final int COLOR_TEXT_BODY = 0xFFE2DDD5;
-    private static final int COLOR_TEXT_MUTED = 0xFF9E9A92;
-
     private CameraInfoDialog() {
     }
 
@@ -59,6 +51,13 @@ public final class CameraInfoDialog {
             return "Camera Hardware Info";
         }
         return originalSubtitle + "  •  Camera Info";
+    }
+
+    public static String formatFooterVersionText(String originalText) {
+        if (originalText == null || originalText.trim().isEmpty()) {
+            return "Camera Hardware Info";
+        }
+        return originalText + "  ·  Camera Info";
     }
 
     public static void copyReportToClipboard(Context context) {
@@ -94,32 +93,34 @@ public final class CameraInfoDialog {
         final String report = buildHardwareReport(dialogContext);
 
         try {
+            final NeoFilmUiTheme theme = NeoFilmUiTheme.resolve(dialogContext);
             float density = dialogContext.getResources().getDisplayMetrics().density;
             int dp16 = Math.round(16 * density);
             int dp12 = Math.round(12 * density);
             int dp8 = Math.round(8 * density);
             int dp4 = Math.round(4 * density);
+            int strokePx = theme.strokePx(density);
 
             LinearLayout root = new LinearLayout(dialogContext);
             root.setOrientation(LinearLayout.VERTICAL);
             root.setPadding(dp16, dp16, dp16, dp12);
             GradientDrawable rootBg = new GradientDrawable();
-            rootBg.setColor(COLOR_BG_DIALOG);
-            rootBg.setCornerRadius(14 * density);
-            rootBg.setStroke(Math.max(1, Math.round(density)), COLOR_BORDER);
+            rootBg.setColor(theme.infoDialogBg);
+            rootBg.setCornerRadius((theme.isModern ? 16f : 14f) * density);
+            rootBg.setStroke(strokePx, theme.infoBorder);
             root.setBackground(rootBg);
 
             TextView title = new TextView(dialogContext);
             title.setText("CAMERA HARDWARE DIAGNOSTICS");
-            title.setTextColor(COLOR_ACCENT_GOLD);
+            title.setTextColor(theme.infoAccent);
             title.setTextSize(14f);
             title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            title.setLetterSpacing(0.08f);
+            title.setLetterSpacing(theme.isModern ? 0.10f : 0.08f);
             root.addView(title);
 
             TextView subtitle = new TextView(dialogContext);
-            subtitle.setText(Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
-            subtitle.setTextColor(COLOR_TEXT_MUTED);
+            subtitle.setText(Build.MANUFACTURER + " " + Build.MODEL + " " + theme.separator + " Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+            subtitle.setTextColor(theme.infoMutedText);
             subtitle.setTextSize(11.5f);
             subtitle.setTypeface(Typeface.MONOSPACE);
             subtitle.setPadding(0, dp4, 0, dp12);
@@ -132,15 +133,15 @@ public final class CameraInfoDialog {
             );
             scrollView.setLayoutParams(scrollLp);
             GradientDrawable cardBg = new GradientDrawable();
-            cardBg.setColor(COLOR_BG_CARD);
-            cardBg.setCornerRadius(10 * density);
-            cardBg.setStroke(Math.max(1, Math.round(density)), COLOR_BORDER);
+            cardBg.setColor(theme.infoCardBg);
+            cardBg.setCornerRadius((theme.isModern ? 12f : 10f) * density);
+            cardBg.setStroke(strokePx, theme.infoBorder);
             scrollView.setBackground(cardBg);
             scrollView.setPadding(dp12, dp12, dp12, dp12);
 
             TextView body = new TextView(dialogContext);
             body.setText(report);
-            body.setTextColor(COLOR_TEXT_BODY);
+            body.setTextColor(theme.infoBodyText);
             body.setTextSize(11.5f);
             body.setTypeface(Typeface.MONOSPACE);
             body.setTextIsSelectable(true);
@@ -153,8 +154,8 @@ public final class CameraInfoDialog {
             actions.setGravity(Gravity.END);
             actions.setPadding(0, dp12, 0, 0);
 
-            Button copyBtn = createStyledButton(dialogContext, "COPY REPORT", COLOR_BG_CARD, COLOR_ACCENT_GOLD, density);
-            Button closeBtn = createStyledButton(dialogContext, "CLOSE", COLOR_ACCENT_GOLD, Color.BLACK, density);
+            Button copyBtn = createStyledButton(dialogContext, "COPY REPORT", theme.isModern ? theme.amberBg : theme.infoCardBg, theme.infoAccent, theme.isModern ? theme.amberBorder : theme.infoAccent, strokePx, density);
+            Button closeBtn = createStyledButton(dialogContext, "CLOSE", theme.infoAccent, Color.BLACK, theme.infoAccent, strokePx, density);
 
             LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -191,7 +192,7 @@ public final class CameraInfoDialog {
         }
     }
 
-    private static Button createStyledButton(Context ctx, String label, int bgColor, int textColor, float density) {
+    private static Button createStyledButton(Context ctx, String label, int bgColor, int textColor, int borderColor, int strokePx, float density) {
         Button btn = new Button(ctx);
         btn.setText(label);
         btn.setTextColor(textColor);
@@ -206,7 +207,7 @@ public final class CameraInfoDialog {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgColor);
         bg.setCornerRadius(8 * density);
-        bg.setStroke(Math.max(1, Math.round(density)), COLOR_ACCENT_GOLD);
+        bg.setStroke(strokePx, borderColor);
         btn.setBackground(bg);
         return btn;
     }

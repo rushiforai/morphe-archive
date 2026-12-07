@@ -28,6 +28,10 @@ internal data class FlagTargets(
     val notifyMethod: String,
     val resolvedValueRegister: Int,
     val insertIndex: Int,
+    val flagManagerClass: String = "",
+    val flagEditorFactoryMethod: String = "",
+    val flagLayerEnumClass: String = "",
+    val flagEditorSetBoolMethod: String = "",
 )
 
 internal data class AgenticExtensionTargets(
@@ -75,6 +79,7 @@ internal data class MuseStatsTargets(
     val museStatsClass: String,
     val museStatsDefaultField: String,
     val museStatsWordsField: String,
+    val museStatsExtraDeleteFields: String = "",
     val museWordClass: String,
     val museWordDefaultField: String,
     val museWordTextField: String,
@@ -202,6 +207,10 @@ internal object RamblerDynamicResolver {
         "Lcom/google/android/libraries/inputmethod/module/ModuleManager;"
     private const val USER_FEATURE_CACHE_TYPE =
         "Lcom/google/android/libraries/inputmethod/userfeaturecache/UserFeatureCache;"
+    private const val OVERRIDE_FLAG_PREFERENCE_TYPE =
+        "Lcom/google/android/apps/inputmethod/latin/preference/OverrideFlagPreference;"
+    private const val VOICE_CORRECTION_LIST_FRAGMENT_TYPE =
+        "Lcom/google/android/apps/inputmethod/latin/preference/VoiceCorrectionListFragment;"
 
     private const val AGENTIC_EXTENSION_LOG_TAG =
         "com/google/android/apps/inputmethod/libs/agenticdictation/extension/AgenticDictationExtension"
@@ -372,6 +381,8 @@ internal object RamblerDynamicResolver {
             )
         }
 
+        val overrideEditor = resolveFlagOverrideEditorTargets(context)
+
         return FlagTargets(
             flagClass = flagClass,
             flagNameField = flagNameField,
@@ -379,6 +390,70 @@ internal object RamblerDynamicResolver {
             notifyMethod = notifyMethod,
             resolvedValueRegister = resolvedValueReg,
             insertIndex = insertIndex,
+            flagManagerClass = overrideEditor?.flagManagerClass.orEmpty(),
+            flagEditorFactoryMethod = overrideEditor?.flagEditorFactoryMethod.orEmpty(),
+            flagLayerEnumClass = overrideEditor?.flagLayerEnumClass.orEmpty(),
+            flagEditorSetBoolMethod = overrideEditor?.flagEditorSetBoolMethod.orEmpty(),
+        )
+    }
+
+    private data class FlagOverrideEditorTargets(
+        val flagManagerClass: String,
+        val flagEditorFactoryMethod: String,
+        val flagLayerEnumClass: String,
+        val flagEditorSetBoolMethod: String,
+    )
+
+    private fun resolveFlagOverrideEditorTargets(
+        context: BytecodePatchContext,
+    ): FlagOverrideEditorTargets? {
+        val prefDef = context.classDefByOrNull(OVERRIDE_FLAG_PREFERENCE_TYPE) ?: return null
+        val setCheckedMethod = prefDef.virtualMethods.firstOrNull { m ->
+            m.parameterTypes.map { it.toString() } == listOf("Z") &&
+                m.returnType == "V" &&
+                m.implementation != null
+        } ?: return null
+
+        val insns = setCheckedMethod.implementation?.instructions?.toList().orEmpty()
+        var managerType: String? = null
+        var factoryMethod: String? = null
+        var layerEnumType: String? = null
+        var editorType: String? = null
+        var setBoolMethod: String? = null
+
+        for (insn in insns) {
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            if (insn.opcode == Opcode.INVOKE_STATIC &&
+                ref.parameterTypes.size == 1 &&
+                ref.returnType.startsWith("L")
+            ) {
+                val paramType = ref.parameterTypes[0].toString()
+                val enumDef = context.classDefByOrNull(paramType)
+                if (enumDef?.superclass == "Ljava/lang/Enum;") {
+                    managerType = ref.definingClass
+                    factoryMethod = ref.name
+                    layerEnumType = paramType
+                    editorType = ref.returnType
+                }
+            } else if (editorType != null &&
+                (insn.opcode == Opcode.INVOKE_INTERFACE || insn.opcode == Opcode.INVOKE_VIRTUAL) &&
+                ref.definingClass == editorType &&
+                ref.parameterTypes.map { it.toString() } == listOf(STRING_TYPE, "Z") &&
+                ref.returnType == "V"
+            ) {
+                setBoolMethod = ref.name
+                break
+            }
+        }
+
+        if (managerType == null || factoryMethod == null || layerEnumType == null || setBoolMethod == null) {
+            return null
+        }
+        return FlagOverrideEditorTargets(
+            flagManagerClass = descriptorToJavaName(managerType),
+            flagEditorFactoryMethod = factoryMethod,
+            flagLayerEnumClass = descriptorToJavaName(layerEnumType),
+            flagEditorSetBoolMethod = setBoolMethod,
         )
     }
 
@@ -1306,6 +1381,23 @@ internal object RamblerDynamicResolver {
         val wordClass = museWordDef!!
         val listClass = protoListDef!!
 
+        // On Gboard 18.8+, MuseStats has multiple repeated MuseWord lists (fields #1, #3, #4, #9, #10).
+        // Speech biasing readers (NewS3Recognizer, PersonalWordList, JetsonLiteHandler) read proto field #3
+        // (`b` on 18.5.4, `d` on 18.8.x). Always resolve the exact field read by Gboard's biasing pipeline.
+        val resolvedBiasingWordsField = resolveMuseStatsBiasingWordsField(
+            context = context,
+            statsClass = statsClass,
+            listType = listClass.type,
+        ) ?: museStatsWordsField!!
+
+        val extraDeleteFields = resolveMuseStatsExtraDeleteFields(
+            context = context,
+            statsClass = statsClass,
+            listType = listClass.type,
+            functionInterfaceType = functionInterfaceType!!,
+            primaryWordsField = resolvedBiasingWordsField,
+        )
+
         val statsDefaultField = statsClass.staticFields.singleOrNull { it.type == statsClass.type }?.name
             ?: throw PatchException("Could not resolve default instance field on ${statsClass.type}")
         val wordDefaultField = wordClass.staticFields.singleOrNull { it.type == wordClass.type }?.name
@@ -1399,10 +1491,11 @@ internal object RamblerDynamicResolver {
             ufcEnumFromIdMethod = ufcEnumFromIdMethod,
             ufcReadMethod = ufcReadMethod!!,
             ufcUpdateMethod = ufcUpdateMethod!!,
-            functionInterfaceClass = descriptorToJavaName(functionInterfaceType!!),
+            functionInterfaceClass = descriptorToJavaName(functionInterfaceType),
             museStatsClass = descriptorToJavaName(statsClass.type),
             museStatsDefaultField = statsDefaultField,
-            museStatsWordsField = museStatsWordsField!!,
+            museStatsWordsField = resolvedBiasingWordsField,
+            museStatsExtraDeleteFields = extraDeleteFields.joinToString(","),
             museWordClass = descriptorToJavaName(wordClass.type),
             museWordDefaultField = wordDefaultField,
             museWordTextField = wordTextField,
@@ -1505,6 +1598,186 @@ internal object RamblerDynamicResolver {
                             }
                         }
                     }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun resolveMuseStatsBiasingWordsField(
+        context: BytecodePatchContext,
+        statsClass: ClassDef,
+        listType: String,
+    ): String? {
+        val candidateListFields = statsClass.instanceFields
+            .filter { it.type == listType }
+            .map { it.name }
+            .toSet()
+        if (candidateListFields.size <= 1) {
+            return candidateListFields.firstOrNull()
+        }
+
+        // Strategy 1: Inspect Gboard's speech biasing readers directly (NewS3Recognizer,
+        // PersonalWordList, JetsonLiteHandler) for the exact MuseStats list field they iterate.
+        val biasingReaderMarkers = listOf(
+            "Failed to read MuseStats from UFC [NewS3Recognizer]",
+            "Failed to load the personal wordlist [news3]",
+            "Failed to read MuseStats from UFC [JetsonLiteHandler]",
+        )
+        val markerHits = LinkedHashMap<String, String>()
+        context.classDefForEach { cls ->
+            if (markerHits.size == biasingReaderMarkers.size) return@classDefForEach
+            for (method in cls.methods) {
+                val insns = method.implementation?.instructions?.toList() ?: continue
+                val matchedMarker = biasingReaderMarkers.firstOrNull { marker ->
+                    marker !in markerHits && method.containsString(marker)
+                } ?: continue
+                val readField = insns.firstNotNullOfOrNull { insn ->
+                    if (insn.opcode != Opcode.IGET_OBJECT) return@firstNotNullOfOrNull null
+                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                        ?: return@firstNotNullOfOrNull null
+                    if (ref.definingClass == statsClass.type &&
+                        ref.type == listType &&
+                        ref.name in candidateListFields
+                    ) {
+                        ref.name
+                    } else {
+                        null
+                    }
+                }
+                if (readField != null) {
+                    markerHits[matchedMarker] = readField
+                }
+            }
+        }
+        for (marker in biasingReaderMarkers) {
+            markerHits[marker]?.let { return it }
+        }
+
+        // Strategy 2: Decode the protobuf-lite RawMessageInfo descriptor in statsClass.a(int, Object)
+        // to pick proto field #3 (the canonical biasing list across 18.5.4 and 18.8.x).
+        return findProtoRepeatedFieldByNumber(statsClass, candidateListFields, targetFieldNumber = 3)
+    }
+
+    private fun resolveMuseStatsExtraDeleteFields(
+        context: BytecodePatchContext,
+        statsClass: ClassDef,
+        listType: String,
+        functionInterfaceType: String,
+        primaryWordsField: String,
+    ): List<String> {
+        val candidateListFields = statsClass.instanceFields
+            .filter { it.type == listType }
+            .map { it.name }
+            .toSet()
+        if (candidateListFields.size <= 1) {
+            return emptyList()
+        }
+
+        // Locate VoiceCorrectionListFragment's delete updater lambda (implements functionInterfaceType,
+        // references VoiceCorrectionListFragment, and writes all Voice-Correction-managed list fields).
+        val discovered = LinkedHashSet<String>()
+        context.classDefForEach { cls ->
+            if (!cls.interfaces.contains(functionInterfaceType)) return@classDefForEach
+            for (method in cls.methods) {
+                val insns = method.implementation?.instructions?.toList() ?: continue
+                val refsFragment = insns.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference
+                    (ref is FieldReference && ref.definingClass == VOICE_CORRECTION_LIST_FRAGMENT_TYPE) ||
+                        (ref is MethodReference && ref.definingClass == VOICE_CORRECTION_LIST_FRAGMENT_TYPE)
+                }
+                if (!refsFragment) continue
+                val writtenFields = insns.mapNotNull { insn ->
+                    if (insn.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
+                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                        ?: return@mapNotNull null
+                    if (ref.definingClass == statsClass.type &&
+                        ref.type == listType &&
+                        ref.name in candidateListFields
+                    ) {
+                        ref.name
+                    } else {
+                        null
+                    }
+                }.toSet()
+                if (writtenFields.size >= 2 && primaryWordsField in writtenFields) {
+                    writtenFields.filterTo(discovered) { it != primaryWordsField }
+                }
+            }
+        }
+        return discovered.sorted()
+    }
+
+    internal fun findProtoRepeatedFieldByNumber(
+        statsDef: ClassDef,
+        candidateListFields: Set<String>,
+        targetFieldNumber: Int,
+    ): String? {
+        for (method in statsDef.methods) {
+            if (method.parameterTypes.map { it.toString() } != listOf("I", OBJECT_TYPE)) continue
+            val insns = method.implementation?.instructions?.toList() ?: continue
+            // Collect string constants in order: the RawMessageInfo string precedes or accompanies
+            // the field-name string constants placed into the Object[] descriptor array.
+            val rawInfo = insns.mapNotNull { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string
+            }.firstOrNull { str ->
+                str.length >= 12 && str[0].code in 0..0x1f && str.any { it.code == 0x1b }
+            } ?: continue
+            val fieldNamesInOrder = insns.mapNotNull { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string
+            }.filter { it in candidateListFields }
+            if (fieldNamesInOrder.isEmpty()) continue
+
+            // Scan RawMessageInfo entries starting after the 10-varint header (flags, fieldCount,
+            // oneofCount, hasBitsCount, minField, maxField, numEntries, mapCount, repeatedCount,
+            // checkInitialized). Each repeated message field has type 0x1B (27) and matches
+            // fieldNamesInOrder sequentially.
+            var pos = 0
+            fun readRawVarint(): Int? {
+                if (pos >= rawInfo.length) return null
+                var value = rawInfo[pos++].code
+                if (value < 0xD800) return value
+                var result = value and 0x1FFF
+                var shift = 13
+                while (pos < rawInfo.length) {
+                    value = rawInfo[pos++].code
+                    if (value < 0xD800) {
+                        return result or (value shl shift)
+                    }
+                    result = result or ((value and 0x1FFF) shl shift)
+                    shift += 13
+                }
+                return null
+            }
+            val header = IntArray(10)
+            var headerOk = true
+            for (h in 0 until 10) {
+                val v = readRawVarint()
+                if (v == null) {
+                    headerOk = false
+                    break
+                }
+                header[h] = v
+            }
+            if (!headerOk) continue
+            val numEntries = header[6]
+            val hasBitsCount = header[3]
+            var repeatedIdx = 0
+            for (entry in 0 until numEntries) {
+                val fieldNum = readRawVarint() ?: break
+                val fieldTypeWithBits = readRawVarint() ?: break
+                val fieldType = fieldTypeWithBits and 0xFF
+                // Singular fields in proto2/editions (type <= 17) carry an extra hasBit slot varint.
+                if (hasBitsCount > 0 && fieldType <= 17) {
+                    readRawVarint() ?: break
+                }
+                // Message list = 27 (0x1B), Group list = 49 (0x31)
+                if (fieldType == 27 || fieldType == 49) {
+                    val name = fieldNamesInOrder.getOrNull(repeatedIdx)
+                    if (fieldNum == targetFieldNumber && name != null) {
+                        return name
+                    }
+                    repeatedIdx++
                 }
             }
         }

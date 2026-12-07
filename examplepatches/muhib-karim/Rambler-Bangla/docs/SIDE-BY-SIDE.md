@@ -11,7 +11,7 @@ When patching with Morphe Manager or Morphe CLI (`patches-*.mpp`), the **Package
 
 Official GitHub Release APKs use this exact package ID and are signed with the persistent maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`) so future updates install cleanly in-place without losing your dictionary, rules, or settings.
 
-> **Important:** If you switch between an official Release APK and a self-patched Morphe build signed with your own key, Android requires uninstalling first (or backing up via **Settings → Voice typing → Rambler Enhancements → Backup & restore (.json)** before reinstalling).
+> **Important:** If you switch between an official Release APK and a self-patched Morphe build signed with your own key, Android requires uninstalling first (or backing up via **Settings → Patches → System & Preferences → Backup & Restore → Export everything (one tap)** before reinstalling).
 
 ## Legacy `rename/` APK tool (Gboard 18.3.1 standalone track)
 

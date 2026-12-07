@@ -9,4 +9,4 @@
 ## Mechanism
 
 - Wraps `androidBackgroundBlurEnabled` (`android_background_blur_enabled`) via `GuardWithRNFBConfig(..., OP_LOAD_CONST_TRUE)` so Locket renders its frosted glass blur surfaces across `HomeTabs`, `MomentReplyBar`, `FloatingNavBar`, `HistoryShareSheet`, `Conversation`, `MessageBubble`, and `JournalingContent`.
-- Opt-in (`default: false`), toggleable in **Locket Patches** (`Restart` required to apply).
+- Enabled by default (`default: true`), toggleable in **Locket Patches** (`Restart` required to apply).

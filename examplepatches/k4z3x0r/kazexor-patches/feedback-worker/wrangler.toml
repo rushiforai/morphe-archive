@@ -1,0 +1,15 @@
+name = "zaxor-feedback"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ACCEPT_REPORTS = "true"
+GITHUB_REPO = "K4Z3X0R/kazexor-patches"
+POW_BITS = "14"
+
+# Optional but strongly recommended for persistent rate limiting & deduplication across POPs:
+# Run: npx wrangler kv namespace create FEEDBACK_KV
+# Then uncomment and paste the returned id below:
+# [[kv_namespaces]]
+# binding = "FEEDBACK_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

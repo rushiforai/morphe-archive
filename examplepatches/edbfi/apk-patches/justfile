@@ -15,7 +15,7 @@ alias _reseam-sign-local := reseam::_sign-local
 
 bcprov_version := "1.87"
 bcprov_sha256 := "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa"
-jadx_sha256 := "6e5eacf500b64292bfb73c49797c1958f6ee44646e43e868039ae7feb573ff75"
+jadx_sha256 := "4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372"
 
 # Redroid (Android in a container, no VM). Android 15: Redroid's 16 image needs ashmem, which new kernels lack.
 device_image := "redroid/redroid:15.0.0_64only-latest@sha256:b51bde9cef80f7bd7581148192f2b2f4d41f23c6344cfe88eceeb8ddd67490ee"
@@ -148,7 +148,7 @@ setup-rea:
     mkdir -p "$install"
     cp .rea/package.json .rea/package-lock.json "$install/"
     npm ci --prefix "$install" --no-audit --no-fund
-    just _fetch https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.7.1/jadx-headless-mcp-0.7.1-all.jar "$install/jadx-headless-mcp-0.7.1-all.jar" {{ jadx_sha256 }}
+    just _fetch https://github.com/1013503897/jadx-headless-mcp/releases/download/v0.8.0/jadx-headless-mcp-0.8.0-all.jar "$install/jadx-headless-mcp-0.8.0-all.jar" {{ jadx_sha256 }}
     # The skill must match the installed server, so it comes from the package, never from rea's main branch.
     skills=.agents/skills
     rm -rf "$skills/reverse-engineer-anything"

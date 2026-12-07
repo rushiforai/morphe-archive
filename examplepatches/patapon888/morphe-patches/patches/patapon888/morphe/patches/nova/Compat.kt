@@ -6,6 +6,6 @@ import app.morphe.patcher.patch.Compatibility
 internal val NOVA_LAUNCHER = Compatibility(
     name = "Nova Launcher",
     packageName = "com.teslacoilsw.launcher",
-    targets = listOf(AppTarget("90000 (9.0.0)")),
+    targets = listOf(AppTarget("90500 (9.0.5)")),
     appIconColor = 0xDA4624
 )

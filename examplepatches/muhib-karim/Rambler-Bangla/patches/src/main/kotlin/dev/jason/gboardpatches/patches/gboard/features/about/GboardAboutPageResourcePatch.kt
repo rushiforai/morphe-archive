@@ -12,16 +12,16 @@ import dev.jason.gboardpatches.patches.shared.Constants.GBOARD_PATCH_VERSION
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
-private const val ABOUT_XML = "res/xml/setting_about.xml"
+internal const val ABOUT_XML = "res/xml/setting_about.xml"
 private val ABOUT_VERSION_TITLE_REFS = mapOf(
     "@string/APKTOOL_RENAMED_0x7f140b30" to "@string/APKTOOL_RENAMED_0x7f140b3a",
     "@string/string_0x7f140b30" to "@string/string_0x7f140b3a",
 )
 private const val ABOUT_PREFERENCE_CLASS =
     "com.google.android.libraries.inputmethod.settings.widget.ExtendedPreference"
-private const val ABOUT_APP_UPDATES_KEY = "gboard_about_app_updates"
+internal const val ABOUT_APP_UPDATES_KEY = "gboard_about_app_updates"
 private const val ABOUT_APP_UPDATES_ACTION = "dev.abotmaker.ramblerenhancements.OPEN_SETTINGS"
-private const val ABOUT_APP_UPDATES_TARGET_CLASS =
+internal const val ABOUT_APP_UPDATES_TARGET_CLASS =
     "dev.abotmaker.ramblerenhancements.RamblerEnhancementsActivity"
 private const val ABOUT_APP_UPDATES_SECTION_EXTRA = "section"
 private const val ABOUT_APP_UPDATES_SECTION_VALUE = "updates"
@@ -35,20 +35,37 @@ internal val gboardAboutPageResourcePatch = resourcePatch(
 }
 context(context: ResourcePatchContext)
 private fun applyAboutPagePatch() {
-    val targetPackage = context.document("AndroidManifest.xml").use { manifestDocument ->
-        manifestDocument.documentElement.getAttribute("package").takeIf { it.isNotBlank() }
-    }
+    val (targetPackage, hasRamblerSettingsActivity) =
+        context.document("AndroidManifest.xml").use { manifestDocument ->
+            val pkg = manifestDocument.documentElement
+                .getAttribute("package")
+                .takeIf { it.isNotBlank() }
+            pkg to hasRamblerEnhancementsActivity(manifestDocument)
+        }
     val aboutDocument = context.document(ABOUT_XML)
     try {
-        applyGboardAboutPagePatch(aboutDocument, targetPackage)
+        applyGboardAboutPagePatch(
+            aboutDocument = aboutDocument,
+            targetPackage = targetPackage,
+            includeAppUpdates = hasRamblerSettingsActivity,
+        )
     } finally {
         aboutDocument.close()
+    }
+}
+
+internal fun hasRamblerEnhancementsActivity(manifestDocument: Document): Boolean {
+    val application = manifestDocument.documentElement.childElements("application").firstOrNull()
+        ?: return false
+    return application.childElements("activity").any { activity ->
+        activity.androidAttribute("name") == ABOUT_APP_UPDATES_TARGET_CLASS
     }
 }
 
 internal fun applyGboardAboutPagePatch(
     aboutDocument: Document,
     targetPackage: String? = null,
+    includeAppUpdates: Boolean = true,
 ) {
     val screen = aboutDocument.documentElement
     val childElements = screen.childElements()
@@ -94,18 +111,25 @@ internal fun applyGboardAboutPagePatch(
     )
     screen.insertAfter(patchVersionPreference, authorPreference)
 
-    val appUpdatesPreference = ensureAboutSectionPreference(
-        document = aboutDocument,
-        key = ABOUT_APP_UPDATES_KEY,
-        title = "App auto-updates",
-        summary = "Auto-check GitHub Releases & install verified updates in-app",
-        action = ABOUT_APP_UPDATES_ACTION,
-        targetPackage = targetPackage,
-        targetClass = ABOUT_APP_UPDATES_TARGET_CLASS,
-        extraName = ABOUT_APP_UPDATES_SECTION_EXTRA,
-        extraValue = ABOUT_APP_UPDATES_SECTION_VALUE,
-    )
-    screen.insertAfter(appUpdatesPreference, patchVersionPreference)
+    if (includeAppUpdates) {
+        val appUpdatesPreference = ensureAboutSectionPreference(
+            document = aboutDocument,
+            key = ABOUT_APP_UPDATES_KEY,
+            title = "App auto-updates",
+            summary = "Auto-check GitHub Releases & install verified updates in-app",
+            action = ABOUT_APP_UPDATES_ACTION,
+            targetPackage = targetPackage,
+            targetClass = ABOUT_APP_UPDATES_TARGET_CLASS,
+            extraName = ABOUT_APP_UPDATES_SECTION_EXTRA,
+            extraValue = ABOUT_APP_UPDATES_SECTION_VALUE,
+        )
+        screen.insertAfter(appUpdatesPreference, patchVersionPreference)
+    } else {
+        screen.childElements()
+            .filter { it.androidAttribute("key") == ABOUT_APP_UPDATES_KEY }
+            .toList()
+            .forEach { screen.removeChild(it) }
+    }
 }
 
 private fun ensureAboutSectionPreference(

@@ -2,16 +2,17 @@ package io.github.sabopura.violatv.registry
 
 import java.io.File
 
-/** Writes the extension's `Features` class into args[0] and the feature list into args[1]. */
+/** Writes the extension's `Features` class into args[0] and the feature list into args[1]; args[2] is ViolaTV's version. */
 fun main(args: Array<String>) {
-    val (sources, docs) = args.map(::File)
-    val problems = validate(Registry.features)
+    val (sources, docs) = args.take(2).map(::File)
+    val problems = validate(Registry.features) + validatePresets(Presets.presets, Registry.features) +
+        validateStarts(Presets.starts, Presets.presets) + validateWording(Registry.features, Presets.presets, Presets.starts)
     if (problems.isNotEmpty()) {
         System.err.println(problems.joinToString("\n", prefix = "The registry has problems:\n"))
         kotlin.system.exitProcess(1)
     }
-    sources.resolve(FEATURES_PATH).writeFresh(featuresJava(Registry.features))
-    docs.resolve("features.md").writeFresh(featuresMarkdown(Registry.features))
+    sources.resolve(FEATURES_PATH).writeFresh(featuresJava(Registry.features, args[2], Presets.presets, Presets.starts))
+    docs.resolve("features.md").writeFresh(featuresMarkdown(Registry.features, Presets.presets, Presets.starts))
 }
 
 const val FEATURES_PATH = "io/github/sabopura/violatv/core/Features.java"
@@ -23,10 +24,10 @@ private fun File.writeFresh(text: String) {
 
 /**
  * The extension's view of the registry as plain Java: each feature's index, settings key, switch,
- * default, restart and texts, and each group's texts, icon and hue for the settings screen.
+ * default, restart and texts, and each group's texts, icon and hue for the settings screen, and the version of the bundle.
  * Gate G5 fails on a generated field nothing reads, so this holds only what the extension uses.
  */
-fun featuresJava(features: List<Feature>): String = buildString {
+fun featuresJava(features: List<Feature>, version: String = "0.0.0", presets: List<Preset> = listOf(), starts: List<Start> = listOf()): String = buildString {
     appendLine("// Generated from registry/ by :registry:generateExtensionSources. Do not edit.")
     appendLine("package io.github.sabopura.violatv.core;")
     appendLine()
@@ -34,6 +35,8 @@ fun featuresJava(features: List<Feature>): String = buildString {
     appendLine("    private Features() {")
     appendLine("    }")
     appendLine()
+    // The bundle's own version, for the report and the new version notice.
+    appendLine("    public static final String VERSION = ${javaString(version)};")
     appendLine("    public static final int COUNT = ${features.size};")
     features.forEachIndexed { index, feature ->
         appendLine("    public static final int ${constantName(feature.id)} = $index;")
@@ -49,6 +52,20 @@ fun featuresJava(features: List<Feature>): String = buildString {
     array("String", "TITLE_JA", features.map { javaString(it.title.ja) })
     array("String", "DOES_EN", features.map { javaString(it.does.en) })
     array("String", "DOES_JA", features.map { javaString(it.does.ja) })
+    // More words the settings' search finds each feature by (Twitch's words, earlier titles); empty where there are none.
+    array("String", "SEARCH_EN", features.map { javaString(it.searchTerms?.en ?: "") })
+    array("String", "SEARCH_JA", features.map { javaString(it.searchTerms?.ja ?: "") })
+    // The parts the features work without: each one's key in the ledger ("<feature>.<part>"), its feature, its name, and
+    // the other features that work through it (indices), which the health list tells too.
+    val parts = features.flatMap { feature -> feature.parts.map { feature to it } }
+    appendLine("    public static final int PART_COUNT = ${parts.size};")
+    array("String", "PART_KEYS", parts.map { (feature, part) -> javaString("${feature.id}.${part.key}") })
+    array("int", "PART_FEATURE", parts.map { features.indexOf(it.first).toString() })
+    array("String", "PART_TITLE_EN", parts.map { javaString(it.second.title.en) })
+    array("String", "PART_TITLE_JA", parts.map { javaString(it.second.title.ja) })
+    array("int[]", "PART_ALSO_FOR", parts.map { (_, part) ->
+        part.alsoFor.joinToString(", ", "{", "}") { id -> features.indexOfFirst { it.id == id }.toString() }
+    })
     appendLine()
     val choices = features.flatMap { feature -> feature.choices.map { feature to it } }
     appendLine("    public static final int CHOICE_COUNT = ${choices.size};")
@@ -60,6 +77,10 @@ fun featuresJava(features: List<Feature>): String = buildString {
     array("String", "CHOICE_TITLE_EN", choices.map { javaString(it.second.title.en) })
     array("String", "CHOICE_TITLE_JA", choices.map { javaString(it.second.title.ja) })
     array("String", "CHOICE_DEFAULT", choices.map { javaString(it.second.default) })
+    array("boolean", "CHOICE_SLIDER", choices.map { it.second.slider.toString() })
+    // A choice shown only while another choice has a value: the choice's index (-1 for always) and the value.
+    array("int", "CHOICE_SHOWN_BY", choices.map { (_, c) -> c.onlyWhen?.let { w -> choices.indexOfFirst { it.second.key == w.choice } }.toString().replace("null", "-1") })
+    array("String", "CHOICE_SHOWN_WHEN", choices.map { (_, c) -> c.onlyWhen?.let { javaString(it.value) } ?: "null" })
     array("String[]", "CHOICE_VALUES", choices.map { (_, c) -> c.options.joinToString(", ", "{", "}") { javaString(it.value) } })
     array("String[]", "CHOICE_LABELS_EN", choices.map { (_, c) -> c.options.joinToString(", ", "{", "}") { javaString(it.label.en) } })
     array("String[]", "CHOICE_LABELS_JA", choices.map { (_, c) -> c.options.joinToString(", ", "{", "}") { javaString(it.label.ja) } })
@@ -93,6 +114,29 @@ fun featuresJava(features: List<Feature>): String = buildString {
     array("String", "DESTINATION_HOST", destinations.map { javaString(it.second.host) })
     array("String", "DESTINATION_PURPOSE_EN", destinations.map { javaString(it.second.purpose.en) })
     array("String", "DESTINATION_PURPOSE_JA", destinations.map { javaString(it.second.purpose.ja) })
+    // Rows that turn several switches on at once: each one's group, features, checks (indices) and texts.
+    appendLine("    public static final int PRESET_COUNT = ${presets.size};")
+    presets.forEachIndexed { index, preset ->
+        appendLine("    public static final int PRESET_${constantName(preset.id)} = $index;")
+    }
+    array("int", "PRESET_GROUP", presets.map { it.group.ordinal.toString() })
+    array("int[]", "PRESET_FEATURES", presets.map { p -> p.features.joinToString(", ", "{", "}") { features.indexOf(it).toString() } })
+    array("int[]", "PRESET_CHECKS", presets.map { p ->
+        p.checks.joinToString(", ", "{", "}") { key -> checks.indexOfFirst { it.second.key == key }.toString() }
+    })
+    // The choices each preset sets (indices) and the value it sets each to, in the same order.
+    array("int[]", "PRESET_CHOICES", presets.map { p ->
+        p.choices.keys.joinToString(", ", "{", "}") { key -> choices.indexOfFirst { it.second.key == key }.toString() }
+    })
+    array("String[]", "PRESET_CHOICE_VALUES", presets.map { p -> p.choices.values.joinToString(", ", "{", "}") { javaString(it) } })
+    array("String", "PRESET_TITLE_EN", presets.map { javaString(it.title.en) })
+    array("String", "PRESET_TITLE_JA", presets.map { javaString(it.title.ja) })
+    array("String", "PRESET_DOES_EN", presets.map { javaString(it.does.en) })
+    array("String", "PRESET_DOES_JA", presets.map { javaString(it.does.ja) })
+    // The ways to start the settings offer at their top: each one's preset and short line.
+    array("int", "START_PRESETS", starts.map { presets.indexOf(it.preset).toString() })
+    array("String", "START_LINE_EN", starts.map { javaString(it.line.en) })
+    array("String", "START_LINE_JA", starts.map { javaString(it.line.ja) })
     appendLine()
     appendLine("    public static final int GROUP_COUNT = ${Group.entries.size};")
     appendLine("    public static final int GROUP_CORE = ${Group.CORE.ordinal};")
@@ -136,7 +180,7 @@ fun javaString(value: String): String = buildString {
 }
 
 /** The user-facing list of features: the five facts of each, in English and Japanese. */
-fun featuresMarkdown(features: List<Feature>): String = buildString {
+fun featuresMarkdown(features: List<Feature>, presets: List<Preset> = listOf(), starts: List<Start> = listOf()): String = buildString {
     appendLine("# ViolaTV features")
     appendLine()
     appendLine("Generated from the registry. Each feature lists what it does, what it does not do, where it connects,")
@@ -148,6 +192,27 @@ fun featuresMarkdown(features: List<Feature>): String = buildString {
         appendLine("## ${group.patchName}")
         appendLine()
         appendLine(group.description)
+        for (preset in presets.filter { it.group == group }) {
+            appendLine()
+            appendLine("### ${preset.title.en} / ${preset.title.ja} (one tap turns several on)")
+            appendLine()
+            appendLine("- Does: ${preset.does.en} / ${preset.does.ja}")
+            appendLine("- Does not: ${preset.doesNot.en} / ${preset.doesNot.ja}")
+            appendLine("- Turns on: ${preset.features.joinToString(", ") { "${it.title.en} / ${it.title.ja}" }} (those this app was patched with)")
+            if (preset.choices.isNotEmpty()) {
+                val all = preset.features.flatMap { it.choices }
+                appendLine("- Sets, where you haven't picked one: " + preset.choices.entries.joinToString(", ") { (key, value) ->
+                    val choice = all.first { it.key == key }
+                    val option = choice.options.first { it.value == value }
+                    "${choice.title.en} ${option.label.en} / ${choice.title.ja} ${option.label.ja}"
+                })
+            }
+            if (starts.any { it.preset == preset }) appendLine("- Offered as a way to start at the top of the settings / 設定の最初の「始め方」に出る")
+            val destinations = preset.features.flatMap { it.destinations }.map { it.host }.distinct()
+            appendLine("- Connects to: ${if (destinations.isEmpty()) "nothing / 通信しない" else destinations.joinToString(", ") + " (through the features it turns on)"}")
+            appendLine("- Starts: changes nothing until tapped / 押すまで何も変えない")
+            appendLine("- Restart: ${if (preset.features.any { it.restart == Restart.APP }) "needed when it turns one of those on / それらのどれかをオンにしたときは必要" else "not needed / 不要"}")
+        }
         for (feature in inGroup) {
             appendLine()
             appendLine("### ${feature.title.en} / ${feature.title.ja}")

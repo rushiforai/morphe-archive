@@ -23,21 +23,25 @@ final class MediaCacheMaintenance {
 
     static boolean nativeOnly(){return FeatureSwitches.enabled(NATIVE_ONLY,false);}
 
-    static synchronized void schedule(Context context) {
-        Context app = context.getApplicationContext();
-        if (app == null) app = context;
-        if (!watching && app instanceof android.app.Application) {
-            watching = true;
-            ((android.app.Application) app).registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
-                public void onActivityResumed(android.app.Activity a) { schedule(a); }
-                public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {}
-                public void onActivityStarted(android.app.Activity a) {}
-                public void onActivityPaused(android.app.Activity a) {}
-                public void onActivityStopped(android.app.Activity a) {}
-                public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {}
-                public void onActivityDestroyed(android.app.Activity a) {}
-            });
-        }
+    static synchronized void install(android.app.Application app) {
+        if (watching) return;
+        watching = true;
+        app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            private final Runnable check = () -> schedule(app);
+            public void onActivityResumed(android.app.Activity a) {
+                android.view.View decor = a.getWindow().getDecorView();
+                decor.postOnAnimation(() -> decor.post(check));
+            }
+            public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {}
+            public void onActivityStarted(android.app.Activity a) {}
+            public void onActivityPaused(android.app.Activity a) {}
+            public void onActivityStopped(android.app.Activity a) {}
+            public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {}
+            public void onActivityDestroyed(android.app.Activity a) {}
+        });
+    }
+
+    private static synchronized void schedule(Context context) {
         long elapsed = android.os.SystemClock.elapsedRealtime();
         if (elapsed - lastRun < HOUR) return;
         android.content.SharedPreferences prefs = SettingsProfiles.prefs(context);
@@ -46,7 +50,7 @@ final class MediaCacheMaintenance {
         if (days <= 0 && maxMb <= 0 || !cleaning.compareAndSet(false, true)) return;
         lastRun = elapsed;
         boolean includeNative = prefs.getBoolean(INCLUDE_NATIVE, true);
-        Context owner = app;
+        Context owner = context;
         new Thread(() -> {
             try {
                 prune(roots(owner, includeNative), System.currentTimeMillis(), days, maxMb * 1024L * 1024L);

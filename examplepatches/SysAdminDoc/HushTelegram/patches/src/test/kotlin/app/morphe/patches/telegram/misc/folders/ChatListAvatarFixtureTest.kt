@@ -18,6 +18,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origRef
 import app.morphe.util.names.tgMutableClassDefBy
@@ -48,9 +49,9 @@ class ChatListAvatarFixtureTest {
             val name = build.name
             val context = PatchContexts.of((ExtensionDex.classes() + chatListAvatarHosts(build)).distinctBy { it.type })
             val plan = context.resolveChatListAvatar()
-            assertTrue("$name: ${plan.cellType}", plan.cellType.startsWith("Lorg/telegram/ui/Cells/"))
-            // Each square and its row as the stock layout names them: the set's RectF, read off the row's params. Both
-            // layouts use the same pair (v11 off v1 on Telegram's own builds, v12 off v1 on Plus Messenger).
+            assertTrue("$name: ${plan.cellType}", plan.cellType.inTelegramPackage("Lorg/telegram/ui/Cells/"))
+            // Each square and its row as the stock layout names them: the set's RectF, read off the row's params. 13.3
+            // used one pair in both layouts; 13.4's R8 may name them in different registers, so each square carries its own.
             val stock = plan.method.controlBody()
             fun loadOf(register: Int, before: Int) = (before - 1 downTo 0).first { stock[it].opcode == Opcode.IGET_OBJECT && stock[it].namedRegisters().first() == register }
             for (square in plan.squares) {
@@ -61,7 +62,6 @@ class ChatListAvatarFixtureTest {
                 assertEquals(name, rect to stock[params].namedRegisters()[1], square.rect to square.cell)
             }
             assertEquals(name, 2, plan.squares.size)
-            assertEquals(name, 1, plan.squares.map { it.rect to it.cell }.distinct().size)
             val pairs = plan.squares.sortedBy { it.index }.map { listOf(it.rect, it.cell) }
             val old = ImmutableMethod.of(plan.method)
             context.writeChatListAvatarStubs(plan)

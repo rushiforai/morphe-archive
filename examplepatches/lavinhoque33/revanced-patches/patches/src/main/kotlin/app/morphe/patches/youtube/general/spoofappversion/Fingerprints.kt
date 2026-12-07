@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-10-21.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.general.spoofappversion
@@ -110,6 +110,35 @@ internal object BuildDummyClientContextBodyFingerprint : Fingerprint(
         fieldAccess(
             opcode = Opcode.IPUT_OBJECT,
             type = CLIENT_INFO_CLASS_DESCRIPTOR,
+        ),
+    ),
+)
+
+/**
+ * Builds the user info of the context with the incognito flag of the identity.
+ * The first match reads the incognito flag of the identity, the second puts the flag in the user info,
+ * and the last puts the user info in the context.
+ *
+ * @param contextClass Context class, which is obfuscated in older versions.
+ */
+internal class BuildIncognitoUserInfoFingerprint(contextClass: String) : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = contextClass,
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_INTERFACE,
+            returnType = "Z",
+            parameters = emptyList(),
+        ),
+        fieldAccess(
+            opcode = Opcode.IPUT_BOOLEAN,
+            location = MatchAfterWithin(12),
+        ),
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = contextClass,
+            location = MatchAfterWithin(14),
         ),
     ),
 )

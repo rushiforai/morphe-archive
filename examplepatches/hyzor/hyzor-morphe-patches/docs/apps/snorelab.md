@@ -116,6 +116,23 @@ Deliberate functional losses:
 - **The 2.33.x `.tmp` directory is the rollback copy.** It contains the stock XAPK and the
   known-good patched build for 2.33.7.7953.
 
+## First-run onboarding
+
+The onboarding flow (welcome pages, then the permission prompts) completes without an account;
+the verification record walked it on a fresh install before starting a session.
+
+Two shortcuts make the round faster:
+
+```bash
+adb shell pm grant com.snorelab.app android.permission.RECORD_AUDIO   # skips the mic prompt
+```
+
+and the premium surface to check first is *Settings → Profile → Your Subscription*, which
+reports "You're managing your snoring with SnoreLab Premium" without touching the wizard.
+
+FILL: the individual welcome pages were not recorded by title on 2.34.0.8791; the next clean
+install should list them and note where the microphone prompt sits.
+
 ## Verification
 
 Build and apply, 2026-12-01:

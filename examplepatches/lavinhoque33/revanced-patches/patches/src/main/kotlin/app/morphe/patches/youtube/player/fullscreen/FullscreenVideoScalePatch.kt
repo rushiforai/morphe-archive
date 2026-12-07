@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-11-14
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.fullscreen
@@ -34,6 +34,8 @@ private const val EXTENSION_CLASS_VIDEO_SCALE =
     "Lapp/morphe/extension/youtube/patches/FullscreenVideoScalePatch;"
 private const val EXTENSION_BUTTON =
     "Lapp/morphe/extension/youtube/videoplayer/FullscreenVideoScaleButton;"
+private const val EXTENSION_ALIGNMENT_BUTTON =
+    "Lapp/morphe/extension/youtube/videoplayer/FullscreenVideoAlignmentButton;"
 
 private val fullscreenVideoScaleResourcePatch = resourcePatch {
     dependsOn(
@@ -52,9 +54,12 @@ private val fullscreenVideoScaleResourcePatch = resourcePatch {
             FULLSCREEN_VIDEO_SCALE,
         )
 
-        // The mode icons are copied by the overlay buttons patch, only their style variants are added here.
+        // The icons are copied by the overlay buttons patch, only their style variants are added here.
         copyPlayerIconStyles(
             "youtube/overlaybuttons/shared",
+            "revanced_fullscreen_video_alignment_bottom",
+            "revanced_fullscreen_video_alignment_center",
+            "revanced_fullscreen_video_alignment_top",
             "revanced_fullscreen_video_scale_fit",
             "revanced_fullscreen_video_scale_stretch",
             "revanced_fullscreen_video_scale_zoom",
@@ -78,6 +83,7 @@ val fullscreenVideoScalePatch = bytecodePatch(
 
     execute {
         injectControl(EXTENSION_BUTTON, false)
+        injectControl(EXTENSION_ALIGNMENT_BUTTON, false)
 
         if (is_21_41_or_greater) {
             Fingerprint(

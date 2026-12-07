@@ -942,7 +942,7 @@ public final class LocalNames {
             Class<?> centers = Class.forName(NOTIFICATION_CENTER);
             Method instance = HostNames.method(centers, "getInstance", int.class);
             Method post = HostNames.method(centers, "postNotificationName", int.class, Object[].class);
-            int interfaces = HostNames.field(centers, "updateInterfaces").getInt(null);
+            int interfaces = HostNames.intConstant(centers, "updateInterfaces", HidePhone.UPDATE_INTERFACES);
             for (int account : accounts) {
                 Object center = instance.invoke(null, account);
                 // Screens that read updateInterfaces cast its first argument to the mask of what changed.

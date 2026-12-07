@@ -19,5 +19,6 @@ class ExactTimestampsPatchTest {
         assertTrue(locketSettingsMenuPatch in exactTimestampsPatch.dependencies)
         assertEquals(false, exactTimestampsPatch.options["use24Hour"]?.default)
         assertEquals(false, exactTimestampsPatch.options["alwaysShowInChat"]?.default)
+        assertTrue(exactTimestampsPatch.description?.contains("default OFF") == true)
     }
 }

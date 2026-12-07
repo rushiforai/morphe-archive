@@ -28,7 +28,7 @@ private fun parseResPath(path: String): ResPath? {
 
 @Suppress("unused")
 val replaceResourcesPatch = patch(
-    name = "Replace resources",
+    name = "13 Replace resources",
     description = "Заменяет ресурсы файлами из Resources.zip: иконки (mipmap-*), drawable, " +
             "colors.xml, assets/localization_ru.bin и assets/audience_network.dex. Автор: Айфона нет (4PDA).",
     default = true

@@ -151,9 +151,26 @@ tasks.register<JavaExec>("fpscan") {
     })
 }
 
+// Gate S2: the Twitch versions ViolaTV declares and what each leaves out, for gates/versions.py.
+tasks.register<JavaExec>("twitchVersions") {
+    description = "Writes the declared Twitch versions and the features each leaves out (gate S2)."
+    group = "verification"
+    classpath = tools.runtimeClasspath
+    mainClass.set("io.github.sabopura.violatv.tools.TwitchVersionsKt")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(layout.buildDirectory.file("twitch-versions.json").get().asFile.path)
+    })
+}
+
 sourceSets.test {
     compileClasspath += tools.output
     runtimeClasspath += tools.output
+}
+
+// LayerTest and BridgeTest write the dex files gate G2 verifies on a device (gates/run.py). As outputs of the test
+// task, the build cache restores them with the test results; otherwise a cached test run leaves them out.
+tasks.named<Test>("test") {
+    outputs.dir(layout.buildDirectory.dir("layer-check"))
 }
 
 // Gate G4: ./gradlew :patches:entryContract -Papk=patched.apk

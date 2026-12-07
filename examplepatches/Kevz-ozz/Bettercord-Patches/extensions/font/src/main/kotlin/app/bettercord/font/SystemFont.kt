@@ -48,13 +48,14 @@ object SystemFont {
     fun init(context: Context?) {
         appContext = context?.applicationContext ?: context
         imported = null
+        val ctx = context ?: run { enabled = false; return }
         enabled = try {
-            val file = File(context!!.filesDir, PREFS)
+            val file = File(ctx.filesDir, PREFS)
             if (Build.VERSION.SDK_INT < 28 || !file.isFile || file.length() > MAX_PREFS) false
             else savedOn(file)
         } catch (_: Throwable) { false }
         // A missing or broken imported file falls back to the phone's font, never to an empty one.
-        if (enabled && useFile) imported = try { load(File(File(context!!.filesDir, FOLDER), FONT_FILE)) } catch (_: Throwable) { null }
+        if (enabled && useFile) imported = try { load(File(File(ctx.filesDir, FOLDER), FONT_FILE)) } catch (_: Throwable) { null }
     }
 
     // Imported fonts live in Discord's private files, next to the settings. The display name is kept beside it.

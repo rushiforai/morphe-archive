@@ -127,6 +127,9 @@ public final class RamblerWaveformRuntime {
             if (view != null && applicationContext == null) {
                 seedApplicationContext(view.getContext());
             }
+            if (RamblerDynamicConfig.FEATURE_VOICE_ORB) {
+                RamblerVoiceOrbRuntime.onVoiceSpeechLevel(level);
+            }
             if (drawable == null) {
                 return;
             }

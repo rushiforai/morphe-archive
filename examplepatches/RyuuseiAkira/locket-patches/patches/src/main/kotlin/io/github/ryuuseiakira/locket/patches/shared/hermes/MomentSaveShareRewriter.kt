@@ -15,6 +15,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_TRUE
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_NOT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_BY_ID
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT
@@ -69,23 +70,56 @@ internal object MomentSaveShareRewriter {
             "useCurrentHistoryMoment fn#${fn.index} uses unsupported header/debug flags."
         }
         val origCode = doc.copySlice(fn.codeOffset, fn.codeSize)
+        val celebrityId = stringIds.getValue("celebrity")
         val canShareId = stringIds.getValue("canShare")
         val putCanShare = findPutNewOwnById(origCode, canShareId)
-        val insertOff = putCanShare.offset
-        val canShareReg = putCanShare.valReg
+
+        // Locate `GetById*(rCel, _, "celebrity") -> Not rCanShare, rCel` BEFORE React Compiler's
+        // memo-cache check so `canShare` is updated before the memo slot comparison (zero thrashing).
+        var insertOff = -1
+        var canShareReg = -1
+        var pos = 0
+        while (pos < origCode.size) {
+            val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+            val getCel = HbcDecoder.decodeGetById(origCode, pos, origCode.size)
+            if (getCel != null && getCel.stringId == celebrityId) {
+                val notPos = pos + step
+                if (notPos + 3 <= origCode.size && origCode[notPos] == OP_NOT) {
+                    val notDst = origCode[notPos + 1].toInt() and 0xff
+                    val notSrc = origCode[notPos + 2].toInt() and 0xff
+                    if (notSrc == getCel.dstReg && notDst == putCanShare.valReg) {
+                        require(insertOff < 0) {
+                            "Ambiguous celebrity -> Not canShare site in useCurrentHistoryMoment fn#${fn.index}."
+                        }
+                        insertOff = notPos + 3
+                        canShareReg = notDst
+                    }
+                }
+            }
+            pos += step
+        }
+        require(insertOff >= 0 && canShareReg >= 0) {
+            "Could not locate GetById('celebrity') -> Not canShare in useCurrentHistoryMoment fn#${fn.index}."
+        }
 
         val scratch = findDeadLowRegisters(
             code = origCode,
             atPc = insertOff,
             frameSize = fn.frameSize,
-            exclude = setOf(putCanShare.objReg, canShareReg),
+            exclude = setOf(canShareReg),
             count = 3,
             exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
         )
         val (s0, s1, s2) = scratch
 
         val jumpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, insertOff, jumpStub, "useCurrentHistoryMoment")
+        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = insertOff,
+            insertedBlock = jumpStub,
+            label = "useCurrentHistoryMoment",
+            redirectTargetsAtInsertOff = true,
+        )
         val body = insertion.code
         val stubOff = insertion.insertedAtPc
         val trampolineOff = body.size
@@ -257,6 +291,8 @@ internal object MomentSaveShareRewriter {
         val mp4Id = stringIds.getValue("mp4")
         val markImageId = stringIds.getValue("markImage")
         val openId = stringIds.getValue("open")
+        val typeId = stringIds["type"] ?: doc.resolveStringIds(setOf("type")).getValue("type")
+        val videoMp4Id = stringIds["video/mp4"] ?: doc.resolveStringIds(setOf("video/mp4")).getValue("video/mp4")
 
         // 1. Locate `GetById rUrl, rMomentCopy, "thumbnail_url"` followed by `Call2 ..., rUrl`.
         var urlSwapInsertOff = -1
@@ -266,6 +302,10 @@ internal object MomentSaveShareRewriter {
         var jpgReg = -1
         var markBlockStartOff = -1
         var shareOpenBlockOff = -1
+        var shareOpenCalleeReg = -1
+        var shareOpenCallOff = -1
+        var shareOpenThisReg = -1
+        var shareOpenOptionsReg = -1
 
         var pos = 0
         var prevMovSrc = -1
@@ -306,18 +346,33 @@ internal object MomentSaveShareRewriter {
                     sid == openId && shareOpenBlockOff < 0
                 ) {
                     shareOpenBlockOff = findPrecedingLoadFromEnv(origCode, pos)
+                    shareOpenCalleeReg = origCode[pos + 1].toInt() and 0xff
+                }
+                if (shareOpenCalleeReg >= 0 && shareOpenCallOff < 0 && op == OP_CALL2 && pos + 5 <= origCode.size &&
+                    (origCode[pos + 2].toInt() and 0xff) == shareOpenCalleeReg
+                ) {
+                    shareOpenCallOff = pos
+                    shareOpenThisReg = origCode[pos + 3].toInt() and 0xff
+                    shareOpenOptionsReg = origCode[pos + 4].toInt() and 0xff
                 }
                 prevMovDst = -1
                 prevMovSrc = -1
             }
             pos += step
         }
-        require(urlSwapInsertOff >= 0 && jpgSwapInsertOff >= 0 && markBlockStartOff >= 0 && shareOpenBlockOff > markBlockStartOff) {
+        require(
+            urlSwapInsertOff >= 0 &&
+                jpgSwapInsertOff >= 0 &&
+                markBlockStartOff >= 0 &&
+                shareOpenBlockOff > markBlockStartOff &&
+                shareOpenCallOff > shareOpenBlockOff,
+        ) {
             "Could not locate all video-share hook sites in useShareMoment fn#${fn.index} " +
-                "(url=$urlSwapInsertOff, jpg=$jpgSwapInsertOff, mark=$markBlockStartOff, open=$shareOpenBlockOff)."
+                "(url=$urlSwapInsertOff, jpg=$jpgSwapInsertOff, mark=$markBlockStartOff, " +
+                "open=$shareOpenBlockOff, openCall=$shareOpenCallOff)."
         }
 
-        // Compose the 3 compact 5-byte JmpLong stub insertions in ascending order, chaining origToNewPc maps.
+        // Compose the 4 compact 5-byte JmpLong stub insertions in ascending order, chaining origToNewPc maps.
         val stub1 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
         val ins1 = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, urlSwapInsertOff, stub1, "shareMoment:url")
         val jpgOff1 = ins1.origToNewPc.getValue(jpgSwapInsertOff)
@@ -328,32 +383,47 @@ internal object MomentSaveShareRewriter {
 
         val stub3 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
         val ins3 = HbcRelocator.insertAndAdjustJumpsWithMap(ins2.code, markOff2, stub3, "shareMoment:skipMark")
+        val openCallOff3 = ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.origToNewPc.getValue(shareOpenCallOff)))
 
-        // Compose total origToNewPc map across all 3 insertions for exact exception-handler remapping.
+        val stub4 = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val ins4 = HbcRelocator.insertAndAdjustJumpsWithMap(ins3.code, openCallOff3, stub4, "shareMoment:mimeType")
+
+        // Compose total origToNewPc map across all 4 insertions for exact exception-handler remapping.
         val totalMap = HashMap<Int, Int>(ins1.origToNewPc.size)
         for ((origPc, pc1) in ins1.origToNewPc) {
             val pc2 = ins2.origToNewPc.getValue(pc1)
             val pc3 = ins3.origToNewPc.getValue(pc2)
-            totalMap[origPc] = pc3
+            val pc4 = ins4.origToNewPc.getValue(pc3)
+            totalMap[origPc] = pc4
         }
 
-        val body = ins3.code
-        val stub1Pc = ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.insertedAtPc))
-        val stub2Pc = ins3.origToNewPc.getValue(ins2.insertedAtPc)
-        val stub3Pc = ins3.insertedAtPc
+        val body = ins4.code
+        val stub1Pc = ins4.origToNewPc.getValue(ins3.origToNewPc.getValue(ins2.origToNewPc.getValue(ins1.insertedAtPc)))
+        val stub2Pc = ins4.origToNewPc.getValue(ins3.origToNewPc.getValue(ins2.insertedAtPc))
+        val stub3Pc = ins4.origToNewPc.getValue(ins3.insertedAtPc)
+        val stub4Pc = ins4.insertedAtPc
 
         val resume1Pc = totalMap.getValue(urlSwapInsertOff)
         val resume2Pc = totalMap.getValue(jpgSwapInsertOff)
         val resume3Pc = totalMap.getValue(markBlockStartOff)
         val openTargetPc = totalMap.getValue(shareOpenBlockOff)
+        val resume4Pc = totalMap.getValue(shareOpenCallOff)
 
         val excHandlers = HbcRelocator.readExceptionHandlers(doc, fn)
         val scratch1 = findDeadLowRegisters(origCode, urlSwapInsertOff, fn.frameSize, exclude = setOf(urlReg, momentReg), count = 3, exceptionHandlers = excHandlers)
         val scratch2 = findDeadLowRegisters(origCode, jpgSwapInsertOff, fn.frameSize, exclude = setOf(jpgReg, momentReg), count = 3, exceptionHandlers = excHandlers)
-        val scratch3 = findDeadLowRegisters(origCode, markBlockStartOff, fn.frameSize, exclude = setOf(momentReg), count = 3, exceptionHandlers = excHandlers)
+        val scratch3 = findDeadLowRegistersAtAll(origCode, listOf(markBlockStartOff, shareOpenBlockOff), fn.frameSize, exclude = setOf(momentReg), count = 3, exceptionHandlers = excHandlers)
+        val scratch4 = findDeadLowRegisters(
+            origCode,
+            shareOpenCallOff,
+            fn.frameSize,
+            exclude = setOf(momentReg, shareOpenCalleeReg, shareOpenThisReg, shareOpenOptionsReg),
+            count = 3,
+            exceptionHandlers = excHandlers,
+        )
 
         val baseCache = maxOf(fn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 420)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 560)
         asm.emitRaw(body)
 
         // Trampoline 1: if (active && moment.video_url) urlReg = moment.video_url
@@ -403,10 +473,28 @@ internal object MomentSaveShareRewriter {
         asm.emitByte(OP_JMP_LONG)
         asm.emitI32Le(resume3Pc - j3)
 
+        // Trampoline 4: if (active && moment.video_url) shareOptions["type"] = "video/mp4" before Share.open
+        val tramp4Off = asm.pc
+        val (d0, d1, d2) = scratch4
+        val lbl4Check = asm.createLabel("t4Check")
+        val lbl4Resume = asm.createLabel("t4Resume")
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(asm, doc, stringIds, d0, d1, d2, configKeyId, lbl4Check, lbl4Resume)
+        asm.bind(lbl4Check)
+        asm.getById(d0, momentReg, videoUrlId)
+        asm.jmpFalse(d0, lbl4Resume)
+        asm.loadConstString(d0, typeId)
+        asm.loadConstString(d1, videoMp4Id)
+        asm.putByVal(shareOpenOptionsReg, d0, d1)
+        asm.bind(lbl4Resume)
+        val j4 = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le(resume4Pc - j4)
+
         val finalCode = asm.finish()
         HbcOpcodes.writeU32Le(finalCode, stub1Pc + 1, (tramp1Off - stub1Pc).toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(finalCode, stub2Pc + 1, (tramp2Off - stub2Pc).toLong() and 0xffffffffL)
         HbcOpcodes.writeU32Le(finalCode, stub3Pc + 1, (tramp3Off - stub3Pc).toLong() and 0xffffffffL)
+        HbcOpcodes.writeU32Le(finalCode, stub4Pc + 1, (tramp4Off - stub4Pc).toLong() and 0xffffffffL)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -529,7 +617,7 @@ internal object MomentSaveShareRewriter {
             }
             list
         }
-        val access = Array(n) { i -> HbcOpcodes.instructionRegAccess(code, insnPcs[i], code.size) }
+        val access = Array(n) { i -> HbcOpcodes.instructionRegAccess(code, insnPcs[i], code.size, frameSize) }
 
         var changed = true
         while (changed) {

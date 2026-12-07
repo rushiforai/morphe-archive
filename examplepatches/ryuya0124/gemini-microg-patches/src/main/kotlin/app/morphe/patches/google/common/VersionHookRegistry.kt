@@ -35,6 +35,10 @@ enum class HookId(val displayName: String) {
     PACKAGE_CLONE_REDIRECT("クローンパッケージ参照"),
     CONVERSATION_UPDATE_WARNING("会話の更新要求警告"),
     GEMINI_TASK_SWITCH("Chat / Task切り替えの表示"),
+    GEMINI_TASK_HISTORY("GeminiのTask会話履歴"),
+    GEMINI_MANAGED_PROFILE_GATE("Geminiの管理プロファイル判定"),
+    GEMINI_LOCATION_FALLBACK("Geminiの位置情報取得フォールバック"),
+    GEMINI_NATIVE_UI("Geminiのモデル選択、ナビゲーションとメディアUI"),
     GEMINI_HAPTICS("Geminiの触覚フィードバック"),
     GEMINI_HAPTICS_VIBRATOR("Geminiの波形振動"),
     GEMINI_HAPTICS_COMPOSE("GeminiのCompose設定"),
@@ -99,12 +103,12 @@ object VersionHookRegistry {
         packageNames.map { packageName ->
             val versions = profiles.filter {
                 it.packageName == packageName && (hook == null || it.hooks[hook]?.enabled == true)
-            }.map { it.versionName }
+            }
             check(versions.isNotEmpty()) { "No verified versions for $packageName" }
             Compatibility(
                 packageName = packageName,
                 name = APP_NAMES.getValue(packageName),
-                targets = versions.distinct().map { AppTarget(version = it) },
+                targets = versions.map { AppTarget(version = it.versionName, versionCode = it.versionCode.toInt()) },
             )
         }.toTypedArray()
 

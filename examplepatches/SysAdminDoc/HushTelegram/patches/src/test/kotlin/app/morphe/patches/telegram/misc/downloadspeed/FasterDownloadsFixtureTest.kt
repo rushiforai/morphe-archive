@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_BOOLEAN_VALUE
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.ControlFlow
@@ -129,7 +130,9 @@ class FasterDownloadsFixtureTest {
             val after = plan.method.controlBody()
             assertEquals("$name: two instructions", before.size + 2, after.size)
             val read = plan.read
-            assertEquals(EXPERIMENTAL_PARAMS, after[read].controlRef())
+            // 13.4 reads the flag's holder, then its value in place of get().
+            assertEquals(EXPERIMENTAL_PARAMS, after[read - 1].controlRef())
+            assertEquals(CONFIG_BOOLEAN_VALUE, after[read].controlRef())
             assertEquals(listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ), after.subList(read + 1, read + 4).map { it.opcode })
             assertEquals("$DOWNLOAD_SPEED->fast(Z)Z", after[read + 1].controlRef())
             for (i in read + 1..read + 3) assertEquals("$name: $i", listOf(plan.register), after[i].namedRegisters())
@@ -140,16 +143,18 @@ class FasterDownloadsFixtureTest {
             val no = flow.normal[read + 3].single { it != read + 4 }
             assertEquals("$name: the stock branch", setOf(read + 4, no), flow.normal[read + 3].toSet())
             assertEquals(FORCE_SMALL_CHUNK, after[read + 4].controlRef())
-            assertEquals("$name: the fallback", setOf(read + 6, no), flow.normal[read + 5].toSet())
-            val big = bigTier(after, flow, read + 6)
             val small = smallTierFrom(after, flow, no)!!
             if (name.startsWith("plus-")) {
-                // Plus Messenger's no asks its own speed setting first, and a yes jumps to the 512 KB tier that setting shares.
+                // Plus Messenger's no asks its own speed setting first. 13.4 Plus sends an unforced yes straight to the 512 KB tier
+                // that setting shares, and a forced small piece falls into the no.
                 assertTrue("$name: the no goes past Plus's setting", small > no)
-                assertEquals(Opcode.GOTO, after[read + 6].opcode)
-                assertEquals("$name: a yes reaches the 512 KB tier", flow.normal[read + 6].single(), big)
+                assertEquals(Opcode.IF_EQZ, after[read + 5].opcode)
+                assertEquals("$name: a forced small piece falls into the no", read + 6, no)
+                val big = bigTier(after, flow, flow.normal[read + 5].single { it != no })
                 assertEquals(CHUNK_SIZE, after[big!!].controlRef())
             } else {
+                assertEquals("$name: the fallback", setOf(read + 6, no), flow.normal[read + 5].toSet())
+                val big = bigTier(after, flow, read + 6)
                 assertEquals("$name: the no lands on the 128 KB tier", no, small)
                 assertEquals("$name: a yes reaches the 512 KB tier", read + 6, big)
                 assertEquals(read + 6, literal(after, BIG_PIECE))
@@ -180,7 +185,7 @@ class FasterDownloadsFixtureTest {
             },
             "the server's big-piece flag is missing or ambiguous" to { context ->
                 val plan = context.resolveFasterDownloads()
-                plan.method.addInstruction(0, "iget-boolean v${plan.register}, v${plan.register}, $EXPERIMENTAL_PARAMS")
+                plan.method.addInstruction(0, "iget-object v${plan.register}, v${plan.register}, $EXPERIMENTAL_PARAMS")
             },
             "Telegram's small-piece fallback no longer follows the server's flag" to { context ->
                 val plan = context.resolveFasterDownloads()

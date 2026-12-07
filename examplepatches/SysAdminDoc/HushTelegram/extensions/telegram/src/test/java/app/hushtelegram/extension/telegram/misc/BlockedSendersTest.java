@@ -32,6 +32,8 @@ public class BlockedSendersTest {
         PauseForTests.resume();
         SettingReadsForTests.mend(Settings.HIDE_BLOCKED_IN_GROUPS);
         Settings.HIDE_BLOCKED_IN_GROUPS.resetToDefault();
+        Settings.IGNORE_LIST.resetToDefault();
+        Settings.IGNORED_USERS.resetToDefault();
         HookStatus.clear();
         BlockedSenders.resetPaging();
     }
@@ -79,6 +81,17 @@ public class BlockedSendersTest {
         assertFalse("an unreadable switch", BlockedSenders.hideReply(new Object()));
         String report = String.join("\n", HookStatus.report());
         assertFalse(report, report.contains("reply quote hidden"));
+    }
+
+    @Test public void theIgnoreListAloneStillReadsEachMessageAndKeepsAnUnlistedOne() {
+        Settings.IGNORE_LIST.save(true);
+        Settings.IGNORED_USERS.save("42");
+        assertFalse(Settings.HIDE_BLOCKED_IN_GROUPS.get());
+        // The unpatched stub has no sender, so nobody on the list wrote it.
+        assertEquals(3, BlockedSenders.type(new Object(), 3));
+        assertFalse(BlockedSenders.skipNotification(new Object(), false));
+        assertFalse(BlockedSenders.hideReply(new Object()));
+        assertTrue(String.join("\n", HookStatus.report()).contains(FamilyNames.HIDE_BLOCKED_IN_GROUPS));
     }
 
     @Test public void askingForMoreOfTheBlockedListRunsOnTheMainThreadAndFailsQuietly() {

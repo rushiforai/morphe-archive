@@ -1,11 +1,8 @@
 package io.github.sabopura.violatv.rewards;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
-
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Retry;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
@@ -16,13 +13,20 @@ import io.github.sabopura.violatv.core.Settings;
  */
 public final class Drops {
     private static final int FEATURE = Features.REWARDS_DROPS;
-    /** The Drops claimed since the app started, by their instance ID. */
-    private static final Set<String> CLAIMED = Collections.synchronizedSet(new HashSet<>());
+    /**
+     * The Drops claimed since the app started, by their instance ID: one still shown claimable after a wait that
+     * doubles is claimed again, a few times (the claim was lost on a weak network: QA 1.1.0, Q6-R3-58).
+     */
+    static final Retry CLAIMED = new Retry();
 
     private Drops() {
     }
 
-    /** Hook (ReplaceCalls of the presenter's state change in the notice's lambda): claims a claimable Drop. */
+    /**
+     * Hook (ReplaceCalls of the presenter's state change in the notice's lambda): changes it, once, then claims a
+     * claimable Drop. An error of the presenter's goes on to Twitch as it would without ViolaTV; one of the claim
+     * stops the feature.
+     */
     public static void state(Object presenter, Object state) {
         boolean pushed = false;
         try {
@@ -30,9 +34,9 @@ public final class Drops {
             pushed = true;
             if (Settings.enabled(FEATURE) && !Guard.failed(FEATURE)) claim(presenter, state);
         } catch (Throwable error) {
+            if (!pushed) throw error;
             Guard.failed(FEATURE, error);
         }
-        if (!pushed) push(presenter, state);
     }
 
     /** Hands [presenter] the tap on the Claim button of the Drop [state] holds, if it holds one not claimed yet. */
@@ -43,7 +47,9 @@ public final class Drops {
         } catch (ClassCastException notClaimable) {
             return;
         }
-        if (drop == null || !CLAIMED.add(String.valueOf(instanceId(drop)))) return;
+        String id = drop == null ? null : String.valueOf(instanceId(drop));
+        if (id == null || !CLAIMED.due(id)) return;
+        CLAIMED.failed(id);
         handle(handler(presenter, tapCase()), tap(drop));
     }
 

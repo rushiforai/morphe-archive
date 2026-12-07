@@ -47,7 +47,7 @@ public class GqlTest {
     @Test
     public void theQueryGoesWithItsVariableAndTheDataComesBack() throws Exception {
         try (MockedStatic<StitchedAds> gql = mockStatic(StitchedAds.class)) {
-            gql.when(() -> StitchedAds.fetchText(eq(StitchedAds.GQL), anyString())).thenAnswer(call -> {
+            gql.when(() -> StitchedAds.fetchText(eq(StitchedAds.GQL), anyString(), eq(Gql.MOST_BYTES))).thenAnswer(call -> {
                 JSONObject body = new JSONObject((String) call.getArgument(1));
                 got.add(body.getString("query") + " " + body.getJSONObject("variables").getString("slug"));
                 return "{\"data\":{\"clip\":{\"title\":\"Nice shot\"}}}";
@@ -62,9 +62,9 @@ public class GqlTest {
     @Test
     public void aDeadNetworkOrAnAnswerWithoutTheValueFails() {
         try (MockedStatic<StitchedAds> gql = mockStatic(StitchedAds.class)) {
-            gql.when(() -> StitchedAds.fetchText(anyString(), anyString())).thenThrow(new IOException("offline"));
+            gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), eq(Gql.MOST_BYTES))).thenThrow(new IOException("offline"));
             Gql.ask(FEATURE, "q", "id", "1", data -> "never", got::add, () -> got.add("offline"));
-            gql.when(() -> StitchedAds.fetchText(anyString(), anyString())).thenReturn("{\"data\":{}}");
+            gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), eq(Gql.MOST_BYTES))).thenReturn("{\"data\":{}}");
             Gql.<String>ask(FEATURE, "q", "id", "1", data -> null, got::add, () -> got.add("nothing"));
         }
         assertEquals(List.of("offline", "nothing"), got);
@@ -74,7 +74,7 @@ public class GqlTest {
     @Test
     public void aThrowOnTheMainThreadTurnsTheFeatureOff() {
         try (MockedStatic<StitchedAds> gql = mockStatic(StitchedAds.class)) {
-            gql.when(() -> StitchedAds.fetchText(anyString(), anyString())).thenReturn("{\"data\":{\"x\":1}}");
+            gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), eq(Gql.MOST_BYTES))).thenReturn("{\"data\":{\"x\":1}}");
             Gql.ask(FEATURE, "q", "id", "1", data -> data.getInt("x"), value -> {
                 throw new IllegalStateException("broken");
             }, () -> got.add("failed"));

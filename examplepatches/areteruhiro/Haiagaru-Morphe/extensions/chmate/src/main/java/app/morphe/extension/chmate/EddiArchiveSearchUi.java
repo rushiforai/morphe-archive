@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.text.Html;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -252,6 +254,7 @@ final class EddiArchiveSearchUi {
             details.setText(expanded ? "詳細条件 ▴" : "詳細条件 ▾");
         });
         search.setOnClickListener(view -> search(1));
+        bindSearchEnter(keyword, search);
 
         status = text("", 13, muted);
         status.setPadding(0, dp(8), 0, dp(4));
@@ -1020,6 +1023,22 @@ final class EddiArchiveSearchUi {
 
     private int dp(int size) {
         return Math.round(size * activity.getResources().getDisplayMetrics().density);
+    }
+
+    static void bindSearchEnter(EditText input, Button search) {
+        input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        input.setOnEditorActionListener((view, action, event) -> {
+            if (event != null) {
+                int key = event.getKeyCode();
+                if (key != KeyEvent.KEYCODE_ENTER && key != KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+                        && search.isEnabled()) search.performClick();
+                return true;
+            }
+            if (action != EditorInfo.IME_ACTION_SEARCH) return false;
+            if (search.isEnabled()) search.performClick();
+            return true;
+        });
     }
 
     private static String value(EditText view) {

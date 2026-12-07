@@ -1,6 +1,11 @@
 package dev.jason.gboardpatches.patches.gboard.features.packagerename
 
 import app.morphe.patcher.resource.PublicXmlManager
+import dev.jason.gboardpatches.patches.gboard.features.about.ABOUT_APP_UPDATES_TARGET_CLASS
+import dev.jason.gboardpatches.patches.gboard.features.about.applyGboardAboutPagePatch
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.BACKUP_RESTORE_INIT_PROVIDER_AUTHORITY_SUFFIX
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.BACKUP_RESTORE_INIT_PROVIDER_CLASS
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.applyGboardBackupRestoreManifest
 import dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS
 import dev.jason.gboardpatches.patches.gboard.shared.applyGboardPatchesSettings
 import dev.jason.gboardpatches.patches.shared.Constants.GBOARD_PACKAGE_NAME
@@ -812,6 +817,135 @@ class GboardPackageRenameTransformTest {
         )
     }
 
+    @Test
+    fun `backup restore init provider authority follows final package in either finalize order`() {
+        val manifestBefore = loadManifest()
+        val settingsBefore = loadSettingsDocuments()
+        applyGboardBackupRestoreManifest(manifestBefore)
+        assertEquals(
+            GboardPackageRenameResult.RENAMED,
+            applyGboardPackageRename(manifestBefore, settingsBefore),
+        )
+        val providerBefore = elements(manifestBefore, "provider").single { provider ->
+            androidAttribute(provider, "name") == BACKUP_RESTORE_INIT_PROVIDER_CLASS
+        }
+        assertEquals(
+            "$FINAL_PACKAGE$BACKUP_RESTORE_INIT_PROVIDER_AUTHORITY_SUFFIX",
+            androidAttribute(providerBefore, "authorities"),
+        )
+        assertEquals(
+            GboardPackageRenameResult.ALREADY_RENAMED,
+            applyGboardPackageRename(manifestBefore, settingsBefore),
+        )
+
+        val manifestAfter = loadManifest()
+        val settingsAfter = loadSettingsDocuments()
+        assertEquals(
+            GboardPackageRenameResult.RENAMED,
+            applyGboardPackageRename(manifestAfter, settingsAfter),
+        )
+        applyGboardBackupRestoreManifest(manifestAfter)
+        val providerAfter = elements(manifestAfter, "provider").single { provider ->
+            androidAttribute(provider, "name") == BACKUP_RESTORE_INIT_PROVIDER_CLASS
+        }
+        assertEquals(
+            "$FINAL_PACKAGE$BACKUP_RESTORE_INIT_PROVIDER_AUTHORITY_SUFFIX",
+            androidAttribute(providerAfter, "authorities"),
+        )
+        assertEquals(
+            GboardPackageRenameResult.ALREADY_RENAMED,
+            applyGboardPackageRename(manifestAfter, settingsAfter),
+        )
+
+        val tamperedManifest = loadManifest()
+        applyGboardBackupRestoreManifest(tamperedManifest)
+        elements(tamperedManifest, "provider")
+            .single { androidAttribute(it, "name") == BACKUP_RESTORE_INIT_PROVIDER_CLASS }
+            .setAttributeNS(
+                ANDROID_NS,
+                "android:authorities",
+                "com.example.wrong$BACKUP_RESTORE_INIT_PROVIDER_AUTHORITY_SUFFIX",
+            )
+        val beforeTampered = serialize(tamperedManifest)
+        assertFails<IllegalStateException> {
+            applyGboardPackageRename(tamperedManifest, loadSettingsDocuments())
+        }
+        assertEquals(beforeTampered, serialize(tamperedManifest))
+    }
+
+    @Test
+    fun `about page app auto-updates targetPackage follows final package in either finalize order`() {
+        val target = "com.aidev2024.ramblerbangla"
+
+        // Order 1: About page finalizes BEFORE Package Rename.
+        val manifestBefore = loadManifest()
+        val settingsBefore = loadSettingsDocuments()
+        val aboutBefore = parse(ABOUT_FIXTURE_XML, namespaceAware = true)
+        applyGboardAboutPagePatch(aboutBefore, SOURCE_PACKAGE, includeAppUpdates = true)
+        assertEquals(
+            GboardPackageRenameResult.RENAMED,
+            applyGboardPackageRename(manifestBefore, settingsBefore, target, aboutBefore),
+        )
+        val intentBefore = elements(aboutBefore, "intent").single { intent ->
+            androidAttribute(intent, "targetClass") == ABOUT_APP_UPDATES_TARGET_CLASS
+        }
+        assertEquals(target, androidAttribute(intentBefore, "targetPackage"))
+        assertEquals(
+            GboardPackageRenameResult.ALREADY_RENAMED,
+            applyGboardPackageRename(manifestBefore, settingsBefore, target, aboutBefore),
+        )
+
+        // Order 2: Package Rename finalizes BEFORE About page.
+        val manifestAfter = loadManifest()
+        val settingsAfter = loadSettingsDocuments()
+        val aboutAfter = parse(ABOUT_FIXTURE_XML, namespaceAware = true)
+        assertEquals(
+            GboardPackageRenameResult.RENAMED,
+            applyGboardPackageRename(manifestAfter, settingsAfter, target, aboutAfter),
+        )
+        applyGboardAboutPagePatch(
+            aboutAfter,
+            manifestAfter.documentElement.getAttribute("package"),
+            includeAppUpdates = true,
+        )
+        val intentAfter = elements(aboutAfter, "intent").single { intent ->
+            androidAttribute(intent, "targetClass") == ABOUT_APP_UPDATES_TARGET_CLASS
+        }
+        assertEquals(target, androidAttribute(intentAfter, "targetPackage"))
+        assertEquals(
+            GboardPackageRenameResult.ALREADY_RENAMED,
+            applyGboardPackageRename(manifestAfter, settingsAfter, target, aboutAfter),
+        )
+
+        // Mismatched About targetPackage fails closed before mutating manifest.
+        val badManifest = loadManifest()
+        val badAbout = parse(ABOUT_FIXTURE_XML, namespaceAware = true)
+        applyGboardAboutPagePatch(badAbout, "com.example.wrong", includeAppUpdates = true)
+        val manifestSnapshot = serialize(badManifest)
+        assertFails<IllegalStateException> {
+            applyGboardPackageRename(badManifest, loadSettingsDocuments(), target, badAbout)
+        }
+        assertEquals(manifestSnapshot, serialize(badManifest))
+    }
+
+    @Test
+    fun `patches settings always enforces exported false on settings activity`() {
+        val manifest = loadManifest()
+        val application = elements(manifest, "application").single()
+        val preExisting = manifest.createElement("activity").apply {
+            setAttributeNS(ANDROID_NS, "android:name", SETTINGS_ACTIVITY_CLASS)
+            setAttributeNS(ANDROID_NS, "android:exported", "true")
+        }
+        application.appendChild(preExisting)
+
+        applyGboardPatchesSettings(manifest, loadSettingsDocuments())
+
+        val activity = elements(manifest, "activity").single {
+            androidAttribute(it, "name") == SETTINGS_ACTIVITY_CLASS
+        }
+        assertEquals("false", androidAttribute(activity, "exported"))
+    }
+
     private fun assertFinalSettingsIdentity(
         manifest: Document,
         settings: List<Document>,
@@ -988,6 +1122,13 @@ class GboardPackageRenameTransformTest {
             "/gboard/18.5.3/packagerename/settings_legacy.xml"
         const val RETAINED_LITERALS_FIXTURE =
             "/gboard/18.5.3/packagerename/retained-resource-literals.xml"
+        val ABOUT_FIXTURE_XML = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <PreferenceScreen android:title="@string/APKTOOL_RENAMED_0x7f140b39" android:key="@string/APKTOOL_RENAMED_0x7f140a69"
+              xmlns:android="http://schemas.android.com/apk/res/android">
+                <com.google.android.libraries.inputmethod.settings.widget.ExtendedPreference android:persistent="false" android:focusable="false" android:maxLines="100" android:title="@string/APKTOOL_RENAMED_0x7f140b3a" android:selectable="false" android:key="@string/APKTOOL_RENAMED_0x7f140b30" />
+            </PreferenceScreen>
+        """.trimIndent()
         val COMPONENT_TAGS = listOf("activity", "service", "receiver", "provider")
         val EXPECTED_MAPPINGS = listOf(
             listOf("manifest", "package", SOURCE_PACKAGE, FINAL_PACKAGE),

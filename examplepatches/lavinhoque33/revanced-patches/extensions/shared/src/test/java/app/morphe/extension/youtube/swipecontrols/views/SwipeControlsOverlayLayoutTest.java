@@ -1,16 +1,24 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-24.
  */
 package app.morphe.extension.youtube.swipecontrols.views;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static app.morphe.extension.youtube.swipecontrols.SwipeOverlayTestSupport.assertCentered;
+import static app.morphe.extension.youtube.swipecontrols.SwipeOverlayTestSupport.assertOnSide;
+import static app.morphe.extension.youtube.swipecontrols.SwipeOverlayTestSupport.boundsOf;
+import static app.morphe.extension.youtube.swipecontrols.SwipeOverlayTestSupport.shownFeedback;
 
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -42,10 +50,14 @@ import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.SwipeOverlayStyle;
+import app.morphe.extension.youtube.swipecontrols.controller.gesture.core.SwipeDetector.SwipeDirection;
+import app.morphe.extension.youtube.swipecontrols.misc.SwipeSide;
 import app.morphe.extension.youtube.videoplayer.PlayerIcons;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(manifest = Config.NONE, sdk = 34, qualifiers = "mdpi")
+// Keep PlayerIcons' process-wide style and StringRef's cache with this localized resource fixture.
+@Config(manifest = Config.NONE, sdk = 34, qualifiers = "mdpi",
+        instrumentedPackages = "app.morphe.extension.youtube.swipecontrols.views.SwipeControlsOverlayLayoutTest")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class SwipeControlsOverlayLayoutTest {
     private static final Locale ARABIC = Locale.forLanguageTag("ar-EG");
@@ -137,6 +149,8 @@ public class SwipeControlsOverlayLayoutTest {
         Settings.SWIPE_OVERLAY_VOLUME_COLOR.resetToDefault();
         Settings.SWIPE_LOWEST_VALUE_ENABLE_AUTO_BRIGHTNESS.resetToDefault();
         Settings.VOLUME_BOOST.resetToDefault();
+        Settings.SWIPE_SIDE_OVERLAY_STYLE.resetToDefault();
+        Settings.SWIPE_TOP_BOTTOM_OVERLAY_STYLE.resetToDefault();
     }
 
     @Test
@@ -272,6 +286,205 @@ public class SwipeControlsOverlayLayoutTest {
             ReflectionHelpers.setStaticField(VideoInformation.class, "videoLength", previousLength);
             ReflectionHelpers.setStaticField(VideoInformation.class, "videoTime", previousTime);
         }
+    }
+
+    @Test
+    public void verticalBarSitsOppositeTheStartSideForBothControlsInBothSwipeDirections() {
+        Settings.SWIPE_OVERLAY_STYLE.save(SwipeOverlayStyle.VERTICAL);
+
+        // The side zones swipe vertically. The top and bottom zones, with the Shorts lanes, swipe horizontally.
+        for (SwipeDirection direction : new SwipeDirection[]{SwipeDirection.VERTICAL, SwipeDirection.HORIZONTAL}) {
+            for (boolean brightness : new boolean[]{true, false}) {
+                String name = direction + (brightness ? " brightness" : " volume");
+                Rect[] barFromSide = new Rect[SwipeSide.values().length];
+
+                for (SwipeSide start : SwipeSide.values()) {
+                    SwipeControlsOverlayLayout overlay = new SwipeControlsOverlayLayout(context);
+                    overlay.selectGestureStyle(direction, start);
+                    showControl(overlay, brightness);
+
+                    View bar = shownFeedback(overlay);
+                    assertOnSide(name + " started " + start, start.getOpposite(), bar);
+                    barFromSide[start.ordinal()] = boundsOf(bar);
+                }
+
+                // Only the horizontal position follows the side: size and height stay the same.
+                Rect fromLeft = barFromSide[SwipeSide.LEFT.ordinal()];
+                Rect fromRight = barFromSide[SwipeSide.RIGHT.ordinal()];
+                assertEquals(name, fromLeft.width(), fromRight.width());
+                assertEquals(name, fromLeft.height(), fromRight.height());
+                assertEquals(name, fromLeft.top, fromRight.top);
+            }
+        }
+    }
+
+    @Test
+    public void everyGestureUsesItsOwnStartSideWhateverTheEarlierOnesDid() {
+        Settings.SWIPE_OVERLAY_STYLE.save(SwipeOverlayStyle.VERTICAL);
+        SwipeControlsOverlayLayout overlay = new SwipeControlsOverlayLayout(context);
+
+        // One swipe from the left, with the finger crossing the middle: each step repeats the start side.
+        View volumeBar = null;
+        for (int volume = 1; volume <= 5; volume++) {
+            overlay.selectGestureStyle(SwipeDirection.VERTICAL, SwipeSide.LEFT);
+            overlay.onVolumeChanged(volume, 10, 0);
+
+            View bar = shownFeedback(overlay);
+            assertOnSide("left start, step " + volume, SwipeSide.RIGHT, bar);
+            if (volumeBar == null) volumeBar = bar;
+            assertSame(volumeBar, bar);
+        }
+
+        // The next swipe starts on the right and moves the same bar to the left.
+        overlay.selectGestureStyle(SwipeDirection.VERTICAL, SwipeSide.RIGHT);
+        overlay.onVolumeChanged(6, 10, 0);
+        assertSame(volumeBar, shownFeedback(overlay));
+        assertOnSide("right start after a left start", SwipeSide.LEFT, volumeBar);
+
+        // The other control from the left takes over the overlay on the right.
+        overlay.selectGestureStyle(SwipeDirection.VERTICAL, SwipeSide.LEFT);
+        overlay.onBrightnessChanged(40);
+        View brightnessBar = shownFeedback(overlay);
+        assertNotSame(volumeBar, brightnessBar);
+        assertOnSide("brightness, left start", SwipeSide.RIGHT, brightnessBar);
+        assertEquals(View.GONE, volumeBar.getVisibility());
+
+        // A volume key has no touch: the left start of the swipe before must not leak into it.
+        overlay.selectGestureStyle(SwipeDirection.NONE, null);
+        overlay.onVolumeChanged(7, 10, 0);
+        assertSame(volumeBar, shownFeedback(overlay));
+        assertOnSide("volume key after a left start", SwipeSide.LEFT, volumeBar);
+
+        overlay.selectGestureStyle(SwipeDirection.VERTICAL, SwipeSide.RIGHT);
+        overlay.onBrightnessChanged(60);
+        assertSame(brightnessBar, shownFeedback(overlay));
+        assertOnSide("brightness, right start", SwipeSide.LEFT, brightnessBar);
+
+        overlay.selectGestureStyle(SwipeDirection.NONE, null);
+        overlay.onBrightnessChanged(61);
+        assertOnSide("no touch after a right start", SwipeSide.RIGHT, shownFeedback(overlay));
+    }
+
+    @Test
+    public void feedbackWithoutATouchKeepsEachBarOnItsDefaultSide() {
+        Settings.SWIPE_OVERLAY_STYLE.save(SwipeOverlayStyle.VERTICAL);
+
+        SwipeControlsOverlayLayout volumeKey = new SwipeControlsOverlayLayout(context);
+        volumeKey.selectGestureStyle(SwipeDirection.NONE, null);
+        volumeKey.onVolumeChanged(5, 10, 0);
+        assertOnSide("volume key", SwipeSide.LEFT, shownFeedback(volumeKey));
+
+        SwipeControlsOverlayLayout brightness = new SwipeControlsOverlayLayout(context);
+        brightness.onBrightnessChanged(50);
+        assertOnSide("brightness without a gesture", SwipeSide.RIGHT, shownFeedback(brightness));
+    }
+
+    @Test
+    public void sidesStayPhysicalInARightToLeftLayout() {
+        ApplicationInfo appInfo = context.getApplicationInfo();
+        int appFlags = appInfo.flags;
+        appInfo.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        try {
+            Settings.SWIPE_OVERLAY_STYLE.save(SwipeOverlayStyle.VERTICAL);
+            for (boolean brightness : new boolean[]{true, false}) {
+                for (SwipeSide start : SwipeSide.values()) {
+                    SwipeControlsOverlayLayout overlay = new SwipeControlsOverlayLayout(context);
+                    overlay.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                    overlay.selectGestureStyle(SwipeDirection.VERTICAL, start);
+                    showControl(overlay, brightness);
+
+                    View bar = shownFeedback(overlay);
+                    assertEquals(View.LAYOUT_DIRECTION_RTL, overlay.getLayoutDirection());
+                    assertOnSide((brightness ? "brightness" : "volume") + " started " + start,
+                            start.getOpposite(), bar);
+                }
+            }
+        } finally {
+            appInfo.flags = appFlags;
+        }
+    }
+
+    @Test
+    public void startSideNeverMovesCenteredFeedback() {
+        SwipeSide[] starts = {SwipeSide.LEFT, SwipeSide.RIGHT, null};
+        for (SwipeOverlayStyle style : new SwipeOverlayStyle[]{
+                SwipeOverlayStyle.HORIZONTAL, SwipeOverlayStyle.HORIZONTAL_CENTER, SwipeOverlayStyle.CIRCULAR,
+                SwipeOverlayStyle.CIRCULAR_MINIMAL, SwipeOverlayStyle.LEGACY
+        }) {
+            Settings.SWIPE_OVERLAY_STYLE.save(style);
+            for (boolean brightness : new boolean[]{true, false}) {
+                Rect reference = null;
+                for (SwipeSide start : starts) {
+                    SwipeControlsOverlayLayout overlay = new SwipeControlsOverlayLayout(context);
+                    overlay.selectGestureStyle(SwipeDirection.VERTICAL, start);
+                    showControl(overlay, brightness);
+
+                    View feedback = shownFeedback(overlay);
+                    String name = style + (brightness ? " brightness" : " volume") + " started " + start;
+                    assertCentered(name, feedback);
+                    if (reference == null) reference = boundsOf(feedback);
+                    assertEquals(name, reference, boundsOf(feedback));
+                }
+            }
+        }
+    }
+
+    @Test
+    public void speedAndSeekStayCenteredWhereverAVerticalSwipeStarted() {
+        Settings.SWIPE_OVERLAY_STYLE.save(SwipeOverlayStyle.VERTICAL);
+        SwipeSide[] starts = {SwipeSide.LEFT, SwipeSide.RIGHT, null};
+        for (boolean speed : new boolean[]{true, false}) {
+            Rect reference = null;
+            for (SwipeSide start : starts) {
+                SwipeControlsOverlayLayout overlay = new SwipeControlsOverlayLayout(context);
+                overlay.selectGestureStyle(SwipeDirection.VERTICAL, start);
+                if (speed) overlay.onSpeedChanged(1.5f);
+                else overlay.onSeekChanged(0);
+
+                View feedback = shownFeedback(overlay);
+                String name = (speed ? "speed" : "seek") + " started " + start;
+                assertCentered(name, feedback);
+                if (reference == null) reference = boundsOf(feedback);
+                assertEquals(name, reference, boundsOf(feedback));
+            }
+        }
+    }
+
+    @Test
+    public void perDirectionStylesStillDecideWhichBarShows() {
+        // A vertical bar only for the side zones' swipes; the others keep the default style.
+        Settings.SWIPE_OVERLAY_STYLE.save(SwipeOverlayStyle.CIRCULAR);
+        Settings.SWIPE_SIDE_OVERLAY_STYLE.save(SwipeOverlayStyle.VERTICAL);
+
+        SwipeControlsOverlayLayout side = new SwipeControlsOverlayLayout(context);
+        side.selectGestureStyle(SwipeDirection.VERTICAL, SwipeSide.LEFT);
+        side.onBrightnessChanged(50);
+        assertOnSide("side style", SwipeSide.RIGHT, shownFeedback(side));
+
+        SwipeControlsOverlayLayout topBottom = new SwipeControlsOverlayLayout(context);
+        topBottom.selectGestureStyle(SwipeDirection.HORIZONTAL, SwipeSide.LEFT);
+        topBottom.onBrightnessChanged(50);
+        assertCentered("default style for the top and bottom zones", shownFeedback(topBottom));
+
+        // A vertical bar only for the top and bottom zones' swipes, such as the Shorts lanes.
+        Settings.SWIPE_OVERLAY_STYLE.save(SwipeOverlayStyle.HORIZONTAL);
+        Settings.SWIPE_SIDE_OVERLAY_STYLE.resetToDefault();
+        Settings.SWIPE_TOP_BOTTOM_OVERLAY_STYLE.save(SwipeOverlayStyle.VERTICAL);
+
+        SwipeControlsOverlayLayout lane = new SwipeControlsOverlayLayout(context);
+        lane.selectGestureStyle(SwipeDirection.HORIZONTAL, SwipeSide.RIGHT);
+        lane.onVolumeChanged(5, 10, 0);
+        assertOnSide("top and bottom style", SwipeSide.LEFT, shownFeedback(lane));
+
+        SwipeControlsOverlayLayout sideDefault = new SwipeControlsOverlayLayout(context);
+        sideDefault.selectGestureStyle(SwipeDirection.VERTICAL, SwipeSide.RIGHT);
+        sideDefault.onVolumeChanged(5, 10, 0);
+        assertCentered("default style for the side zones", shownFeedback(sideDefault));
+    }
+
+    private static void showControl(SwipeControlsOverlayLayout overlay, boolean brightness) {
+        if (brightness) overlay.onBrightnessChanged(50);
+        else overlay.onVolumeChanged(5, 10, 0);
     }
 
     private static View position(SwipeControlsOverlayLayout overlay, int width, int height) {

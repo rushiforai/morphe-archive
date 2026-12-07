@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	Les c
 Load whole reply threads	Charger les fils de réponses en entier
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Un fil de réponses ouvert continue de se charger pendant le défilement, il n'y a donc plus de Voir plus de réponses à toucher.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Afficher les commentaires masqués
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Les commentaires que Facebook range derrière Voir les commentaires masqués se chargent tout seuls quand tu arrives à cette ligne, comme si tu la touchais. Les réponses masquées aussi.
 Hide replies button	Masquer le bouton des réponses
 An open reply thread gets a Hide replies button, so you can close it again after reading.	Un fil de réponses ouvert reçoit un bouton Masquer les réponses, pour que vous puissiez le refermer après lecture.
 Hide replies	Masquer les réponses
@@ -839,6 +843,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android n'a pas indiqué quels liens s'ouvrent ici. Touchez pour vérifier dans les paramètres Android.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 n'indique pas quels liens s'ouvrent ici. Touchez pour ouvrir les paramètres de cette appli, puis Ouvrir par défaut.
 Choose which links open here	Choisir les liens qui s'ouvrent ici
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Ouvrir les liens Instagram dans
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	L'appli choisie par Android
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (non installée)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android ne peut pas vérifier un Facebook patché pour les liens Facebook. Si vous sélectionnez vous-même les adresses, ces liens arrivent ici. Vos autres paramètres de liens restent.
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Les paramètres Android de cette appli ne se sont pas ouverts. Ouvrez Infos sur l'appli depuis l'icône de Facebook, puis Ouvrir par défaut.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -1237,6 +1247,12 @@ Watch history shortcut	Raccourci Historique de visionnage
 Watch history isn't available in this build.	Historique de visionnage n'est pas disponible dans cette version.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Ajoute Historique de visionnage, les vidéos et reels que vous avez regardés, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne Historique de visionnage dans Paramètres et confidentialité. Les raccourcis existants restent.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute Historique de visionnage, les vidéos et reels que vous avez regardés, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	J'aime et réactions
+Likes and reactions shortcut	Raccourci J'aime et réactions
+Likes and reactions isn't available in this build.	J'aime et réactions n'est pas disponible dans cette version.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Ajoute J'aime et réactions, les publications et commentaires que vous avez aimés ou auxquels vous avez réagi, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne J'aime et réactions dans Paramètres et confidentialité. Les raccourcis existants restent.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute J'aime et réactions, les publications et commentaires que vous avez aimés ou auxquels vous avez réagi, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
 # context: The optional matching mode for both post word lists.
 Match whole words	Mots entiers uniquement
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Ne trouve que les mots entiers, dans les deux listes. Par exemple, "chat" trouve "chat!" mais pas "achat" ni "chats".
@@ -2923,6 +2939,9 @@ The see-through bars keep %1$s percent of their color.	Les barres transparentes 
 Blur strength	Intensité du flou
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	À quel point les barres transparentes floutent le fil derrière elles, en pourcentage du flou habituel, de %1$s, sans flou, à %2$s. Laissez vide pour %3$s. Le flou demande Android 12 ou plus récent.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	Fil derrière la barre d'état
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	Dans Accueil, le fil continue vers le haut derrière la barre d'état du téléphone, et les publications défilent sous l'heure et la batterie au lieu de s'arrêter sur une bande de la couleur de la barre du haut. Avec Barres transparentes, cette bande devient du verre dépoli comme les barres. Demande Android 15 ou plus récent.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	Les barres transparentes floutent le fil derrière elles comme d'habitude. Saisissez un nombre pour le modifier.
 # context: summary of that row when it's 0

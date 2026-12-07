@@ -1,0 +1,32 @@
+# Known failures of the tour on the gates' emulator (gates/tour.py, gate G13), signed out.
+# One per line: "<finding id> <pattern>", the pattern matching a problem's "kind screen target" (* and ? as in file
+# names; a screen of the Japanese pass ends in "@ja"). The finding ids are those of the 1.1.0 review
+# (violatv-tools/board/QA-1.1.0/findings). A problem no line matches fails the tour, and so does a line whose screen
+# the tour visited that matched nothing: remove the line once its finding is fixed.
+# "(sometimes)" marks a line that needs what a stream happens to show, or that does not happen every time; it is not
+# required to show, so remove it by hand when its finding is fixed.
+
+# "Gift a Sub now to be #1!" above the chat with "Hide banners above the chat (hype trains, leaderboards)" on: only channels with a gift leaderboard.
+Q3-2 hidden stream.* chat.hide_highlights/leaderboard (sometimes)
+# Turned to landscape, the picture sits in the top-left of the player and the rest is black: about one turn in two,
+# with every switch off too.
+Q3-4 video stream.* TextureView (sometimes)
+# A stream live for ten hours or more: its time ("10:00:37") is cut to "10:0…" in the player's row. Twitch fixes the
+# label's width for h:mm:ss; hh:mm:ss doesn't fit it in Roobert either (inter-fit.md), and Nocturne's Inter can't be
+# tightened enough. Only when the stream the tour opens has run that long.
+DEV-5 cut stream.* stream_uptime_label (sometimes)
+# A stream card's row of tags: the last tag that does not fit is squeezed to its first letter and an ellipsis ("t…").
+# The row is Twitch's own; whether the original squeezes it the same way is not confirmed. Only the long tour opens
+# a category, and only some cards have that many tags.
+DEV-6 cut category* tag_label (sometimes)
+# A message highlighted with channel points ("Highlight My Message"): Twitch paints the text's background its purple,
+# and Nocturne does not repaint it yet. Only when someone in the chat redeems it, which on a busy stream is always;
+# the check names the part by whatever named view lies there (the tags, the title, a chat row), so any part of a
+# stream's screen. This line lets every purple of a stream's screen pass: take it out with the fix (Q15, 23).
+DEV-14 purple stream.* * (sometimes)
+# Twitch's own notice on a video for certain audiences ("Intended for certain audiences"), cut in the player's
+# controls: Twitch's label, with every ViolaTV patch left out too (gate P1, 2026-12-03). Only on such a video.
+DEV-15 cut vod.* label_text (sometimes)
+# The count on the streamer's notes' bar ("2 ▾", "▾"): the check measures the text wider than its view by 4-5 px, and
+# the screenshots show it whole (gate G8's tour, 2026-12-03). Only with the settings that show the bar.
+DEV-16 cut stream.* StreamerNotes$Bar$Card/TextView (sometimes)

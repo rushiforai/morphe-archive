@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.api
 import app.morphe.patcher.Fingerprint
 import app.morphe.util.names.addInstructions
 import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -20,6 +21,7 @@ import app.morphe.patches.telegram.misc.localcontrols.Mention
 import app.morphe.patches.telegram.misc.localcontrols.classDefsMentioning
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -49,7 +51,7 @@ internal val PROCESS_ERROR_ANCHORS = setOf("BALANCE_TOO_LOW", "CHANNELS_TOO_MUCH
 internal fun isProcessError(method: Method): Boolean {
     val types = method.parameterTypes.map { it.toString() }
     if (!AccessFlags.STATIC.isSet(method.accessFlags) || types.size != 5 || types[0] != "I" || types[1] != TL_ERROR ||
-        types[3] != TL_OBJECT || types[4] != "[$OBJECT" || !method.origDefiningClass.startsWith("Lorg/telegram/ui/")
+        types[3] != TL_OBJECT || types[4] != "[$OBJECT" || !method.origDefiningClass.inTelegramPackage("Lorg/telegram/ui/")
     ) return false
     val strings = method.implementation?.instructions
         ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }?.toSet().orEmpty()
@@ -80,14 +82,19 @@ internal fun MutableMethod.askSignInHelpFirst() {
 /**
  * Where a login email screen takes Google's answer: each handler that catches a failure and only logs
  * it. The one instruction after it is where the extension gets told. 13.2's R8 merged the two
- * screens' observers into one class, whose one method now holds both handlers.
+ * screens' observers into one class, whose one method now holds both handlers. Since 13.4 Plus
+ * Messenger's R8 merges its safe mode screen's observer in too, whose handler catches a dialog that
+ * won't close, so a handler counts only when it covers the cast of Google's answer.
  */
 internal fun Method.googleFailures(): List<Int> {
     if (name != "didReceivedNotification") return emptyList()
     val code = implementation?.instructions?.toList() ?: return emptyList()
-    if (code.none { it.opcode == Opcode.CHECK_CAST && it.controlRef() == GOOGLE_ACCOUNT }) return emptyList()
+    val answers = code.indices.filter { code[it].opcode == Opcode.CHECK_CAST && code[it].controlRef() == GOOGLE_ACCOUNT }
+    if (answers.isEmpty()) return emptyList()
+    val flow = ControlFlow.of(this)
     return code.indices.filter { at ->
-        code[at].opcode == Opcode.MOVE_EXCEPTION && code.getOrNull(at + 1)?.controlRef() == LOG_FAILURE
+        code[at].opcode == Opcode.MOVE_EXCEPTION && code.getOrNull(at + 1)?.controlRef() == LOG_FAILURE &&
+            answers.any { at in flow.exceptional[it] }
     }
 }
 

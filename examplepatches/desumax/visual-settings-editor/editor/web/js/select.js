@@ -318,6 +318,12 @@ function changeRefused(k, before) {
   tapFeel("lock"); snack(esc(say(chk.bad)));
   return true;
 }
+// A setting whose story ends in something the preview's own screen draws (a button added to the player): turned on, the
+// story stops and the screen shows the result, marked; a tap on its card or turning it off plays the story again (Max,
+// Dec 6: Show Replay slower button turned on still only played its story, and the button was nowhere on the player)
+// (Max chose, Dec 6: the cards that add or remove a button on a screen the preview draws for their tab)
+const SHOWS_RESULT = new Set(["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search"]);
+const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySelector(`#stage [data-k="${CSS.escape(k)}"]`);
 function afterChange(k, before, sure) {
   if (changeRefused(k, before)) return;
   // a setting Morphe asks about before it leaves its default: the editor asks in its own dialog once the card is
@@ -336,7 +342,7 @@ function afterChange(k, before, sure) {
   else {
     // the whole preview only pulses when nothing in it stands for this setting
     const sb = document.querySelector(".stagebox"); if (sb && !document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`) && !proxyEls(k).length) { sb.classList.remove("changed"); void sb.offsetWidth; sb.classList.add("changed"); }
-    if (own) { if (SCN[own]) playScenario(own); } else if (SCN[k]) playScenario(k, before);
+    if (own) { if (SCN[own]) playScenario(own); } else if (SCN[k]) { if (resultShown(k)) stopScenario(); else playScenario(k, before); }
   }
   // teleport back to the setting that was waiting on this one
   if (returnTo && parentsOk(returnTo.key) && dependsOn(returnTo.key, k)) {
@@ -458,10 +464,10 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   SIZE_MS: () => SIZE_MS, axisOf: () => axisOf, sizeSnap: () => sizeSnap, sizeAnim: () => sizeAnim,
   unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS, holdRow: () => holdRow,
   CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE, changeRefused: () => changeRefused,
-  afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
-  quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching,
-  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
-  goToSetting: () => goToSetting },
+  SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown, afterChange: () => afterChange,
+  fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce, quickSection: () => quickSection,
+  menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching, switchSection: () => switchSection,
+  screenKids: () => screenKids, screenLead: () => screenLead, goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), select: v => (select = v), pointToParents: v => (pointToParents = v),
   lend: v => (lend = v), clearGhost: v => (clearGhost = v), ghost: v => (ghost = v), unghost: v => (unghost = v),

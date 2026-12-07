@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T20:35:59",
-  "description": "Rambler Bangla v37.2.0 — Clean Settings Reorganization, Colab-Trained On-Device ML (RBLM v3, RBCS v1, RBPN v1), Live Dictation Playground, Personalized Strip 2.0, and Calculator 2.0: deduplicated Settings layout (AMOLED under Appearance & Theme, Hide Launcher Icon under System, Rambler Bangla & Voice Quick Hub under Voice & Smart Input), RBLM v3 Context LM (32,768 vocab, 160k bigrams, 64k skip-bigrams, 104k trigrams, 1,663 compound merges, 42 BanglaBERT-calibrated zero-FP confusables), Pure-Java Code-Switch Viterbi CRF (RBCS v1) & 4-State Auto-Punctuation CRF (RBPN v1), Spoken Bangla ITN & precision-guarded Spoken Edit Commands, Live Dictation Playground with stage-by-stage diffs, Personalized Strip 2.0 (#hashtags, /snippets, dynamic /date /time /now /bdate macros, pinning & tabbed Strip Manager), Fix & Learn 2.0 whole-word boundaries, Insights 2.0 7-day sparklines, Calculator 2.0 (password/incognito guard, %/^, Bengali digits & AMOLED pill), 60fps Waveform & Clipboard hardening, Direct Boot CE safety, and Morphe bytecode & CI hardening.",
-  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v37.2.0/patches-37.2.0.mpp",
+  "created_at": "2026-12-07T03:28:23",
+  "description": "Rambler Bangla v38.0.1 — Snappier Keyboard Startup, Clean Settings UI & Live Bangla/Mixed Dictation Fixes: replaces 7 parallel normal-priority startup preload threads with a single deferred THREAD_PRIORITY_BACKGROUND worker skipped completely on English keyboards, defaults experimental Native Voice Toolbar (Seamless voice typing) OFF with a one-time upgrade migration that also clears unconfigured Cloud AI Spacebar overrides, declutters Optional Cloud AI settings with plain-English progressive disclosure and hides unpublished model-pack placeholders, and fixes live Bangla/Mixed dictation slips (worse, man -> ওয়ার্স, ম্যান; option toption -> অপশন টপশন; bujhtasi -> বুঝতাসি in Mixed mode; load UP -> লোড আপ; thingy -> থিংগি; আগের চেয়ে বেতার -> আগের চেয়ে বেটার with zero-FP radio guards).",
+  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v38.0.1/patches-38.0.1.mpp",
   "signature_download_url": "",
-  "version": "37.2.0"
+  "version": "38.0.1"
 }

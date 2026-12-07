@@ -1,0 +1,41 @@
+name: Google Play dates
+
+# Checks once a day if each app has a release on Google Play newer than its supported
+# versions, and updates the Latest column of the README.
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Check Google Play dates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check dates
+        id: check
+        continue-on-error: true
+        run: python3 .github/scripts/check_play_dates.py README.md
+
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- README.md .github/readme/play-dates.json; then
+            echo "No changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md .github/readme/play-dates.json
+          git commit -m "docs: Update Google Play dates [skip ci]"
+          git push
+
+      - name: Fail if a date could not be read
+        if: steps.check.outcome == 'failure'
+        run: exit 1

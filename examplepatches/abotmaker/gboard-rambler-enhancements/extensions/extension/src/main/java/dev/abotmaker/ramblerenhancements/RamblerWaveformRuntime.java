@@ -26,10 +26,16 @@ import java.util.WeakHashMap;
 public final class RamblerWaveformRuntime {
     private static final String TAG = "RamblerWaveform";
     private static final long SPEECH_STALE_MS = 260L;
+    private static final long COMMIT_SIGNAL_TTL_MS = 650L;
+    private static final long COMMIT_FALLBACK_RESET_MS = 500L;
 
     private static final Object LOCK = new Object();
     private static final WeakHashMap<Drawable, Session> SESSIONS =
             new WeakHashMap<Drawable, Session>();
+    private static long commitSignalUptimeMs = 0L;
+    private static long commitSignalGeneration = 0L;
+    private static long voiceStartGeneration = 0L;
+    private static long abortSignalGeneration = 0L;
 
     private static volatile Context applicationContext;
     private static volatile RamblerWaveformSettings.SettingsSnapshot snapshotOverrideForTesting;
@@ -52,11 +58,59 @@ public final class RamblerWaveformRuntime {
         snapshotOverrideForTesting = override;
     }
 
+    static boolean isCommitActiveForTesting(Drawable drawable) {
+        if (drawable == null) {
+            return false;
+        }
+        synchronized (LOCK) {
+            Session session = SESSIONS.get(drawable);
+            return session != null && session.commitActive && session.simulation.isCommitPulseActive();
+        }
+    }
+
     static void clearForTesting() {
         snapshotOverrideForTesting = null;
         cachedHandles = null;
         synchronized (LOCK) {
             SESSIONS.clear();
+            commitSignalUptimeMs = 0L;
+            commitSignalGeneration = 0L;
+            voiceStartGeneration = 0L;
+            abortSignalGeneration = 0L;
+        }
+    }
+
+    public static void onVoiceStart() {
+        try {
+            synchronized (LOCK) {
+                commitSignalUptimeMs = 0L;
+                voiceStartGeneration++;
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed in Rambler waveform onVoiceStart", throwable);
+        }
+    }
+
+    public static void onVoiceAbort() {
+        try {
+            synchronized (LOCK) {
+                commitSignalUptimeMs = 0L;
+                abortSignalGeneration++;
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed in Rambler waveform onVoiceAbort", throwable);
+        }
+    }
+
+    public static void onDictationCommitted() {
+        try {
+            long nowMs = SystemClock.uptimeMillis();
+            synchronized (LOCK) {
+                commitSignalUptimeMs = nowMs;
+                commitSignalGeneration++;
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("Failed in Rambler waveform onDictationCommitted", throwable);
         }
     }
 
@@ -72,6 +126,9 @@ public final class RamblerWaveformRuntime {
                 Session session = SESSIONS.get(drawable);
                 if (session == null) {
                     session = new Session();
+                    session.consumedCommitGeneration = commitSignalGeneration;
+                    session.consumedVoiceStartGeneration = voiceStartGeneration;
+                    session.consumedAbortGeneration = abortSignalGeneration;
                     SESSIONS.put(drawable, session);
                 }
                 if (view != null) {
@@ -96,6 +153,9 @@ public final class RamblerWaveformRuntime {
                 Session session = SESSIONS.get(drawable);
                 if (session == null) {
                     session = new Session();
+                    session.consumedCommitGeneration = commitSignalGeneration;
+                    session.consumedVoiceStartGeneration = voiceStartGeneration;
+                    session.consumedAbortGeneration = abortSignalGeneration;
                     SESSIONS.put(drawable, session);
                 }
                 if (view != null) {
@@ -118,15 +178,26 @@ public final class RamblerWaveformRuntime {
             View hostView;
             int speechLevel;
             long lastSpeechMs;
+            long commitGen;
+            long commitMs;
+            long startGen;
+            long abortGen;
             synchronized (LOCK) {
                 session = SESSIONS.get(drawable);
                 if (session == null) {
                     session = new Session();
+                    session.consumedCommitGeneration = commitSignalGeneration;
+                    session.consumedVoiceStartGeneration = voiceStartGeneration;
+                    session.consumedAbortGeneration = abortSignalGeneration;
                     SESSIONS.put(drawable, session);
                 }
                 hostView = session.hostView == null ? null : session.hostView.get();
                 speechLevel = session.speechLevel;
                 lastSpeechMs = session.lastSpeechMs;
+                commitGen = commitSignalGeneration;
+                commitMs = commitSignalUptimeMs;
+                startGen = voiceStartGeneration;
+                abortGen = abortSignalGeneration;
             }
 
             Context context = hostView != null ? hostView.getContext() : applicationContext;
@@ -170,14 +241,66 @@ public final class RamblerWaveformRuntime {
                     : 0;
             float loudnessDb = HexDotScopeSimulation.loudnessFromSpeechLevel(effectiveLevel);
 
+            if (startGen != session.consumedVoiceStartGeneration) {
+                session.consumedVoiceStartGeneration = startGen;
+                session.commitActive = false;
+                session.simulation.clearCommitPulse();
+            }
+            if (abortGen != session.consumedAbortGeneration) {
+                session.consumedAbortGeneration = abortGen;
+                session.commitActive = false;
+                session.simulation.clearCommitPulse();
+            }
+            if (session.commitActive
+                    && !state.processing
+                    && !state.collapsing
+                    && !state.exitFade
+                    && (session.wasExitFade
+                            || (nowMs - session.commitStartedMs) > COMMIT_FALLBACK_RESET_MS)) {
+                session.commitActive = false;
+                session.simulation.clearCommitPulse();
+            }
+            if (commitGen != session.consumedCommitGeneration
+                    && commitMs > 0L
+                    && (nowMs - commitMs) <= COMMIT_SIGNAL_TTL_MS) {
+                session.consumedCommitGeneration = commitGen;
+                session.commitActive = true;
+                session.commitStartedMs = nowMs;
+                session.simulation.triggerCommitPulse();
+            } else if (!RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                    && !session.commitActive
+                    && session.wasProcessing
+                    && !session.wasExitFade
+                    && state.processing
+                    && state.exitFade
+                    && !state.collapsing) {
+                // Standalone Waveform patch (without Productivity Tools): Gboard exits
+                // PROCESSING via exitFade (fkm.j=true) on commit and via collapsing (fkm.i=true)
+                // on listening cancel.
+                session.commitActive = true;
+                session.commitStartedMs = nowMs;
+                session.simulation.triggerCommitPulse();
+            }
+
             HexDotScopeSimulation.Stage stage;
-            if (state.collapsing) {
+            if (session.commitActive || state.collapsing) {
                 stage = HexDotScopeSimulation.Stage.DONE;
             } else if (state.processing) {
                 stage = HexDotScopeSimulation.Stage.PROCESSING;
             } else {
                 stage = HexDotScopeSimulation.Stage.RECORDING;
             }
+
+            float renderOpacity = state.externalOpacity;
+            if (session.commitActive && state.exitFade) {
+                // Hold full crisp brightness through the first half of Gboard's 166 ms exitFade
+                // so the same-color Commit sweep reads clearly, then ease smoothly to 0 before detach.
+                renderOpacity = HexDotScopeSimulation.smoothstep(
+                        0.0f, 0.52f, state.externalOpacity);
+            }
+
+            session.wasProcessing = state.processing;
+            session.wasExitFade = state.exitFade;
 
             float widthDp = bounds.width() / Math.max(1.0f, density);
             computeEdgeInsetsDp(hostView, widthDp, density, session.edgeInsets);
@@ -205,7 +328,7 @@ public final class RamblerWaveformRuntime {
                         themeAccent,
                         settings,
                         session.androidWaveSimulation,
-                        state.externalOpacity);
+                        renderOpacity);
                 return true;
             }
 
@@ -227,7 +350,7 @@ public final class RamblerWaveformRuntime {
                     themeAccent,
                     settings,
                     session.simulation,
-                    state.externalOpacity);
+                    renderOpacity);
             return true;
         } catch (Throwable throwable) {
             logWarningSafely("Failed in Rambler waveform maybeDraw", throwable);
@@ -315,6 +438,7 @@ public final class RamblerWaveformRuntime {
                     }
                     if (handles.shaderExitFadeField != null
                             && handles.shaderExitFadeField.getBoolean(shader)) {
+                        state.exitFade = true;
                         if (handles.shaderGlobalAlphaField != null) {
                             state.externalOpacity = HexDotScopeSimulation.clamp(
                                     handles.shaderGlobalAlphaField.getFloat(shader), 0.0f, 1.0f);
@@ -400,12 +524,20 @@ public final class RamblerWaveformRuntime {
         int speechLevel;
         long lastSpeechMs;
         long lastDrawNanos;
+        boolean wasProcessing;
+        boolean wasExitFade;
+        boolean commitActive;
+        long commitStartedMs;
+        long consumedCommitGeneration;
+        long consumedVoiceStartGeneration;
+        long consumedAbortGeneration;
     }
 
     private static final class DrawableState {
         float cornerRadiusPx = 0.0f;
         boolean processing = false;
         boolean collapsing = false;
+        boolean exitFade = false;
         float externalOpacity = 1.0f;
     }
 

@@ -1,8 +1,13 @@
 package io.github.sabopura.violatv.layout;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 
 import org.junit.After;
 import org.junit.Before;
@@ -26,6 +31,41 @@ public class StartTabTest {
     @After
     public void reset() {
         Switches.reset();
+        io.github.sabopura.violatv.Fields.write(StartTab.class, "signedOut", false);
+    }
+
+    @Test
+    public void signedOutHomeOpensAsTwitchOpensIt() {
+        // Q8-2: signed out, Home has no Following, and Twitch answered the chosen tab with its sign-up sheet.
+        Switches.set(Features.INTERFACE_START_TAB, true);
+        Object router = new Object();
+        Object manager = new Object();
+        boolean[] in = {false};
+        try (MockedStatic<StartTab> bridges = mockStatic(StartTab.class, CALLS_REAL_METHODS)) {
+            bridges.when(() -> StartTab.managerOf(router)).thenReturn(manager);
+            bridges.when(() -> StartTab.signedIn(manager)).thenAnswer(call -> in[0]);
+            bridges.when(() -> StartTab.recordAt(router, Destination.Default)).thenAnswer(call -> null);
+            StartTab.record(router, Destination.Default);
+            assertEquals(0, StartTab.ordinal(Destination.Default));
+            in[0] = true;
+            StartTab.record(router, Destination.Default);
+            assertEquals(2, StartTab.ordinal(Destination.Default));
+            bridges.verify(() -> StartTab.recordAt(router, Destination.Default), times(2));
+            // Twitch's record is made once, its error goes to Twitch, and ViolaTV's failure doesn't skip it.
+            IllegalStateException twitchs = new IllegalStateException("Twitch's");
+            bridges.when(() -> StartTab.recordAt(router, Destination.Browse)).thenThrow(twitchs);
+            try {
+                StartTab.record(router, Destination.Browse);
+                fail();
+            } catch (IllegalStateException thrown) {
+                assertSame(twitchs, thrown);
+            }
+            assertFalse(Guard.failed(Features.INTERFACE_START_TAB));
+            bridges.when(() -> StartTab.managerOf(router)).thenThrow(new ClassCastException("changed"));
+            StartTab.record(router, Destination.Default);
+            bridges.verify(() -> StartTab.recordAt(router, Destination.Default), times(3));
+        }
+        assertTrue(Guard.failed(Features.INTERFACE_START_TAB));
     }
 
     @Test

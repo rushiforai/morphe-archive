@@ -9,6 +9,7 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.util.names.addInstructions
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -158,7 +159,7 @@ internal fun contactShareHosts(build: File): List<ClassDef> {
     val savers = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef() in SAVES } }
     val screens = savers.flatMap { it.methods }.filter { m -> m.controlBody().any { it.controlRef() in SAVES } }
         .flatMap { m -> m.controlBody().filter { it.opcode == Opcode.IGET_BOOLEAN }.mapNotNull { it.controlField()?.definingClass } }
-        .filter { it.startsWith("Lorg/telegram/") }.toSet()
+        .filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
     return (savers + FixtureDex.classes(build, screens).values.map(ImmutableClassDef::of)).distinctBy { it.type }
 }
 

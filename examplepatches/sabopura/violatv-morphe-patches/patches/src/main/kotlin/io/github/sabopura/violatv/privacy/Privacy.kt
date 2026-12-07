@@ -21,7 +21,16 @@ import io.github.sabopura.violatv.targets.makerOf
 import io.github.sabopura.violatv.targets.userDataConsent
 import io.github.sabopura.violatv.targets.branchPreference
 import io.github.sabopura.violatv.targets.branchTrackingSwitch
+import io.github.sabopura.violatv.targets.anrWatchdog
+import io.github.sabopura.violatv.targets.comscoreForegroundCalls
+import io.github.sabopura.violatv.targets.comscoreSetup
+import io.github.sabopura.violatv.targets.comscoreStart
 import io.github.sabopura.violatv.targets.crashlyticsCollection
+import io.github.sabopura.violatv.targets.engageAvailability
+import io.github.sabopura.violatv.targets.experimentPolling
+import io.github.sabopura.violatv.targets.mutableMethod
+import io.github.sabopura.violatv.targets.nielsenPing
+import io.github.sabopura.violatv.targets.sprigEvent
 import io.github.sabopura.violatv.targets.descriptor
 import io.github.sabopura.violatv.targets.find
 import io.github.sabopura.violatv.targets.listAdderOf
@@ -40,6 +49,12 @@ private const val CLEAN_LINKS = "Lio/github/sabopura/violatv/privacy/CleanLinks;
 private const val USAGE_REPORTS = "Lio/github/sabopura/violatv/privacy/UsageReports;"
 private const val LINK_TRACKING = "Lio/github/sabopura/violatv/privacy/LinkTracking;"
 private const val CRASH_REPORTS = "Lio/github/sabopura/violatv/privacy/CrashReports;"
+private const val ANR_WATCHDOG = "Lio/github/sabopura/violatv/privacy/AnrWatchdog;"
+private const val COMSCORE = "Lio/github/sabopura/violatv/privacy/Comscore;"
+private const val EXPERIMENT_REFRESH = "Lio/github/sabopura/violatv/privacy/ExperimentRefresh;"
+private const val ENGAGE = "Lio/github/sabopura/violatv/privacy/Engage;"
+private const val SURVEYS = "Lio/github/sabopura/violatv/privacy/Surveys;"
+private const val NIELSEN = "Lio/github/sabopura/violatv/privacy/Nielsen;"
 private const val READ_STRING = "Lcom/facebook/react/bridge/ReadableMap;->getString(Ljava/lang/String;)Ljava/lang/String;"
 private const val PUT_TEXT = "Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;"
 
@@ -114,6 +129,33 @@ val privacyPatch = bytecodePatch(name = Group.PRIVACY.patchName, description = G
         }
         applyFeature(Registry.crashReports) {
             hook(find(crashlyticsCollection).method, Hook.ReplaceReturn(Ext(CRASH_REPORTS, "collect")))
+        }
+        applyFeature(Registry.anrWatchdog) {
+            // The thread still starts with the app, and ends at once.
+            hook(find(anrWatchdog).method, Hook.SkipIf(Ext(ANR_WATCHDOG, "stop"), listOf(), Result.Void))
+        }
+        applyFeature(Registry.comscore) {
+            // Skipped, the start leaves Twitch's "started" mark unset, so each later consent change asks again.
+            hook(find(comscoreStart).method, Hook.SkipIf(Ext(COMSCORE, "stop"), listOf(), Result.Void))
+            // The player tells Comscore when it goes to the background and comes back, started or not. Skipped, the
+            // set-up (run by each of Comscore's classes and calls) leaves its library unloaded, and those two calls
+            // end before they reach the missing native code.
+            hook(find(comscoreSetup).method, Hook.SkipIf(Ext(COMSCORE, "stop"), listOf(), Result.Void))
+            for (call in comscoreForegroundCalls) hook(find(call).method, Hook.SkipIf(Ext(COMSCORE, "stop"), listOf(), Result.Void))
+        }
+        applyFeature(Registry.experimentRefresh) {
+            hook(find(experimentPolling).method, Hook.SkipIf(Ext(EXPERIMENT_REFRESH, "stop"), listOf(), Result.Void))
+        }
+        applyFeature(Registry.engage) {
+            val found = engageAvailability()
+            val available = found.singleOrNull() ?: throw PatchException("Engage's scheduler has ${found.size} suspending checks")
+            hook(mutableMethod(available), Hook.ReplaceReturn(Ext(ENGAGE, "available")))
+        }
+        applyFeature(Registry.surveys) {
+            hook(find(sprigEvent).method, Hook.SkipIf(Ext(SURVEYS, "stop"), listOf(), Result.Void))
+        }
+        applyFeature(Registry.nielsen) {
+            hook(find(nielsenPing).method, Hook.SkipIf(Ext(NIELSEN, "stop"), listOf(), Result.Void))
         }
 
         applyFeature(Registry.cookieNotice) {

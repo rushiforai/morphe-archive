@@ -1,0 +1,47 @@
+{
+  "app": "SoundCloud",
+  "package_name": "com.soundcloud.android",
+  "status": "COMPLETED",
+  "patch_count": 62,
+  "feature_id_count": 61,
+  "baseline_apk": {
+    "version": "2026.12.03-release",
+    "version_code": 384050,
+    "file": "com.soundcloud.android_2026.12.03-release-384050_1arch_d1c1b43840bbd34ed2e1d8f1f602029a_apkmirror.com.apkm",
+    "sha256": "CEFD78A60F5EF0191E0AC297AC8A99647FC49EDB2F9E1789DF434172ED85A4BC"
+  },
+  "patched_apk": {
+    "file": "soundcloud-2026.12.03-x0r-all61.apk",
+    "size_bytes": 56470058,
+    "sha256": "517C98EC52910F37CDB00B8C486946D1C7CBB7D11696BFFCF1C6154E46E7F58D",
+    "applied_patches": 61,
+    "apksigner_ok": true,
+    "dexdump_ok": "10/10"
+  },
+  "devices_verified": [
+    {
+      "serial": "49d8c506",
+      "profile": "Rooted Android 15 arm64-v8a",
+      "fatals": 0,
+      "pss_kb": 288219
+    },
+    {
+      "serial": "127.0.0.1:16544",
+      "profile": "Clean Non-Root Android 12",
+      "checks_passed": "6/6",
+      "fatals": 0,
+      "pss_kb": 294728
+    }
+  ],
+  "tasks": [
+    { "id": "SC-01", "title": "Deduplicate PerformanceSmoothUi & StopIdleDiscoverAnimations via SoundCloudHookEngine", "status": "DONE" },
+    { "id": "SC-02", "title": "Unify MediaService.p(PlaybackStateCompat) for PlayMode & AndroidAuto", "status": "DONE" },
+    { "id": "SC-03", "title": "Fix Application.onCreate markApplied/applyPatchDefault ordering", "status": "DONE" },
+    { "id": "SC-04", "title": "Fix Light Mode Lyrics & StreamingQualityInfo contrast + +/-250ms lyrics offset", "status": "DONE" },
+    { "id": "SC-05", "title": "Always-attach pass-through ZaxorAudioProcessor for live EQ & SilenceSkipper", "status": "DONE" },
+    { "id": "SC-06", "title": "Fix HARDWARE bitmap copy in SoundCloudWidgetHeart & #FF5500 waveform revert", "status": "DONE" },
+    { "id": "SC-07", "title": "Fix PreviewSkipper 29-31s window, Crossfade volume race & SearchLikesByLyrics dependsOn", "status": "DONE" },
+    { "id": "SC-08", "title": "Upgrade SoundCloudSettingsDialog (categories, 4 profiles, styled Switches, IME focus fix, 100% i18n)", "status": "DONE" },
+    { "id": "SC-09", "title": "Add 5 non-root patches (MixResume, OutputDeviceEQ, PlayerQuickDock, ArtworkDoubleTapSeek, AppLock)", "status": "DONE" }
+  ]
+}

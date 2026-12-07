@@ -3,6 +3,10 @@ package dev.jason.gboardpatches.patches.gboard.features.packagerename
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.resource.PublicXmlManager
+import dev.jason.gboardpatches.patches.gboard.features.about.ABOUT_APP_UPDATES_TARGET_CLASS
+import dev.jason.gboardpatches.patches.gboard.features.about.ABOUT_XML
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.BACKUP_RESTORE_INIT_PROVIDER_AUTHORITY_SUFFIX
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.BACKUP_RESTORE_INIT_PROVIDER_CLASS
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.LAN_FTP_STATUS_PROVIDER_AUTHORITY_SUFFIX
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.LAN_FTP_STATUS_PROVIDER_CLASS
 import dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS
@@ -53,11 +57,22 @@ private fun applyManifestPackageOverride(targetPackage: String) = with(context) 
     document("AndroidManifest.xml").use { manifestDocument ->
         document(GBOARD_SETTINGS_XML_PATHS[0]).use { settingsDocument ->
             document(GBOARD_SETTINGS_XML_PATHS[1]).use { legacySettingsDocument ->
-                applyGboardPackageRename(
-                    manifestDocument = manifestDocument,
-                    settingsDocuments = listOf(settingsDocument, legacySettingsDocument),
-                    targetPackage = targetPackage,
-                )
+                if (get(ABOUT_XML).isFile) {
+                    document(ABOUT_XML).use { aboutDocument ->
+                        applyGboardPackageRename(
+                            manifestDocument = manifestDocument,
+                            settingsDocuments = listOf(settingsDocument, legacySettingsDocument),
+                            targetPackage = targetPackage,
+                            aboutDocument = aboutDocument,
+                        )
+                    }
+                } else {
+                    applyGboardPackageRename(
+                        manifestDocument = manifestDocument,
+                        settingsDocuments = listOf(settingsDocument, legacySettingsDocument),
+                        targetPackage = targetPackage,
+                    )
+                }
             }
         }
     }
@@ -307,6 +322,7 @@ internal fun applyGboardPackageRename(
     manifestDocument: Document,
     settingsDocuments: List<Document>,
     targetPackage: String = GBOARD_DEFAULT_PATCHED_PACKAGE_NAME,
+    aboutDocument: Document? = null,
 ): GboardPackageRenameResult {
     require(isValidGboardPackageName(targetPackage)) {
         "Invalid target package name '$targetPackage'"
@@ -392,9 +408,20 @@ internal fun applyGboardPackageRename(
         state = state,
         targetPackage = targetPackage,
     )
+    val backupRestoreInitProviderAuthority = validateBackupRestoreInitProviderIdentity(
+        manifestDocument = manifestDocument,
+        state = state,
+        targetPackage = targetPackage,
+    )
+    val aboutAppUpdatesTargetPackage = validateAboutAppUpdatesTargetPackage(
+        aboutDocument = aboutDocument,
+        state = state,
+        targetPackage = targetPackage,
+    )
     val allowedPackageAttributes = selectedAttributes + listOfNotNull(
         settingsIdentity.providerAuthority,
         lanFtpStatusProviderAuthority,
+        backupRestoreInitProviderAuthority,
     )
     val unexpectedPackageAttribute = allManifestAttributes.firstOrNull { (_, attribute) ->
         attribute.nodeValue.contains(GBOARD_PACKAGE_NAME) &&
@@ -419,9 +446,12 @@ internal fun applyGboardPackageRename(
         targetPackage + GBOARD_PATCHES_SETTINGS_PROVIDER_AUTHORITY_SUFFIX
     lanFtpStatusProviderAuthority?.value =
         targetPackage + LAN_FTP_STATUS_PROVIDER_AUTHORITY_SUFFIX
+    backupRestoreInitProviderAuthority?.value =
+        targetPackage + BACKUP_RESTORE_INIT_PROVIDER_AUTHORITY_SUFFIX
     settingsIdentity.targetPackages.forEach { attribute ->
         attribute.value = targetPackage
     }
+    aboutAppUpdatesTargetPackage?.value = targetPackage
     applyGboardPackageIdentity(manifestDocument, targetPackage)
     return GboardPackageRenameResult.RENAMED
 }
@@ -495,6 +525,62 @@ private fun validateLanFtpStatusProviderIdentity(
         }
     }
     return authority
+}
+
+private fun validateBackupRestoreInitProviderIdentity(
+    manifestDocument: Document,
+    state: PackageState,
+    targetPackage: String,
+): Attr? {
+    val providers = manifestDocument.getElementsByTagName("*")
+        .elements()
+        .filter { element ->
+            element.localElementName() == "provider" &&
+                element.androidAttribute("name")?.value == BACKUP_RESTORE_INIT_PROVIDER_CLASS
+        }
+        .toList()
+    check(providers.size <= 1) {
+        "Expected at most one backup & restore init provider, found ${providers.size}"
+    }
+    val authority = providers.singleOrNull()?.androidAttribute("authorities")
+    check(providers.isEmpty() || authority != null) {
+        "Backup & restore init provider is missing android:authorities"
+    }
+    if (authority != null) {
+        val expectedAuthority =
+            state.packageName(targetPackage) + BACKUP_RESTORE_INIT_PROVIDER_AUTHORITY_SUFFIX
+        check(authority.value == expectedAuthority) {
+            "Unexpected backup & restore init provider authority '${authority.value}'; " +
+                "expected '$expectedAuthority'"
+        }
+    }
+    return authority
+}
+
+private fun validateAboutAppUpdatesTargetPackage(
+    aboutDocument: Document?,
+    state: PackageState,
+    targetPackage: String,
+): Attr? {
+    if (aboutDocument == null) return null
+    val matchingIntents = aboutDocument.getElementsByTagName("*")
+        .elements()
+        .filter { element ->
+            element.localElementName() == "intent" &&
+                element.androidAttribute("targetClass")?.value == ABOUT_APP_UPDATES_TARGET_CLASS
+        }
+        .toList()
+    check(matchingIntents.size <= 1) {
+        "Expected at most one About app auto-updates intent, found ${matchingIntents.size}"
+    }
+    val intent = matchingIntents.singleOrNull() ?: return null
+    val targetPackageAttr = intent.androidAttribute("targetPackage") ?: return null
+    val expectedPackage = state.packageName(targetPackage)
+    check(targetPackageAttr.value == expectedPackage) {
+        "Unexpected About app auto-updates targetPackage '${targetPackageAttr.value}'; " +
+            "expected '$expectedPackage'"
+    }
+    return targetPackageAttr
 }
 
 private fun sanitizeStandaloneSplitManifest(manifestDocument: Document) {

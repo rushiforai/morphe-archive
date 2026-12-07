@@ -58,7 +58,7 @@ internal fun MutableMethod.applyCustomStickerPackAppend() {
     )
 }
 
-// shortcut: obfuscated 18.5.4 names (StickerPack parser), move to version bindings when porting.
-private const val STICKER_PACK_PARSER_CLASS = "Lhaa;"
+// shortcut: obfuscated 18.8.3 names (StickerPack parser), move to version bindings when porting.
+private const val STICKER_PACK_PARSER_CLASS = "Lhaw;"
 private const val STICKER_PACK_PARSER_METHOD = "apply"
 private const val OBJECT_TYPE = "Ljava/lang/Object;"

@@ -7,10 +7,13 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL2_OUTGOING_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.CALL_HEADER_SLOTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL4
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE_LONG_INDEX
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEFINE_OWN_BY_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JSTRICT_EQUAL_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_FALSE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_NULL
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_TRUE
@@ -18,6 +21,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT_L
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_MOV
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_NEW_ARRAY
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RESUME_GENERATOR
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RET
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT
@@ -51,6 +55,9 @@ internal object ChatGhostRewriter {
 
     private const val CALL3_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 3
     private const val CALL4_OUTGOING_SLOTS: Int = CALL_HEADER_SLOTS + 4
+    private const val OP_JSTRICT_EQUAL: Byte = 0xbc.toByte()
+    private const val OP_DEL_BY_VAL: Byte = 0x4b
+    private const val MAX_MOMENT_SETTER_ENTRIES: Int = 64
 
     private const val MODE_DM_READ: Int = 1
     private const val MODE_GROUP_READ: Int = 2
@@ -60,6 +67,13 @@ internal object ChatGhostRewriter {
         val baseHeaderFn: FunctionMeta,
         val headerRightFn: FunctionMeta,
         val dispatcherFn: FunctionMeta,
+    )
+
+    private data class EnvLoadOrigin(
+        val envReg: Int,
+        val envLevel: Int,
+        val slot: Int,
+        val loadPc: Int,
     )
 
     // =========================================================================
@@ -156,6 +170,57 @@ internal object ChatGhostRewriter {
         return RelocationResult(sites)
     }
 
+    /**
+     * Instruments the History (`fn#50224`, `t3` in `ReactionSelectorWithEmojiPicker`) and Catch-Up
+     * (`fn#50749`, `t0` in `useCatchUpReactionSend`) reaction-dispatch handlers so when Moment Ghost
+     * Mode (`ghostMomentsConfigKey`) is ON and **React without marking as viewed** (`reactUnseenConfigKey`)
+     * is OFF, reacting to a friend's moment invokes the shared universal dispatcher (`fn#56567`,
+     * `MODE_MOMENT_VIEWED`) with `{ id: moment.canonical_uid }` to mark it as viewed.
+     *
+     * When `reactUnseenConfigKey` is ON (default) or `ghostMomentsConfigKey` is OFF, both hooks are
+     * no-ops so reacting keeps the moment unviewed. Leaves `fn#50216` (`FixHistoryReactionsPatch`),
+     * Poll votes (`fn#51738`), and own-moment `markReactionAsViewed` (`fn#51717`) completely untouched.
+     */
+    fun applyGhostReactWithoutViewing(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        mutation: HermesMutation.GhostReactWithoutViewing,
+    ): RelocationResult {
+        val sites = ArrayList<AppliedSite>(3)
+        val ghostMomentsKeyId = stringIds.getValue(mutation.ghostMomentsConfigKey)
+        val reactUnseenKeyId = stringIds.getValue(mutation.reactUnseenConfigKey)
+        val closures = findConversationBaseHeaderClosures(doc, stringIds)
+
+        // Shared universal action dispatcher (fn#56567, idempotent with GhostMomentManualView / GuardChatReadReceipts).
+        sites.addAll(ensureUniversalDispatcher(doc, stringIds, closures.dispatcherFn, mutation.label))
+
+        // 1. History reaction handler (fn#50224, t3 in ReactionSelectorWithEmojiPicker).
+        sites.addAll(
+            patchHistoryReactionMarkViewed(
+                doc = doc,
+                stringIds = stringIds,
+                dispatcherFnIdx = closures.dispatcherFn.index,
+                ghostMomentsKeyId = ghostMomentsKeyId,
+                reactUnseenKeyId = reactUnseenKeyId,
+                label = mutation.label,
+            ),
+        )
+
+        // 2. Catch-Up reaction handler (fn#50749, t0 in useCatchUpReactionSend).
+        sites.addAll(
+            patchCatchUpReactionMarkViewed(
+                doc = doc,
+                stringIds = stringIds,
+                dispatcherFnIdx = closures.dispatcherFn.index,
+                ghostMomentsKeyId = ghostMomentsKeyId,
+                reactUnseenKeyId = reactUnseenKeyId,
+                label = mutation.label,
+            ),
+        )
+
+        return RelocationResult(sites)
+    }
+
     // =========================================================================
     // UNIVERSAL ZERO-ENV ACTION DISPATCHER (fn#56567, isolated from 0x40346d)
     // =========================================================================
@@ -212,6 +277,7 @@ internal object ChatGhostRewriter {
         val lblGrpHaveAckMap = asm.createLabel("dispGrpHaveAckMap")
         val lblGrpSkipClearUnread = asm.createLabel("dispGrpSkipClearUnread")
         val lblGrpSkipSetter = asm.createLabel("dispGrpSkipSetter")
+        val lblMomHaveSetter = asm.createLabel("dispMomHaveSetter")
         val lblRet = asm.createLabel("dispRet")
 
         // param1 = mode (1=DM, 2=Group, 3=Moment), param2 = payload { id, data, set }
@@ -365,11 +431,26 @@ internal object ChatGhostRewriter {
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 10)
         asm.call2(9, 6, 10, 9)
 
-        // payload.set?.(momentUid) for instant <16ms HistoryCellMetadata re-render
+        // (payload.set || M.set?.[momentUid])?.(momentUid) for instant <16ms HistoryCellMetadata re-render
         asm.getById(6, 1, setKeyId)
+        asm.jmpTrue(6, lblMomHaveSetter)
+        asm.loadConstString(7, setKeyId)
+        asm.getByVal(7, 4, 7)
+        asm.jmpFalse(7, lblRet)
+        asm.getByVal(6, 7, 2)
         asm.jmpFalse(6, lblRet)
+        asm.bind(lblMomHaveSetter)
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 7)
         asm.call2(7, 6, 7, 2)
+        // Release the React state setter reference from M.set[momentUid] immediately after marking viewed
+        // so unmounted FlashList cells are never retained in global.markMomentAsViewed.set.
+        asm.loadConstString(7, setKeyId)
+        asm.getByVal(7, 4, 7)
+        asm.jmpFalse(7, lblRet)
+        asm.emitByte(OP_DEL_BY_VAL)
+        asm.emitByte(8) // unused boolean result
+        asm.emitByte(7) // obj = M.set
+        asm.emitByte(2) // key = momentUid
 
         asm.bind(lblRet)
         asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 0)
@@ -382,6 +463,7 @@ internal object ChatGhostRewriter {
             newFrameSize = 11 + CALL3_OUTGOING_SLOTS,
             newHighestReadCacheIndex = asm.highestReadCacheIndex,
             siteLabel = "$label:ghostActionDispatcher",
+            newParamCount = 3,
         ).sites
     }
 
@@ -2019,13 +2101,193 @@ internal object ChatGhostRewriter {
             HbcOpcodes.writeU32Le(finalCode, stubPc + 1, (epiloguePc - stubPc).toLong() and 0xffffffffL)
         }
 
+        val sites = ArrayList<AppliedSite>(2)
+        sites.addAll(
+            HbcRelocator.relocateSmallFunction(
+                doc = doc,
+                orig = metaFn,
+                newCode = finalCode,
+                newFrameSize = maxOf(metaFn.frameSize, 7),
+                newHighestReadCacheIndex = maxOf(metaFn.highestReadCacheIndex, asm.highestReadCacheIndex),
+                siteLabel = "$label:historyCellMetadataProps",
+            ).sites,
+        )
+        sites.addAll(patchHistoryCellMetadataDeps(doc, stringIds, metaFn.index, label))
+        return sites
+    }
+
+    /**
+     * Expands `HistoryCell`'s (`fn#51707`) 12-item `metadataProps` `useMemo` dependency array
+     * from `12 -> 13` and appends `canonical_uid` (loaded dynamically from the `StoreToEnvironment`
+     * slot of `item.canonical_uid`) into `deps[12]` so recycled `FlashList` cells never reuse a
+     * stale `momentUid` from another friend's moment.
+     *
+     * Preserves `orig.frameSize` (`59`, required because `HistoryCell` contains `CallBuiltin`) by
+     * reusing a provably dead low register at `CreateClosure(metaFnIdx)`, and composes cleanly in
+     * both `FWD` and `REV` orders with `Wave5Stage2Rewriter.patchHistoryCellVideoFocus`.
+     */
+    private fun patchHistoryCellMetadataDeps(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        metaFnIdx: Int,
+        label: String,
+    ): List<AppliedSite> {
+        val emptyId = stringIds.getValue("")
+        val canonicalUidId = stringIds.getValue("canonical_uid")
+
+        val candidates = ArrayList<FunctionMeta>(1)
+        for (fn in doc.functionsNamed(emptyId)) {
+            val code = doc.copySlice(fn.codeOffset, fn.codeSize)
+            var p = 0
+            while (p < code.size) {
+                val cl = HbcDecoder.decodeCreateClosure(code, p, code.size, generatorsOnly = false)
+                if (cl != null && cl.funcIdx == metaFnIdx) {
+                    candidates.add(fn)
+                    break
+                }
+                p += HbcOpcodes.stepInstruction(code, p, code.size)
+            }
+        }
+        require(candidates.size == 1) {
+            "Expected 1 HistoryCell function creating metadata closure fn#$metaFnIdx, found ${candidates.size}."
+        }
+        val orig = candidates.single()
+        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "HistoryCell fn#${orig.index} uses unsupported header/debug flags."
+        }
+        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+
+        val insnPcs = ArrayList<Int>(origCode.size / 4 + 1)
+        var pos = 0
+        while (pos < origCode.size) {
+            insnPcs.add(pos)
+            pos += HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+        }
+
+        // 1. Dynamically locate `GetById dst, ..., 'canonical_uid'` followed by `StoreToEnvironment envReg, slot, dst`.
+        var canonEnvReg = -1
+        var canonEnvSlot = -1
+        for (i in 0 until insnPcs.size - 1) {
+            val g = HbcDecoder.decodeGetById(origCode, insnPcs[i], origCode.size) ?: continue
+            if (g.stringId != canonicalUidId) continue
+            val nextPc = insnPcs[i + 1]
+            val nextOp = origCode[nextPc]
+            val (envReg, slot, valReg) = when (nextOp) {
+                OP_STORE_TO_ENVIRONMENT -> Triple(
+                    origCode[nextPc + 1].toInt() and 0xff,
+                    origCode[nextPc + 2].toInt() and 0xff,
+                    origCode[nextPc + 3].toInt() and 0xff,
+                )
+                OP_STORE_TO_ENVIRONMENT_L -> Triple(
+                    origCode[nextPc + 1].toInt() and 0xff,
+                    HbcOpcodes.readU16Le(origCode, nextPc + 2),
+                    origCode[nextPc + 4].toInt() and 0xff,
+                )
+                else -> continue
+            }
+            if (valReg == g.dstReg) {
+                require(canonEnvSlot < 0) {
+                    "Ambiguous canonical_uid StoreToEnvironment in HistoryCell fn#${orig.index}."
+                }
+                canonEnvReg = envReg
+                canonEnvSlot = slot
+            }
+        }
+        require(canonEnvReg >= 0 && canonEnvSlot >= 0) {
+            "Could not locate canonical_uid StoreToEnvironment slot in HistoryCell fn#${orig.index}."
+        }
+
+        // 2. Locate `CreateClosure closureReg, envReg, metaFnIdx` followed by `Call3 ..., closureReg, depsReg`.
+        var createIdx = -1
+        var closureReg = -1
+        var depsReg = -1
+        for (i in 0 until insnPcs.size - 1) {
+            val pc = insnPcs[i]
+            val cl = HbcDecoder.decodeCreateClosure(origCode, pc, origCode.size, generatorsOnly = false) ?: continue
+            if (cl.funcIdx != metaFnIdx) continue
+            require(createIdx < 0) {
+                "Ambiguous CreateClosure fn#$metaFnIdx in HistoryCell fn#${orig.index}."
+            }
+            val envReg = origCode[pc + 2].toInt() and 0xff
+            require(envReg == canonEnvReg) {
+                "HistoryCell fn#${orig.index} metadata closure envReg=r$envReg mismatches canonical_uid envReg=r$canonEnvReg."
+            }
+            val callPc = insnPcs[i + 1]
+            require(origCode[callPc] == OP_CALL3) {
+                "Expected Call3 useMemo immediately after CreateClosure fn#$metaFnIdx at +$callPc in HistoryCell fn#${orig.index}."
+            }
+            val arg0 = origCode[callPc + 4].toInt() and 0xff
+            val arg1 = origCode[callPc + 5].toInt() and 0xff
+            require(arg0 == cl.dstReg) {
+                "Expected useMemo arg0=r$arg0 to equal closureReg=r${cl.dstReg} in HistoryCell fn#${orig.index}."
+            }
+            createIdx = i
+            closureReg = cl.dstReg
+            depsReg = arg1
+        }
+        require(createIdx > 0 && closureReg >= 0 && depsReg >= 0) {
+            "Could not locate useMemo CreateClosure fn#$metaFnIdx in HistoryCell fn#${orig.index}."
+        }
+        val createClosurePc = insnPcs[createIdx]
+
+        // 3. Walk backward to the matching `NewArray depsReg, depCount` and verify the trailing `PutOwnByIndex`.
+        var newArrayPc = -1
+        var depCount = -1
+        for (k in (createIdx - 1) downTo maxOf(0, createIdx - 48)) {
+            val pc = insnPcs[k]
+            if (origCode[pc] == OP_NEW_ARRAY && (origCode[pc + 1].toInt() and 0xff) == depsReg) {
+                newArrayPc = pc
+                depCount = HbcOpcodes.readU16Le(origCode, pc + 2)
+                break
+            }
+        }
+        require(newArrayPc >= 0 && depCount in 1..254) {
+            "Could not locate metadataProps useMemo NewArray r$depsReg in HistoryCell fn#${orig.index} (depCount=$depCount)."
+        }
+        val lastPutPc = insnPcs[createIdx - 1]
+        require(
+            origCode[lastPutPc] == OP_DEFINE_OWN_BY_INDEX &&
+                (origCode[lastPutPc + 1].toInt() and 0xff) == depsReg &&
+                (origCode[lastPutPc + 3].toInt() and 0xff) == depCount - 1,
+        ) {
+            "Expected PutOwnByIndex r$depsReg, ..., ${depCount - 1} right before CreateClosure at +$createClosurePc " +
+                "in HistoryCell fn#${orig.index}."
+        }
+
+        // 4. Pick 1 dead low register at createClosurePc so orig.frameSize (59, CallBuiltin-sensitive) is preserved.
+        val tmpReg = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = origCode,
+            atPc = createClosurePc,
+            frameSize = orig.frameSize,
+            exclude = setOf(depsReg, canonEnvReg),
+            count = 1,
+            exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, orig),
+        ).single()
+
+        val inlineAsm = HbcAssembler(doc, initialReadCacheIndex = 0, initialCapacity = 16)
+        inlineAsm.loadFromEnv(tmpReg, canonEnvReg, canonEnvSlot)
+        inlineAsm.putOwnByIndex(depsReg, tmpReg, depCount)
+        val inlineBytes = inlineAsm.finish()
+
+        val patchedOrig = origCode.copyOf()
+        HbcOpcodes.writeU16Le(patchedOrig, newArrayPc + 2, depCount + 1)
+
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = patchedOrig,
+            insertOff = createClosurePc,
+            insertedBlock = inlineBytes,
+            label = "$label:historyCellMetadataDeps",
+            redirectTargetsAtInsertOff = true,
+        )
+
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
-            orig = metaFn,
-            newCode = finalCode,
-            newFrameSize = maxOf(metaFn.frameSize, 7),
-            newHighestReadCacheIndex = maxOf(metaFn.highestReadCacheIndex, asm.highestReadCacheIndex),
-            siteLabel = "$label:historyCellMetadataProps",
+            orig = orig,
+            newCode = inserted.code,
+            newFrameSize = orig.frameSize,
+            newHighestReadCacheIndex = orig.highestReadCacheIndex,
+            siteLabel = "$label:historyCellMetadataDeps",
+            exceptionHandlerMap = inserted.origToNewPc,
         ).sites
     }
 
@@ -2095,6 +2357,9 @@ internal object ChatGhostRewriter {
         val bindId = stringIds.getValue("bind")
         val idKeyId = stringIds.getValue("id")
         val setKeyId = stringIds.getValue("set")
+        val objectId = stringIds.getValue("Object")
+        val keysId = stringIds.getValue("keys")
+        val lengthId = stringIds.getValue("length")
         val childrenId = stringIds.getValue("children")
         val flexDirectionId = stringIds.getValue("flexDirection")
         val rowId = stringIds.getValue("row")
@@ -2119,6 +2384,9 @@ internal object ChatGhostRewriter {
         val lblHaveInner = asm.createLabel("hcmHaveInner")
         val lblCheckEligibility = asm.createLabel("hcmCheckElig")
         val lblCheckGlobalViewed = asm.createLabel("hcmCheckGlobal")
+        val lblMaybeRegisterSetter = asm.createLabel("hcmMaybeRegSet")
+        val lblCheckSetCap = asm.createLabel("hcmCheckSetCap")
+        val lblInsertSetter = asm.createLabel("hcmInsertSet")
         val lblHaveViewedFlag = asm.createLabel("hcmHaveViewed")
         val lblViewedGlyph = asm.createLabel("hcmViewedGlyph")
         val lblHaveGlyph = asm.createLabel("hcmHaveGlyph")
@@ -2189,7 +2457,8 @@ internal object ChatGhostRewriter {
         asm.getById(6, 0, momentUidId)
         asm.jmpFalse(6, lblReturnInner)
 
-        // 5. Compute isViewed (r7): localViewedUid === momentUid || global.markMomentAsViewed?.viewedMomentUids?.includes(momentUid)
+        // 5. Compute isViewed (r7) BEFORE registering M.set[momentUid]:
+        //    localViewedUid === momentUid || global.markMomentAsViewed?.viewedMomentUids?.includes(momentUid)
         asm.loadConstOp(OP_LOAD_CONST_TRUE, 7)
         asm.jStrictEqual(3, 6, lblHaveViewedFlag)
         asm.bind(lblCheckGlobalViewed)
@@ -2197,13 +2466,43 @@ internal object ChatGhostRewriter {
         asm.getGlobalObject(8)
         asm.loadConstString(9, markMomentId)
         asm.getByVal(8, 8, 9)
-        asm.jmpFalse(8, lblHaveViewedFlag)
+        asm.jmpFalse(8, lblMaybeRegisterSetter)
         asm.loadConstString(9, viewedUidsId)
         asm.getByVal(8, 8, 9)
-        asm.jmpFalse(8, lblHaveViewedFlag)
+        asm.jmpFalse(8, lblMaybeRegisterSetter)
         asm.getById(9, 8, includesId)
-        asm.jmpFalse(9, lblHaveViewedFlag)
+        asm.jmpFalse(9, lblMaybeRegisterSetter)
         asm.call2(7, 9, 8, 6)
+
+        // 5b. Register setLocalViewedUid onto global.markMomentAsViewed.set[momentUid] ONLY when
+        //     !itsMe && momentUid && !isViewed, and reset M.set = {} if Object.keys(M.set).length > 64
+        //     so unmounted FlashList cells never retain React Fibers unboundedly.
+        asm.bind(lblMaybeRegisterSetter)
+        asm.jmpTrue(7, lblHaveViewedFlag)
+        emitGetOrCreateGlobalBucket(asm, rObj = 8, rTmp0 = 9, rTmp1 = 10, keyId = markMomentId)
+        asm.loadConstString(9, setKeyId)
+        asm.getByVal(10, 8, 9)
+        asm.jmpTrue(10, lblCheckSetCap)
+        asm.newObject(10)
+        asm.putByVal(8, 9, 10)
+        asm.jmp(lblInsertSetter)
+
+        asm.bind(lblCheckSetCap)
+        asm.getGlobalObject(11)
+        asm.getById(11, 11, objectId)
+        asm.jmpFalse(11, lblInsertSetter)
+        asm.getById(12, 11, keysId)
+        asm.jmpFalse(12, lblInsertSetter)
+        asm.call2(11, 12, 11, 10)
+        asm.jmpFalse(11, lblInsertSetter)
+        asm.getById(11, 11, lengthId)
+        asm.loadConstInt(12, MAX_MOMENT_SETTER_ENTRIES)
+        asm.jLessEqual(11, 12, lblInsertSetter)
+        asm.newObject(10)
+        asm.putByVal(8, 9, 10)
+
+        asm.bind(lblInsertSetter)
+        asm.putByVal(10, 6, 4)
 
         // 6. Build <LocketVectorDrawable resourceName={isViewed ? "ic_eye" : "ic_eye_slash"} style={{ width: 18, height: 18, tintColor }} />
         asm.bind(lblHaveViewedFlag)
@@ -2311,6 +2610,387 @@ internal object ChatGhostRewriter {
             newFrameSize = 15 + CALL4_OUTGOING_SLOTS,
             newHighestReadCacheIndex = asm.highestReadCacheIndex,
             siteLabel = "$label:historyCellMetadataView",
+        ).sites
+    }
+
+    // =========================================================================
+    // GHOST REACT-WITHOUT-VIEWING SITES (HISTORY t3 + CATCH-UP t0)
+    // =========================================================================
+
+    /**
+     * Hooks `ReactionSelectorWithEmojiPicker`'s `t3` handler (`fn#50224`) immediately after the
+     * friend-only `Call4 sendReaction(moment, emoji, intensity)` (with `redirectTargetsAtInsertOff = false`
+     * so the own-moment `JStrictEqual` branch skips directly past our stub to the local emoji animation).
+     */
+    private fun patchHistoryReactionMarkViewed(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        dispatcherFnIdx: Int,
+        ghostMomentsKeyId: Int,
+        reactUnseenKeyId: Int,
+        label: String,
+    ): List<AppliedSite> {
+        val reactFn = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "t3",
+            requiredStrings = listOf("canonical_uid", "user", "currentUser", "uid"),
+        )
+        require(!reactFn.overflowed && (reactFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "History reaction handler fn#${reactFn.index} uses unsupported header/debug flags."
+        }
+        val origCode = doc.copySlice(reactFn.codeOffset, reactFn.codeSize)
+        require(!HbcDecoder.containsStackTopCallOp(origCode)) {
+            "History reaction handler fn#${reactFn.index} unexpectedly contains stack-top call opcode."
+        }
+
+        val canonicalUidId = stringIds.getValue("canonical_uid")
+        val uidId = stringIds.getValue("uid")
+        val idKeyId = stringIds.getValue("id")
+
+        // 1. Dynamically resolve (envReg, momentEnvSlot) from LoadFromEnvironment -> GetById 'canonical_uid'
+        //    (requiring g.objReg == load.dstReg), and locate the own-moment guard `GetById 'uid' ... JStrictEqual -> targetPc`
+        //    wrapping `Call4 sendReaction(...)`.
+        val envRegLevel = HashMap<Int, Int>()
+        val regEnvOrigin = HashMap<Int, EnvLoadOrigin>()
+        var envReg = -1
+        var momentEnvSlot = -1
+        var momentLoadPc = -1
+        var seenUidGet = false
+        var ownGuardEndPc = -1
+        var sendCallEndPc = -1
+        var pos = 0
+        while (pos < origCode.size) {
+            val op = origCode[pos]
+            val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+            val load = HbcDecoder.decodeLoadFromEnvironment(origCode, pos)
+            val g = HbcDecoder.decodeGetById(origCode, pos)
+            if (g != null) {
+                if (g.stringId == canonicalUidId && momentEnvSlot < 0) {
+                    val origin = regEnvOrigin[g.objReg]
+                    if (origin != null) {
+                        envReg = origin.envReg
+                        momentEnvSlot = origin.slot
+                        momentLoadPc = origin.loadPc
+                    }
+                } else if (g.stringId == uidId) {
+                    seenUidGet = true
+                }
+            }
+            if (seenUidGet && ownGuardEndPc < 0 && (op == OP_JSTRICT_EQUAL || op == OP_JSTRICT_EQUAL_LONG)) {
+                val jmp = HbcDecoder.decodeJump(origCode, pos)
+                    ?: throw IllegalArgumentException("Failed to decode own-moment JStrictEqual in fn#${reactFn.index}.")
+                ownGuardEndPc = jmp.targetRelPc
+            } else if (ownGuardEndPc > 0 && pos < ownGuardEndPc && op == OP_CALL4) {
+                sendCallEndPc = pos + step
+            }
+            val loadEnvLvl = if (load != null) envRegLevel[load.envReg] ?: -1 else -1
+            val movSrc = if (op == OP_MOV && pos + 3 <= origCode.size) origCode[pos + 2].toInt() and 0xff else -1
+            val movEnvLvl = if (movSrc >= 0) envRegLevel[movSrc] else null
+            val movOrigin = if (movSrc >= 0) regEnvOrigin[movSrc] else null
+            val access = HbcOpcodes.instructionRegAccess(origCode, pos, origCode.size)
+            for (w in access.writes) {
+                envRegLevel.remove(w)
+                regEnvOrigin.remove(w)
+            }
+            when {
+                op == OP_GET_ENVIRONMENT && pos + 3 <= origCode.size -> {
+                    val dst = origCode[pos + 1].toInt() and 0xff
+                    envRegLevel[dst] = origCode[pos + 2].toInt() and 0xff
+                }
+                load != null -> {
+                    regEnvOrigin[load.dstReg] = EnvLoadOrigin(load.envReg, loadEnvLvl, load.slot, pos)
+                }
+                movSrc >= 0 -> {
+                    val dst = origCode[pos + 1].toInt() and 0xff
+                    if (movEnvLvl != null) envRegLevel[dst] = movEnvLvl
+                    if (movOrigin != null) regEnvOrigin[dst] = movOrigin
+                }
+            }
+            pos += step
+        }
+        require(envReg >= 0 && momentEnvSlot >= 0 && momentLoadPc >= 0 && ownGuardEndPc > 0 && sendCallEndPc == ownGuardEndPc) {
+            "Could not locate friend-only Call4 reaction send anchor in History t3 fn#${reactFn.index} " +
+                "(envReg=$envReg, slot=$momentEnvSlot, loadPc=$momentLoadPc, guardEnd=$ownGuardEndPc, callEnd=$sendCallEndPc)."
+        }
+        var scanPc = momentLoadPc
+        while (scanPc < sendCallEndPc) {
+            val access = HbcOpcodes.instructionRegAccess(origCode, scanPc, origCode.size)
+            require(envReg !in access.writes) {
+                "Environment register r$envReg clobbered at +$scanPc before sendCallEndPc +$sendCallEndPc in History t3 fn#${reactFn.index}."
+            }
+            scanPc += HbcOpcodes.stepInstruction(origCode, scanPc, origCode.size)
+        }
+
+        // Dedicated high registers completely disjoint from stock r0..maxReg; stock fn uses Call4.
+        val maxReg = HbcDecoder.maxUsedLocalRegister(origCode)
+        val s0 = maxReg + 1
+        val s1 = maxReg + 2
+        val s2 = maxReg + 3
+        val s3 = maxReg + 4
+        val s4 = maxReg + 5
+        val s5 = maxReg + 6
+        val s6 = maxReg + 7
+        val newFrameSize = maxOf(reactFn.frameSize, s6 + 1 + CALL4_OUTGOING_SLOTS)
+        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
+            "History reaction handler fn#${reactFn.index} frameSize=$newFrameSize exceeds small header."
+        }
+
+        // redirectTargetsAtInsertOff = false: own-moment JStrictEqual jumps to resumePc (skipping hook),
+        // while fallthrough after Call4 executes our stub -> trampoline -> resumePc!
+        val stub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = sendCallEndPc,
+            insertedBlock = stub,
+            label = "$label:historyReactMarkViewed",
+            redirectTargetsAtInsertOff = false,
+        )
+        val body = inserted.code
+        val stubOff = inserted.insertedAtPc
+        val resumePc = inserted.origToNewPc.getValue(sendCallEndPc)
+
+        val baseCache = maxOf(reactFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 180)
+        asm.emitRaw(body)
+
+        val trampPc = asm.pc
+        val lblCfgLoaded = asm.createLabel("hrMvCfgLoaded")
+        val lblBack = asm.createLabel("hrMvBack")
+
+        RNFBConfigGuardRewriter.emitLoadConfigObject(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            onLoaded = lblCfgLoaded,
+            onMissing = lblBack,
+        )
+        asm.bind(lblCfgLoaded)
+        // Fire ONLY when Moment Ghost Mode is ON AND React-without-viewing is OFF.
+        asm.loadConstString(s2, ghostMomentsKeyId)
+        asm.getByVal(s0, s1, s2)
+        asm.jmpFalse(s0, lblBack)
+        asm.loadConstString(s2, reactUnseenKeyId)
+        asm.getByVal(s0, s1, s2)
+        asm.jmpTrue(s0, lblBack)
+
+        asm.loadFromEnv(s0, envReg, momentEnvSlot)
+        asm.jmpFalse(s0, lblBack)
+        asm.getById(s1, s0, canonicalUidId)
+        asm.jmpFalse(s1, lblBack)
+
+        asm.newObject(s2)
+        asm.putNewOwnById(s2, s1, idKeyId)
+        asm.loadConstInt(s3, MODE_MOMENT_VIEWED)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, s4)
+        asm.createClosure(s5, envReg, dispatcherFnIdx)
+        asm.call3(s6, s5, s4, s3, s2)
+
+        asm.bind(lblBack)
+        val backOff = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le(resumePc - backOff)
+
+        val finalCode = asm.finish()
+        HbcOpcodes.writeU32Le(finalCode, stubOff + 1, (trampPc - stubOff).toLong() and 0xffffffffL)
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = reactFn,
+            newCode = finalCode,
+            newFrameSize = newFrameSize,
+            newHighestReadCacheIndex = maxOf(reactFn.highestReadCacheIndex, asm.highestReadCacheIndex),
+            siteLabel = "$label:historyReactMarkViewed",
+            exceptionHandlerMap = inserted.origToNewPc,
+        ).sites
+    }
+
+    /**
+     * Hooks `useCatchUpReactionSend`'s `t0` handler (`fn#50749`) immediately before its friend-send
+     * success return (`LoadConstTrue r0; Ret r0` right after the async reaction sender closure call).
+     *
+     * Preserves `frameSize = orig.frameSize` (`29`) because `fn#50749` contains a stack-top `OP_CALL`
+     * (`Call r4, r11, 9`) — all registers `r0..r7` are provably dead at the insertion point and well
+     * below `frameSize - CALL3_OUTGOING_SLOTS` (`20`).
+     */
+    private fun patchCatchUpReactionMarkViewed(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        dispatcherFnIdx: Int,
+        ghostMomentsKeyId: Int,
+        reactUnseenKeyId: Int,
+        label: String,
+    ): List<AppliedSite> {
+        val reactFn = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "t0",
+            requiredStrings = listOf("canonical_uid", "getCatchUpViewedReceipt", "logSentReaction", "catch_up"),
+        )
+        require(!reactFn.overflowed && (reactFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "Catch-Up reaction handler fn#${reactFn.index} uses unsupported header/debug flags."
+        }
+        val origCode = doc.copySlice(reactFn.codeOffset, reactFn.codeSize)
+        val canonicalUidId = stringIds.getValue("canonical_uid")
+        val pollCaptionId = stringIds.getValue("poll_caption")
+        val idKeyId = stringIds.getValue("id")
+
+        // 1. Locate the unique CreateClosure invoking the async reaction sender IIFE, capture the
+        //    moment env slot from the preceding level-0 LoadFromEnvironment -> GetById 'canonical_uid'
+        //    (requiring g.objReg == load.dstReg && envLevel == 0), and anchor right before the first
+        //    `LoadConstTrue rRet; Ret rRet` immediately following it.
+        val envRegLevel = HashMap<Int, Int>()
+        val regEnvOrigin = HashMap<Int, EnvLoadOrigin>()
+        var momentEnvSlot = -1
+        var sendClosurePc = -1
+        var successRetPc = -1
+        var pos = 0
+        while (pos < origCode.size) {
+            val op = origCode[pos]
+            val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+            val load = HbcDecoder.decodeLoadFromEnvironment(origCode, pos)
+            val g = HbcDecoder.decodeGetById(origCode, pos)
+            if (g != null && g.stringId == canonicalUidId) {
+                val origin = regEnvOrigin[g.objReg]
+                if (origin != null) {
+                    require(origin.envLevel == 0) {
+                        "Expected envLevel == 0 for 'canonical_uid' base register r${g.objReg} in Catch-Up t0 fn#${reactFn.index}, got ${origin.envLevel}."
+                    }
+                    momentEnvSlot = origin.slot
+                }
+            }
+            val cl = HbcDecoder.decodeCreateClosure(origCode, pos, generatorsOnly = false)
+            if (cl != null) {
+                require(sendClosurePc < 0) {
+                    "Ambiguous reaction-dispatch CreateClosure in Catch-Up t0 fn#${reactFn.index}."
+                }
+                sendClosurePc = pos
+            } else if (sendClosurePc > 0 && successRetPc < 0 && op == OP_LOAD_CONST_TRUE) {
+                val retReg = origCode[pos + 1].toInt() and 0xff
+                val nextPc = pos + step
+                if (nextPc + 2 <= origCode.size &&
+                    origCode[nextPc] == OP_RET &&
+                    (origCode[nextPc + 1].toInt() and 0xff) == retReg
+                ) {
+                    successRetPc = pos
+                }
+            }
+            val loadEnvLvl = if (load != null) envRegLevel[load.envReg] ?: -1 else -1
+            val movSrc = if (op == OP_MOV && pos + 3 <= origCode.size) origCode[pos + 2].toInt() and 0xff else -1
+            val movEnvLvl = if (movSrc >= 0) envRegLevel[movSrc] else null
+            val movOrigin = if (movSrc >= 0) regEnvOrigin[movSrc] else null
+            val access = HbcOpcodes.instructionRegAccess(origCode, pos, origCode.size)
+            for (w in access.writes) {
+                envRegLevel.remove(w)
+                regEnvOrigin.remove(w)
+            }
+            when {
+                op == OP_GET_ENVIRONMENT && pos + 3 <= origCode.size -> {
+                    val dst = origCode[pos + 1].toInt() and 0xff
+                    envRegLevel[dst] = origCode[pos + 2].toInt() and 0xff
+                }
+                load != null -> {
+                    regEnvOrigin[load.dstReg] = EnvLoadOrigin(load.envReg, loadEnvLvl, load.slot, pos)
+                }
+                movSrc >= 0 -> {
+                    val dst = origCode[pos + 1].toInt() and 0xff
+                    if (movEnvLvl != null) envRegLevel[dst] = movEnvLvl
+                    if (movOrigin != null) regEnvOrigin[dst] = movOrigin
+                }
+            }
+            pos += step
+        }
+        require(momentEnvSlot >= 0 && sendClosurePc > 0 && successRetPc > sendClosurePc) {
+            "Could not locate friend-send success return in Catch-Up t0 fn#${reactFn.index} " +
+                "(slot=$momentEnvSlot, closurePc=$sendClosurePc, retPc=$successRetPc)."
+        }
+        require(reactFn.frameSize >= 8 + CALL3_OUTGOING_SLOTS) {
+            "Catch-Up t0 fn#${reactFn.index} frameSize=${reactFn.frameSize} too small for in-frame Call3 hook."
+        }
+        for (r in 0..7) {
+            require(!HbcDecoder.canReadBeforeWrite(origCode, listOf(successRetPc), r)) {
+                "Register r$r unexpectedly live at Catch-Up t0 fn#${reactFn.index} +$successRetPc."
+            }
+        }
+
+        // redirectTargetsAtInsertOff = false so no external early-return jump can enter our hook.
+        val stub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = successRetPc,
+            insertedBlock = stub,
+            label = "$label:catchUpReactMarkViewed",
+            redirectTargetsAtInsertOff = false,
+        )
+        val body = inserted.code
+        val stubOff = inserted.insertedAtPc
+        val resumePc = inserted.origToNewPc.getValue(successRetPc)
+
+        val baseCache = maxOf(reactFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(body)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 180)
+        asm.emitRaw(body)
+
+        val trampPc = asm.pc
+        val lblCfgLoaded = asm.createLabel("cuMvCfgLoaded")
+        val lblBack = asm.createLabel("cuMvBack")
+
+        // Skip poll votes (param2 === "poll_caption") so Catch-Up and History poll votes stay consistently untouched.
+        asm.loadParam(0, 2)
+        asm.loadConstString(1, pollCaptionId)
+        asm.jStrictEqual(0, 1, lblBack)
+
+        RNFBConfigGuardRewriter.emitLoadConfigObject(
+            asm = asm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = 0,
+            r1 = 1,
+            r2 = 2,
+            onLoaded = lblCfgLoaded,
+            onMissing = lblBack,
+        )
+        asm.bind(lblCfgLoaded)
+        // Fire ONLY when Moment Ghost Mode is ON AND React-without-viewing is OFF.
+        asm.loadConstString(2, ghostMomentsKeyId)
+        asm.getByVal(0, 1, 2)
+        asm.jmpFalse(0, lblBack)
+        asm.loadConstString(2, reactUnseenKeyId)
+        asm.getByVal(0, 1, 2)
+        asm.jmpTrue(0, lblBack)
+
+        // Reload parent env (level 0) -> moment = env[momentEnvSlot] -> moment.canonical_uid.
+        asm.getEnvironment(0, 0)
+        asm.loadFromEnv(1, 0, momentEnvSlot)
+        asm.jmpFalse(1, lblBack)
+        asm.getById(2, 1, canonicalUidId)
+        asm.jmpFalse(2, lblBack)
+
+        asm.newObject(3)
+        asm.putNewOwnById(3, 2, idKeyId)
+        asm.loadConstInt(4, MODE_MOMENT_VIEWED)
+        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, 5)
+        asm.createClosure(6, 0, dispatcherFnIdx)
+        asm.call3(7, 6, 5, 4, 3)
+
+        asm.bind(lblBack)
+        val backOff = asm.pc
+        asm.emitByte(OP_JMP_LONG)
+        asm.emitI32Le(resumePc - backOff)
+
+        val finalCode = asm.finish()
+        HbcOpcodes.writeU32Le(finalCode, stubOff + 1, (trampPc - stubOff).toLong() and 0xffffffffL)
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = reactFn,
+            newCode = finalCode,
+            newFrameSize = reactFn.frameSize, // MUST stay unchanged (29) due to stack-top OP_CALL!
+            newHighestReadCacheIndex = maxOf(reactFn.highestReadCacheIndex, asm.highestReadCacheIndex),
+            siteLabel = "$label:catchUpReactMarkViewed",
+            exceptionHandlerMap = inserted.origToNewPc,
         ).sites
     }
 

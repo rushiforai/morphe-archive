@@ -7,7 +7,6 @@ package app.morphe.util.names
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction as rawAddInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions as rawAddInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels as rawAddInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction as rawReplaceInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions as rawReplaceInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -46,8 +45,10 @@ fun MutableMethodImplementation.addInstructions(instructions: List<BuilderInstru
 fun MutableMethodImplementation.addInstructions(index: Int, instructions: List<BuilderInstruction>) =
     rawAddInstructions(index, instructions)
 
+// Patcher 2.8.0 folds external labels into addInstructions and deprecates addInstructionsWithLabels;
+// the patches keep this name, so a snippet that jumps into the method still says so at the call.
 fun MutableMethod.addInstructionsWithLabels(index: Int, smali: String, vararg labels: ExternalLabel) =
-    rawAddInstructionsWithLabels(index, TelegramNames.tg(smali), *labels)
+    rawAddInstructions(index, TelegramNames.tg(smali), *labels)
 
 fun MutableMethod.replaceInstruction(index: Int, smali: String) = rawReplaceInstruction(index, TelegramNames.tg(smali))
 

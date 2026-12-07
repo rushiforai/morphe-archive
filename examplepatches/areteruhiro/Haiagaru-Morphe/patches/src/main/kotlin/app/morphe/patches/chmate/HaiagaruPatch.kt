@@ -1165,6 +1165,7 @@ private fun BytecodePatchContext.patchConsumedPopupMenu191() {
 private fun BytecodePatchContext.patchQuickFilterToolbar(version: String) {
     patchExtraQuickFilters(version)
     patchCachedWacchoiSearch(version)
+    patchUploadDraftText(version)
     patchGlobalTitleSearch(version)
     patchQuickFilterPosition(version)
     if (version == "0.8.10.191 dev") {
@@ -5471,7 +5472,7 @@ val haiagaruPatch = resourcePatch(
         document("res/values/strings.xml").use { strings ->
             val entry = strings.createElement("string")
             entry.setAttribute("name", "haiagaru_edge_archive")
-            entry.textContent = "エッジ過去ログ"
+            entry.textContent = "エッヂ過去ログ"
             strings.documentElement.appendChild(entry)
             val markRead = strings.createElement("string")
             markRead.setAttribute("name", "haiagaru_mark_all_read")

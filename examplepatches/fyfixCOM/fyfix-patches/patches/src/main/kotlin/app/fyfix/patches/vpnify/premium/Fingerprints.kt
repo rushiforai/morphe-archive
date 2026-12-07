@@ -1,0 +1,45 @@
+/*
+ * Ported from hxreborn/morphe-patches (GPL-3.0-only).
+ */
+package app.fyfix.patches.vpnify.premium
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.opcode
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+
+internal object SubscriptionActiveFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("subscription_active"),
+)
+
+internal object AutoRenewingSubscriptionFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("is_auto_renewing_subscription"),
+)
+
+internal object PremiumActivatedTitleFingerprint : Fingerprint(
+    filters = listOf(
+        opcode(Opcode.INSTANCE_OF),
+        resourceLiteral(
+            ResourceType.STRING,
+            "premium_activated_title",
+            location = InstructionLocation.MatchAfterWithin(2),
+        ),
+    ),
+)
+
+internal fun premiumActivatedCallbackFingerprint(premiumActivatedType: String) = Fingerprint(
+    filters = listOf(
+        fieldAccess(type = premiumActivatedType, opcode = Opcode.SGET_OBJECT),
+        opcode(Opcode.INVOKE_INTERFACE, InstructionLocation.MatchAfterImmediately()),
+    ),
+)

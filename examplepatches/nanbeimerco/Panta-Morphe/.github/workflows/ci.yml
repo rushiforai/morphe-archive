@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Accept Android SDK licenses
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+
+      - name: Fetch prebuilt native libraries (arm64-v8a)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p patches/src/main/resources/panta/libs/arm64-v8a
+          curl -fsSL -o patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so \
+            "https://github.com/${{ github.repository }}/releases/download/native-libs-v3/libmozkey.so"
+          curl -fsSL -o patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so \
+            "https://github.com/${{ github.repository }}/releases/download/native-libs-v3/libzenz.so"
+          echo "b2da46c645006752e6852a0999078c8b64e58dae84e9d2f4c6153a0f5abe7905  patches/src/main/resources/panta/libs/arm64-v8a/libmozkey.so" | sha256sum -c -
+          echo "f21fb20708f5d52dfa4aacc37d141422325611a48d6be8595ee8563588419c4f  patches/src/main/resources/panta/libs/arm64-v8a/libzenz.so" | sha256sum -c -
+
+      - name: Build .mpp and run tests
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :patches:test :patches:generatePatchesList --no-daemon
+          ./gradlew :patches:buildAndroid --no-daemon
+          VERSION=$(grep -E '^version\s*=' gradle.properties | cut -d'=' -f2 | tr -d ' \r')
+          unzip -l "patches/build/libs/patches-${VERSION}.mpp" | grep -q "classes\.dex"

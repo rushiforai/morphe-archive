@@ -9,20 +9,20 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import com.android.tools.smali.dexlib2.Opcode
 
-private const val LIST_OF = "Ljg/a;->R([Ljava/lang/Object;)Ljava/util/List;"
+private const val LIST_OF = "Le70/c;->g0([Ljava/lang/Object;)Ljava/util/List;"
 
 /**
  * Static initializer of the class holding the list of long-press popup item factories.
  */
 internal object PopupItemFactoriesFingerprint : Fingerprint(
-    definingClass = "Lh10/f;",
+    definingClass = "Lz00/f;",
     name = "<clinit>",
     filters = listOf(
         methodCall(smali = LIST_OF),
         opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
         fieldAccess(
             opcode = Opcode.SPUT_OBJECT,
-            definingClass = "Lh10/f;",
+            definingClass = "Lz00/f;",
             name = "a",
             type = "Ljava/util/List;",
             location = MatchAfterImmediately()
@@ -34,7 +34,7 @@ internal object PopupItemFactoriesFingerprint : Fingerprint(
  * Compose content of Settings > Look & feel > Long-press Menu.
  */
 internal object LongPressMenuSettingsFingerprint : Fingerprint(
-    definingClass = "Lr00/n;",
+    definingClass = "Lj00/q;",
     name = "invoke",
     filters = listOf(
         resourceLiteral(ResourceType.STRING, "popup_menu_save_apk"),

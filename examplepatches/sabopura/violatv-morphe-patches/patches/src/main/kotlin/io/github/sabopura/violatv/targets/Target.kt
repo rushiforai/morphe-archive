@@ -8,6 +8,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import io.github.sabopura.violatv.hooks.Ledger
 
 /**
  * A place in Twitch that a feature hooks. Its fingerprint must match exactly one method: none means
@@ -15,6 +16,13 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * a guess. gates/fpscan measures every target on past Twitch versions to pick fingerprints that last.
  */
 class Target(val id: String, val fingerprint: Fingerprint)
+
+/**
+ * A place found from a target rather than by a fingerprint of its own, such as the lambda that queues the events
+ * a target's class makes. [count] says how many places the search finds here (1 is the one the patch wants), by the
+ * same search the patch uses, so fpscan measures it with the targets.
+ */
+class Search(val id: String, val count: BytecodePatchContext.() -> Int)
 
 /**
  * ViolaTV's own classes are merged into the app before any patch runs, and the code that handles a
@@ -33,6 +41,7 @@ private fun BytecodePatchContext.matches(target: Target): List<Match> {
  * out (or stops patching) through the registry's mismatch rule.
  */
 fun BytecodePatchContext.find(target: Target): Match {
+    Ledger.looksFor(target.id)
     val matches = matches(target)
     if (matches.size != 1) {
         val where = matches.take(3).joinToString { "${it.originalMethod.definingClass}->${it.originalMethod.name}" }

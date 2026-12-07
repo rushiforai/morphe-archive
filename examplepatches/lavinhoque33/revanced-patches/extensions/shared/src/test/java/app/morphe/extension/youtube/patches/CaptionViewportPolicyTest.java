@@ -140,4 +140,58 @@ public class CaptionViewportPolicyTest {
         p.record(A, 1440, 1080);
         assertEquals(1638, p.height(2184, 1968, true, true));
     }
+
+    @Test
+    public void customHeightGoesFromFitToStretchWithItsHeightPercentage() {
+        CaptionViewportPolicy p = new CaptionViewportPolicy();
+        p.select(A);
+        p.record(A, 1920, 1080);
+
+        // 0 percent is Fit, 100 percent is Stretch, which keeps the height of the overlay.
+        assertEquals(1229, p.heightBetweenFitAndStretch(2184, 1968, 0));
+        assertEquals(1599, p.heightBetweenFitAndStretch(2184, 1968, 50));
+        assertEquals(1968, p.heightBetweenFitAndStretch(2184, 1968, 100));
+        assertEquals(1229, p.heightBetweenFitAndStretch(2184, 1968, -10));
+        assertEquals(1968, p.heightBetweenFitAndStretch(2184, 1968, 500));
+    }
+
+    @Test
+    public void customHeightKeepsTheNativeHeightWhereFitDoes() {
+        CaptionViewportPolicy p = new CaptionViewportPolicy();
+        p.select(A);
+        assertEquals(1968, p.heightBetweenFitAndStretch(2184, 1968, 40));
+
+        p.record(A, 1920, 1080);
+        for (int percent = 0; percent <= 100; percent += 25) {
+            assertEquals(1080, p.heightBetweenFitAndStretch(2520, 1080, percent));
+            assertEquals(2184, p.heightBetweenFitAndStretch(1968, 2184, percent));
+            assertEquals(0, p.heightBetweenFitAndStretch(2184, 0, percent));
+        }
+    }
+
+    @Test
+    public void presetHeightIsTheHeightOfTheAreaTheVideoFills() {
+        CaptionViewportPolicy p = new CaptionViewportPolicy();
+        p.select(A);
+        p.record(A, 1920, 1080);
+
+        assertEquals(1365, p.presetHeight(2184, 1968, VideoScaleGeometry.RATIO_16_10));
+        assertEquals(1456, p.presetHeight(2184, 1968, VideoScaleGeometry.RATIO_3_2));
+        // The area fills the height of a wide screen, and a portrait video uses it upright.
+        assertEquals(1080, p.presetHeight(2400, 1080, VideoScaleGeometry.RATIO_16_10));
+        p.record(A, 1080, 1920);
+        assertEquals(1968, p.presetHeight(2184, 1968, VideoScaleGeometry.RATIO_16_10));
+    }
+
+    @Test
+    public void presetHeightKeepsTheNativeHeightForUnknownGeometry() {
+        CaptionViewportPolicy p = new CaptionViewportPolicy();
+        assertEquals(1968, p.presetHeight(2184, 1968, VideoScaleGeometry.RATIO_3_2));
+
+        p.select(A);
+        assertEquals(1968, p.presetHeight(2184, 1968, VideoScaleGeometry.RATIO_3_2));
+        p.record(A, 1920, 1080);
+        assertEquals(0, p.presetHeight(2184, 0, VideoScaleGeometry.RATIO_3_2));
+        assertEquals(1968, p.presetHeight(0, 1968, VideoScaleGeometry.RATIO_3_2));
+    }
 }

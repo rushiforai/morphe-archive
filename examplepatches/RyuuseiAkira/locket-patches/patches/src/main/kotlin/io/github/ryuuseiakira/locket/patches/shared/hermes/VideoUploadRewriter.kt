@@ -275,11 +275,10 @@ internal object VideoUploadRewriter {
             fromRelPc = replaceEnd,
             maxLocalRegs = maxLocalRegs,
             excluded = setOf(rType, rPayload, rAsset),
+            frameSize = fn.frameSize,
         )
-        val newReadCacheIdx = fn.highestReadCacheIndex + 1
-        require(newReadCacheIdx <= 0xff) {
-            "openCameraRoll fn#${fn.index} read cache index overflow ($newReadCacheIdx)."
-        }
+        val propReadCacheIdx = if (fn.highestReadCacheIndex < 0xff) fn.highestReadCacheIndex + 1 else 0
+        val updatedHighestReadCache = maxOf(fn.highestReadCacheIndex, propReadCacheIdx)
         require(doc.isIdentifier(typeId) && doc.isIdentifier(fileTypeId)) {
             "openCameraRoll expects 'type' and 'fileType' to be StringKind::Identifier."
         }
@@ -291,17 +290,29 @@ internal object VideoUploadRewriter {
             rAsset = rAsset,
             rPayload = rPayload,
             camRollImgId = camRollImgId,
-            readCacheIdx = newReadCacheIdx,
+            readCacheIdx = propReadCacheIdx,
             typeId = typeId,
             fileTypeId = fileTypeId,
         )
 
         if (maxSizeValueKey == null) {
+            val patchedCode = code.copyOf()
+            HbcOpcodes.writeU32Le(patchedCode, sizeRelOff, maxFileSizeBytes.toLong() and 0xffffffffL)
+            System.arraycopy(replacement, 0, patchedCode, replaceStart, windowLen)
+            HbcValidator.validateFunction(
+                doc = doc,
+                code = patchedCode,
+                frameSize = fn.frameSize,
+                highestReadCacheIndex = updatedHighestReadCache,
+                exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
+                highestWriteCacheIndex = fn.highestWriteCacheIndex,
+            )
+
             val sizeAbsOff = fn.codeOffset + sizeRelOff
             doc.writeU32Le(sizeAbsOff, maxFileSizeBytes.toLong())
             val replaceAbs = fn.codeOffset + replaceStart
             doc.writeBytes(replaceAbs, replacement)
-            doc.writeSmallFuncHighestReadCacheIndex(fn.index, newReadCacheIdx)
+            doc.writeSmallFuncHighestReadCacheIndex(fn.index, updatedHighestReadCache)
 
             return listOf(
                 AppliedSite(
@@ -340,7 +351,7 @@ internal object VideoUploadRewriter {
         )
         val (s0, s1, s2) = scratch
 
-        val baseCache = maxOf(newReadCacheIdx, HbcDecoder.maxUsedReadCacheIndex(code)) + 1
+        val baseCache = maxOf(updatedHighestReadCache, HbcDecoder.maxUsedReadCacheIndex(code)) + 1
         val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = 112)
         val lblRead = asm.createLabel("readMaxSize")
         val lblDone = asm.createLabel("keepDefaultMaxSize")
@@ -356,11 +367,15 @@ internal object VideoUploadRewriter {
             onMissing = lblDone,
         )
         asm.bind(lblRead)
-        asm.loadConstString(s2, stringIds.getValue(maxSizeValueKey))
-        asm.getByVal(s0, s1, s2)
-        asm.loadConstOp(OP_LOAD_CONST_UNDEFINED, s2)
-        asm.jStrictEqual(s0, s2, lblDone)
-        asm.mov(sizeReg, s0)
+        RNFBConfigGuardRewriter.emitReadConfigValue(
+            asm = asm,
+            rConst = s1,
+            rDst = sizeReg,
+            rTmp = s2,
+            valueKeyId = stringIds.getValue(maxSizeValueKey),
+        ) { dst ->
+            asm.loadConstInt(dst, maxFileSizeBytes)
+        }
         asm.bind(lblDone)
 
         val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(
@@ -374,7 +389,7 @@ internal object VideoUploadRewriter {
             orig = fn,
             newCode = insertion.code,
             newFrameSize = fn.frameSize,
-            newHighestReadCacheIndex = maxOf(newReadCacheIdx, asm.highestReadCacheIndex),
+            newHighestReadCacheIndex = maxOf(updatedHighestReadCache, asm.highestReadCacheIndex),
             siteLabel = "EnableCameraRollVideoUpload:MaxFileSizeRuntime",
             exceptionHandlerMap = insertion.origToNewPc,
         )

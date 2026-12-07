@@ -68,6 +68,23 @@ object Constants {
         )
     )
 
+    val COMPATIBILITY_DAYLIO = Compatibility(
+        name = "Daylio",
+        packageName = "net.daylio",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x26A69A,
+        signatures = setOf(
+            // SHA-256 do certificado do signer (v2/v3) do base.apk analisado;
+            // o Source Stamp 3257d599... fica à parte, como nos demais alvos.
+            "6afb7e4100413a77e13b6a1e4f8ac1f9e3421862b3678fb9abe6aa531e859a9d"
+        ),
+        targets = listOf(
+            // APKS analisado: SHA-256 6a1ad151952480b93cb2121828fb9e2d66aea6714bf50aec6319612f39df33b7.
+            // base.apk:          3ee5911cd7153ad4fe33da609cc501bb313b1e2f3d64828f201fa4c6c0d5b5dc.
+            AppTarget(version = "1.72.0", versionCode = 291)
+        )
+    )
+
     val COMPATIBILITY_HABITNOW = Compatibility(
         name = "HabitNow",
         packageName = "com.habitnow",
@@ -182,6 +199,43 @@ object Constants {
         )
     )
 
+    val COMPATIBILITY_THEDAYBEFORE = Compatibility(
+        name = "The Day Before",
+        packageName = "com.aboutjsp.thedaybefore",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x5C6BC0,
+        signatures = setOf(
+            // SHA-256 do certificado do signer (v2/v3) do base.apk analisado
+            // (puxado via ADB de instalação da Play Store); o Source Stamp
+            // 3257d599... fica à parte, como nos demais alvos.
+            "37a19c4234b4f2d04dcd9c06ea575ae57fdd7957d8f616e6260264c1cffa1882"
+        ),
+        targets = listOf(
+            // base.apk analisado: SHA-256 8bc59af6890f8af83b6a157f461f6770003bb803b833e5ebef43f460c0628768.
+            // versionName literal do manifest: "v5.3.0".
+            AppTarget(version = "v5.3.0", versionCode = 1088)
+        )
+    )
+
+    val COMPATIBILITY_THEDAYCOUPLE = Compatibility(
+        name = "The Couple (Days in Love)",
+        packageName = "com.ibillstudio.thedaycouple",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFC70AC,
+        signatures = setOf(
+            // SHA-256 do certificado do signer (v2/v3) do base.apk analisado
+            // (bundle APKMirror v4.0.11); o Source Stamp 3257d599... fica à parte,
+            // como nos demais alvos. Mesmo certificado de COMPATIBILITY_THEDAYBEFORE.
+            "37a19c4234b4f2d04dcd9c06ea575ae57fdd7957d8f616e6260264c1cffa1882"
+        ),
+        targets = listOf(
+            // Bundle analisado: SHA-256 2116EC6902D6A77DA74A4150E525D7017298E4DF26C26F3334664B504544FE01.
+            // base.apk:          CDC5F5A7347644174D6CA6E5B01425D627129A19C57BA8B83A3B33D44ECDAA83.
+            // versionName literal do manifest: "v4.0.11".
+            AppTarget(version = "v4.0.11", versionCode = 640, minSdk = 29)
+        )
+    )
+
     val COMPATIBILITY_VIDEODOWNLOADER = Compatibility(
         name = "Video Downloader",
         packageName = "video.downloader.videodownloader.tube",
@@ -235,6 +289,23 @@ object Constants {
         signatures = setOf(XRECORDER_CERT_SHA256),
         targets = listOf(
             AppTarget(version = "2.5.6.1", versionCode = 2561002, isExperimental = true)
+        )
+    )
+
+    val COMPATIBILITY_YOURLIFE = Compatibility(
+        name = "YourLife Simulator",
+        packageName = "com.holandastudios.yourlife",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x9C27B0,
+        signatures = setOf(
+            // SHA-256 do certificado v3 do base.apk analisado (Play App Signing;
+            // o Source Stamp fica de fora, como nos demais alvos APKS).
+            "1bf2cf2ccbdfe7454c27a408d7ca0e26947b403751d6ccc4dfa2ada210b5ef83"
+        ),
+        targets = listOf(
+            // Bundle analisado: SHA-256 8D20DA2CB09A9BF5318F733A4011597ACC06326C52A4F469017FE22CDC249071.
+            // base.apk:          8f943f2b06fc0ac8a78c56680ab46e86ed1c6abc101cb2fd4a95ea930eb0ec92.
+            AppTarget(version = "1.1.3", versionCode = 30, minSdk = 23)
         )
     )
 }

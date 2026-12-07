@@ -1,3 +1,36 @@
+## [1.11.0](https://github.com/rimixyz/morphe-patches/compare/v1.10.1...v1.11.0) (2026-12-06)
+
+### ✨ New Features
+
+* add Daylio support with premium unlock for 1.72.0 ([f80ad4f](https://github.com/rimixyz/morphe-patches/commit/f80ad4f1158048e124b8c4d18ca0b8adc9774954))
+* add The Couple (Days in Love) support with premium unlock for v4.0.11 ([a90f481](https://github.com/rimixyz/morphe-patches/commit/a90f481afb68413d39774d9e60d336291d5d5f57))
+* add The Day Before support with premium unlock and remove ads for v5.3.0 ([0b8a528](https://github.com/rimixyz/morphe-patches/commit/0b8a528503c8714d9fa9d0fd11b5d33133378c9c))
+* add YourLife Simulator support with premium unlock, free store, and login bypass for v1.1.3 ([0518a3e](https://github.com/rimixyz/morphe-patches/commit/0518a3e20bd0d86dc48471b199743d6729cc34b4))
+
+## [1.11.0-dev.4](https://github.com/rimixyz/morphe-patches/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-06)
+
+### ✨ New Features
+
+* add YourLife Simulator support with premium unlock, free store, and login bypass for v1.1.3 ([0518a3e](https://github.com/rimixyz/morphe-patches/commit/0518a3e20bd0d86dc48471b199743d6729cc34b4))
+
+## [1.11.0-dev.3](https://github.com/rimixyz/morphe-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-06)
+
+### ✨ New Features
+
+* add The Couple (Days in Love) support with premium unlock for v4.0.11 ([a90f481](https://github.com/rimixyz/morphe-patches/commit/a90f481afb68413d39774d9e60d336291d5d5f57))
+
+## [1.11.0-dev.2](https://github.com/rimixyz/morphe-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-06)
+
+### ✨ New Features
+
+* add The Day Before support with premium unlock and remove ads for v5.3.0 ([0b8a528](https://github.com/rimixyz/morphe-patches/commit/0b8a528503c8714d9fa9d0fd11b5d33133378c9c))
+
+## [1.11.0-dev.1](https://github.com/rimixyz/morphe-patches/compare/v1.10.1...v1.11.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* add Daylio support with premium unlock for 1.72.0 ([f80ad4f](https://github.com/rimixyz/morphe-patches/commit/f80ad4f1158048e124b8c4d18ca0b8adc9774954))
+
 ## [1.10.1](https://github.com/rimixyz/morphe-patches/compare/v1.10.0...v1.10.1) (2026-12-05)
 
 ### 🔧 Improvements

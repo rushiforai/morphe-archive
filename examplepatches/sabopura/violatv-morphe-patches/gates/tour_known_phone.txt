@@ -1,0 +1,5 @@
+# Known failures of the tour signed in on the test phone (gates/tour.py --signed-in, run by run.py with VIOLATV_PHONE).
+# One per line: "<finding id> <pattern>", the pattern matching a problem's "kind screen target" (* and ? as in
+# file names). Add "(sometimes)" when it needs what a stream happens to show. A line whose screen was visited and
+# that matched nothing fails the tour: remove it once its finding is fixed.
+# The phone's list is kept apart from the emulator's (tour_known.txt): signed in, other screens show.

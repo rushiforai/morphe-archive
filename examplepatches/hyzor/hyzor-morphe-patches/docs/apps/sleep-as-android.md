@@ -131,6 +131,16 @@ Fingerprint anchors worth remembering:
 - **Installing over a stock build loses app data.** The project signing key is different from
   Urbandroid's; uninstall the stock app first.
 
+## First-run onboarding
+
+Not recorded for `20261125`.
+
+FILL: walk a clean install and write down, in order, the first screen, each button or row
+tapped (including any permission or analytics-consent prompt and its exact wording, and whether
+the patched build still shows it), and the screen the flow ends on. Note any `am start`/`pm
+grant` shortcut that bypasses it — Sleep's first run is the one app in the bundle where the
+consent prompt is part of what the patch changes.
+
 ## Verification
 
 Build and apply, 2026-12-02:

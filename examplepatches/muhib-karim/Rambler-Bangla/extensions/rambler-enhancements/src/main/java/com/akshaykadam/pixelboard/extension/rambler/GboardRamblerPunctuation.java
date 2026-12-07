@@ -115,7 +115,9 @@ public final class GboardRamblerPunctuation {
     /**
      * Restores missing Bangla punctuation ({@code ,}, {@code ।}, {@code ?}) on unpunctuated
      * Bengali utterances. Guaranteed idempotent: returns {@code text} untouched whenever it
-     * already contains punctuation, URLs, newlines, or fewer than 3 Bengali words.
+     * already contains punctuation or URLs, or fewer than 3 Bengali words per line. Multi-line
+     * text (e.g. after spoken {@code নতুন লাইন}) is punctuated line by line while preserving
+     * exact line breaks.
      */
     public static String punctuate(String text, String mode) {
         if (text == null || text.isEmpty() || MODE_OFF.equalsIgnoreCase(mode)) {
@@ -124,7 +126,44 @@ public final class GboardRamblerPunctuation {
         if (text.length() > MAX_INPUT_CHARS) {
             return text;
         }
-        // Strict idempotency & safety: never re-punctuate text that already has punctuation/newlines/URLs
+        if (text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0) {
+            return punctuateMultiline(text, mode);
+        }
+        return punctuateSingleLine(text, mode);
+    }
+
+    private static String punctuateMultiline(String text, String mode) {
+        int n = text.length();
+        StringBuilder out = new StringBuilder(n + 16);
+        boolean changed = false;
+        int pos = 0;
+        while (pos < n) {
+            int nl = pos;
+            while (nl < n && text.charAt(nl) != '\n' && text.charAt(nl) != '\r') {
+                nl++;
+            }
+            if (nl > pos) {
+                String line = text.substring(pos, nl);
+                String punctLine = punctuateSingleLine(line, mode);
+                out.append(punctLine);
+                if (!punctLine.equals(line)) {
+                    changed = true;
+                }
+            }
+            int sepEnd = nl;
+            while (sepEnd < n && (text.charAt(sepEnd) == '\n' || text.charAt(sepEnd) == '\r')) {
+                sepEnd++;
+            }
+            if (sepEnd > nl) {
+                out.append(text, nl, sepEnd);
+            }
+            pos = sepEnd;
+        }
+        return changed ? out.toString() : text;
+    }
+
+    private static String punctuateSingleLine(String text, String mode) {
+        // Strict idempotency & safety: never re-punctuate text that already has punctuation/URLs/markup
         if (hasExistingPunctuationOrMarkup(text)) {
             return text;
         }
@@ -145,6 +184,7 @@ public final class GboardRamblerPunctuation {
         int n = text.length();
         int i = 0;
         int bnWordCount = 0;
+        int effectiveWords = 0;
         while (i < n) {
             char c = text.charAt(i);
             if (Character.isWhitespace(c)) {
@@ -165,12 +205,19 @@ public final class GboardRamblerPunctuation {
                 words.add(tok);
                 if (isPureBanglaWord(tok)) {
                     bnWordCount++;
+                    effectiveWords++;
+                } else if (isBanglaClockToken(tok)) {
+                    // ITN collapses 2 spoken words ("সাড়ে পাঁচটায়" -> "৫:৩০টায়") into 1 token
+                    bnWordCount++;
+                    effectiveWords += 2;
+                } else {
+                    effectiveWords++;
                 }
                 i = j;
             }
         }
-        // Require at least 3 words and predominantly Bengali script
-        if (words.size() < 3 || bnWordCount < 2 || bnWordCount * 2 < words.size()) {
+        // Require at least 3 spoken words and predominantly Bengali script
+        if (effectiveWords < 3 || bnWordCount < 2 || bnWordCount * 2 < effectiveWords) {
             return text;
         }
 
@@ -352,10 +399,20 @@ public final class GboardRamblerPunctuation {
     }
 
     private static boolean hasExistingPunctuationOrMarkup(String s) {
-        for (int i = 0; i < s.length(); i++) {
+        int len = s.length();
+        for (int i = 0; i < len; i++) {
             char c = s.charAt(i);
+            if (c == ':') {
+                // Allow digit-flanked clock/ratio colons (e.g. "৫:৩০টায়", "5:30") from ITN
+                if (i > 0 && i + 1 < len
+                        && isAsciiOrBanglaDigit(s.charAt(i - 1))
+                        && isAsciiOrBanglaDigit(s.charAt(i + 1))) {
+                    continue;
+                }
+                return true;
+            }
             if (c == '.' || c == '\u0964' || c == '\u0965' || c == '?' || c == '!' || c == ','
-                    || c == ';' || c == ':' || c == '\n' || c == '\r' || c == '@' || c == '/'
+                    || c == ';' || c == '\n' || c == '\r' || c == '@' || c == '/'
                     || c == '#' || c == '\u2026' || c == '"' || c == '=' || c == '+' || c == '*'
                     || c == '<' || c == '>' || c == '[' || c == ']' || c == '{' || c == '}'
                     || c == '|' || c == '\\') {
@@ -363,6 +420,43 @@ public final class GboardRamblerPunctuation {
             }
         }
         return false;
+    }
+
+    private static boolean isAsciiOrBanglaDigit(char c) {
+        return (c >= '0' && c <= '9') || (c >= '\u09e6' && c <= '\u09ef');
+    }
+
+    private static boolean isBanglaClockToken(String w) {
+        if (w == null || w.length() < 5) {
+            return false;
+        }
+        int colon = w.indexOf(':');
+        if (colon <= 0 || colon + 1 >= w.length()) {
+            return false;
+        }
+        for (int i = 0; i < colon; i++) {
+            if (!isAsciiOrBanglaDigit(w.charAt(i))) {
+                return false;
+            }
+        }
+        int j = colon + 1;
+        int minDigits = 0;
+        while (j < w.length() && isAsciiOrBanglaDigit(w.charAt(j))) {
+            j++;
+            minDigits++;
+        }
+        if (minDigits == 0 || j >= w.length()) {
+            return false;
+        }
+        for (int i = j; i < w.length(); i++) {
+            char c = w.charAt(i);
+            boolean bn = (c >= '\u0980' && c <= '\u09ff' && !(c >= '\u09e6' && c <= '\u09ef'))
+                    || c == '\u200c' || c == '\u200d';
+            if (!bn) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isPureBanglaWord(String w) {

@@ -2,6 +2,8 @@
 
 Morphe patches for the SmartLife app (`com.tuya.smartlife`): hide the AI assistant, remove ads and disable telemetry.
 
+https://github.com/user-attachments/assets/8953c5eb-3311-40c5-b903-000d1d6cf208
+
 ## ❓ About
 
 SmartLife 7.0 rebuilt the app around the "Hey Tuya" AI assistant. These patches get it out of the way:

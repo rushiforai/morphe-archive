@@ -157,7 +157,8 @@ class GboardDeveloperOnlyPatchLoaderIntegrationTest {
                                     && !"AMOLED Dark Keyboard".equals(n)
                                     && !"Clipboard Drag-to-Reorder".equals(n)
                                     && !"Hidden Flags Override".equals(n)
-                                    && !"At-Mention & Email Strip Suggestions".equals(n)) {
+                                    && !"At-Mention & Email Strip Suggestions".equals(n)
+                                    && !"Row Swipe Undo & Redo".equals(n)) {
                                 names.add(n);
                             }
                             if ("Developer options".equals(n)) developerOptions = patch;

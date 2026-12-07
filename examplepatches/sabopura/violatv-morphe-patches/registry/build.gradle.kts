@@ -43,9 +43,10 @@ tasks.register<JavaExec>("generateExtensionSources") {
     classpath = generator.runtimeClasspath
     mainClass.set("io.github.sabopura.violatv.registry.GenerateKt")
     inputs.files(generator.runtimeClasspath)
+    inputs.property("version", project.version.toString())
     outputs.dir(extensionSources)
     outputs.dir(docs)
     argumentProviders.add(CommandLineArgumentProvider {
-        listOf(extensionSources.get().asFile.path, docs.get().asFile.path)
+        listOf(extensionSources.get().asFile.path, docs.get().asFile.path, project.version.toString())
     })
 }

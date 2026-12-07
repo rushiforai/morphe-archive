@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.0** (`main`) · **49 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.19.1** (`main`) · **49 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -20,30 +20,30 @@
 
 <img src="https://publicmetadata.co.uk/com.chess" width="48" height="48" alt="">
 
-**Supported versions:** `4.10.27-googleplay`
+**Supported versions:** `4.10.33-googleplay`
 
 | Patch | Details |
 |---|---|
-| **AMOLED black** | Pure black backgrounds instead of chess.com's dark grey, in the newer and the older screens. Switch it in Noam's Patches (then restart the app). |
-| **Accent color** | Your own colour in place of chess.com's green, chosen in Noam's Patches → Accent color: buttons, highlights, icons and text of the app. |
-| **Arcade animations** | Adds the chess.com website's Arcade piece animations to the classic board (live games and the Puzzle Rush, Puzzle Battle, Learning and Review puzzle modes): light trails, bursts when a piece is picked up, dropped or captured, a flash on check, outlined last-move squares and animated move hints. The newer board used by bot games, the Daily Puzzle, Solve Puzzles and Lichess Puzzles is not covered yet. Switch it in Noam's Patches. |
+| **AMOLED black** | Pure black backgrounds instead of chess.com's dark grey, in the newer and the older screens. Switch it in hyzor's Patches (then restart the app). |
+| **Accent color** | Your own colour in place of chess.com's green, chosen in hyzor's Patches → Accent color: buttons, highlights, icons and text of the app. |
+| **Arcade animations** | Adds the chess.com website's Arcade piece animations to the classic board (live games and the Puzzle Rush, Puzzle Battle, Learning and Review puzzle modes): light trails, bursts when a piece is picked up, dropped or captured, a flash on check, outlined last-move squares and animated move hints. The newer board used by bot games, the Daily Puzzle, Solve Puzzles and Lichess Puzzles is not covered yet. Switch it in hyzor's Patches. |
 | **Arrows in games** | Adds Arrows and Clear buttons to the live, daily and pass-and-play game bars, and a small chip over the board in bot games. While Arrows is on, dragging on the board draws an arrow and tapping marks a square, as on the website, and pieces don't move. |
-| **Board colors** | Choose the board's square colours: your own, or one of chess.com's colour themes, on every board of the app. In Noam's Patches → Board colors. |
-| **Clone Chess.com** | Renames the app to com.chess.noam so it installs next to the real Chess.com app instead of over it. Leave it off to keep updating your current install. |
+| **Board colors** | Choose the board's square colours: your own, or one of chess.com's colour themes, on every board of the app. Switch it off to use the app's own boards (More → Theme → Board). In hyzor's Patches → Board colors. |
+| **Clone Chess.com** | Renames the app to com.chess.hyzor so it installs next to the real Chess.com app instead of over it. Leave it off to keep updating your current install. |
 | **Customize Home screen** | Choose which tiles and sections the Home screen shows, and the order of the tiles. |
-| **Customize bottom bar** | Choose the tabs between Home and More (Puzzles, Learn, Watch, Bots, Train) and their order, in Noam's Patches → Bottom bar. |
+| **Customize bottom bar** | Choose the tabs between Home and More (Puzzles, Learn, Watch, Bots, Train) and their order, in hyzor's Patches → Bottom bar. |
 | **Hide Premium-only content** | Free accounts no longer see what only Premium members can use: Premium-only bots are not listed, and the Premium toolbar button, the Home and More banners and the Settings Upgrade row, the Home diamond, the sale banner and More's Membership row are gone. Nothing is unlocked. |
 | **Lichess Puzzles** | Puzzles from Lichess becomes the Puzzles tab's big button, with chess.com's Solve Puzzles above it. Lichess's puzzles play in chess.com's own puzzle screen (board, coach, sounds), rated on the phone the way Lichess rates them; nothing is sent to chess.com. |
 | **Limits as toasts** | When a free limit is reached (Game Review, puzzles, lessons, drills, videos…) a short toast says so instead of a full-screen Premium offer, and promotional pop-ups are not shown. Nothing is unlocked: the limits stay exactly as they are. |
 | **No ads** | Banner, full-screen and game-over ads are not loaded or shown, and neither are their Remove Ads links: the app's own "ads enabled" state and the account's show-ads flag, which are off for members, stay off. |
-| **No rating prompts** | The app doesn't ask you to rate it on Google Play. Switch it in Noam's Patches. |
-| **Noam's Patches settings** | Adds a Noam's Patches row at the top of the More tab, where the other patches of this bundle are switched on and off. Patches you did not select do not show up there. |
-| **Stockfish analysis** | Stockfish 19 on your phone, offline (arm64): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads the official Stockfish 19 (80 MB) from Stockfish's GitHub, so it needs internet. |
+| **No rating prompts** | The app doesn't ask you to rate it on Google Play. Switch it in hyzor's Patches. |
+| **Stockfish analysis** | Stockfish 19 on your phone, offline (arm64-v8a, armeabi-v7a and x86_64): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads Stockfish 19 (80 MB per engine) while it runs, so it needs internet.<br><sub>Options: Engine build, Downloaded Stockfish archive</sub> |
 | **Time controls under a minute** | The custom time slider goes below one minute: 10, 15, 20, 30 and 45 seconds, with or without increment, the way the website allows. Labels read "30 sec" and "0:30+1". |
 | **Unlimited Game Review** | Game Review asks who reviews the game: chess.com, Lichess's servers (online, with your Lichess account) or, with the Stockfish analysis patch, Stockfish on your phone (offline, no daily limit). A Lichess or phone review is scored the Lichess way (accuracy, centipawn loss, and inaccuracies, mistakes and blunders) and shown in chess.com's own review screen. Finished games only; a live game on screen is never analysed. |
 | **Unlimited Play Coach** | Removes the one-free-game-per-day limit on Play Coach, a bot-only practice mode. |
 | **Unlock Premium content** | The app's own premium-tier check always answers with the top tier, so content gated on it (lessons, drills, insights, themes, puzzle-rush extras and anything else that reads the account's tier) treats the account as a member. The server still decides what you may actually play online. |
 | **Unlock all bots** | Every bot in Versus Bots can be played, including ones only Premium members may play. |
+| **hyzor's Patches settings** | Adds a hyzor's Patches row at the top of the More tab, where the other patches of this bundle are switched on and off. Patches you did not select do not show up there. |
 
 ---
 
@@ -79,7 +79,7 @@
 
 <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="48" height="48" alt="">
 
-**Supported versions:** `90200 (9.0.2)`
+**Supported versions:** `90500 (9.0.5)`
 
 | Patch | Details |
 |---|---|

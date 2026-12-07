@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -179,6 +180,50 @@ internal data class SpacebarTriggerTargets(
     val uiManagerGetStateMethod: String,
 )
 
+internal data class VoiceOrbTargets(
+    val computeInsetsMethod: MutableMethod,
+    val accessPointsPanelMeasureMethod: MutableMethod?,
+    val imeManagerClass: String,
+    val imeManagerGetInstance: String,
+    val imeManagerGetCurrent: String,
+    val imeManagerSwitch: String,
+    val enabledEntriesClass: String,
+    val enabledEntriesMethod: String,
+    val switchSourceClass: String,
+    val switchSourceField: String,
+    val nativeToolbarClass: String,
+    val nativeToolbarOpen: String,
+    val nativeToolbarClose: String,
+)
+
+internal data class NativeVoiceToolbarRamblerFixTargets(
+    val listenerMethod: MutableMethod,
+    val insertIndex: Int,
+    val skipTargetIndex: Int,
+    val currentModeRegister: Int,
+    val startedRegister: Int,
+    val facilitatorRegister: Int,
+    val voiceEnumRegister: Int,
+    val modeEnumType: String,
+    val ramblerEnumField: String,
+    val facilitatorType: String,
+    val facilitatorModeField: String,
+)
+
+internal data class UndoExtensionTargets(
+    val undoExtensionClass: MutableClass,
+    val undoExtensionCtor: MutableMethod,
+    val undoExtensionClassName: String,
+    val undoStackFieldName: String,
+    val undoSuspendedFieldName: String,
+    val undoStepMethodName: String,
+    val undoStackGetRangeMethodName: String,
+    val undoRangeOlderFieldName: String,
+    val undoRangeNewerFieldName: String,
+    val undoRangeCurrentIdFieldName: String,
+    val softKeyboardViewClass: MutableClass,
+)
+
 internal object RamblerDynamicResolver {
     private const val CONTEXT_TYPE = "Landroid/content/Context;"
     private const val INTENT_TYPE = "Landroid/content/Intent;"
@@ -197,6 +242,14 @@ internal object RamblerDynamicResolver {
         "Lcom/google/android/libraries/inputmethod/module/ModuleManager;"
     private const val USER_FEATURE_CACHE_TYPE =
         "Lcom/google/android/libraries/inputmethod/userfeaturecache/UserFeatureCache;"
+    private const val INPUT_METHOD_SERVICE_TYPE =
+        "Landroid/inputmethodservice/InputMethodService;"
+    private const val INPUT_METHOD_SERVICE_INSETS_TYPE =
+        "Landroid/inputmethodservice/InputMethodService\$Insets;"
+    private const val INPUT_VIEW_TYPE =
+        "Lcom/google/android/libraries/inputmethod/inputview/InputView;"
+    private const val ACCESS_POINTS_PANEL_TYPE =
+        "Lcom/google/android/libraries/inputmethod/accesspoint/widget/AccessPointsPanel;"
 
     private const val AGENTIC_EXTENSION_LOG_TAG =
         "com/google/android/apps/inputmethod/libs/agenticdictation/extension/AgenticDictationExtension"
@@ -1912,6 +1965,764 @@ internal object RamblerDynamicResolver {
             agenticUiManagerField = agenticUiManagerField,
             uiManagerGetStateMethod = uiManagerGetStateMethod,
         )
+    }
+
+    /**
+     * Dynamically fingerprints Gboard's {@code InputMethodService.onComputeInsets}, legacy
+     * {@code AccessPointsPanel.onMeasure}, {@code InputMethodEntryManager} (language-switch
+     * manager + enabled entries + {@code LANGUAGE_PICKER} source enum), and
+     * {@code AccessoryInputModeNotification} (native Collapsed Voice Toolbar open/close) so the
+     * Rambler Voice Orb works across obfuscated Gboard versions without hardcoded names.
+     */
+    fun resolveVoiceOrbTargets(context: BytecodePatchContext): VoiceOrbTargets {
+        val computeInsetsCandidates = mutableListOf<Pair<ClassDef, Method>>()
+        var imeManagerDef: ClassDef? = null
+        var enabledEntriesTagDef: ClassDef? = null
+        var nativeToolbarDef: ClassDef? = null
+
+        context.classDefForEach { cls ->
+            for (method in cls.methods) {
+                if (method.name == "onComputeInsets" &&
+                    (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    (method.accessFlags and AccessFlags.ABSTRACT.value) == 0 &&
+                    method.returnType == "V" &&
+                    method.parameterTypes.map { it.toString() } == listOf(INPUT_METHOD_SERVICE_INSETS_TYPE) &&
+                    method.implementation != null
+                ) {
+                    computeInsetsCandidates.add(cls to method)
+                }
+                if (method.name == "getDumpableTag" &&
+                    (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    method.parameterTypes.isEmpty() &&
+                    method.returnType == STRING_TYPE
+                ) {
+                    if (imeManagerDef == null && method.containsString("InputMethodEntryManager")) {
+                        imeManagerDef = cls
+                    }
+                    if (enabledEntriesTagDef == null &&
+                        method.containsString("EnabledInputMethodEntriesNotification")
+                    ) {
+                        enabledEntriesTagDef = cls
+                    }
+                    if (nativeToolbarDef == null &&
+                        method.containsString("AccessoryInputModeNotification")
+                    ) {
+                        nativeToolbarDef = cls
+                    }
+                }
+            }
+        }
+
+        if (computeInsetsCandidates.isEmpty()) {
+            throw PatchException(
+                "Could not locate InputMethodService.onComputeInsets(InputMethodService\$Insets)V in target APK.",
+            )
+        }
+
+        fun scoreComputeInsets(pair: Pair<ClassDef, Method>): Long {
+            val (cls, method) = pair
+            var score = 0L
+            val isConcrete = (cls.accessFlags and (AccessFlags.INTERFACE.value or AccessFlags.ABSTRACT.value)) == 0
+            if (isConcrete) score += 100L
+            if (cls.superclass == INPUT_METHOD_SERVICE_TYPE) score += 50L
+            if (method.referencesType(INPUT_VIEW_TYPE) ||
+                cls.instanceFields.any { it.type == INPUT_VIEW_TYPE }
+            ) {
+                score += 40L
+            }
+            val referencesVisibleTopInsets = method.hasInstruction { insn ->
+                val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                fRef?.definingClass == INPUT_METHOD_SERVICE_INSETS_TYPE &&
+                    fRef.name == "visibleTopInsets"
+            }
+            if (referencesVisibleTopInsets) score += 40L
+            val insnCount = (method.implementation?.instructions?.count() ?: 0).coerceAtMost(999_999)
+            return score * 1_000_000L + insnCount.toLong()
+        }
+
+        val bestComputeInsets = computeInsetsCandidates.maxByOrNull { scoreComputeInsets(it) }!!
+        val computeInsetsClass = context.mutableClassDefBy(bestComputeInsets.first.type)
+        val computeInsetsMethod = computeInsetsClass.methods.singleOrNull { m ->
+            m.name == "onComputeInsets" &&
+                (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                (m.accessFlags and AccessFlags.ABSTRACT.value) == 0 &&
+                m.returnType == "V" &&
+                m.parameterTypes.map { it.toString() } == listOf(INPUT_METHOD_SERVICE_INSETS_TYPE)
+        } ?: throw PatchException(
+            "Could not resolve mutable onComputeInsets(InputMethodService\$Insets)V on ${computeInsetsClass.type}",
+        )
+
+        val accessPointsPanelMeasureMethod = context.classDefByOrNull(ACCESS_POINTS_PANEL_TYPE)
+            ?.let { panelDef ->
+                val mutablePanel = context.mutableClassDefBy(panelDef.type)
+                mutablePanel.methods.singleOrNull { m ->
+                    m.name == "onMeasure" &&
+                        (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                        (m.accessFlags and AccessFlags.ABSTRACT.value) == 0 &&
+                        m.returnType == "V" &&
+                        m.parameterTypes.map { it.toString() } == listOf("I", "I") &&
+                        m.implementation != null
+                }
+            }
+
+        // Verified Gboard 18.5.4 defaults; overridden dynamically when resolved below.
+        var imeManagerClass = "pga"
+        var imeManagerGetInstance = "F"
+        var imeManagerGetCurrent = "C"
+        var imeManagerSwitch = "l"
+        var enabledEntriesClass = "peu"
+        var enabledEntriesMethod = "a"
+        var switchSourceClass = "pfi"
+        var switchSourceField = "c"
+        var nativeToolbarClass = "msg"
+        var nativeToolbarOpen = "p"
+        var nativeToolbarClose = "k"
+
+        var resolvedEnabledEntries = false
+        val mgrDef = imeManagerDef
+        if (mgrDef != null) {
+            imeManagerClass = descriptorToJavaName(mgrDef.type)
+            mgrDef.methods.singleOrNull { m ->
+                (m.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                    m.parameterTypes.map { it.toString() } == listOf(CONTEXT_TYPE) &&
+                    m.returnType == mgrDef.type
+            }?.let { imeManagerGetInstance = it.name }
+
+            val switchMethod = mgrDef.methods.singleOrNull { m ->
+                (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    m.returnType == "V" &&
+                    m.parameterTypes.size == 2 &&
+                    m.parameterTypes[0].toString().startsWith("L") &&
+                    m.parameterTypes[1].toString().startsWith("L") &&
+                    m.containsString("setCurrentInputMethodEntry")
+            }
+            if (switchMethod != null) {
+                imeManagerSwitch = switchMethod.name
+                val entryType = switchMethod.parameterTypes[0].toString()
+                val sourceType = switchMethod.parameterTypes[1].toString()
+
+                mgrDef.methods.singleOrNull { m ->
+                    (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                        m.parameterTypes.isEmpty() &&
+                        m.returnType == entryType
+                }?.let { imeManagerGetCurrent = it.name }
+
+                switchSourceClass = descriptorToJavaName(sourceType)
+                context.classDefByOrNull(sourceType)?.let { sourceEnumDef ->
+                    findEnumFieldByName(sourceEnumDef, "LANGUAGE_PICKER")?.let { field ->
+                        switchSourceField = field
+                    }
+                }
+
+                val switchInsns = switchMethod.implementation?.instructions?.toList().orEmpty()
+                val enabledCall = switchInsns.firstNotNullOfOrNull { insn ->
+                    if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) {
+                        return@firstNotNullOfOrNull null
+                    }
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        ?: return@firstNotNullOfOrNull null
+                    if (ref.parameterTypes.isEmpty() &&
+                        ref.returnType.startsWith("L") &&
+                        ref.returnType != sourceType &&
+                        ref.definingClass != mgrDef.type
+                    ) {
+                        val defCls = context.classDefByOrNull(ref.definingClass)
+                        val isEnabledHolder = defCls?.methods?.any { dm ->
+                            dm.name == "getDumpableTag" &&
+                                dm.parameterTypes.isEmpty() &&
+                                dm.containsString("EnabledInputMethodEntriesNotification")
+                        } == true
+                        if (isEnabledHolder) ref else null
+                    } else {
+                        null
+                    }
+                }
+                if (enabledCall != null) {
+                    enabledEntriesClass = descriptorToJavaName(enabledCall.definingClass)
+                    enabledEntriesMethod = enabledCall.name
+                    resolvedEnabledEntries = true
+                }
+            }
+        }
+
+        val holderDef = enabledEntriesTagDef
+        if (!resolvedEnabledEntries && holderDef != null) {
+            val staticGetter = holderDef.methods.singleOrNull { m ->
+                (m.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                    m.parameterTypes.isEmpty() &&
+                    m.returnType.startsWith("L") &&
+                    m.returnType != holderDef.type
+            }
+            if (staticGetter != null) {
+                enabledEntriesClass = descriptorToJavaName(holderDef.type)
+                enabledEntriesMethod = staticGetter.name
+            }
+        }
+
+        val toolbarDef = nativeToolbarDef
+        if (toolbarDef != null) {
+            nativeToolbarClass = descriptorToJavaName(toolbarDef.type)
+            val startModeMethod = toolbarDef.methods.singleOrNull { m ->
+                (m.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                    m.returnType == "V" &&
+                    m.parameterTypes.size == 2 &&
+                    m.parameterTypes[0].toString().startsWith("L") &&
+                    m.parameterTypes[1].toString() == "Z" &&
+                    m.containsString("AccessoryInputModeNotification.notifyStartMode->NotificationCenter.notify")
+            }
+            if (startModeMethod != null) {
+                val modeEnumType = startModeMethod.parameterTypes[0].toString()
+                val modeEnumDef = context.classDefByOrNull(modeEnumType)
+                val voiceEnumField = modeEnumDef?.let { findEnumFieldByName(it, "VOICE") }
+                val modeEnumArrayType = "[$modeEnumType"
+
+                fun findStaticModeInvoker(
+                    targetMethod: Method?,
+                    targetParams: List<String>,
+                    enumFieldName: String,
+                ): String? {
+                    if (targetMethod == null) return null
+                    return toolbarDef.methods.singleOrNull { m ->
+                        (m.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                            m.parameterTypes.isEmpty() &&
+                            m.returnType == "V" &&
+                            m.hasInstruction { insn ->
+                                val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                                (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                                    mr?.definingClass == toolbarDef.type &&
+                                    mr.name == targetMethod.name &&
+                                    mr.parameterTypes.map { it.toString() } == targetParams
+                            } &&
+                            m.hasInstruction { insn ->
+                                val fr = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                                insn.opcode == Opcode.SGET_OBJECT &&
+                                    fr?.definingClass == modeEnumType &&
+                                    fr.name == enumFieldName &&
+                                    fr.type == modeEnumType
+                            }
+                    }?.name
+                }
+
+                // Exit-mode dispatcher accepts varargs/array of mode enum: static D([Lmqz;)V
+                val removeModesMethod = toolbarDef.methods.firstOrNull { m ->
+                    (m.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                        m.parameterTypes.size == 1 &&
+                        m.parameterTypes[0].toString() == modeEnumArrayType &&
+                        m.returnType == "V"
+                }
+
+                if (voiceEnumField != null) {
+                    findStaticModeInvoker(startModeMethod, listOf(modeEnumType, "Z"), voiceEnumField)
+                        ?.let { nativeToolbarOpen = it }
+                    findStaticModeInvoker(removeModesMethod, listOf(modeEnumArrayType), voiceEnumField)
+                        ?.let { nativeToolbarClose = it }
+                }
+            }
+        }
+
+        return VoiceOrbTargets(
+            computeInsetsMethod = computeInsetsMethod,
+            accessPointsPanelMeasureMethod = accessPointsPanelMeasureMethod,
+            imeManagerClass = imeManagerClass,
+            imeManagerGetInstance = imeManagerGetInstance,
+            imeManagerGetCurrent = imeManagerGetCurrent,
+            imeManagerSwitch = imeManagerSwitch,
+            enabledEntriesClass = enabledEntriesClass,
+            enabledEntriesMethod = enabledEntriesMethod,
+            switchSourceClass = switchSourceClass,
+            switchSourceField = switchSourceField,
+            nativeToolbarClass = nativeToolbarClass,
+            nativeToolbarOpen = nativeToolbarOpen,
+            nativeToolbarClose = nativeToolbarClose,
+        )
+    }
+
+    /**
+     * Dynamically fingerprints Gboard's {@code VoiceKeyboardFacilitator} companion-widget
+     * {@code KeyboardViewListener} callback ({@code Lkrt.gi(Lqch;Lqcl;Landroid/view/View;)V} on
+     * Gboard 18.5.4) that erroneously calls {@code VoiceInputManager.stopListeningVoice(USER_TERMINATED)}
+     * when tapping Rambler+ inside the built-in horizontal or vertical Native Voice Toolbar
+     * ({@code VOICE -> RAMBLER} transition).
+     *
+     * Returns {@code null} only when {@code VoiceKeyboardFacilitator} or
+     * {@code AccessoryInputModeNotification} is absent (e.g. minimal synthetic unit-test DEXes).
+     * Throws [PatchException] if both classes are present in a real Gboard APK yet the exact
+     * guard pattern cannot be matched.
+     */
+    fun resolveNativeVoiceToolbarRamblerFixTargets(
+        context: BytecodePatchContext,
+    ): NativeVoiceToolbarRamblerFixTargets? {
+        var facilitatorDef: ClassDef? = null
+        var accessoryModeDef: ClassDef? = null
+
+        context.classDefForEach { cls ->
+            for (method in cls.methods) {
+                if (facilitatorDef == null && (
+                        method.containsString(
+                            "com/google/android/apps/inputmethod/libs/voiceime/VoiceKeyboardFacilitator",
+                        ) ||
+                            method.containsString("VoiceKeyboardFacilitator.java") ||
+                            method.containsString("keyboard is not ready, pending to show voice UI [UD]")
+                        )
+                ) {
+                    facilitatorDef = cls
+                }
+                if (accessoryModeDef == null &&
+                    method.name == "getDumpableTag" &&
+                    (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    method.parameterTypes.isEmpty() &&
+                    method.returnType == STRING_TYPE &&
+                    method.containsString("AccessoryInputModeNotification")
+                ) {
+                    accessoryModeDef = cls
+                }
+            }
+        }
+
+        val facilitator = facilitatorDef ?: return null
+        val accessoryMode = accessoryModeDef ?: return null
+
+        val startModeMethod = accessoryMode.methods.singleOrNull { m ->
+            (m.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                m.returnType == "V" &&
+                m.parameterTypes.size == 2 &&
+                m.parameterTypes[0].toString().startsWith("L") &&
+                m.parameterTypes[1].toString() == "Z" &&
+                m.containsString("AccessoryInputModeNotification.notifyStartMode->NotificationCenter.notify")
+        } ?: throw PatchException(
+            "Could not locate AccessoryInputModeNotification.notifyStartMode on ${accessoryMode.type}",
+        )
+
+        val modeEnumType = startModeMethod.parameterTypes[0].toString()
+        val modeEnumDef = context.classDefByOrNull(modeEnumType)
+            ?: throw PatchException("Could not resolve mode enum $modeEnumType")
+        val voiceEnumField = findEnumFieldByName(modeEnumDef, "VOICE")
+            ?: throw PatchException("Could not locate VOICE enum field on $modeEnumType")
+        val ramblerEnumField = findEnumFieldByName(modeEnumDef, "RAMBLER")
+            ?: throw PatchException("Could not locate RAMBLER enum field on $modeEnumType")
+
+        val facilitatorModeField = facilitator.instanceFields.singleOrNull { it.type == modeEnumType }
+            ?: throw PatchException(
+                "Could not locate unique $modeEnumType mode field on VoiceKeyboardFacilitator (${facilitator.type})",
+            )
+
+        data class MatchedGuard(
+            val listenerClassType: String,
+            val methodName: String,
+            val parameterTypes: List<String>,
+            val insertIndex: Int,
+            val skipTargetIndex: Int,
+            val currentModeRegister: Int,
+            val startedRegister: Int,
+            val facilitatorRegister: Int,
+            val voiceEnumRegister: Int,
+        )
+
+        val matches = mutableListOf<MatchedGuard>()
+        context.classDefForEach { cls ->
+            if (cls.instanceFields.none { it.type == facilitator.type }) return@classDefForEach
+            for (method in cls.methods) {
+                if ((method.accessFlags and (AccessFlags.STATIC.value or AccessFlags.ABSTRACT.value)) != 0) {
+                    continue
+                }
+                if (method.returnType != "V" || method.parameterTypes.size != 3) continue
+                if (method.parameterTypes[2].toString() != VIEW_TYPE) continue
+                val insns = method.implementation?.instructions?.toList() ?: continue
+                if (insns.size < 10) continue
+
+                val codeAddrs = IntArray(insns.size)
+                var addr = 0
+                for (k in insns.indices) {
+                    codeAddrs[k] = addr
+                    addr += insns[k].codeUnits
+                }
+                fun resolveTargetIdx(branchIdx: Int): Int? {
+                    val off = (insns[branchIdx] as? OffsetInstruction)?.codeOffset ?: return null
+                    val targetAddr = codeAddrs[branchIdx] + off
+                    val idx = codeAddrs.indexOfFirst { it == targetAddr }
+                    return if (idx >= 0) idx else null
+                }
+
+                for (i in 0 until insns.size - 6) {
+                    val call = insns[i]
+                    if (call.opcode != Opcode.INVOKE_STATIC && call.opcode != Opcode.INVOKE_STATIC_RANGE) {
+                        continue
+                    }
+                    val callRef = (call as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (callRef.definingClass != accessoryMode.type ||
+                        callRef.parameterTypes.isNotEmpty() ||
+                        callRef.returnType != modeEnumType
+                    ) {
+                        continue
+                    }
+                    val moveRes = insns.getOrNull(i + 1) ?: continue
+                    if (moveRes.opcode != Opcode.MOVE_RESULT_OBJECT) continue
+                    val curReg = (moveRes as? OneRegisterInstruction)?.registerA ?: continue
+
+                    var startedReg: Int? = null
+                    var facReg: Int? = null
+                    var voiceReg: Int? = null
+                    var ifNeIdx: Int? = null
+                    var ifEqIdx: Int? = null
+                    var ifEqzIdx: Int? = null
+                    var skipTargetIdx: Int? = null
+
+                    val windowEnd = minOf(insns.size, i + 10)
+                    for (j in (i + 2) until windowEnd) {
+                        val insn = insns[j]
+                        when (insn.opcode) {
+                            Opcode.IGET_OBJECT -> {
+                                val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                                if (fRef != null &&
+                                    fRef.definingClass == facilitator.type &&
+                                    fRef.name == facilitatorModeField.name &&
+                                    fRef.type == modeEnumType &&
+                                    insn is TwoRegisterInstruction
+                                ) {
+                                    startedReg = insn.registerA
+                                    facReg = insn.registerB
+                                }
+                            }
+                            Opcode.SGET_OBJECT -> {
+                                val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                                if (fRef != null &&
+                                    fRef.definingClass == modeEnumType &&
+                                    fRef.name == voiceEnumField &&
+                                    fRef.type == modeEnumType &&
+                                    insn is OneRegisterInstruction
+                                ) {
+                                    voiceReg = insn.registerA
+                                }
+                            }
+                            Opcode.IF_NE -> {
+                                val sReg = startedReg
+                                val vReg = voiceReg
+                                if (sReg != null && vReg != null && insn is TwoRegisterInstruction &&
+                                    ((insn.registerA == sReg && insn.registerB == vReg) ||
+                                        (insn.registerA == vReg && insn.registerB == sReg))
+                                ) {
+                                    val t = resolveTargetIdx(j)
+                                    if (t != null && (skipTargetIdx == null || skipTargetIdx == t)) {
+                                        skipTargetIdx = t
+                                        ifNeIdx = j
+                                    }
+                                }
+                            }
+                            Opcode.IF_EQ -> {
+                                val vReg = voiceReg
+                                if (vReg != null && insn is TwoRegisterInstruction &&
+                                    ((insn.registerA == curReg && insn.registerB == vReg) ||
+                                        (insn.registerA == vReg && insn.registerB == curReg))
+                                ) {
+                                    val t = resolveTargetIdx(j)
+                                    if (t != null && (skipTargetIdx == null || skipTargetIdx == t)) {
+                                        skipTargetIdx = t
+                                        ifEqIdx = j
+                                    }
+                                }
+                            }
+                            Opcode.IF_EQZ -> {
+                                if (insn is OneRegisterInstruction && insn.registerA == curReg) {
+                                    val t = resolveTargetIdx(j)
+                                    if (t != null && (skipTargetIdx == null || skipTargetIdx == t)) {
+                                        skipTargetIdx = t
+                                        ifEqzIdx = j
+                                    }
+                                }
+                            }
+                            else -> Unit
+                        }
+                    }
+
+                    val sReg = startedReg
+                    val fReg = facReg
+                    val vReg = voiceReg
+                    val nIdx = ifNeIdx
+                    val eIdx = ifEqIdx
+                    val zIdx = ifEqzIdx
+                    val targetIdx = skipTargetIdx
+                    if (sReg == null || fReg == null || vReg == null ||
+                        nIdx == null || eIdx == null || zIdx == null || targetIdx == null
+                    ) {
+                        continue
+                    }
+
+                    val insertIdx = maxOf(nIdx, eIdx, zIdx) + 1
+                    if (insertIdx >= targetIdx) continue
+
+                    // Confirm the body before skipTargetIdx clears facilitatorModeField (Lkru.d = null)
+                    // and returns immediately after terminating voice listening.
+                    var clearsModeField = false
+                    var hasReturnVoid = false
+                    for (k in insertIdx until targetIdx) {
+                        val bodyInsn = insns[k]
+                        if (bodyInsn.opcode == Opcode.IPUT_OBJECT && bodyInsn is TwoRegisterInstruction) {
+                            val fRef = (bodyInsn as? ReferenceInstruction)?.reference as? FieldReference
+                            if (bodyInsn.registerB == fReg &&
+                                fRef?.definingClass == facilitator.type &&
+                                fRef.name == facilitatorModeField.name &&
+                                fRef.type == modeEnumType
+                            ) {
+                                clearsModeField = true
+                            }
+                        } else if (bodyInsn.opcode == Opcode.RETURN_VOID) {
+                            hasReturnVoid = true
+                        }
+                    }
+                    if (!clearsModeField || !hasReturnVoid) continue
+
+                    matches.add(
+                        MatchedGuard(
+                            listenerClassType = cls.type,
+                            methodName = method.name,
+                            parameterTypes = method.parameterTypes.map { it.toString() },
+                            insertIndex = insertIdx,
+                            skipTargetIndex = targetIdx,
+                            currentModeRegister = curReg,
+                            startedRegister = sReg,
+                            facilitatorRegister = fReg,
+                            voiceEnumRegister = vReg,
+                        ),
+                    )
+                    break
+                }
+            }
+        }
+
+        val match = matches.singleOrNull()
+            ?: throw PatchException(
+                "Expected exactly 1 VoiceKeyboardFacilitator widget-mode guard on ${facilitator.type}, " +
+                    "found ${matches.size}",
+            )
+
+        val mutableListenerClass = context.mutableClassDefBy(match.listenerClassType)
+        val mutableMethod = mutableListenerClass.methods.singleOrNull { m ->
+            m.name == match.methodName &&
+                m.returnType == "V" &&
+                m.parameterTypes.map { it.toString() } == match.parameterTypes
+        } ?: throw PatchException(
+            "Could not resolve mutable ${match.listenerClassType}->${match.methodName}",
+        )
+
+        return NativeVoiceToolbarRamblerFixTargets(
+            listenerMethod = mutableMethod,
+            insertIndex = match.insertIndex,
+            skipTargetIndex = match.skipTargetIndex,
+            currentModeRegister = match.currentModeRegister,
+            startedRegister = match.startedRegister,
+            facilitatorRegister = match.facilitatorRegister,
+            voiceEnumRegister = match.voiceEnumRegister,
+            modeEnumType = modeEnumType,
+            ramblerEnumField = ramblerEnumField,
+            facilitatorType = facilitator.type,
+            facilitatorModeField = facilitatorModeField.name,
+        )
+    }
+
+    /**
+     * Dynamically fingerprints Gboard's built-in {@code UndoExtension}, {@code UndoStack},
+     * {@code UndoRange}, and {@code SoftKeyboardView} with zero hardcoded obfuscated names.
+     */
+    fun resolveUndoExtensionTargets(context: BytecodePatchContext): UndoExtensionTargets? {
+        val softKeyboardDef = context.classDefByOrNull(
+            "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;",
+        ) ?: return null
+        val softKeyboardClass = context.mutableClassDefBy(softKeyboardDef.type)
+
+        val undoExtCandidates = mutableListOf<ClassDef>()
+        val undoStackCandidates = mutableListOf<ClassDef>()
+        val undoRangeCandidates = mutableListOf<ClassDef>()
+
+        context.classDefForEach { cls ->
+            if (cls.methods.any {
+                    it.containsString("com/google/android/libraries/inputmethod/undo/UndoExtension")
+                }
+            ) {
+                undoExtCandidates += cls
+            }
+            if (cls.methods.any {
+                    it.containsString("com/google/android/libraries/inputmethod/undo/UndoStack")
+                }
+            ) {
+                undoStackCandidates += cls
+            }
+            if (cls.methods.any { m ->
+                    m.name == "toString" &&
+                        m.parameterTypes.isEmpty() &&
+                        m.containsString("UndoRange(olderChunks=")
+                }
+            ) {
+                undoRangeCandidates += cls
+            }
+        }
+
+        val undoExtDef = undoExtCandidates.singleOrNull() ?: return null
+        val undoStackDef = undoStackCandidates.firstOrNull { it.type != undoExtDef.type }
+            ?: return null
+        val undoRangeDef = undoRangeCandidates.singleOrNull() ?: return null
+
+        val undoStackField = undoExtDef.instanceFields.singleOrNull { it.type == undoStackDef.type }
+            ?: return null
+        val undoSuspendedField = undoExtDef.instanceFields.singleOrNull { it.type == "Z" }
+            ?: return null
+
+        val undoStepMethod = undoExtDef.methods.singleOrNull { m ->
+            (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                m.parameterTypes.map { it.toString() } == listOf("I") &&
+                m.returnType == "V" &&
+                m.implementation?.instructions?.any { insn ->
+                    insn.opcode == Opcode.ADD_INT || insn.opcode == Opcode.ADD_INT_2ADDR
+                } == true &&
+                m.implementation?.instructions?.none { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.name == "hasPrevious"
+                } == true
+        } ?: return null
+
+        val undoStackGetRangeMethod = undoStackDef.methods.singleOrNull { m ->
+            (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                m.parameterTypes.isEmpty() &&
+                m.returnType == undoRangeDef.type &&
+                m.implementation?.instructions?.none { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.name == "clear"
+                } == true
+        } ?: return null
+
+        val toStringMethod = undoRangeDef.methods.singleOrNull {
+            it.name == "toString" && it.parameterTypes.isEmpty()
+        } ?: return null
+        val toStringInsns = toStringMethod.implementation?.instructions?.toList() ?: return null
+        var lastStr: String? = null
+        var olderField: String? = null
+        var newerField: String? = null
+        var currentIdField: String? = null
+        for (insn in toStringInsns) {
+            when (insn.opcode) {
+                Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> {
+                    lastStr = ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string
+                }
+                Opcode.IGET -> {
+                    val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                    if (fRef?.definingClass == undoRangeDef.type && fRef.type == "I") {
+                        when (lastStr) {
+                            "UndoRange(olderChunks=" -> if (olderField == null) olderField = fRef.name
+                            ", newerChunks=" -> if (newerField == null) newerField = fRef.name
+                            ", currentChunkId=" -> if (currentIdField == null) currentIdField = fRef.name
+                        }
+                    }
+                }
+                else -> {}
+            }
+        }
+        if (olderField == null || newerField == null || currentIdField == null) {
+            return null
+        }
+
+        val mutableUndoExt = context.mutableClassDefBy(undoExtDef.type)
+        val undoCtor = mutableUndoExt.methods.singleOrNull { m ->
+            m.name == "<init>" && m.implementation != null
+        } ?: return null
+
+        return UndoExtensionTargets(
+            undoExtensionClass = mutableUndoExt,
+            undoExtensionCtor = undoCtor,
+            undoExtensionClassName = descriptorToJavaName(undoExtDef.type),
+            undoStackFieldName = undoStackField.name,
+            undoSuspendedFieldName = undoSuspendedField.name,
+            undoStepMethodName = undoStepMethod.name,
+            undoStackGetRangeMethodName = undoStackGetRangeMethod.name,
+            undoRangeOlderFieldName = olderField,
+            undoRangeNewerFieldName = newerField,
+            undoRangeCurrentIdFieldName = currentIdField,
+            softKeyboardViewClass = softKeyboardClass,
+        )
+    }
+
+    internal fun findEnumFieldByName(enumDef: ClassDef, enumName: String): String? {
+        if (enumDef.staticFields.any { it.name == enumName && it.type == enumDef.type }) {
+            return enumName
+        }
+        val clinit = enumDef.methods.firstOrNull { it.name == "<clinit>" } ?: return null
+        val insns = clinit.implementation?.instructions?.toList() ?: return null
+        val regStrings = mutableMapOf<Int, String>()
+        for (i in insns.indices) {
+            val insn = insns[i]
+            when (insn.opcode) {
+                Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO -> {
+                    val reg = (insn as? OneRegisterInstruction)?.registerA
+                    val str = ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    if (reg != null) {
+                        if (str != null) {
+                            regStrings[reg] = str
+                        } else {
+                            regStrings.remove(reg)
+                        }
+                    }
+                    continue
+                }
+                Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 -> {
+                    if (insn is TwoRegisterInstruction) {
+                        val moved = regStrings[insn.registerB]
+                        if (moved != null) {
+                            regStrings[insn.registerA] = moved
+                        } else {
+                            regStrings.remove(insn.registerA)
+                        }
+                    }
+                    continue
+                }
+                Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    if (ref != null &&
+                        ref.name == "<init>" &&
+                        (ref.definingClass == enumDef.type || ref.definingClass == "Ljava/lang/Enum;") &&
+                        ref.parameterTypes.size >= 2 &&
+                        ref.parameterTypes[0].toString() == STRING_TYPE &&
+                        ref.parameterTypes[1].toString() == "I"
+                    ) {
+                        val (recvReg, nameReg) = when (insn) {
+                            is FiveRegisterInstruction -> if (insn.registerCount >= 3) {
+                                insn.registerC to insn.registerD
+                            } else {
+                                null to null
+                            }
+                            is RegisterRangeInstruction -> if (insn.registerCount >= 3) {
+                                insn.startRegister to (insn.startRegister + 1)
+                            } else {
+                                null to null
+                            }
+                            else -> null to null
+                        }
+                        if (recvReg != null && nameReg != null && regStrings[nameReg] == enumName) {
+                            for (j in (i + 1) until minOf(insns.size, i + 5)) {
+                                val next = insns[j]
+                                if (next.opcode == Opcode.SPUT_OBJECT &&
+                                    (next as? OneRegisterInstruction)?.registerA == recvReg
+                                ) {
+                                    val fRef = (next as? ReferenceInstruction)?.reference as? FieldReference
+                                    if (fRef?.definingClass == enumDef.type && fRef.type == enumDef.type) {
+                                        return fRef.name
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    continue
+                }
+                else -> {
+                    if (insn is OneRegisterInstruction) {
+                        if (insn.opcode.setsRegister()) {
+                            regStrings.remove(insn.registerA)
+                        }
+                        if (insn.opcode.setsWideRegister()) {
+                            regStrings.remove(insn.registerA + 1)
+                        }
+                    }
+                }
+            }
+        }
+        return null
     }
 
     private fun descriptorToJavaName(descriptor: String): String {

@@ -18,7 +18,7 @@ import java.util.WeakHashMap;
 /** One bounded, filter-specific anchor restoration; never changes filtering or network requests. */
 public final class FilterPosition {
     static final String DELAYED_SNAPSHOT="filterDelayedPositionSnapshot";
-    static boolean delayedSnapshot(){return FeatureSwitches.enabled(DELAYED_SNAPSHOT,false);}
+    static boolean delayedSnapshot(){return FeatureSwitches.enabled(DELAYED_SNAPSHOT,true);}
     private static final ArrayList<WeakReference<Object>> fragments = new ArrayList<>();
     private static final WeakHashMap<View, Pending> pending = new WeakHashMap<>();
     private static final WeakHashMap<View, Origin> unfiltered = new WeakHashMap<>();
@@ -94,14 +94,33 @@ public final class FilterPosition {
                 String url=NativeThreadContext.url(board,version,1);if(url==null)continue;
                 java.util.regex.Matcher id=java.util.regex.Pattern.compile("(?:/|=)([0-9]{6,24})(?:/|\\?|#|&|$)").matcher(url);
                 long threadId=-1;while(id.find())threadId=Long.parseLong(id.group(1));
-                if(threadId>0)return new ThreadTarget(activity,board.toString(),threadId,HiddenNgUnread.key(url));
+                if(threadId>0)return new ThreadTarget(fragment,activity,board.toString(),threadId,HiddenNgUnread.key(url));
             }catch(Exception ignored){}
         }
         return null;
     }
     static final class ThreadTarget{
+        final Object fragment;
         final android.app.Activity activity;final String board;final long threadId;final String ngKey;
-        ThreadTarget(android.app.Activity activity,String board,long threadId,String ngKey){this.activity=activity;this.board=board;this.threadId=threadId;this.ngKey=ngKey;}
+        ThreadTarget(Object fragment,android.app.Activity activity,String board,long threadId,String ngKey){
+            this.fragment=fragment;this.activity=activity;this.board=board;this.threadId=threadId;this.ngKey=ngKey;
+        }
+
+        void refreshNgAfterRegistration() {
+            if (!"0.8.10.226 dev".equals(RuntimeVersion.get(activity))) return;
+            ThreadTarget visible = currentVisibleThread();
+            if (visible == null || visible.fragment != fragment || threadId != visible.threadId
+                    || !board.equals(visible.board)) return;
+            try {
+                Object adapter = NativeFields.find(fragment.getClass(), "h").get(fragment);
+                if (adapter == null || !adapter.getClass().getName().equals("o.listener")) return;
+                // The 226 ID popup recompiles its native NG matchers with b(true).
+                Method rebuild = adapter.getClass().getMethod("b", boolean.class);
+                rebuild.invoke(adapter, true);
+            } catch (ReflectiveOperationException | RuntimeException error) {
+                Log.w("Haiagaru", "Unable to rebuild the response list after NG registration", error);
+            }
+        }
     }
     private static final ThreadLocal<Integer> CAPTURED_ACTION=new ThreadLocal<>();
     static void beginCapturedAction(){Integer depth=CAPTURED_ACTION.get();CAPTURED_ACTION.set(depth==null?1:depth+1);}

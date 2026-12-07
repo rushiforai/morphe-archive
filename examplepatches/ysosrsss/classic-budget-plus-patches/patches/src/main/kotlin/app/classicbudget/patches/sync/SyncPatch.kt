@@ -203,7 +203,11 @@ val syncPatch = bytecodePatch(
                 val s = insn.string() ?: return@forEach
                 if (!select.containsMatchIn(s)) return@forEach
                 if (!s.contains("t.") || !s.contains(" FROM ")) throw IllegalStateException("Unexpected export SQL")
-                val patched = s.replaceFirst(" FROM ", ", t.madeWithKnowledge AS exportKnowledge, t.resolvedConflict AS exportResolvedConflict FROM ")
+                // A deletion goes out without knowledge, like the original app and the desktop write it: the original
+                // delete path does not refresh madeWithKnowledge, so the row still carries the knowledge of its
+                // creation, which does not include the version being deleted. Other phones then read the tombstone
+                // as a conflict and keep the deleted transaction on a full import (check28, real budget copy).
+                val patched = s.replaceFirst(" FROM ", ", CASE WHEN t.deleted = 1 THEN NULL ELSE t.madeWithKnowledge END AS exportKnowledge, t.resolvedConflict AS exportResolvedConflict FROM ")
                 m.replaceInstruction(i, "const-string v${(insn as OneRegisterInstruction).registerA}, \"${smaliString(patched)}\"")
                 sql++
             }

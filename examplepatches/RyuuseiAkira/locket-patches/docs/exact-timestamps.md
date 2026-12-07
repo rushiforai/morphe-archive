@@ -25,4 +25,4 @@ Guarded behind `RNFBConfigModule["createdAtString"]`:
 
 ## Notes
 
-- Enabled by default (`default: true`), toggleable in **Locket Patches** (`Restart` required).
+- Enabled by default in Morphe (`default: true`); **defaults OFF in Locket Patches Settings** (`Restart` required to apply).

@@ -159,8 +159,11 @@ public final class GboardRamblerBanglaLexicon {
 
     private static volatile Snapshot snapshot;
     private static volatile boolean loading;
-    private static final CountDownLatch READY = new CountDownLatch(1);
+    private static volatile long lastLoadFailureMs;
+    private static final long LOAD_RETRY_COOLDOWN_MS = 5000L;
+    private static volatile CountDownLatch READY = new CountDownLatch(1);
     private static volatile long loadMs = -1L;
+    private static final Object LOAD_LOCK = new Object();
 
     private GboardRamblerBanglaLexicon() {
     }
@@ -170,21 +173,42 @@ public final class GboardRamblerBanglaLexicon {
         if (snapshot != null || loading) {
             return;
         }
+        long failAt = lastLoadFailureMs;
+        if (failAt != 0L) {
+            long elapsed = System.currentTimeMillis() - failAt;
+            if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) {
+                return;
+            }
+        }
         synchronized (GboardRamblerBanglaLexicon.class) {
             if (snapshot != null || loading) {
                 return;
             }
+            failAt = lastLoadFailureMs;
+            if (failAt != 0L) {
+                long elapsed = System.currentTimeMillis() - failAt;
+                if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) {
+                    return;
+                }
+            }
+            if (READY.getCount() == 0L) {
+                READY = new CountDownLatch(1);
+            }
             loading = true;
         }
         try {
-            Thread t = new Thread(GboardRamblerBanglaLexicon::loadNow, "rambler-bn-lexicon");
+            Thread t = new Thread(() -> {
+                GboardRamblerScriptFix.setBackgroundThreadPrioritySafely();
+                loadNow();
+            }, "rambler-bn-lexicon");
             t.setDaemon(true);
-            t.setPriority(Thread.NORM_PRIORITY);
+            t.setPriority(Thread.MIN_PRIORITY);
             t.start();
-            GboardRamblerBanglaLM.preload();
         } catch (Throwable ignored) {
             synchronized (GboardRamblerBanglaLexicon.class) {
                 loading = false;
+                lastLoadFailureMs = System.currentTimeMillis();
+                READY.countDown();
             }
         }
     }
@@ -214,12 +238,17 @@ public final class GboardRamblerBanglaLexicon {
             return s;
         }
         preload();
-        if (GboardRamblerLoanSpell.inVoice() && COLD_WAITED.get() != Boolean.TRUE) {
+        s = snapshot;
+        if (s != null) {
+            return s;
+        }
+        if (loading && GboardRamblerLoanSpell.inVoice() && COLD_WAITED.get() != Boolean.TRUE) {
             COLD_WAITED.set(Boolean.TRUE);
             long remMs = GboardRamblerLoanSpell.remainingColdWaitMs();
             if (remMs > 0L) {
                 try {
-                    READY.await(remMs, TimeUnit.MILLISECONDS);
+                    CountDownLatch latch = READY;
+                    latch.await(remMs, TimeUnit.MILLISECONDS);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                 }
@@ -991,12 +1020,47 @@ public final class GboardRamblerBanglaLexicon {
         return out;
     }
 
+    /**
+     * Loads synchronously on the caller's background thread while setting {@code loading=true}
+     * and respecting retry cooldowns, without holding the class monitor across heavy decoding.
+     */
+    static void loadQuietlyIfNeeded() {
+        if (snapshot != null || loading) {
+            return;
+        }
+        long failAt = lastLoadFailureMs;
+        if (failAt != 0L) {
+            long elapsed = System.currentTimeMillis() - failAt;
+            if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) {
+                return;
+            }
+        }
+        synchronized (GboardRamblerBanglaLexicon.class) {
+            if (snapshot != null || loading) {
+                return;
+            }
+            failAt = lastLoadFailureMs;
+            if (failAt != 0L) {
+                long elapsed = System.currentTimeMillis() - failAt;
+                if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) {
+                    return;
+                }
+            }
+            if (READY.getCount() == 0L) {
+                READY = new CountDownLatch(1);
+            }
+            loading = true;
+        }
+        loadNow();
+    }
+
     static void loadNow() {
         if (snapshot != null) {
+            loading = false;
             READY.countDown();
             return;
         }
-        synchronized (GboardRamblerBanglaLexicon.class) {
+        synchronized (LOAD_LOCK) {
             if (snapshot != null) {
                 READY.countDown();
                 return;
@@ -1093,12 +1157,12 @@ public final class GboardRamblerBanglaLexicon {
 
                 snapshot = new Snapshot(java.util.Arrays.copyOf(blob, blobPos), offsets, count, l1, l2, l3, l4, topSpoken);
                 loadMs = (System.nanoTime() - t0) / 1_000_000L;
+                lastLoadFailureMs = 0L;
             } catch (Throwable err) {
-                snapshot = new Snapshot(new byte[0], new int[] { 0 }, 0,
-                        new HashMap<String, String>(), new HashMap<String, String>(),
-                        new HashMap<String, String>(), new HashMap<String, String>(),
-                        new HashMap<String, Integer>());
+                // Do not permanently cache an empty failed snapshot; allow retry after cooldown.
+                lastLoadFailureMs = System.currentTimeMillis();
             } finally {
+                loading = false;
                 READY.countDown();
             }
         }

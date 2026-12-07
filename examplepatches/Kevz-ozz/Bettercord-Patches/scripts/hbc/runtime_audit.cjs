@@ -244,6 +244,80 @@ function findHooksAfterEarlyReturn(acorn, code) {
     return violations;
 }
 
+function findTdzErrors(acorn, code) {
+    const ast = acorn.parse(code, {ecmaVersion: 'latest', locations: true});
+    const hits = [];
+    function collectPattern(p, map, pos) {
+        if (!p) return;
+        if (p.type === 'Identifier') map.set(p.name, pos);
+        else if (p.type === 'ArrayPattern') p.elements.forEach(e => collectPattern(e, map, pos));
+        else if (p.type === 'ObjectPattern') p.properties.forEach(pr => collectPattern(pr.value || pr.argument, map, pos));
+        else if (p.type === 'RestElement') collectPattern(p.argument, map, pos);
+        else if (p.type === 'AssignmentPattern') collectPattern(p.left, map, pos);
+    }
+    function walkBlock(stmts) {
+        const declPos = new Map();
+        for (const s of stmts) {
+            if (s.type === 'VariableDeclaration' && (s.kind === 'const' || s.kind === 'let')) {
+                for (const d of s.declarations) collectPattern(d.id, declPos, s.start);
+            }
+        }
+        function scanSync(node, shadowed) {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) { node.forEach(n => scanSync(n, shadowed)); return; }
+            if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') return;
+            if (node.type === 'BlockStatement') {
+                const sub = new Set(shadowed);
+                for (const st of node.body) {
+                    if (st.type === 'VariableDeclaration' && (st.kind === 'const' || st.kind === 'let')) {
+                        const m = new Map();
+                        for (const d of st.declarations) collectPattern(d.id, m, st.start);
+                        for (const k of m.keys()) sub.add(k);
+                    }
+                }
+                node.body.forEach(st => scanSync(st, sub));
+                return;
+            }
+            if (node.type === 'Identifier' && !shadowed.has(node.name)) {
+                const dp = declPos.get(node.name);
+                if (dp !== undefined && node.start < dp) hits.push(`${node.name}@L${node.loc.start.line}`);
+                return;
+            }
+            if (node.type === 'MemberExpression') {
+                scanSync(node.object, shadowed);
+                if (node.computed) scanSync(node.property, shadowed);
+                return;
+            }
+            if (node.type === 'Property') {
+                if (node.computed) scanSync(node.key, shadowed);
+                scanSync(node.value, shadowed);
+                return;
+            }
+            if (node.type === 'VariableDeclarator') { scanSync(node.init, shadowed); return; }
+            if (node.type === 'LabeledStatement') { scanSync(node.body, shadowed); return; }
+            if (node.type === 'BreakStatement' || node.type === 'ContinueStatement') return;
+            for (const k of Object.keys(node)) {
+                if (k === 'type' || k === 'start' || k === 'end' || k === 'loc') continue;
+                scanSync(node[k], shadowed);
+            }
+        }
+        for (const s of stmts) {
+            if (s.type === 'FunctionDeclaration') continue;
+            scanSync(s, new Set());
+        }
+    }
+    (function walkAll(node) {
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node)) { node.forEach(walkAll); return; }
+        if (node.type === 'BlockStatement' || node.type === 'Program') walkBlock(node.body);
+        for (const k of Object.keys(node)) {
+            if (k === 'type' || k === 'start' || k === 'end' || k === 'loc') continue;
+            walkAll(node[k]);
+        }
+    })(ast);
+    return hits;
+}
+
 const errors = [];
 const src = fs.readFileSync(SRC_PATH, 'utf8');
 
@@ -256,6 +330,8 @@ if (fs.existsSync(ACORN_PATH)) {
     if (deadFns.length) errors.push('bootstrap.js dead top-level functions (0 callers): ' + deadFns.join(', '));
     const hookViolations = findHooksAfterEarlyReturn(acorn, cleanedSrc);
     if (hookViolations.length) errors.push('bootstrap.js React Rules-of-Hooks violation(s): ' + hookViolations.join('; '));
+    const tdzHits = findTdzErrors(acorn, cleanedSrc);
+    if (tdzHits.length) errors.push('bootstrap.js Temporal Dead Zone (use before const/let declaration): ' + tdzHits.join(', '));
     if (process.argv.includes('--built') && fs.existsSync(BUILT_PATH)) {
         const built = fs.readFileSync(BUILT_PATH, 'utf8').replace('/*__FEATURES__*/{}', '{}');
         const chunks = [];
@@ -275,7 +351,7 @@ if (fs.existsSync(ACORN_PATH)) {
 }
 
 // Component deep render smoke test (OFF and ON states) + permanent contract gates
-const compNames = [...src.matchAll(/^\s*function\s+([A-Z][A-Za-z0-9_]*(?:Settings|Page|Sheet|Banner))\s*\(/gm)].map(m => m[1]);
+const compNames = [...src.matchAll(/^\s*function\s+([A-Z][A-Za-z0-9_]*(?:Settings|Page|Sheet|Banner|Shell))\s*\(/gm)].map(m => m[1]);
 const hookLine = 'global.__bcTestComps = {' + compNames.join(', ') + '};\nglobal.__bcAudit = {featureFor, FEATURE_ICONS, defaultSettings, smoothAnimScaleSpringConfig};\n';
 let testSrc = src.replace('global.__bettercordPatches = Object.freeze(', hookLine + 'global.__bettercordPatches = Object.freeze(');
 
@@ -423,7 +499,7 @@ for (const mode of ['OFF', 'ON']) {
         if (skipParamSheets.has(name)) continue;
         renderCount++;
         try {
-            Comp({message: {id: '123456789012345678', content: 'https://example.com', author: {id: '1', username: 'test'}, reactions: [], attachments: [], embeds: []}, channel: {id: '123456789012345678', name: 'general', guild_id: '123456789012345678'}, guildId: '123456789012345678', channelId: '123456789012345678', role: {id: '1', name: 'Mod', color: 255}, granted: ['Admin'], denied: [], bits: '8', text: 'hello'});
+            Comp({featureKey: 'noDelete', title: 'Keep deleted messages', InnerPage: () => null, message: {id: '123456789012345678', content: 'https://example.com', author: {id: '1', username: 'test'}, reactions: [], attachments: [], embeds: []}, channel: {id: '123456789012345678', name: 'general', guild_id: '123456789012345678'}, guildId: '123456789012345678', channelId: '123456789012345678', role: {id: '1', name: 'Mod', color: 255}, granted: ['Admin'], denied: [], bits: '8', text: 'hello'});
         } catch (e) {
             errors.push(`[${mode}] ${name} (in ${e.__comp || name}): ${e.name}: ${e.message}`);
         }
@@ -434,10 +510,17 @@ for (const mode of ['OFF', 'ON']) {
 {
     const factories = {};
     const bootWarns = [];
+    const bootModExports = {};
     const bootSandbox = {
         global: null,
         __d: (fn, id) => { factories[id] = fn; },
-        __r: () => ({ createElement: () => ({}), Component: class {}, PureComponent: class {}, useState: v => [v, () => {}], useEffect: () => {}, useMemo: f => f(), useRef: v => ({ current: v }), useCallback: f => f }),
+        __r: id => {
+            if (bootModExports[id]) return bootModExports[id];
+            const mod = { exports: { default: () => null, TableRowGroup: 'TableRowGroup', TableRow: 'TableRow', TableSwitchRow: 'TableSwitchRow', TableRadioGroup: 'TableRadioGroup', TableRadioRow: 'TableRadioRow', Text: 'Text', Button: 'Button', SearchBar: 'SearchBar', SettingsList: 'SettingsList', FormSwitch: 'FormSwitch' } };
+            bootModExports[id] = mod.exports;
+            if (factories[id]) factories[id](bootSandbox, bootSandbox.__r, x => x, x => x, mod, mod.exports, []);
+            return mod.exports;
+        },
         nativeModuleProxy: {},
         __turboModuleProxy: () => null,
         setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
@@ -446,25 +529,74 @@ for (const mode of ['OFF', 'ON']) {
     };
     bootSandbox.global = bootSandbox;
     const bootSrc = process.argv.includes('--built') && fs.existsSync(BUILT_PATH) ? fs.readFileSync(BUILT_PATH, 'utf8') : src;
-    const featsLit = 'picker:true,attachment:true,request:true,menu:true,customWallpaper:true,customAddons:true,hiddenChannels:true,splitMessages:true';
+    const dpSrc = fs.readFileSync(path.join(ROOT, 'patches/src/main/kotlin/app/bettercord/patches/DiscordPatches.kt'), 'utf8');
+    const dpKeys = [...dpSrc.matchAll(/bundledPlugin\(\s*"([^"]+)"/g)].map(m => m[1]);
+    const allBootFeats = [...new Set([...dpKeys, ...[...bootSrc.matchAll(/\bfeatures\.([a-zA-Z0-9_]+)\b/g)].map(m => m[1])])];
+    const featsLit = allBootFeats.map(k => `${k}:true`).join(',');
     const runnableSrc = bootSrc.includes('/*__FEATURES__*/{}')
         ? bootSrc.replace('/*__FEATURES__*/{}', `{${featsLit}}`)
         : bootSrc.replace('/*__FEATURES__*/', featsLit);
     vm.runInNewContext(runnableSrc, bootSandbox, { filename: 'bootstrap.boot.js' });
+    bootSandbox.__d((g, r, i, a, module, exports) => { module.exports = mockReact; }, 19, []);
+    bootSandbox.__d((g, r, i, a, module, exports) => { module.exports = mockRN; }, 17, []);
     bootSandbox.__d((g, r, i, a, module, exports) => { exports.default = () => {}; }, 120, []);
     bootSandbox.__d((g, req) => { try { req(5155); req(5238); req(999999); } catch (_) {} }, 8731, []);
     bootSandbox.__d((g, req) => { try { req(5238); req(5236); } catch (_) {} }, 7015, []);
     bootSandbox.__d((g, r, i, a, module, exports) => { exports.SETTING_RENDERER_CONFIG = { ACCOUNT: { IconComponent: () => null } }; }, 17062, []);
-    const m8731 = { exports: {} }, m7015 = { exports: {} }, m120 = { exports: {} }, m17062 = { exports: {} };
+    bootSandbox.__d((g, r, i, a, module, exports) => { exports.SettingsList = 'SettingsList'; }, 17216, []);
+    bootSandbox.__r(19); bootSandbox.__r(17);
+    const m8731 = { exports: {} }, m7015 = { exports: {} };
     factories[8731](bootSandbox, id => id === 999999 ? null : ({ default: { can: () => false, getChannel: () => null } }), x => x, x => x, m8731, m8731.exports, []);
     factories[7015](bootSandbox, () => null, x => x, x => x, m7015, m7015.exports, []);
-    factories[120](bootSandbox, bootSandbox.__r, x => x, x => x, m120, m120.exports, []);
-    factories[17062](bootSandbox, bootSandbox.__r, x => x, x => x, m17062, m17062.exports, []);
-    m120.exports.default();
+    bootSandbox.__r(120).default();
+    const m17062 = { exports: bootSandbox.__r(17062) };
+    bootSandbox.__r(17216);
+    // Render BettercordFeaturesPage (catches SettingsList TDZ / list builder errors) & a wrapped FeaturePageShell route
+    try {
+        const pluginsComp = m17062.exports.SETTING_RENDERER_CONFIG.BETTERCORD_PLUGINS.screen.getComponent();
+        pluginsComp();
+        const wrappedComp = m17062.exports.SETTING_RENDERER_CONFIG.BETTERCORD_NODELETE.screen.getComponent();
+        wrappedComp();
+    } catch (e) { errors.push(`Boot screen render failed: ${e.name}: ${e.message}`); }
     const cfgKeys = Object.keys(m17062.exports.SETTING_RENDERER_CONFIG || {});
     if (bootWarns.length) errors.push(`Boot warnings: ${bootWarns.join('; ')}`);
     for (const reqKey of ['BETTERCORD_HUB', 'BETTERCORD_PLUGINS', 'BETTERCORD_CUSTOMWALLPAPER', 'BETTERCORD_CUSTOMADDONS']) {
         if (!cfgKeys.includes(reqKey)) errors.push(`Boot route missing from SETTING_RENDERER_CONFIG: ${reqKey}`);
+    }
+    const cfgSet = new Set(cfgKeys);
+    for (const m of bootSrc.matchAll(/"(BETTERCORD_[A-Z0-9_]+)"/g)) {
+        const key = m[1];
+        if (key === 'BETTERCORD_CAT_' || key === 'BETTERCORD_EDIT_') continue;
+        if (!cfgSet.has(key)) errors.push(`Unregistered route literal in bootstrap.js: ${key}`);
+    }
+}
+
+// 4. Static anti-pattern linter (catches discarded replaceValue, 4-arg openSimpleSheet, and bare eval/new Function inside $core)
+{
+    const srcLines = src.split('\n');
+    const coreStart = src.indexOf('function core()');
+    for (let i = 0; i < srcLines.length; i++) {
+        const line = srcLines[i].trim();
+        if (line.includes('replaceValue(') && !line.startsWith('function replaceValue') &&
+            !line.includes('replaceValue(socket,') && !/(=|return|\?|[:,(])\s*replaceValue\(/.test(line)) {
+            errors.push(`Discarded replaceValue() at L${i + 1}: ${line.slice(0, 80)}`);
+        }
+        if (/\bhookExport\(\s*exports\.(default|HTTP)\s*,/.test(line) && !/(=|return|\(|:|\?|,)\s*hookExport\(/.test(line)) {
+            errors.push(`Discarded hookExport(exports.default/HTTP, ...) at L${i + 1}: ${line.slice(0, 80)}`);
+        }
+    }
+    for (const m of src.matchAll(/openSimpleSheet\(([^;]{0,600})\)/g)) {
+        if (m[1].includes('=>') && !m[1].includes('onPress')) {
+            const ln = src.slice(0, m.index).split('\n').length;
+            errors.push(`4-arg/invalid openSimpleSheet() missing onPress at L${ln}`);
+        }
+    }
+    if (coreStart >= 0) {
+        const coreSlice = src.slice(coreStart);
+        for (const m of coreSlice.matchAll(/\bnew\s+Function\s*\(/g)) {
+            const ln = src.slice(0, coreStart + m.index).split('\n').length;
+            errors.push(`Bare new Function() inside $core breaks compactLazyChunks at L${ln} (use global["Function"])`);
+        }
     }
 }
 

@@ -217,7 +217,8 @@ public enum PatchFamily {
             Settings.LIKE_ONLY, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
             Settings.PLAIN_COMMENT_EMOJI,
             Settings.HIDE_COMMENT_STICKERS, Settings.OPEN_REPLY_THREADS,
-            Settings.LOAD_WHOLE_REPLY_THREADS, Settings.HIDE_REPLIES_BUTTON, Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
+            Settings.LOAD_WHOLE_REPLY_THREADS, Settings.SHOW_HIDDEN_COMMENTS, Settings.HIDE_REPLIES_BUTTON,
+            Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
             Settings.HIDE_SHOP_LINK_COMMENTS, Settings.HIDE_COMMENTS_WITH_WORDS,
             Settings.HIDE_INCOMING_COMMENT_TYPING, Settings.HIDE_NEW_COMMENTS_PILL, Settings.SHOW_EVERY_COMMENT_REACTION,
             Settings.HIDE_VIDEO_COMMENT_COMPOSER, Settings.HIDE_LIVE_COMMENT_BAR, Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES,
@@ -332,7 +333,8 @@ public enum PatchFamily {
     BOTTOM_TAB_BAR(FamilyNames.BOTTOM_TAB_BAR, "bottomTabBar", null,
             Settings.BOTTOM_TAB_BAR, Settings.TOP_TAB_BAR, Settings.TAB_BAR_SCROLL_AWAY, Settings.KEEP_TAB_BAR,
             Settings.KEEP_TOP_BAR,
-            Settings.PHONE_LAYOUT_ON_BIG_SCREENS, Settings.TRANSLUCENT_BARS, Settings.ROUNDED_TAB_BAR, Settings.GLASS_TAB_BAR,
+            Settings.PHONE_LAYOUT_ON_BIG_SCREENS, Settings.TRANSLUCENT_BARS, Settings.FEED_BEHIND_STATUS_BAR,
+            Settings.ROUNDED_TAB_BAR, Settings.GLASS_TAB_BAR,
             Settings.HIDE_STATUS_BAR,
             Settings.CENTER_FEED_ON_BIG_SCREENS, Settings.LIGHT_REELS_TAB_BARS, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
             Settings.HIDE_REELS_TAB_BAR, Settings.HIDE_TAB_BAR_LINE,
@@ -458,8 +460,8 @@ public enum PatchFamily {
 
     /**
      * The switches of the settings entry itself, which no family owns: every build with this screen
-     * carries them. These are the release check, the Saved, Watch history, Free stuff and settings
-     * shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
+     * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Free
+     * stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
      * Close Facebook when you leave it, the Opening pause, Take breaks and the two looks of this
      * screen (tiles, descriptions behind an "i"). Pause turns them off like a family's switches, so
      * the screen draws them above the Pause row with the rest, but for Lock Facebook, the three ways
@@ -467,8 +469,8 @@ public enum PatchFamily {
      */
     static final List<BooleanSetting> ENTRY_SWITCHES = Collections.unmodifiableList(
             java.util.Arrays.asList(Settings.CHECK_FOR_RELEASES, Settings.SAVED_SHORTCUT,
-                    Settings.WATCH_HISTORY_SHORTCUT, Settings.FREE_STUFF_SHORTCUT, Settings.SETTINGS_SHORTCUT,
-                    Settings.SETTINGS_LOGO_PRESS,
+                    Settings.WATCH_HISTORY_SHORTCUT, Settings.LIKES_SHORTCUT, Settings.FREE_STUFF_SHORTCUT,
+                    Settings.SETTINGS_SHORTCUT, Settings.SETTINGS_LOGO_PRESS,
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,

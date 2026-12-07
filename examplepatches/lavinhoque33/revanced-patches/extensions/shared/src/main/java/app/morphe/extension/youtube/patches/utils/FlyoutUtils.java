@@ -10,6 +10,7 @@
  * Modified by lavinhoque33, 2026-11-17
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-12-05.
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -53,6 +54,7 @@ import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.AddToQueuePatch;
 import app.morphe.extension.youtube.patches.LocalQueuePatch;
+import app.morphe.extension.youtube.patches.MarkAsWatchedFlyoutButton;
 import app.morphe.extension.youtube.patches.SaveToWatchLaterPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.PictureinPictureButtonPatch;
@@ -156,6 +158,12 @@ public final class FlyoutUtils {
      * @param bytes the serialized feed endpoint payload, or null when no payload is available
      */
     public static void setVideoMarkedAsShorts(@Nullable byte[] bytes) {
+        // The call without bytes starts the payload of a feed button, the call with bytes is the feed element.
+        if (bytes == null) {
+            MarkAsWatchedFlyoutButton.onPayloadStart();
+        } else {
+            MarkAsWatchedFlyoutButton.onPayloadBuffer();
+        }
         videoMarkedAsShorts = !byteIndexesOf(bytes, SHORTS_VIDEO_ELEMENTS_BYTES).isEmpty();
     }
 
@@ -168,6 +176,7 @@ public final class FlyoutUtils {
                 return;
             }
             FeedVideoActionsPatch.onFlyoutCreated();
+            MarkAsWatchedFlyoutButton.onFlyoutCreated(dialog);
             flyoutDialog = dialog;
 
             Window window = dialog.getWindow();
@@ -223,6 +232,7 @@ public final class FlyoutUtils {
                 return;
             }
             FeedVideoActionsPatch.onFlyoutCreated();
+            MarkAsWatchedFlyoutButton.onFlyoutCreated(popupWindow);
             flyoutPopupWindow = popupWindow;
             // The app can set the content view after this call, in the same method that shows the popup.
             Utils.runOnMainThreadDelayed(() -> {
@@ -292,6 +302,14 @@ public final class FlyoutUtils {
                         dismissFlyout(); // Must dismiss after showing dialog.
                     },
                     nextButtonIndex
+            );
+        }
+
+        if (MarkAsWatchedFlyoutButton.isEnabled()) {
+            nextButtonIndex = MarkAsWatchedFlyoutButton.addFlyoutButton(
+                    flyoutPanel,
+                    nextButtonIndex,
+                    videoMarkedAsShorts
             );
         }
 
@@ -692,6 +710,7 @@ public final class FlyoutUtils {
         resetSaveButton();
         videoMarkedAsShorts = false;
         DownloadActionsPatch.resetFlyoutIds();
+        MarkAsWatchedFlyoutButton.onFlyoutsReset();
     }
 
     @Nullable

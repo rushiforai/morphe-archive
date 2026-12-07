@@ -12,6 +12,7 @@ import java.util.WeakHashMap;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.OnWindow;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
@@ -27,10 +28,13 @@ public final class ChatLook {
     private ChatLook() {
     }
 
-    /** Hook (ReplaceResult where the chat's list view takes its RecyclerView): follows the list. */
+    /**
+     * Hook (ReplaceResult where the chat's list view takes its RecyclerView): follows the list while it is on screen
+     * (a list closed with its stream is let go: QA 1.1.0, Q13b).
+     */
     public static View list(View list) {
         try {
-            if (list instanceof ViewGroup && on()) list.getViewTreeObserver().addOnPreDrawListener(new Look((ViewGroup) list));
+            if (list instanceof ViewGroup && on()) OnWindow.preDraw(list, new Look((ViewGroup) list), error -> Guard.failed(FEATURE, error));
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }

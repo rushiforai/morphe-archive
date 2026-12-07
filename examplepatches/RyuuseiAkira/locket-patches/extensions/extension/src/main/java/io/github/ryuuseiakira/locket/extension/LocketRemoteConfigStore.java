@@ -432,6 +432,44 @@ public final class LocketRemoteConfigStore {
         return "static";
     }
 
+    /** Returns a defensive copy of all stored Remote Config overrides for JSON backup export. */
+    public static Map<String, String> exportOverridesMap() {
+        Map<String, String> out = new HashMap<>();
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return out;
+        }
+        Map<String, ?> all = prefs.getAll();
+        if (all == null) {
+            return out;
+        }
+        for (Map.Entry<String, ?> e : all.entrySet()) {
+            if (e.getKey() != null && e.getValue() instanceof String) {
+                out.put(e.getKey(), (String) e.getValue());
+            }
+        }
+        return out;
+    }
+
+    /** Atomically replaces all stored Remote Config overrides during backup restore. */
+    public static void replaceAllOverrides(Map<String, String> overrides) {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return;
+        }
+        SharedPreferences.Editor editor = prefs.edit().clear();
+        if (overrides != null) {
+            for (Map.Entry<String, String> e : overrides.entrySet()) {
+                if (e.getKey() != null && !e.getKey().trim().isEmpty() && e.getValue() != null) {
+                    editor.putString(e.getKey(), e.getValue());
+                }
+            }
+        }
+        if (!editor.commit()) {
+            LocketPatchesLogger.warn("RC", "Failed committing restored RC overrides");
+        }
+    }
+
     private static SharedPreferences preferences() {
         SharedPreferences prefs = cachedPrefs;
         if (prefs != null) {

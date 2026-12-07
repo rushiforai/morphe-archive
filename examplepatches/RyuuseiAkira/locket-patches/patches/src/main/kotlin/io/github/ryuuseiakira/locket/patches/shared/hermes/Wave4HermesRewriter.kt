@@ -95,21 +95,31 @@ internal object Wave4HermesRewriter {
         }
 
         val stopsKeyId = stringIds.getValue(mutation.stopsValueKey)
+        val maxZoomId = stringIds.getValue("maxZoom")
         val stringWordId = stringIds.getValue("string")
+        val numberWordId = stringIds.getValue("number")
         val jsonId = stringIds.getValue("JSON")
         val parseId = stringIds.getValue("parse")
         val arrayId = stringIds.getValue("Array")
         val isArrayId = stringIds.getValue("isArray")
         val lengthId = stringIds.getValue("length")
 
-        // Uses r0..r8 (9 regs) + Call2 (8 outgoing slots) = 17.
-        return guardWithFallback(
+        val sites = ArrayList<AppliedSite>(2)
+        // Mirror active camera device.maxZoom onto globalThis["maxZoom"] from useZoom (fn#55338)
+        // when present in the bundle (falls back cleanly to unclamped stops in synthetic tests).
+        val useZoomId = stringIds["useZoom"]
+        if (useZoomId != null && doc.functionsNamed(useZoomId).isNotEmpty()) {
+            sites.addAll(patchUseZoomMaxMirror(doc, stringIds, mutation).sites)
+        }
+
+        // Uses r0..r9 (10 regs) + Call2 (8 outgoing slots) = 18.
+        val nextZoomReloc = guardWithFallback(
             doc = doc,
             stringIds = stringIds,
             orig = orig,
             configKey = mutation.configKey,
             siteLabel = mutation.label,
-            minFrameSize = 9 + CALL2_OUTGOING_SLOTS,
+            minFrameSize = 10 + CALL2_OUTGOING_SLOTS,
         ) { asm, lblOrig ->
             // r1 holds RNFBConfigModule constants from guardWithFallback.
             val lblUseDefault = asm.createLabel("useDefaultStops")
@@ -148,6 +158,22 @@ internal object Wave4HermesRewriter {
             asm.loadConstInt(0, 1)
             asm.jLess(4, 0, lblOrig)
 
+            // Read mirrored active camera device.maxZoom from globalThis["maxZoom"] into r9
+            // (0 when unavailable or non-positive so clamping is safely bypassed).
+            val lblHaveMaxZoom = asm.createLabel("zoomHaveMax")
+            val lblNoMaxZoom = asm.createLabel("zoomNoMax")
+            asm.getGlobalObject(0)
+            asm.loadConstString(2, maxZoomId)
+            asm.getByVal(9, 0, 2)
+            asm.typeOf(0, 9)
+            asm.loadConstString(2, numberWordId)
+            asm.jStrictNotEqual(0, 2, lblNoMaxZoom)
+            asm.loadConstInt(0, 0)
+            asm.jGreater(9, 0, lblHaveMaxZoom)
+            asm.bind(lblNoMaxZoom)
+            asm.loadConstInt(9, 0)
+            asm.bind(lblHaveMaxZoom)
+
             // Parameter order verified from fn#53098/fn#53099:
             //   param1 = neutralZoom, param2 = currentZoom (r5), param3 = minZoom (r6).
             asm.loadParam(5, 2)
@@ -157,7 +183,9 @@ internal object Wave4HermesRewriter {
 
             val lblLoop = asm.createLabel("zoomLoop")
             val lblNotBelowMin = asm.createLabel("zoomNotBelowMin")
+            val lblNotAboveMax = asm.createLabel("zoomNotAboveMax")
             val lblWrap = asm.createLabel("zoomWrap")
+            val lblWrapNotBelowMin = asm.createLabel("zoomWrapNotBelowMin")
             val lblRetStop = asm.createLabel("zoomRetStop")
 
             asm.bind(lblLoop)
@@ -166,21 +194,113 @@ internal object Wave4HermesRewriter {
             asm.jGreaterEqual(0, 6, lblNotBelowMin)
             asm.mov(0, 6)         // clamp stop up to minZoom (handles 0.6x ultrawides & 1x single-lens)
             asm.bind(lblNotBelowMin)
+            // Clamp candidate stop s <= maxZoom when typeof maxZoom === "number" && maxZoom > 0.
+            asm.loadConstInt(8, 0)
+            asm.jLessEqual(9, 8, lblNotAboveMax)
+            asm.jLessEqual(0, 9, lblNotAboveMax)
+            asm.mov(0, 9)
+            asm.bind(lblNotAboveMax)
             asm.sub(8, 0, 5)      // r8 = s - currentZoom
             asm.jGreater(8, 7, lblRetStop)
             asm.inc(2, 2)
             asm.jmp(lblLoop)
 
-            // Wrap to first stop (clamped to >= minZoom).
+            // Wrap to first stop (clamped to [minZoom, maxZoom]).
             asm.bind(lblWrap)
             asm.loadConstInt(2, 0)
             asm.getByVal(0, 3, 2)
-            asm.jGreaterEqual(0, 6, lblRetStop)
+            asm.jGreaterEqual(0, 6, lblWrapNotBelowMin)
             asm.mov(0, 6)
+            asm.bind(lblWrapNotBelowMin)
+            asm.loadConstInt(8, 0)
+            asm.jLessEqual(9, 8, lblRetStop)
+            asm.jLessEqual(0, 9, lblRetStop)
+            asm.mov(0, 9)
 
             asm.bind(lblRetStop)
             asm.ret(0)
         }
+        sites.addAll(nextZoomReloc.sites)
+        return RelocationResult(sites)
+    }
+
+    /**
+     * Instruments `useZoom(device)` (`fn#55338`) immediately after `GetById maxZoomReg, ..., "maxZoom"`
+     * to mirror the active camera's `device.maxZoom` onto `globalThis["maxZoom"]` so `getNextZoomValue`
+     * can clamp custom zoom tap stops to `<= maxZoom` across front/rear camera switches.
+     */
+    private fun patchUseZoomMaxMirror(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        mutation: HermesMutation.ZoomTapStops,
+    ): RelocationResult {
+        val orig = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "useZoom",
+            requiredStrings = listOf("maxZoom", "minZoom", "neutralZoom"),
+        )
+        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "useZoom fn#${orig.index} uses unsupported header/debug flags."
+        }
+        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+        require(!HbcDecoder.containsStackTopCallOp(origCode)) {
+            "useZoom fn#${orig.index} unexpectedly contains a stack-top call/construct op."
+        }
+        val maxZoomId = stringIds.getValue("maxZoom")
+
+        var matchPc = -1
+        var matchLen = 0
+        var maxZoomReg = -1
+        var pos = 0
+        while (pos < origCode.size) {
+            val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+            val g = HbcDecoder.decodeGetById(origCode, pos, origCode.size)
+            if (g != null && g.stringId == maxZoomId) {
+                require(matchPc < 0) {
+                    "Ambiguous GetById('maxZoom') site in useZoom fn#${orig.index}."
+                }
+                matchPc = pos
+                matchLen = step
+                maxZoomReg = g.dstReg
+            }
+            pos += step
+        }
+        require(matchPc >= 0 && maxZoomReg >= 0) {
+            "Could not locate GetById('maxZoom') in useZoom fn#${orig.index}."
+        }
+
+        val maxReg = HbcDecoder.maxUsedLocalRegister(origCode)
+        val s0 = maxReg + 1
+        val s1 = maxReg + 2
+        val newFrameSize = maxOf(orig.frameSize, s1 + 1 + CALL2_OUTGOING_SLOTS)
+        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
+            "useZoom fn#${orig.index} frameSize=$newFrameSize exceeds small header."
+        }
+
+        val inlineAsm = HbcAssembler(doc, initialReadCacheIndex = 0, initialCapacity = 16)
+        inlineAsm.getGlobalObject(s0)
+        inlineAsm.loadConstString(s1, maxZoomId)
+        inlineAsm.putByVal(s0, s1, maxZoomReg)
+        val inlineBytes = inlineAsm.finish()
+
+        val inserted = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = matchPc + matchLen,
+            insertedBlock = inlineBytes,
+            label = "${mutation.label}:useZoomMaxMirror",
+            redirectTargetsAtInsertOff = true,
+        )
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = orig,
+            newCode = inserted.code,
+            newFrameSize = newFrameSize,
+            newHighestReadCacheIndex = orig.highestReadCacheIndex,
+            siteLabel = "${mutation.label}:useZoomMaxMirror",
+            exceptionHandlerMap = inserted.origToNewPc,
+        )
     }
 
     fun applyExactTimestamps(

@@ -18,5 +18,6 @@ class UnlockCatchUpPatchTest {
         assertTrue(spoofSignaturePatch in unlockCatchUpPatch.dependencies)
         assertTrue(locketSettingsMenuPatch in unlockCatchUpPatch.dependencies)
         assertEquals(false, unlockCatchUpPatch.options["alwaysOpenFromWidget"]?.default)
+        assertTrue(unlockCatchUpPatch.description?.contains("default OFF") == true)
     }
 }

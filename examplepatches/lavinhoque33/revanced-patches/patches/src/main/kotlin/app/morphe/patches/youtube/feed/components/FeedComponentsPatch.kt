@@ -86,6 +86,10 @@ private const val KEYWORD_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/KeywordContentFilter;"
 private const val AISLIST_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/AiSListFilter;"
+private const val VIDEO_DURATION_FILTER_CLASS_DESCRIPTOR =
+    "$COMPONENTS_PATH/VideoDurationFilter;"
+private const val PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR =
+    "$COMPONENTS_PATH/PremiumExclusiveVideoFilter;"
 
 @Suppress("unused")
 val feedComponentsPatch = bytecodePatch(
@@ -573,6 +577,8 @@ val feedComponentsPatch = bytecodePatch(
         addLithoFilter(FEED_VIDEO_VIEWS_FILTER_CLASS_DESCRIPTOR)
         addLithoFilter(KEYWORD_FILTER_CLASS_DESCRIPTOR)
         addLithoFilter(AISLIST_FILTER_CLASS_DESCRIPTOR)
+        addLithoFilter(VIDEO_DURATION_FILTER_CLASS_DESCRIPTOR)
+        addLithoFilter(PREMIUM_EXCLUSIVE_VIDEO_FILTER_CLASS_DESCRIPTOR)
 
         // region add settings
 

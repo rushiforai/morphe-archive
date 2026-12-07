@@ -101,10 +101,12 @@ public final class SettingsProfiles {
         booleanKey(ExpertSettings.BACKGROUND_POSTING);defaultValue(ExpertSettings.BACKGROUND_POSTING,false);
         booleanKey(ShortThreadFilter.ENABLED);defaultValue(ShortThreadFilter.ENABLED,false);
         numberKey(ShortThreadFilter.LIMIT,1,ShortThreadFilter.MAX);defaultValue(ShortThreadFilter.LIMIT,1);
-        booleanKey(FilterPosition.DELAYED_SNAPSHOT);defaultValue(FilterPosition.DELAYED_SNAPSHOT,false);
+        booleanKey(FilterPosition.DELAYED_SNAPSHOT);defaultValue(FilterPosition.DELAYED_SNAPSHOT,true);
         booleanKey(ArchiveSearchLayout.ORIGINAL_SITE);defaultValue(ArchiveSearchLayout.ORIGINAL_SITE,false);
         for(String key:new String[]{"fast191UpdateConnect","optimize191UpdateProgress"}){booleanKey(key);defaultValue(key,true);}
         numberKey(CachedSearchOrder.KEY,0,4);defaultValue(CachedSearchOrder.KEY,0);
+        numberKey(HistoryPopupOptions.ORDER,12345,54321);defaultValue(HistoryPopupOptions.ORDER,HistoryPopupOptions.DEFAULT_ORDER);
+        numberKey(HistoryPopupOptions.HIDDEN,0,HistoryPopupOptions.STOCK_TABS);defaultValue(HistoryPopupOptions.HIDDEN,0);
         for(String k:new String[]{EdgeLevelNg.OBSERVED}){booleanKey(k);defaultValue(k,false);}
         booleanKey("edgeLevelAutoSync");defaultValue("edgeLevelAutoSync",true);
         numberKey("edgeLevelThreshold",0,9999);defaultValue("edgeLevelThreshold",5);
@@ -285,6 +287,36 @@ public final class SettingsProfiles {
         if(saved&&values.containsKey(XPostPreviewPosition.ENABLED))XPostPreviewPosition.settingsChanged();
         return saved;
     }
+    public static void shareChoices(Activity a) {
+        new HaiagaruDialog.Builder(a).setTitle("今のHaiagaru設定を共有")
+                .setItems(new String[]{"設定ファイル（.haiagaru）", "すべての設定を設定リンクとして共有"}, (d, item) -> {
+                    if (item == 0) share(a);
+                    else shareLink(a);
+                }).setNegativeButton("キャンセル", null).show();
+    }
+
+    private static void shareLink(Activity a) {
+        try {
+            catalog(a);
+            String snapshot = exportData(a).toString();
+            IO.execute(() -> {
+                try {
+                    String url = SettingsProfileLink.encode(snapshot, MAX_BYTES);
+                    a.runOnUiThread(() -> {
+                        if (a.isFinishing() || a.isDestroyed()) return;
+                        Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, url);
+                        a.startActivity(Intent.createChooser(share, "Haiagaru設定リンクを共有"));
+                    });
+                } catch (IOException failure) {
+                    error(a, failure);
+                }
+            });
+        } catch (Exception failure) {
+            error(a, failure);
+        }
+    }
+
     public static void share(Activity a){
         try{catalog(a);byte[] bytes=exportData(a).toString(2).getBytes("UTF-8");
             IO.execute(()->{try{
@@ -315,22 +347,50 @@ public final class SettingsProfiles {
                 byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>MAX_BYTES)throw new IOException("設定ファイルは512KiBまでです");out.write(b,0,n);}
                 data=new JSONObject(out.toString("UTF-8"));
             }
-            Map<String,Object> accepted=validate(data);
-            a.runOnUiThread(()->{if(a.isFinishing()||a.isDestroyed())return;
-                new HaiagaruDialog.Builder(a).setTitle("Haiagaru設定を読み込む")
-                    .setMessage(accepted.size()+"項目の表示・動作設定を上書きします。認証情報・履歴・NG登録・コマンド・標準ツールバー設定は含みません。知らない相手のファイルは読み込まないでください。\n\n"+android.text.TextUtils.join("、",accepted.keySet()))
-                    .setNegativeButton("キャンセル",(d,w)->a.finish()).setPositiveButton("読み込む",(d,w)->{
-                        IO.execute(()->{boolean ok=apply(a,accepted);a.runOnUiThread(()->{
-                            if(!ok){error(a,new IOException("設定の保存に失敗しました"));return;}
-                            Haiagaru.refreshBoardListAfterReadSortChange();
-                            SettingsRestart.confirm(a,a::finish);
-                        });});
-                    }).setOnCancelListener(d->a.finish()).show();
-            });
+            confirmImport(a, validate(data), false);
         }catch(Exception e){error(a,e);}});
     }
+
+    static void loadLink(Activity a, String url) {
+        if (!SettingsProfileLink.hasLinkShape(url)) {
+            error(a, new IOException("対応していない設定共有リンクです。"));
+            return;
+        }
+        catalog(a);
+        IO.execute(() -> {
+            try {
+                JSONObject snapshot = new JSONObject(SettingsProfileLink.decode(url, MAX_BYTES));
+                confirmImport(a, validate(snapshot), true);
+            } catch (Exception failure) {
+                error(a, failure);
+            }
+        });
+    }
+
+    private static void confirmImport(Activity a, Map<String, Object> accepted, boolean link) {
+        a.runOnUiThread(() -> {
+            if (a.isFinishing() || a.isDestroyed()) return;
+            new HaiagaruDialog.Builder(a).setTitle(link ? "設定共有リンクを適用" : "Haiagaru設定を読み込む")
+                    .setMessage(accepted.size() + "項目の表示・動作設定を上書きします。認証情報・履歴・NG登録・標準ツールバー設定は含みません。\n\n"
+                            + android.text.TextUtils.join("、", accepted.keySet()))
+                    .setNegativeButton("キャンセル", (d, w) -> a.finish())
+                    .setPositiveButton(link ? "適用" : "読み込む", (d, w) -> IO.execute(() -> {
+                        boolean saved = apply(a, accepted);
+                        a.runOnUiThread(() -> {
+                            if (a.isFinishing() || a.isDestroyed()) return;
+                            if (!saved) {
+                                error(a, new IOException("設定の保存に失敗しました"));
+                                return;
+                            }
+                            Haiagaru.refreshBoardListAfterReadSortChange();
+                            SettingsRestart.confirm(a, a::finish);
+                        });
+                    })).setOnCancelListener(d -> a.finish()).show();
+        });
+    }
+
     private static void error(Activity a,Exception e){a.runOnUiThread(()->{if(!a.isFinishing()&&!a.isDestroyed())new HaiagaruDialog.Builder(a)
-        .setTitle("設定ファイル").setMessage(e.getMessage()).setPositiveButton("閉じる",(d,w)->{if(a instanceof SettingsImportActivity)a.finish();}).show();});}
+        .setTitle("設定ファイル").setMessage(e.getMessage()).setPositiveButton("閉じる",(d,w)->{if(a instanceof SettingsImportActivity || a instanceof SettingLinkActivity)a.finish();}).show();});}
     private SettingsProfiles(){}
     /** Existing optional settings only. Native ChMate settings and user data stay outside this map. */
     static Map<String,Object> adsOnlyValues(){
@@ -339,8 +399,10 @@ public final class SettingsProfiles {
             if(entry.getValue().accepts(false))out.put(entry.getKey(),false);
         out.put("hideAd",true);
         out.put("chtoio",true);
+        out.put("settingsOptionLinksEnabled",true);
         out.put("urlVideoFetchMode",3);
         out.put(GifAutoFetchPolicy.KEY,3);
+        ExpertSettings.enableOptimizations(out);
         out.put(PosterIdChainNg.PERFORMANCE_KEY,true);
         return out;
     }
@@ -350,7 +412,9 @@ public final class SettingsProfiles {
         Map<String,Object> out=new LinkedHashMap<>();for(Map.Entry<String,Rule> e:RULES.entrySet())if(e.getValue().accepts(false))out.put(e.getKey(),false);
         for(String key:new String[]{"edgeReporterId","edgeReporterBoardList","dedicatedViewerEnabled","kyodemoEnhancedViewer","automaticDat",
                 "hideAd","chtoio","videoViewerEnabled","videoYoutubeEnabled","urlImageFetchEnabled","videoFrameThumbnailsEnabled","wacchoiSearchEnabled","showEdgeSearch",
-                UpdateConnectionHeaders.KEY,"fast191UpdateConnect","optimize191UpdateProgress"})out.put(key,true);
+                UpdateConnectionHeaders.KEY,"fast191UpdateConnect","optimize191UpdateProgress",
+                "settingsOptionLinksEnabled",ReporterSearchUi.ENABLED})out.put(key,true);
+        ExpertSettings.enableOptimizations(out);
         out.put(PosterIdChainNg.PERFORMANCE_KEY,true);
         out.put("urlVideoFetchMode",0);return out;
     }

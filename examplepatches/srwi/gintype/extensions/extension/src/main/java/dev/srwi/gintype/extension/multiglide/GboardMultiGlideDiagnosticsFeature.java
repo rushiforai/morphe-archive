@@ -23,6 +23,19 @@ public final class GboardMultiGlideDiagnosticsFeature
 
     private final String title;
     private final String summary;
+    private final String correctionSectionTitle;
+    private final String traceSectionTitle;
+    private final String correctionLoggingTitle;
+    private final String correctionLoggingSummary;
+    private final String correctionExportTitle;
+    private final String correctionExportSummary;
+    private final String correctionExportEmpty;
+    private final String correctionExportDone;
+    private final String correctionClearTitle;
+    private final String correctionClearSummary;
+    private final String correctionClearConfirmTitle;
+    private final String correctionClearConfirmMessage;
+    private final String correctionClearDone;
     private final String traceLoggingTitle;
     private final String traceLoggingSummary;
     private final String traceExportTitle;
@@ -47,6 +60,32 @@ public final class GboardMultiGlideDiagnosticsFeature
     public GboardMultiGlideDiagnosticsFeature(Context context) {
         title = text(context, R.string.gboard_patches_multiglide_section_diagnostics);
         summary = text(context, R.string.gboard_patches_multiglide_diagnostics_summary);
+        correctionSectionTitle =
+                text(context, R.string.gboard_patches_multiglide_section_correction_logging);
+        traceSectionTitle =
+                text(context, R.string.gboard_patches_multiglide_section_trace_logging);
+        correctionLoggingTitle =
+                text(context, R.string.gboard_patches_multiglide_correction_logging_title);
+        correctionLoggingSummary =
+                text(context, R.string.gboard_patches_multiglide_correction_logging_summary);
+        correctionExportTitle =
+                text(context, R.string.gboard_patches_multiglide_correction_export_title);
+        correctionExportSummary =
+                text(context, R.string.gboard_patches_multiglide_correction_export_summary);
+        correctionExportEmpty =
+                text(context, R.string.gboard_patches_multiglide_correction_export_empty);
+        correctionExportDone =
+                text(context, R.string.gboard_patches_multiglide_correction_export_done);
+        correctionClearTitle =
+                text(context, R.string.gboard_patches_multiglide_correction_clear_title);
+        correctionClearSummary =
+                text(context, R.string.gboard_patches_multiglide_correction_clear_summary);
+        correctionClearConfirmTitle =
+                text(context, R.string.gboard_patches_multiglide_correction_clear_confirm_title);
+        correctionClearConfirmMessage =
+                text(context, R.string.gboard_patches_multiglide_correction_clear_confirm_message);
+        correctionClearDone =
+                text(context, R.string.gboard_patches_multiglide_correction_clear_done);
         traceLoggingTitle = text(context, R.string.gboard_patches_multiglide_trace_logging_title);
         traceLoggingSummary =
                 text(context, R.string.gboard_patches_multiglide_trace_logging_summary);
@@ -100,11 +139,39 @@ public final class GboardMultiGlideDiagnosticsFeature
             }
             SharedPreferences preferences = GboardPatchesSettings.preferences(host.getContext());
             GboardMultiGlideSettings.ensureDefaults(preferences);
+            boolean correctionLoggingEnabled =
+                    GboardMultiGlideSettings.readCorrectionLoggingEnabled(preferences);
             boolean traceLoggingEnabled =
                     GboardMultiGlideSettings.readTraceLoggingEnabled(preferences);
 
-            List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>(3);
-            rows.add(new GboardPatchesSettingsContract.ToggleRow(
+            List<GboardPatchesSettingsContract.Row> correctionRows = new ArrayList<>(3);
+            correctionRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                    correctionLoggingTitle,
+                    correctionLoggingSummary,
+                    true,
+                    correctionLoggingEnabled,
+                    value -> {
+                        GboardMultiGlideSettings.writeCorrectionLoggingEnabled(preferences, value);
+                        GboardPatchesSettingsContract.refresh(host);
+                    }));
+            correctionRows.add(new GboardPatchesSettingsContract.CommandRow(
+                    correctionExportTitle,
+                    correctionExportSummary,
+                    true,
+                    () -> exportCorrections(host)));
+            correctionRows.add(new GboardPatchesSettingsContract.DangerRow(
+                    correctionClearTitle,
+                    correctionClearSummary,
+                    true,
+                    () -> {
+                        GboardMultiGlideCorrectionLogger.clearCorrectionLogs(host.getContext());
+                        GboardPatchesSettingsContract.showMessage(host, correctionClearDone);
+                    },
+                    correctionClearConfirmTitle,
+                    correctionClearConfirmMessage));
+
+            List<GboardPatchesSettingsContract.Row> traceRows = new ArrayList<>(3);
+            traceRows.add(new GboardPatchesSettingsContract.ToggleRow(
                     traceLoggingTitle,
                     traceLoggingSummary,
                     true,
@@ -113,12 +180,12 @@ public final class GboardMultiGlideDiagnosticsFeature
                         GboardMultiGlideSettings.writeTraceLoggingEnabled(preferences, value);
                         GboardPatchesSettingsContract.refresh(host);
                     }));
-            rows.add(new GboardPatchesSettingsContract.CommandRow(
+            traceRows.add(new GboardPatchesSettingsContract.CommandRow(
                     traceExportTitle,
                     traceExportSummary,
                     true,
                     () -> showTraceExportMinutesSelector(host)));
-            rows.add(new GboardPatchesSettingsContract.DangerRow(
+            traceRows.add(new GboardPatchesSettingsContract.DangerRow(
                     traceClearTitle,
                     traceClearSummary,
                     true,
@@ -129,13 +196,19 @@ public final class GboardMultiGlideDiagnosticsFeature
                     traceClearConfirmTitle,
                     traceClearConfirmMessage));
 
+            List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>(2);
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    correctionSectionTitle, correctionRows));
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    traceSectionTitle, traceRows));
+
             return new GboardPatchesSettingsContract.Screen(
                     title,
                     null,
                     title,
                     summary,
                     Collections.emptyList(),
-                    Collections.singletonList(new GboardPatchesSettingsContract.Section(null, rows)),
+                    sections,
                     GboardPatchesSettingsContract.RefreshPolicy.none(),
                     GboardPatchesSettingsContract.PanelStyle.FLAT);
         } catch (Throwable throwable) {
@@ -146,6 +219,21 @@ public final class GboardMultiGlideDiagnosticsFeature
             }
             return buildErrorScreen();
         }
+    }
+
+    private void exportCorrections(GboardPatchesSettingsContract.FeatureHost host) {
+        GboardMultiGlideTraceLogger.TraceExportResult result =
+                GboardMultiGlideCorrectionLogger.readCorrectionsForExport(host.getContext());
+        if (result.lineCount == 0 || result.content.isEmpty()) {
+            GboardPatchesSettingsContract.showMessage(host, correctionExportEmpty);
+            return;
+        }
+        GboardPatchesSettingsContract.createTextDocument(
+                host,
+                "multiglide_corrections.jsonl",
+                "text/plain",
+                result.content,
+                () -> GboardPatchesSettingsContract.showMessage(host, correctionExportDone));
     }
 
     private void showTraceExportMinutesSelector(GboardPatchesSettingsContract.FeatureHost host) {

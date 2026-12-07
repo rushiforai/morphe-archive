@@ -43,7 +43,7 @@ This collection adds the small things the official patches ([MorpheApp/morphe-pa
 
 | App | Supported versions | Patches |
 |---|---|---|
-| Simeji | 22.5 | 13 |
+| Simeji | 23.8 | 14 |
 | Yahoo! Transit | 8.5.8 | 2 |
 
 </details>
@@ -58,7 +58,7 @@ Use the button above to add this repository as a patch source in Morphe, then se
 
 ⚠️ **Match the target versions exactly** (each patch is verified per version, and cannot be applied to other versions).
 
-- All Simeji patches → **22.5** (do not apply them to 23.7)
+- All Simeji patches → **23.8**
 
 ## Patch details
 
@@ -67,10 +67,11 @@ Use the button above to add this repository as a patch source in Morphe, then se
 <details>
 <summary>Simeji patch details</summary>
 
-All patches target Simeji **22.5**. Every patch can be toggled in the in-app "Ayufaパッチ設定" screen without re-patching.
+All patches target Simeji **23.8**. Every patch can be toggled in the in-app "Ayufaパッチ設定" screen without re-patching.
 
 | Patch | What it does |
 |---|---|
+| 変換エンジンの署名検証を回避 | Works around the JNI signing certificate check added to `libbaiduime.so` in Simeji 22.6+, which otherwise prevents conversion candidates from appearing in re-signed builds. Keep this enabled when patching 23.8 |
 | 広告を非表示 | Removes ads in the suggestion bar, full-screen store-entry ads and web campaign popups. Rewarded ads are blocked too (features unlocked by watching ads stop working) |
 | プロモーションを非表示 | Prevents full-screen campaign / upsell activities from opening |
 | VIP案内画面をブロック | Prevents the VIP guide screen from opening. This screen doubles as the in-app subscription purchase screen, so while it is blocked you cannot subscribe from inside the app |

@@ -38,4 +38,11 @@ tasks {
     publish {
         dependsOn("generatePatchesList")
     }
+
+    // The Morphe plugin turns on withJavadocJar()/withSourcesJar(), which leaves
+    // patches-*-javadoc.mpp and patches-*-sources.mpp in build/libs. Nothing uses them:
+    // the plugin creates no Maven publication and releases ship only patches-*.mpp.
+    named("javadoc") { enabled = false }
+    named("javadocJar") { enabled = false }
+    named("sourcesJar") { enabled = false }
 }

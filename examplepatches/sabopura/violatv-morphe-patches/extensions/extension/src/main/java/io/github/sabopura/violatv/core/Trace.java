@@ -32,6 +32,8 @@ import java.util.concurrent.TimeoutException;
  */
 public final class Trace {
     static final long SPAN = 30 * 60 * 1000L;
+    /** How far the clock may be set back (a network's correction) before the log takes it as set back by hand. */
+    static final long SLACK = 60 * 1000L;
     static final String UNTIL = "trace_until";
     static final String NAME = "violatv_trace.txt";
     /** Past this size the file keeps its newest half. */
@@ -57,10 +59,15 @@ public final class Trace {
     private Trace() {
     }
 
-    /** Whether the log is on now; once its time is over, it turns itself off. */
+    /**
+     * Whether the log is on now; once its time is over, it turns itself off. Well more than [SPAN] left means the clock was
+     * set back since it was turned on: it ends too, so it never records for longer than it said (QA 1.1.0, R1b-3: a
+     * clock set back a day kept it on for a day and a half).
+     */
     public static boolean on() {
         if (!active) return false;
-        if (System.currentTimeMillis() < until) return true;
+        long left = until - System.currentTimeMillis();
+        if (left > 0 && left <= SPAN + SLACK) return true;
         end();
         return false;
     }

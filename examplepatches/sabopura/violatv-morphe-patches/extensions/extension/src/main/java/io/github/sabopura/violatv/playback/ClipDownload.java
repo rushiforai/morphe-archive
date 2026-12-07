@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,7 +39,8 @@ public final class ClipDownload {
     static final String QUERY = "query($slug: ID!) { clip(slug: $slug) { videoQualities { quality sourceURL } "
             + "playbackAccessToken(params: {platform: \"android\", playerType: \"mobile_player\"}) { signature value } } }";
     static final String FOLDER = "Twitch";
-    private static final int NAME_LENGTH = 120;
+    /** The most bytes of a file's name before ".mp4": Android's file systems take 255 bytes, and a Japanese character is 3. */
+    private static final int NAME_BYTES = 120;
     private static final Pattern HEIGHT = Pattern.compile("^[0-9]{1,5}");
 
     private ClipDownload() {
@@ -178,7 +180,8 @@ public final class ClipDownload {
         try {
             DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(address));
-            request.setTitle(title.isEmpty() ? name : title);
+            String shown = clean(title);  // the notice shows it: no more steering characters than the file's name
+            request.setTitle(shown.isEmpty() ? name : shown);
             request.setMimeType("video/mp4");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, FOLDER + "/" + name);
@@ -189,17 +192,39 @@ public final class ClipDownload {
         }
     }
 
-    /** "Channel - Title - slug.mp4", without the characters file systems refuse. */
+    /**
+     * "Channel - Title - slug.mp4", without the characters file systems refuse, and at most [NAME_BYTES] bytes before
+     * its ending: the title gives way first, then the channel, so the slug that tells clips apart stays, and the cut
+     * never splits a character (QA 1.1.0, R1-15).
+     */
     static String fileName(String channel, String title, String slug) {
-        StringBuilder name = new StringBuilder();
-        for (String part : new String[] {channel, title, slug}) {
-            String clean = part.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").replaceAll("\\s+", " ").trim();
-            if (clean.isEmpty()) continue;
-            if (name.length() > 0) name.append(" - ");
-            name.append(clean);
+        String[] parts = {clean(channel), clean(title), clean(slug)};
+        for (int part : new int[] {1, 0, 2}) {
+            while (joined(parts).getBytes(StandardCharsets.UTF_8).length > NAME_BYTES && !parts[part].isEmpty()) {
+                parts[part] = parts[part].substring(0, parts[part].offsetByCodePoints(parts[part].length(), -1)).trim();
+            }
         }
-        String base = name.length() > NAME_LENGTH ? name.substring(0, NAME_LENGTH).trim() : name.toString();
+        String base = joined(parts);
         return (base.isEmpty() ? "clip" : base) + ".mp4";
+    }
+
+    /**
+     * [part] without the characters file systems refuse, nor the invisible ones that steer how a name reads (a
+     * right-to-left override, U+202E, in a clip's title shows a name that ends "gpj.mp4" as one that ends "4pm.jpg" in
+     * the file list: QA 1.1.0, R1a-8), its spaces as one.
+     */
+    private static String clean(String part) {
+        return part.replaceAll("[\\\\/:*?\"<>|\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    private static String joined(String[] parts) {
+        StringBuilder name = new StringBuilder();
+        for (String part : parts) {
+            if (part.isEmpty()) continue;
+            if (name.length() > 0) name.append(" - ");
+            name.append(part);
+        }
+        return name.toString();
     }
 
     private static String text(String value) {

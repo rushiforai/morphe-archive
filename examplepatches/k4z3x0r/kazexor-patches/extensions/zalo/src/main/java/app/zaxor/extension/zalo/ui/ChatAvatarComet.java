@@ -1,0 +1,130 @@
+package app.zaxor.extension.zalo.ui;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.SweepGradient;
+import android.os.Build;
+import android.os.SystemClock;
+import android.view.View;
+
+import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
+
+import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.buglog.ZaxorLog;
+import app.zaxor.extension.zalo.settings.ZaxorPrefs;
+
+/** Draws an animated comet-trail light ring around chat and conversation-list avatars. */
+public final class ChatAvatarComet {
+    private static final String TAG = "ChatAvatarComet";
+    private static final int[][] COLORS = {
+        { 0xFF82BAFF, 0xFFF0F9FF }, // 0: Ice Cyan
+        { 0xFF267CF5, 0xFFE6F8FF }, // 1: Zalo Electric Blue
+        { 0xFFD3A46E, 0xFFFFF9EE }, // 2: Royal Gold
+        { 0xFFFF7EB3, 0xFFFFF0F6 }, // 3: Sakura Rose
+        { 0xFFFF3B5C, 0xFFFFE5EA }, // 4: Crimson Fire
+    };
+    private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final SweepGradient[] SHADERS = new SweepGradient[COLORS.length];
+    private static final WeakHashMap<Object, WeakReference<View>> LIST_AVATARS = new WeakHashMap<>();
+
+    private ChatAvatarComet() { }
+
+    public static int colorCount() {
+        return COLORS.length;
+    }
+
+    public static int clampColor(int index) {
+        return index >= 0 && index < COLORS.length ? index : 0;
+    }
+
+    public static String colorName(int index, boolean vietnamese) {
+        switch (clampColor(index)) {
+            case 1: return vietnamese ? "Xanh Zalo" : "Electric Blue";
+            case 2: return vietnamese ? "Vàng hoàng gia" : "Royal Gold";
+            case 3: return vietnamese ? "Hồng anh đào" : "Sakura Rose";
+            case 4: return vietnamese ? "Đỏ lửa" : "Crimson Fire";
+            default: return vietnamese ? "Xanh băng" : "Ice Cyan";
+        }
+    }
+
+    public static void drawRowAvatarAndRestore(View view, Canvas canvas) {
+        try {
+            if (view != null && canvas != null) {
+                float center = Math.round(28f * view.getResources().getDisplayMetrics().density) / 2f;
+                if (drawRing(view, canvas, center, center, center, ZaxorPrefs.AVATAR_COMET_CHAT)
+                        && view.isAttachedToWindow()) {
+                    view.postInvalidateDelayed(32);
+                }
+            }
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CHAT_AVATAR_COMET, TAG, "row comet draw failed", failure);
+        } finally {
+            if (canvas != null) canvas.restore();
+        }
+    }
+
+    public static void markListAvatar(View row, Object avatar) {
+        if (row == null || avatar == null) return;
+        LIST_AVATARS.put(avatar, new WeakReference<>(row));
+    }
+
+    public static void drawListAvatar(Object avatar, Canvas canvas, int width, int height) {
+        if (avatar == null || canvas == null || width <= 0 || height <= 0) return;
+        try {
+            WeakReference<View> reference = LIST_AVATARS.get(avatar);
+            View row = reference == null ? null : reference.get();
+            if (row == null) return;
+            float x = width / 2f;
+            float y = height / 2f;
+            if (drawRing(row, canvas, x, y, Math.min(x, y), ZaxorPrefs.AVATAR_COMET_LIST)
+                    && row.isAttachedToWindow()) {
+                row.postInvalidateDelayed(32);
+            }
+        } catch (Throwable failure) {
+            ZaxorLog.swallowedOnce(Patch.CHAT_AVATAR_COMET, TAG, "list comet draw failed", failure);
+        }
+    }
+
+    public static boolean isEnabled(Context context) {
+        return ZaxorPrefs.bool(context, ZaxorPrefs.AVATAR_COMET_ENABLED, true);
+    }
+
+    private static boolean drawRing(View view, Canvas canvas, float centerX, float centerY, float halfSize,
+            String subKey) {
+        if (!view.isShown()) return false;
+        Context context = view.getContext();
+        SharedPreferences prefs = ZaxorPrefs.of(context);
+        if (!prefs.getBoolean(ZaxorPrefs.AVATAR_COMET_ENABLED, true)
+                || !prefs.getBoolean(subKey, true)) {
+            return false;
+        }
+        int color = clampColor(ZaxorPrefs.integer(context, ZaxorPrefs.AVATAR_COMET_COLOR, 0));
+        float density = view.getResources().getDisplayMetrics().density;
+        float radius = halfSize - density;
+        if (radius <= 0f) return false;
+
+        SweepGradient shader = SHADERS[color];
+        if (shader == null) {
+            int trail = COLORS[color][0];
+            shader = new SweepGradient(0f, 0f,
+                new int[] { 0, 0, trail & 0x26FFFFFF, trail, COLORS[color][1], 0 },
+                new float[] { 0f, 0.64f, 0.71f, 0.92f, 0.975f, 1f });
+            SHADERS[color] = shader;
+        }
+        boolean animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
+        float angle = animate ? (SystemClock.uptimeMillis() % 3200L) * (360f / 3200f) : 0f;
+        int checkpoint = canvas.save();
+        canvas.translate(centerX, centerY);
+        canvas.rotate(angle);
+        PAINT.setStyle(Paint.Style.STROKE);
+        PAINT.setStrokeWidth(1.6f * density);
+        PAINT.setShader(shader);
+        canvas.drawCircle(0f, 0f, radius, PAINT);
+        canvas.restoreToCount(checkpoint);
+        return animate;
+    }
+}

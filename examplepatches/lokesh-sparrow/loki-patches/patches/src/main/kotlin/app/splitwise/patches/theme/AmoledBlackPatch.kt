@@ -43,14 +43,19 @@ private const val ROOT_THEME = "Base.V24.Theme.Splitwise"
  */
 private val amoledOverlay = resourcePatch {
     execute {
-        val nightDirectories = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values-night") }
+        // Night styles are decoded on demand: the resource tree does not list them until something asks for them,
+        // so every candidate directory is opened and a missing file is skipped. Only a night directory may supply
+        // the overlay - reading the light theme would paint the light screens black - and its attributes are taken
+        // from that one directory, never merged with another configuration.
+        val directories = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values-night") }
             ?: emptyArray()
         var nightStyles: String? = null
-        val attributes = linkedSetOf<String>()
-        for (directory in nightDirectories) {
-            if (!directory.resolve("styles.xml").exists()) continue
+        var attributes = linkedSetOf<String>()
+        for (directory in directories) {
             val path = "res/${directory.name}/styles.xml"
-            document(path).use { document ->
+            val parsed = runCatching { document(path) }.getOrNull() ?: continue
+            val found = linkedSetOf<String>()
+            parsed.use { document ->
                 val styles = document.getElementsByTagName("style")
                 for (s in 0 until styles.length) {
                     val style = styles.item(s) as? Element ?: continue
@@ -60,11 +65,14 @@ private val amoledOverlay = resourcePatch {
                     val items = style.getElementsByTagName("item")
                     for (index in 0 until items.length) {
                         val item = items.item(index) as? Element ?: continue
-                        if (item.textContent.trim() == DARK_GREY) attributes += item.getAttribute("name")
+                        if (item.textContent.trim() == DARK_GREY) found += item.getAttribute("name")
                     }
                 }
             }
-            if (attributes.isNotEmpty() && nightStyles == null) nightStyles = path
+            if (found.size > attributes.size) {
+                attributes = found
+                nightStyles = path
+            }
         }
         val nightFile = nightStyles
         if (nightFile == null || attributes.isEmpty()) {

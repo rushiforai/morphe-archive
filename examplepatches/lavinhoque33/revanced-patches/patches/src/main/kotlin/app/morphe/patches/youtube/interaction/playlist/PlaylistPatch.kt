@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.interaction.playlist
@@ -14,6 +14,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.shared.misc.bridge.addBridge
+import app.morphe.patches.youtube.general.navigation.overrideNavigationFeatureFlag
 import app.morphe.patches.youtube.interaction.feedactions.FeedComponentHostTouchFingerprint
 import app.morphe.patches.youtube.interaction.feedactions.FeedComponentHostLayoutFingerprint
 import app.morphe.patches.youtube.utils.commandrouter.parseProtoInstructions
@@ -44,7 +45,7 @@ private const val COMPONENT_HOST_TOUCH_PARAMETERS =
 val playlistPatch = bytecodePatch(
     name = "Playlist improvements",
     description = "Adds options to widen playlist drag handles, reorder videos by long press, " +
-            "and hide removal confirmations.",
+            "hide removal confirmations, and restore the old button that opens the playlist below the player.",
 ) {
     dependsOn(
         sharedExtensionPatch,
@@ -172,6 +173,28 @@ val playlistPatch = bytecodePatch(
                 check-cast p1, $responseType
             """
         )
+
+        // endregion
+
+        // region Restore old playlist button.
+
+        // Newer targets read the flag inline in each class that uses it, such as the button, the panel of
+        // the playlist and the snackbar, so every read of it is overridden. Older targets never read it.
+        val hookedReads = PlaylistRoundButtonFeatureFlagFingerprint.matchAllOrNull().orEmpty().sumOf { match ->
+            match.method.overrideNavigationFeatureFlag(
+                PLAYLIST_ROUND_BUTTON_FEATURE_FLAG,
+                "$EXTENSION_CLASS->usePlaylistRoundButton(Z)Z"
+            )
+        }
+
+        if (hookedReads > 0) {
+            addPreference(arrayOf("PREFERENCE_SCREEN: FEED", "SETTINGS: PLAYLIST_RESTORE_OLD_BUTTON"))
+        } else {
+            printWarn(
+                "Playlist improvements: this version has no round playlist button, " +
+                    "\"Restore old playlist button\" is not available."
+            )
+        }
 
         // endregion
     }

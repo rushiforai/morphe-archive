@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.morphe.util.names.origDefiningClass
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origReturnType
 import app.morphe.util.names.origType
@@ -35,7 +36,7 @@ internal val BUILT_IN_THEME_NAMES = setOf("Dark Blue", "Night", "Blue", "Arctic 
 /** ThemeInfo.isDark: an instance check with no parameters that names every built-in day and night theme. */
 internal fun isThemeInfoDark(method: Method): Boolean {
     if (AccessFlags.STATIC.isSet(method.accessFlags) || method.origReturnType != "Z" || method.parameterTypes.isNotEmpty() ||
-        !method.origDefiningClass.startsWith("Lorg/telegram/")
+        !method.origDefiningClass.inTelegramPackage("Lorg/telegram/")
     ) return false
     return method.controlBody().mapNotNull { it.controlString() }.toSet().containsAll(BUILT_IN_THEME_NAMES)
 }

@@ -176,18 +176,97 @@ namespace PatchLab.SettingsUI {
           </div>
           <div class="pl-desc" style="margin-top:8px">Last backup: ${PatchLab.getPref("last_backup_path", "None")}</div>
         </div>`;
-      case "sync":
+      case "sync": {
+        const sp = PatchLab.getPref("sync_provider", "gdrive");
+        let providerBody = "";
+        if (sp === "gdrive" || sp === "onedrive") {
+          const isG = sp === "gdrive";
+          const st = PatchLab.callNative("getOAuthStatus", sp).data || {};
+          const connected = !!st.connected || PatchLab.hasSecret(isG ? "sync_gdrive_token" : "sync_onedrive_token");
+          const who = st.email || st.displayName || (connected ? "Cuenta conectada" : "Sin iniciar sesión");
+          const folderLabel = isG
+            ? (PatchLab.getPref("sync_gdrive_folder_name", "") || PatchLab.getPref("sync_gdrive_folder_id", "Sin seleccionar"))
+            : PatchLab.getPref("sync_onedrive_path", "ObsidianVault");
+          const gScope = PatchLab.getPref("oauth_gdrive_scope", "https://www.googleapis.com/auth/drive");
+          providerBody = `
+            <div class="pl-row">
+              <div><label>Cuenta ${isG ? "Google" : "Microsoft"}</label><div class="pl-desc">${who}${st.hasRefreshToken ? " · Auto-refresh activo" : ""}</div></div>
+              <span class="pl-badge">${connected ? "CONECTADO" : "DESCONECTADO"}</span>
+            </div>
+            <div class="pl-row">
+              <div><label>Carpeta de bóveda remota</label><div class="pl-desc">${folderLabel}</div></div>
+              <button class="pl-btn-sec" data-pl-action="sync_browse_folder">Explorar / Crear carpeta</button>
+            </div>
+            <div class="pl-row">
+              <div><label>OAuth 2.0 Client ID (${isG ? "Google Cloud Desktop App" : "Azure App ID"})</label><div class="pl-desc">Requerido para iniciar sesión con navegador del sistema (PKCE en 127.0.0.1, sin depender de la firma del APK).</div></div>
+              <input class="pl-input" style="max-width:220px" data-pl-str="oauth_${sp}_client_id" value="${PatchLab.getPref(`oauth_${sp}_client_id`, st.clientId || "")}" placeholder="${isG ? "xxxx.apps.googleusercontent.com" : "xxxxxxxx-xxxx-..."}"/>
+            </div>
+            ${isG ? `<div class="pl-row">
+              <div><label>OAuth Client Secret (opcional Desktop App)</label><div class="pl-desc">${PatchLab.hasSecret("oauth_gdrive_client_secret") ? "Guardado en Android Keystore" : "Solo necesario si usas un cliente Google Desktop"}</div></div>
+              <input type="password" class="pl-input" style="max-width:190px" id="pl-oauth-secret" placeholder="GOCSPX-..."/>
+            </div>
+            <div class="pl-row">
+              <div><label>Permiso de Google Drive</label></div>
+              <select class="pl-select" style="max-width:220px" data-pl-str="oauth_gdrive_scope">
+                <option value="https://www.googleapis.com/auth/drive" ${gScope === "https://www.googleapis.com/auth/drive" ? "selected" : ""}>Explorar cualquier carpeta (drive)</option>
+                <option value="https://www.googleapis.com/auth/drive.file" ${gScope === "https://www.googleapis.com/auth/drive.file" ? "selected" : ""}>Solo carpetas creadas aquí (drive.file)</option>
+              </select>
+            </div>` : ""}
+            <div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">
+              <button class="pl-btn" data-pl-action="oauth_signin">${isG ? "Iniciar sesión con Google" : "Iniciar sesión con Microsoft"}</button>
+              ${isG ? `<button class="pl-btn-sec" data-pl-action="save_oauth_secret">Guardar Secret</button>` : ""}
+              ${connected ? `<button class="pl-btn-danger" data-pl-action="oauth_signout">Cerrar sesión</button>` : ""}
+            </div>`;
+        } else if (sp === "webdav") {
+          providerBody = `
+            <div class="pl-row"><div><label>WebDAV URL</label></div><input class="pl-input" style="max-width:230px" data-pl-str="sync_webdav_url" value="${PatchLab.getPref("sync_webdav_url", "")}" placeholder="https://cloud.example.com/remote.php/dav/files/user/Obsidian"/></div>
+            <div class="pl-row"><div><label>Usuario</label></div><input class="pl-input" style="max-width:190px" id="pl-webdav-user" value="${PatchLab.getPref("sync_webdav_user", "")}"/></div>
+            <div class="pl-row"><div><label>Contraseña (Android Keystore)</label><div class="pl-desc">${PatchLab.hasSecret("sync_webdav_basic") ? "Credenciales guardadas en Keystore" : "No configurado"}</div></div><input type="password" class="pl-input" style="max-width:190px" id="pl-webdav-pass" placeholder="App password"/></div>
+            <div style="margin:8px 0"><button class="pl-btn-sec" data-pl-action="save_webdav_creds">Guardar credenciales en Keystore</button></div>`;
+        } else if (sp === "github") {
+          const st = PatchLab.callNative("getOAuthStatus", "github").data || {};
+          const connected = !!st.connected || PatchLab.hasSecret("sync_github_token");
+          const who = st.email || st.displayName || (connected ? "Cuenta GitHub conectada" : "Sin iniciar sesión");
+          providerBody = `
+            <div class="pl-row">
+              <div><label>Cuenta GitHub</label><div class="pl-desc">${who}</div></div>
+              <span class="pl-badge">${connected ? "CONECTADO" : "DESCONECTADO"}</span>
+            </div>
+            <div class="pl-row">
+              <div><label>Repositorio (owner/repo)</label><div class="pl-desc">${PatchLab.getPref("sync_github_repo", "Sin seleccionar")} · Rama: ${PatchLab.getPref("sync_github_branch", "main")}</div></div>
+              <button class="pl-btn-sec" data-pl-action="sync_browse_github">Explorar / Crear repo</button>
+            </div>
+            <div class="pl-row">
+              <div><label>GitHub OAuth App Client ID</label><div class="pl-desc">Inicia sesión abriendo GitHub en el navegador (Device Flow, sin client_secret ni redirect URI).</div></div>
+              <input class="pl-input" style="max-width:210px" data-pl-str="oauth_github_client_id" value="${PatchLab.getPref("oauth_github_client_id", st.clientId || "")}" placeholder="Ov23li..."/>
+            </div>
+            <div style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap">
+              <button class="pl-btn" data-pl-action="oauth_signin">Iniciar sesión con GitHub</button>
+              ${connected ? `<button class="pl-btn-danger" data-pl-action="oauth_signout">Cerrar sesión</button>` : ""}
+            </div>
+            <div class="pl-row"><div><label>O usar Token PAT manual (Android Keystore)</label><div class="pl-desc">${PatchLab.hasSecret("sync_github_token") ? "Guardado en Keystore" : "Opcional"}</div></div><input type="password" class="pl-input" style="max-width:190px" id="pl-sync-token" placeholder="ghp_... / github_pat_..."/></div>
+            <div style="margin:6px 0"><button class="pl-btn-sec" data-pl-action="save_sync_token">Guardar PAT en Keystore</button></div>`;
+        } else {
+          const prefPrefix = sp === "s3" ? "sync_s3" : (sp === "p2p" ? "sync_p2p" : "sync_selfhosted");
+          providerBody = `
+            <div class="pl-row"><div><label>Endpoint URL</label></div><input class="pl-input" style="max-width:230px" data-pl-str="${prefPrefix}_url" value="${PatchLab.getPref(prefPrefix + "_url", "")}" placeholder="https://..."/></div>
+            <div class="pl-row"><div><label>Bearer Token (Android Keystore)</label><div class="pl-desc">${PatchLab.hasSecret(prefPrefix + "_token") ? "Guardado en Keystore" : "No configurado"}</div></div><input type="password" class="pl-input" style="max-width:190px" id="pl-sync-token" placeholder="Token"/></div>
+            <div style="margin:8px 0"><button class="pl-btn-sec" data-pl-action="save_sync_token">Guardar Token en Keystore</button></div>`;
+        }
         return `<div class="pl-card"><h3>Independent Sync Engine</h3>
-          <div class="pl-row"><div><label>Provider</label></div><select class="pl-select" style="max-width:190px" data-pl-str="sync_provider">
-            ${["gdrive", "onedrive", "webdav", "github", "s3", "selfhosted", "p2p"].map((id) => `<option value="${id}" ${PatchLab.getPref("sync_provider", "webdav") === id ? "selected" : ""}>${id.toUpperCase()}</option>`).join("")}
+          <div class="pl-row"><div><label>Proveedor</label></div><select class="pl-select" style="max-width:200px" data-pl-str="sync_provider">
+            ${[["gdrive", "Google Drive"], ["onedrive", "OneDrive"], ["webdav", "WebDAV / Nextcloud"], ["github", "GitHub Repo"], ["s3", "S3 Compatible"], ["selfhosted", "Self-Hosted REST"], ["p2p", "Peer-to-Peer LAN"]].map(([id, lbl]) => `<option value="${id}" ${sp === id ? "selected" : ""}>${lbl}</option>`).join("")}
           </select></div>
-          <div class="pl-row"><div><label>Google Drive Folder ID</label></div><input class="pl-input" style="max-width:220px" data-pl-str="sync_gdrive_folder_id" value="${PatchLab.getPref("sync_gdrive_folder_id", "")}"/></div>
-          <div class="pl-row"><div><label>WebDAV / Self-Hosted URL</label></div><input class="pl-input" style="max-width:220px" data-pl-str="sync_webdav_url" value="${PatchLab.getPref("sync_webdav_url", "")}"/></div>
-          <div class="pl-row"><div><label>GitHub Repo (owner/repo)</label></div><input class="pl-input" style="max-width:220px" data-pl-str="sync_github_repo" value="${PatchLab.getPref("sync_github_repo", "")}"/></div>
+          ${providerBody}
           ${toggleRow("sync_wifi_only", "Wi-Fi Only Policy", "Pausa sincronización en redes medidas.", false)}
           ${toggleRow("sync_battery_guard", "Battery Guard (<15%)", "Pausa sincronización con batería crítica.", true)}
-          <div style="margin-top:8px"><button class="pl-btn" data-pl-action="run_sync">Sync Now</button></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button class="pl-btn-sec" data-pl-action="test_sync">Probar conexión</button>
+            <button class="pl-btn" data-pl-action="run_sync">Sincronizar ahora</button>
+          </div>
+          <pre id="pl-sync-out" style="font-size:11px;margin-top:8px;white-space:pre-wrap;color:#86efac"></pre>
         </div>`;
+      }
       case "ai":
         return `<div class="pl-card"><h3>PatchLab AI Gateway</h3>
           <div class="pl-row"><div><label>Active Provider</label></div><select class="pl-select" style="max-width:190px" data-pl-str="ai_active_profile">
@@ -302,7 +381,7 @@ namespace PatchLab.SettingsUI {
           const k = (el as HTMLElement).dataset.plStr!;
           PatchLab.setPref(k, (el as HTMLInputElement).value);
           PatchLab.Layout.applyAll();
-          if (k === "ai_active_profile") render();
+          if (k === "ai_active_profile" || k === "sync_provider") render();
         });
       });
       content.querySelectorAll("[data-pl-num]").forEach((el) => {
@@ -324,7 +403,59 @@ namespace PatchLab.SettingsUI {
             await PatchLab.Storage.runQuickBackup(pass, act === "backup_inc");
             render();
           } else if (act === "run_sync") {
-            await PatchLab.Sync.runSync();
+            const out = content.querySelector("#pl-sync-out") as HTMLElement;
+            if (out) out.textContent = "Sincronizando...";
+            const r = await PatchLab.Sync.runSync();
+            if (out) out.textContent = JSON.stringify(r, null, 2);
+          } else if (act === "test_sync") {
+            const out = content.querySelector("#pl-sync-out") as HTMLElement;
+            if (out) out.textContent = "Probando conexión...";
+            const r = await PatchLab.Sync.testSyncConnection();
+            if (out) out.textContent = (r.ok ? "OK: " : "ERROR: ") + r.detail;
+          } else if (act === "oauth_signin") {
+            const sp: string = PatchLab.getPref("sync_provider", "gdrive");
+            const cidInput = (content.querySelector(`[data-pl-str="oauth_${sp}_client_id"]`) as HTMLInputElement)?.value.trim();
+            if (cidInput) PatchLab.setPref(`oauth_${sp}_client_id`, cidInput);
+            const cid = cidInput || PatchLab.getPref(`oauth_${sp}_client_id`, "").trim();
+            const secretInput = (content.querySelector("#pl-oauth-secret") as HTMLInputElement)?.value.trim();
+            if (secretInput) PatchLab.setSecret(`oauth_${sp}_client_secret`, secretInput);
+            const scope = sp === "gdrive" ? PatchLab.getPref("oauth_gdrive_scope", "https://www.googleapis.com/auth/drive") : "";
+            const r = PatchLab.callNative("startOAuthSignIn", sp, cid, scope);
+            const out = content.querySelector("#pl-sync-out") as HTMLElement;
+            if (!r.ok) {
+              if (out) out.textContent = "Error: " + r.error;
+              PatchLab.notify("Error OAuth: " + r.error);
+            } else if (out) {
+              out.textContent = "Navegador abierto. Completa el inicio de sesión para volver automáticamente a Obsidian...";
+            }
+          } else if (act === "save_oauth_secret") {
+            const sp = PatchLab.getPref("sync_provider", "gdrive");
+            const sec = (content.querySelector("#pl-oauth-secret") as HTMLInputElement)?.value.trim();
+            if (sec) { PatchLab.setSecret(`oauth_${sp}_client_secret`, sec); PatchLab.notify("Client Secret guardado en Android Keystore"); render(); }
+          } else if (act === "oauth_signout") {
+            const sp = PatchLab.getPref("sync_provider", "gdrive");
+            PatchLab.callNative("signOutOAuth", sp);
+            PatchLab.notify("Sesión cerrada");
+            render();
+          } else if (act === "sync_browse_folder") {
+            const sp = PatchLab.getPref("sync_provider", "gdrive") as "gdrive" | "onedrive";
+            PatchLab.Sync.openRemoteFolderPickerModal(sp, () => render());
+          } else if (act === "sync_browse_github") {
+            PatchLab.Sync.openGitHubRepoPickerModal(() => render());
+          } else if (act === "save_webdav_creds") {
+            const u = (content.querySelector("#pl-webdav-user") as HTMLInputElement)?.value.trim() || "";
+            const p = (content.querySelector("#pl-webdav-pass") as HTMLInputElement)?.value || "";
+            PatchLab.setPref("sync_webdav_user", u);
+            if (u && p) {
+              PatchLab.setSecret("sync_webdav_basic", btoa(unescape(encodeURIComponent(`${u}:${p}`))));
+              PatchLab.notify("Credenciales WebDAV guardadas en Keystore");
+              render();
+            }
+          } else if (act === "save_sync_token") {
+            const sp = PatchLab.getPref("sync_provider", "github");
+            const tok = (content.querySelector("#pl-sync-token") as HTMLInputElement)?.value.trim();
+            const key = sp === "github" ? "sync_github_token" : (sp === "s3" ? "sync_s3_token" : (sp === "p2p" ? "sync_p2p_token" : "sync_selfhosted_token"));
+            if (tok) { PatchLab.setSecret(key, tok); PatchLab.notify("Token guardado en Android Keystore"); render(); }
           } else if (act === "save_ai_key") {
             const k = (content.querySelector("#pl-ai-key") as HTMLInputElement)?.value.trim();
             if (k) { PatchLab.setSecret(PatchLab.AI.getActiveProfile().secretKey, k); PatchLab.notify("API key saved in Android Keystore"); render(); }
@@ -365,7 +496,20 @@ namespace PatchLab.SettingsUI {
         });
       });
     };
-    backdrop.querySelector("#pl-set-close")!.addEventListener("click", () => backdrop.remove());
+    const onOAuthEvent = (e: any) => {
+      if (activeCat !== "sync") return;
+      if (e?.detail?.type === "oauth_device_code") {
+        const out = content.querySelector("#pl-sync-out") as HTMLElement;
+        if (out) out.textContent = `Código GitHub: ${e.detail.userCode}\nIngrésalo en el navegador (${e.detail.verificationUri}) para autorizar automáticamente.`;
+        return;
+      }
+      render();
+    };
+    window.addEventListener("patchlab-oauth-updated", onOAuthEvent);
+    backdrop.querySelector("#pl-set-close")!.addEventListener("click", () => {
+      window.removeEventListener("patchlab-oauth-updated", onOAuthEvent);
+      backdrop.remove();
+    });
     render();
   }
 

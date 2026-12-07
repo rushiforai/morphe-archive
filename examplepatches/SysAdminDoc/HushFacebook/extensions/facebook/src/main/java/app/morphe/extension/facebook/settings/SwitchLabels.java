@@ -205,6 +205,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_LIVE_COMMENT_BAR) return L10n.t("Hide the live video comment bar");
         if (setting == Settings.OPEN_REPLY_THREADS) return L10n.t("Open every reply thread");
         if (setting == Settings.LOAD_WHOLE_REPLY_THREADS) return L10n.t("Load whole reply threads");
+        if (setting == Settings.SHOW_HIDDEN_COMMENTS) return L10n.t("Show hidden comments");
         if (setting == Settings.HIDE_REPLIES_BUTTON) return L10n.t("Hide replies button");
         if (setting == Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES) return L10n.t("Tap anywhere on View more replies");
         if (setting == Settings.HIDE_POST_COMMENT_PREVIEWS) return L10n.t("Hide comments under posts");
@@ -437,6 +438,7 @@ final class SwitchLabels {
         if (setting == Settings.SHARE_TO_CHATS) return L10n.t("Share to Facebook chats");
         if (setting == Settings.SAVED_SHORTCUT) return L10n.t("Saved shortcut");
         if (setting == Settings.WATCH_HISTORY_SHORTCUT) return L10n.t("Watch history shortcut");
+        if (setting == Settings.LIKES_SHORTCUT) return L10n.t("Likes and reactions shortcut");
         if (setting == Settings.FREE_STUFF_SHORTCUT) return L10n.t("Free stuff shortcut");
         if (setting == Settings.SETTINGS_SHORTCUT) return L10n.t("Settings shortcut on the app icon");
         if (setting == Settings.SETTINGS_LOGO_PRESS) return L10n.t("Open settings from the logo");
@@ -521,6 +523,7 @@ final class SwitchLabels {
         if (setting == Settings.HOME_TAB_SETTINGS) return L10n.t("Hold the Home tab for Hushfacebook settings");
         if (setting == Settings.HOME_TAB_POST_AGE) return L10n.t("Hold the Home tab to pick a post age");
         if (setting == Settings.TRANSLUCENT_BARS) return L10n.t("See-through bars");
+        if (setting == Settings.FEED_BEHIND_STATUS_BAR) return L10n.t("Feed behind the status bar");
         if (setting == Settings.ROUNDED_TAB_BAR) return L10n.t("Rounded tab bar");
         if (setting == Settings.GLASS_TAB_BAR) return L10n.t("Glass tab bar");
         if (setting == Settings.HIDE_STATUS_BAR) return L10n.t("Hide the status bar");

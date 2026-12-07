@@ -27,21 +27,15 @@ import dev.filmcraft.patches.shared.Constants
 private const val LICENSE_CLIENT = "Lcom/pairip/licensecheck/LicenseClient;"
 private const val LICENSE_STATE = "Lcom/pairip/licensecheck/LicenseClient\$LicenseCheckState;"
 
-@Suppress("unused")
-val pairIpCompatibilityPatch = patch(
-    name = "[REQUIRED] Disable PairIP license check",
-    description = "Disables PairIP license and integrity checks for re-signed NeoFilm 1.6.5 installations.",
-    default = false,
-) {
-    compatibleWith(Constants.COMPATIBILITY_NEOFILM)
-
+/**
+ * Shared internal startup compatibility patch that disables PairIP license and
+ * installer checks on re-signed NeoFilm installations across all targeted versions.
+ */
+internal val pairIpCompatibilityPatch = patch {
     execute {
         val target = packageMetadata
-        if (target.packageName != Constants.NEOFILM_PACKAGE_NAME ||
-            target.versionName != Constants.NEOFILM_VERSION ||
-            target.versionCode != Constants.NEOFILM_VERSION_CODE.toString()
-        ) {
-            throw PatchException("PairIP compatibility requires NeoFilm 1.6.5 (version code 52).")
+        if (target.packageName != Constants.NEOFILM_PACKAGE_NAME) {
+            throw PatchException("PairIP compatibility requires NeoFilm (${Constants.NEOFILM_PACKAGE_NAME}).")
         }
 
         val licenseClient = mutableClassDefBy(LICENSE_CLIENT)
@@ -68,7 +62,10 @@ val pairIpCompatibilityPatch = patch(
         val licenseCallbacks = listOf(
             "connectToLicensingService",
             "lambda\$retryOrThrow\$0",
+            "onLicenseCheckTimeout",
             "processResponse",
+            "startErrorDialogActivity",
+            "startLicenseActivity",
             "startPaywallActivity",
             "validateResponse",
         )
@@ -78,6 +75,8 @@ val pairIpCompatibilityPatch = patch(
         licenseClient.replacePairIpMethod("performLocalInstallerCheck", "Z", "const/4 v0, 0x1\nreturn v0", 1)
         licenseClient.disableRepeatedChecks()
 
+        mutableClassDefByOrNull("Lcom/pairip/licensecheck/LicenseResponseHelper;")
+            ?.replacePairIpMethod("validateResponse", "V", "return-void")
         mutableClassDefByOrNull("Lcom/pairip/licensecheck/ResponseValidator;")
             ?.replacePairIpMethod("validateResponse", "V", "return-void")
         mutableClassDefByOrNull("Lcom/pairip/SignatureCheck;")?.apply {

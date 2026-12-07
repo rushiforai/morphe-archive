@@ -2,7 +2,7 @@
   "private": true,
   "description": "rea, pinned and bumped by hand: just setup-rea installs it and re-syncs the vendored skill.",
   "dependencies": {
-    "node": "24.22.2",
+    "node": "26.14.0",
     "rea-agents": "7.0.0"
   },
   "allowScripts": {

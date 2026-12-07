@@ -10,11 +10,14 @@ import io.github.sabopura.violatv.core.Guard;
 
 /**
  * Twitch's GQL as the player features ask it: without the account (only the app's public Client-ID, as the
- * stitched ads' second session asks), off the main thread, with the answer back on the main thread.
+ * stitched ads' second session asks), off the main thread, with the answer back on the main thread. An answer longer
+ * than [MOST_BYTES] is not read, and counts as none.
  */
 final class Gql {
     /** One thread for every ask, started at the first. */
     static Executor io = Executors.newSingleThreadExecutor();
+    /** The longest answer read; the player features' answers are a few kilobytes. */
+    static final int MOST_BYTES = 1 << 20;
     /** Where answers go: the main thread, as views and notes need. */
     static Executor main = work -> OnScreen.main().post(work);
 
@@ -40,7 +43,7 @@ final class Gql {
             T answer = null;
             try {
                 String body = new JSONObject().put("query", query).put("variables", new JSONObject().put(name, value)).toString();
-                answer = read.from(new JSONObject(StitchedAds.fetchText(StitchedAds.GQL, body)).getJSONObject("data"));
+                answer = read.from(new JSONObject(StitchedAds.fetchText(StitchedAds.GQL, body, MOST_BYTES)).getJSONObject("data"));
             } catch (Exception unanswered) {
                 // A slow or refused network is the viewer's to retry; it is no failure of the feature.
             }

@@ -246,6 +246,7 @@ object MediaCompressor {
             }
             val lossy = if (transparent) {
                 extension = "webp"; outMime = "image/webp"
+                @Suppress("DEPRECATION")
                 if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
             } else Bitmap.CompressFormat.JPEG
             if (bytes == null) {
@@ -357,7 +358,7 @@ object MediaCompressor {
                         try {
                             if (encodedInfo.size > 0 && encodedInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 check(muxerStarted) { "Encoder output missing format" }
-                                val buffer = active.getOutputBuffer(index)!!
+                                val buffer = active.getOutputBuffer(index) ?: throw IllegalStateException("Encoder output buffer null")
                                 buffer.position(encodedInfo.offset)
                                 buffer.limit(encodedInfo.offset + encodedInfo.size)
                                 encodedInfo.presentationTimeUs = Math.max(0L, encodedInfo.presentationTimeUs)
@@ -379,7 +380,7 @@ object MediaCompressor {
                 drainEncoder(false)
                 val index = active.dequeueInputBuffer(10000)
                 if (index < 0) { drainEncoder(true); continue }
-                val buffer = active.getInputBuffer(index)!!
+                val buffer = active.getInputBuffer(index) ?: continue
                 buffer.clear()
                 val bytesPerFrame = 2 * channels
                 val take = (Math.min(buffer.remaining(), length - position) / bytesPerFrame) * bytesPerFrame
@@ -508,7 +509,7 @@ object MediaCompressor {
             val channels = if (sourceChannels == 2 && available >= 80000) 2 else 1
             val bitrate = Math.min(available, if (channels == 2) 256000 else 160000)
             require(bitrate >= 24000) { "Too long to fit" }
-            val mime = inputFormat.getString(MediaFormat.KEY_MIME)!!
+            val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: throw IllegalArgumentException("Missing audio MIME type")
             inputFormat.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             decoder = MediaCodec.createDecoderByType(mime)
             decoder.configure(inputFormat, null, null, 0)
@@ -527,18 +528,20 @@ object MediaCompressor {
                 if (!inputDone) {
                     val index = activeDecoder.dequeueInputBuffer(0)
                     if (index >= 0) {
-                        val buffer = activeDecoder.getInputBuffer(index)!!
-                        buffer.clear()
-                        val read = extractor.readSampleData(buffer, 0)
-                        if (read < 0) {
-                            activeDecoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                            inputDone = true
-                        } else {
-                            activeDecoder.queueInputBuffer(index, 0, read, Math.max(0L, extractor.sampleTime), 0)
-                            extractor.advance()
-                            inputDone = false
+                        val buffer = activeDecoder.getInputBuffer(index)
+                        if (buffer != null) {
+                            buffer.clear()
+                            val read = extractor.readSampleData(buffer, 0)
+                            if (read < 0) {
+                                activeDecoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                                inputDone = true
+                            } else {
+                                activeDecoder.queueInputBuffer(index, 0, read, Math.max(0L, extractor.sampleTime), 0)
+                                extractor.advance()
+                                inputDone = false
+                            }
+                            fed = true
                         }
-                        fed = true
                     }
                 }
                 val index = activeDecoder.dequeueOutputBuffer(decodedInfo, if (fed) 0 else 10000)
@@ -562,13 +565,16 @@ object MediaCompressor {
                     try {
                         if (decodedInfo.size > 0 && decodedInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                             check(st.outRate > 0) { "Decoder output missing format" }
-                            val buffer = activeDecoder.getOutputBuffer(index)!!.duplicate()
-                            buffer.position(decodedInfo.offset)
-                            buffer.limit(decodedInfo.offset + decodedInfo.size)
-                            val raw = ByteArray(decodedInfo.size)
-                            buffer.get(raw)
-                            pcmBytes = st.convert(raw, raw.size)
-                            pcmLength = pcmBytes.size
+                            val rawOut = activeDecoder.getOutputBuffer(index)
+                            if (rawOut != null) {
+                                val buffer = rawOut.duplicate()
+                                buffer.position(decodedInfo.offset)
+                                buffer.limit(decodedInfo.offset + decodedInfo.size)
+                                val raw = ByteArray(decodedInfo.size)
+                                buffer.get(raw)
+                                pcmBytes = st.convert(raw, raw.size)
+                                pcmLength = pcmBytes.size
+                            }
                         }
                         decodedDone = decodedInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     } finally { activeDecoder.releaseOutputBuffer(index, false) }

@@ -1,3 +1,11 @@
+## [1.5.3](https://github.com/richomeless/x-swipe-patch/compare/v1.5.2...v1.5.3) (2026-12-06)
+
+## [1.5.2](https://github.com/richomeless/x-swipe-patch/compare/v1.5.1...v1.5.2) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* support X 12.48.1 ([0655d69](https://github.com/richomeless/x-swipe-patch/commit/0655d69623b7eda2ec39a92c6529a700a7761cb1))
+
 ## [1.5.1](https://github.com/richomeless/x-swipe-patch/compare/v1.5.0...v1.5.1) (2026-12-03)
 
 ## [1.5.0](https://github.com/richomeless/x-swipe-patch/compare/v1.4.2...v1.5.0) (2026-12-03)

@@ -139,7 +139,7 @@ public class ClipDownloadTest {
         notice = mockStatic(Notice.class, CALLS_REAL_METHODS);
         notice.when(() -> Notice.show(any(), anyString(), anyString())).thenAnswer(call -> notes.add(call.getArgument(1)));
         gql = mockStatic(StitchedAds.class);
-        gql.when(() -> StitchedAds.fetchText(anyString(), anyString())).thenAnswer(call -> {
+        gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), eq(Gql.MOST_BYTES))).thenAnswer(call -> {
             asked.add(call.getArgument(1));
             if (answer == null) throw new IOException("offline");
             return answer;
@@ -341,6 +341,28 @@ public class ClipDownloadTest {
         assertEquals("clip.mp4", ClipDownload.fileName("", "", "<>"));
         String longTitle = new String(new char[300]).replace((char) 0, (char) 120);
         assertEquals(124, ClipDownload.fileName("", longTitle, "slug").length());
+        // A long Japanese title is cut by bytes (3 each), at a whole character, and the slug stays (QA 1.1.0, R1-15).
+        String japanese = new String(new char[100]).replace((char) 0, 'あ') + "😀";
+        String name = ClipDownload.fileName("チャンネル", japanese, "SlugThatTellsClipsApart");
+        assertTrue(name.endsWith(" - SlugThatTellsClipsApart.mp4"));
+        assertTrue(name.startsWith("チャンネル - あ"));
+        assertTrue(name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 124);
+        assertFalse(name.contains("�"));
+    }
+
+    @Test
+    public void theNoticeShowsTheTitleWithoutItsSteeringCharacters() {
+        // The review of R1a: the file's name was cleaned, and the download's notice still showed the title as it came.
+        try (MockedConstruction<DownloadManager.Request> requests = mockConstruction(DownloadManager.Request.class)) {
+            ClipDownload.save(context, "https://clips.example/a.mp4", "a.mp4", "funny\u202Egpj.exe");
+            verify(requests.constructed().get(0)).setTitle("funny gpj.exe");
+        }
+    }
+
+    /** A title's invisible characters that steer how a name reads don't reach the file's name (QA 1.1.0, R1a-8). */
+    @Test
+    public void aTitleCannotDisguiseTheFilesName() {
+        assertEquals("ch - funny gpj.exe - slug.mp4", ClipDownload.fileName("ch\u200E", "funny\u202Egpj.exe\u2066", "slug\u2028\u0085"));
     }
 
     @Test

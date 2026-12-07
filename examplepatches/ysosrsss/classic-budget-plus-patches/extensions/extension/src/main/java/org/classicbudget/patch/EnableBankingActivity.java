@@ -194,6 +194,7 @@ public final class EnableBankingActivity extends Activity {
         note(tr("Downloading reads transactions from the bank. The key stays in the Android keystore on this phone.", "Pobieranie odczytuje operacje z banku. Klucz pozostaje w sejfie Androida na tym telefonie."));
         button(tr("Notification profiles…", "Profile powiadomień…"), () -> startActivity(new Intent(this, AlertProfilesActivity.class)));
         if (store != null && !connections.isEmpty()) renderImportOptions(store);
+        renderGuide(connections);
         heading(tr("1. This phone's key", "1. Klucz tego telefonu"));
         if (!EnableBankingStore.hasKey()) {
             button(tr("Create key", "Utwórz klucz"), () -> work(tr("Creating the key (up to a minute)…", "Tworzenie klucza (do minuty)…"), () -> {
@@ -294,6 +295,74 @@ public final class EnableBankingActivity extends Activity {
             button(tr("Save downloaded transactions to a file…", "Zapisz pobrane operacje do pliku…"), this::chooseExportFile);
             note(tr("A JSON file with the last 30 days of all connected accounts, as the bank sent them, ", "Plik JSON z ostatnich 30 dni wszystkich połączonych rachunków, w postaci podanej przez bank, ")
                 + tr("to work out a bank profile. It contains no key and no consent. The budget does not change.", "do ustalenia profilu banku. Nie zawiera klucza ani zgody. Budżet pozostaje bez zmian."));
+        }
+    }
+
+    // ---------------------------------------------------------------- setup guide
+
+    static final String CONTROL_PANEL = "https://enablebanking.com/cp/applications";
+    static final String LINKED_ACCOUNTS_DOCS = "https://enablebanking.com/docs/api/linked-accounts/";
+    private boolean guideExpanded;
+
+    /**
+     * The one-time setup in order, with what this phone can tell about each step (✓ done, ○ to do, · checked only in
+     * the control panel). Open until the first bank is connected, then folded behind one button. The sections below
+     * stay the place where each step is done.
+     */
+    private void renderGuide(Map<String, Object> connections) {
+        boolean open = connections.isEmpty() || guideExpanded;
+        if (!connections.isEmpty()) {
+            button(guideExpanded ? tr("Hide the setup guide", "Ukryj instrukcję konfiguracji") : tr("Setup guide, step by step", "Instrukcja konfiguracji krok po kroku"), () -> {
+                guideExpanded = !guideExpanded;
+                render();
+            });
+        }
+        if (!open) return;
+        heading(tr("Setup guide", "Instrukcja konfiguracji"));
+        note(tr("Enable Banking lets you read your own EU bank accounts for personal use. You register your own application once; "
+            + "nobody else gets access, and the budget changes only after you review and save. About 15 minutes.",
+            "Enable Banking pozwala odczytywać własne rachunki w bankach UE do użytku osobistego. Raz rejestrujesz własną aplikację; "
+            + "nikt inny nie dostaje dostępu, a budżet zmienia się dopiero po przeglądzie i zapisie. Około 15 minut."));
+        boolean key = EnableBankingStore.hasKey();
+        boolean id = !EnableBankingStore.appId(this).isEmpty();
+        boolean bank = !connections.isEmpty();
+        step(key || id || bank, tr("Create a free account at enablebanking.com and sign in to the control panel.",
+            "Załóż bezpłatne konto na enablebanking.com i zaloguj się do panelu."));
+        button(tr("Open the Enable Banking control panel", "Otwórz panel Enable Banking"), () -> open(CONTROL_PANEL));
+        step(key, tr("Section 1 below: Create key, then Copy public certificate. The private key never leaves this phone.",
+            "Sekcja 1 niżej: Utwórz klucz, potem Kopiuj certyfikat publiczny. Klucz prywatny nie opuszcza telefonu."));
+        step(id, tr("In the panel: API applications → add an application, environment Production, “Generate outside the browser and import public certificate”, "
+            + "paste the certificate and set the Redirect URL to the return address:",
+            "W panelu: API applications → dodaj aplikację, środowisko Production, „Generate outside the browser and import public certificate”, "
+            + "wklej certyfikat i jako Redirect URL wpisz adres powrotu:"));
+        note(EnableBankingStore.redirect(this));
+        button(tr("Copy the return address", "Kopiuj adres powrotu"), () -> {
+            copy(tr("Return address", "Adres powrotu"), EnableBankingStore.redirect(this));
+            toast(tr("Return address copied. Paste it as the Redirect URL.", "Skopiowano adres powrotu. Wklej go jako Redirect URL."));
+        });
+        stepUnknown(tr("Still in the panel: Activate by linking accounts. Choose your bank and country and allow your own accounts (repeat for each bank).",
+            "Nadal w panelu: Activate by linking accounts. Wybierz bank i kraj i zezwól na dostęp do własnych rachunków (dla każdego banku osobno)."));
+        button(tr("How linking accounts works (Enable Banking)", "Jak działa powiązanie rachunków (Enable Banking)"), () -> open(LINKED_ACCOUNTS_DOCS));
+        step(id, tr("Section 2 below: paste the application ID (UUID) from the panel and tap Save and check.",
+            "Sekcja 2 niżej: wklej identyfikator aplikacji (UUID) z panelu i wybierz Zapisz i sprawdź."));
+        step(bank, tr("Section 3 below: Add bank, the same country and bank, and give consent for the same accounts. Then tap the bank and assign each account to a YNAB account.",
+            "Sekcja 3 niżej: Dodaj bank, ten sam kraj i bank, i udziel zgody na te same rachunki. Potem dotknij banku i przypisz każdy rachunek do konta YNAB."));
+    }
+
+    private void step(boolean done, String text) {
+        note((done ? "✓ " : "○ ") + text);
+    }
+
+    private void stepUnknown(String text) {
+        note("· " + text);
+    }
+
+    private void open(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (RuntimeException none) {
+            copy("URL", url);
+            toast(tr("No browser found. The address was copied: ", "Brak przeglądarki. Skopiowano adres: ") + url);
         }
     }
 
@@ -1482,7 +1551,9 @@ public final class EnableBankingActivity extends Activity {
     private void renderReviewLine(Line line, BankImportStore store, Button save, TextView hiddenSelected) {
         LinearLayout item = new LinearLayout(this);
         item.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        item.setPadding(0, dp(5), 0, dp(5));
+        // The same card as in "To review" (notifications), so both inboxes read the same way.
+        item.setBackground(AddonTheme.cardSurface(this));
+        item.setPadding(0, dp(6), dp(4), dp(6));
         if (line.canMark()) {
             CheckBox check = new CheckBox(this);
             check.setContentDescription(tr("Select transaction · ", "Zaznacz operację · ") + reviewName(line));
@@ -1513,6 +1584,7 @@ public final class EnableBankingActivity extends Activity {
         name.setText(reviewName(line));
         name.setTextSize(15);
         name.setTypeface(null, android.graphics.Typeface.BOLD);
+        name.setTextColor(AddonTheme.titleColor(this));
         name.setMaxLines(2);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         primary.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
@@ -1520,6 +1592,7 @@ public final class EnableBankingActivity extends Activity {
         TextView amount = new TextView(this);
         amount.setText(row.amount.replace('.', sep()) + (row.currency.isEmpty() ? "" : " " + row.currency));
         amount.setTypeface(null, android.graphics.Typeface.BOLD);
+        amount.setTextColor(AddonTheme.titleColor(this));
         amount.setPadding(dp(6), 0, dp(8), 0);
         primary.addView(amount);
         details.addView(primary);
@@ -1540,6 +1613,7 @@ public final class EnableBankingActivity extends Activity {
             payee.setMinHeight(dp(36));
             payee.setMinimumHeight(dp(36));
             payee.setPadding(0, 0, dp(8), 0);
+            payee.setTextColor(AddonTheme.actionColor(this));
             payee.setEnabled(!busy);
             payee.setOnClickListener(v -> RuleDialog.pickPayee(this, picked -> {
                 String chosen = picked == null ? "" : picked.trim();
@@ -1563,6 +1637,7 @@ public final class EnableBankingActivity extends Activity {
             category.setMinHeight(dp(36));
             category.setMinimumHeight(dp(36));
             category.setPadding(0, 0, dp(8), 0);
+            category.setTextColor(AddonTheme.actionColor(this));
             category.setEnabled(!busy);
             category.setOnClickListener(v -> pickLineCategory(line, store));
             details.addView(category, new LinearLayout.LayoutParams(-2, -2));
@@ -1578,12 +1653,9 @@ public final class EnableBankingActivity extends Activity {
         open.setEnabled(!busy);
         open.setOnClickListener(v -> showReviewDetails(line, store));
         item.addView(open, new LinearLayout.LayoutParams(dp(44), dp(48)));
-        page.addView(item);
-        View divider = new View(this);
-        android.util.TypedValue color = new android.util.TypedValue();
-        getTheme().resolveAttribute(android.R.attr.listDivider, color, true);
-        if (color.resourceId != 0) divider.setBackgroundResource(color.resourceId);
-        page.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+        LinearLayout.LayoutParams cardSize = new LinearLayout.LayoutParams(-1, -2);
+        cardSize.bottomMargin = dp(8);
+        page.addView(item, cardSize);
     }
 
     private void addReviewCaption(LinearLayout detail, String content) {
@@ -1971,7 +2043,7 @@ public final class EnableBankingActivity extends Activity {
         for (final BankImportCore.Existing e : l.decision.candidates) {
             Button match = new Button(this);
             match.setAllCaps(false);
-            match.setText(tr("Match the entry: ", "Połącz z wpisem: ") + e.date + " · " + java.math.BigDecimal.valueOf(e.amount, l.decision.scale).toPlainString()
+            match.setText(tr("Match the entry: ", "Połącz z wpisem: ") + e.date + " · " + money(e.amount, l.decision.scale)
                 + " · " + (e.payee == null ? "" : e.payee) + (e.memo == null || e.memo.isEmpty() ? "" : " · " + e.memo));
             match.setOnClickListener(v -> {
                 l.transferAccount = null;

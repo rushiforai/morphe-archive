@@ -11,11 +11,11 @@ import java.util.List;
 import dev.hyzor.extension.chesscom.Utils;
 
 /**
- * The Noam's Patches row atop the More tab. The patch adds a NOAM_PATCHES More key (title and icon
+ * The hyzor's Patches row atop the More tab. The patch adds a HYZOR_PATCHES More key (title and icon
  * from {@link #titleRes()} and {@link #iconRes()}), puts the row first and sends its taps here.
  */
 public final class MoreEntry {
-    public static final String KEY = "NOAM_PATCHES";
+    public static final String KEY = "HYZOR_PATCHES";
     private static final String KEY_CLASS = "com.chess.home.more.MoreMenuItemKey";
     private static final String ROW_PRINT = "MoreMenuItemUiModel(";
 
@@ -24,7 +24,7 @@ public final class MoreEntry {
 
     private MoreEntry() {}
 
-    /** The row's title: the "Noam's Patches" string the patch adds. */
+    /** The row's title: the "hyzor's Patches" string the patch adds. */
     public static int titleRes() {
         int id = Utils.resourceId("morphe_settings_title", "string");
         return id != 0 ? id : android.R.string.untitled;
@@ -36,7 +36,7 @@ public final class MoreEntry {
         return id != 0 ? id : android.R.drawable.ic_menu_preferences;
     }
 
-    /** The NOAM_PATCHES key, or null when the patch could not add it. */
+    /** The HYZOR_PATCHES key, or null when the patch could not add it. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     static Object key() {
         if (!looked) {
@@ -97,7 +97,7 @@ public final class MoreEntry {
                 }
             }
         } catch (Throwable throwable) {
-            Utils.logError("Could not add the Noam's Patches row", throwable);
+            Utils.logError("Could not add the hyzor's Patches row", throwable);
         }
         return items;
     }

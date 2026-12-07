@@ -7,7 +7,9 @@ It runs `dex2oat --compiler-filter=verify` on a device for both inputs and compa
 
 usage: python -I gates/art_verify.py <serial> <original.apk|.dex> <patched.apk|.dex> <out-dir>
        python -I gates/art_verify.py logs <original-log> <patched-log>   (compare two saved logs)
-Exit code 1 when the patched input is worse. The verdict is also written to <out-dir>/art_verify.json.
+Exit code 1 when the patched input is worse, and 2 when nothing could be verified (no device, a missing input):
+not a verdict, so a gate that expects a rejection does not count it as one. The verdict is also written to
+<out-dir>/art_verify.json.
 """
 import json
 import os
@@ -23,6 +25,14 @@ RANK = {"Verified": 0, "VerifiedNeedsAccessChecks": 1, "Resolved": 2, "NotReady"
 STATUS = re.compile(r"^\d+: (L[^ ]+;) \(offset=0x[0-9a-f]+\) \(type_idx=\d+\) \((\w+)\)", re.M)
 MESSAGE = re.compile(r"dex2oat\d*\s*: (.*)$")
 REMOTE = "/data/local/tmp/violatv-art"
+ISAS = {"x86_64": "x86_64", "arm64-v8a": "arm64"}
+SETUP = 2  # the exit code when nothing was verified
+
+
+def setup_failed(message):
+    """Stops without a verdict: nothing was verified."""
+    print(message, file=sys.stderr, flush=True)
+    sys.exit(SETUP)
 
 
 def adb(serial, *args, timeout=600):
@@ -33,11 +43,16 @@ def adb(serial, *args, timeout=600):
 
 def verify_on_device(serial, path, label, out):
     """Returns (verifier log, oatdump class list) for one input."""
+    if not pathlib.Path(path).is_file():
+        setup_failed(f"{label}: {path} does not exist, so there is nothing to verify")
     suffix = pathlib.Path(path).suffix
     remote = f"{REMOTE}/{label}"
     adb(serial, "shell", f"rm -rf {REMOTE}; mkdir -p {REMOTE}")
     adb(serial, "push", str(path), remote + suffix)
-    isa = {"x86_64": "x86_64", "arm64-v8a": "arm64"}[adb(serial, "shell", "getprop ro.product.cpu.abi").strip()]
+    abi = adb(serial, "shell", "getprop ro.product.cpu.abi").strip()
+    if abi not in ISAS:
+        setup_failed(f"{label}: no device to verify on ({abi[:200]})")
+    isa = ISAS[abi]
     adb(serial, "logcat", "-G", "64M")
     adb(serial, "logcat", "-c")
     started = time.time()
@@ -55,7 +70,9 @@ def verify_on_device(serial, path, label, out):
     adb(serial, "shell", f"rm -rf {REMOTE}")
     (out / f"{label}.log").write_text(log, encoding="utf-8")
     if "dex2oat-exit 0" not in result or "dex2oat took" not in log:
-        sys.exit(f"{label}: dex2oat did not run\n{result[-500:]}")
+        setup_failed(f"{label}: dex2oat did not run\n{result[-500:]}")
+    if "Skipping non-existent dex file" in log:  # dex2oat succeeds on a file it never read
+        setup_failed(f"{label}: the dex file did not reach the device, so nothing was verified")
     print(f"{label}: verified in {seconds:.1f}s")
     return log, (out / f"{label}.status.txt").read_text(encoding="utf-8", errors="replace")
 
@@ -117,7 +134,7 @@ def main(argv):
         read = lambda p: pathlib.Path(p).read_text(encoding="utf-8-sig", errors="replace")
         return 0 if compare(read(argv[2]), read(argv[3]))["passed"] else 1
     if len(argv) != 5:
-        sys.exit(__doc__)
+        setup_failed(__doc__)
     serial, original, patched, out = argv[1:]
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -155,4 +172,10 @@ def confirm_soft(serial, original, patched, out, original_log, patched_log, verd
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    try:
+        code = main(sys.argv)
+    except Exception:  # a crash is not a verdict either
+        import traceback
+        traceback.print_exc()
+        code = SETUP
+    sys.exit(code)

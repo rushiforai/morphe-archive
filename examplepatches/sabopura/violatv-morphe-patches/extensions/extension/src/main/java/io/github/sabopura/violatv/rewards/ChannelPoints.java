@@ -1,11 +1,8 @@
 package io.github.sabopura.violatv.rewards;
 
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
-
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Retry;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
@@ -18,8 +15,12 @@ public final class ChannelPoints {
     /** The points model's class, whose name R8 keeps. */
     static final String MODEL = "tv.twitch.android.models.communitypoints.CommunityPointsModel";
     private static final int FEATURE = Features.REWARDS_CHANNEL_POINTS;
-    /** The bonuses already claimed: a model repeats its offer until the claim comes back. */
-    private static final Set<String> CLAIMED = Collections.synchronizedSet(new HashSet<>());
+    /**
+     * The bonuses claimed. A model repeats its offer until the claim comes back, so one is claimed again only when a
+     * model still offers it after a wait that doubles, a few times: the claim was lost on a weak network
+     * (QA 1.1.0, Q6-R3-58).
+     */
+    static final Retry CLAIMED = new Retry();
 
     private ChannelPoints() {
     }
@@ -35,7 +36,10 @@ public final class ChannelPoints {
             }
             Object offer = offer(value);
             String id = offer == null ? null : offerId(offer);
-            if (id != null && !id.isEmpty() && CLAIMED.add(id)) claim(provider(lambda), id, null);
+            if (id != null && !id.isEmpty() && CLAIMED.due(id)) {
+                CLAIMED.failed(id);
+                claim(provider(lambda), id, null);
+            }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }

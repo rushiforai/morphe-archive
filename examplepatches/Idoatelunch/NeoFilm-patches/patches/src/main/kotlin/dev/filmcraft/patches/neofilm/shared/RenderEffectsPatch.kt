@@ -33,12 +33,29 @@ private object FilmToneEngineRenderCoroutineFingerprint : Fingerprint(
     )
 )
 
+private object FilmToneEngineOpticalPostPassesCoroutineFingerprint : Fingerprint(
+    definingClass = FILTER_COROUTINE_CLASS,
+    name = "invokeSuspend",
+    isStatic = false,
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(
+            definingClass = FILTER_ENGINE_CLASS,
+            name = "access\$applyOpticalPostPasses",
+            returnType = "Ljava/lang/Object;"
+        )
+    )
+)
+
 internal val renderEffectsPatch = patch {
     dependsOn(neofilmExtensionPatch)
 
     execute {
         // Locate the post-processing point in the fast matrix, OpenGL, and CPU render paths.
-        val renderMethod = FilmToneEngineRenderCoroutineFingerprint.method
+        val legacyMatch = FilmToneEngineRenderCoroutineFingerprint.matchOrNull()
+        val renderMethod = legacyMatch?.method
+            ?: FilmToneEngineOpticalPostPassesCoroutineFingerprint.method
         val insns = renderMethod.implementation!!.instructions.toList()
 
         data class RenderBranchSite(
@@ -48,30 +65,79 @@ internal val renderEffectsPatch = patch {
         )
 
         val branchSites = mutableListOf<RenderBranchSite>()
-        for (i in insns.indices) {
-            val insn = insns[i]
-            if ((insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
-                insn is ReferenceInstruction
-            ) {
-                val ref = insn.reference as? MethodReference ?: continue
-                if (ref.definingClass == FILTER_ENGINE_CLASS &&
-                    ref.name == "applyDustAndScratches"
+        if (legacyMatch != null) {
+            for (i in insns.indices) {
+                val insn = insns[i]
+                if ((insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    insn is ReferenceInstruction
                 ) {
-                    val bitmapReg = insn.registersUsed[1]
-                    val nextIdx = i + 1
-                    val nextInsn = insns.getOrNull(nextIdx)
-                    if (nextInsn == null || nextInsn.opcode != Opcode.IGET_OBJECT || nextInsn !is TwoRegisterInstruction) {
-                        throw PatchException("Unexpected instruction following applyDustAndScratches at index $i")
+                    val ref = insn.reference as? MethodReference ?: continue
+                    if (ref.definingClass == FILTER_ENGINE_CLASS &&
+                        ref.name == "applyDustAndScratches"
+                    ) {
+                        val bitmapReg = insn.registersUsed[1]
+                        val nextIdx = i + 1
+                        val nextInsn = insns.getOrNull(nextIdx)
+                        if (nextInsn == null || nextInsn.opcode != Opcode.IGET_OBJECT || nextInsn !is TwoRegisterInstruction) {
+                            throw PatchException("Unexpected instruction following applyDustAndScratches at index $i")
+                        }
+                        val fieldRef = (nextInsn as ReferenceInstruction).reference as? FieldReference
+                        if (fieldRef?.type != "Lcom/zerodev/neofilm/data/film/CustomRecipe;" || fieldRef.definingClass != FILTER_COROUTINE_CLASS) {
+                            throw PatchException("Expected captured CustomRecipe read after applyDustAndScratches at index $i, found ${fieldRef?.name}")
+                        }
+                        branchSites += RenderBranchSite(
+                            insertIndex = nextIdx,
+                            bitmapReg = bitmapReg,
+                            thisReg = nextInsn.registerB
+                        )
                     }
-                    val fieldRef = (nextInsn as ReferenceInstruction).reference as? FieldReference
-                    if (fieldRef?.type != "Lcom/zerodev/neofilm/data/film/CustomRecipe;" || fieldRef.definingClass != FILTER_COROUTINE_CLASS) {
-                        throw PatchException("Expected captured CustomRecipe read after applyDustAndScratches at index $i, found ${fieldRef?.name}")
+                }
+            }
+        } else {
+            // NeoFilm 1.7.1+: suspend helper access$applyOpticalPostPasses precedes the merge label
+            // where move-object vBitmap, vSrc populates the bitmap right before $recipe -> getFrameBorder().
+            for (i in insns.indices) {
+                val insn = insns[i]
+                if ((insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                    insn is ReferenceInstruction
+                ) {
+                    val ref = insn.reference as? MethodReference ?: continue
+                    if (ref.definingClass == FILTER_ENGINE_CLASS &&
+                        ref.name == "access\$applyOpticalPostPasses"
+                    ) {
+                        var recipeIdx = -1
+                        var thisReg = -1
+                        for (j in (i + 1)..minOf(i + 25, insns.lastIndex)) {
+                            val cand = insns[j]
+                            if (cand.opcode == Opcode.IGET_OBJECT && cand is TwoRegisterInstruction && cand is ReferenceInstruction) {
+                                val fRef = cand.reference as? FieldReference
+                                if (fRef?.type == "Lcom/zerodev/neofilm/data/film/CustomRecipe;" &&
+                                    fRef.definingClass == FILTER_COROUTINE_CLASS
+                                ) {
+                                    val followCall = (insns.getOrNull(j + 2) as? ReferenceInstruction)?.reference as? MethodReference
+                                    if (followCall?.name == "getFrameBorder") {
+                                        recipeIdx = j
+                                        thisReg = cand.registerB
+                                        break
+                                    }
+                                }
+                            }
+                        }
+                        if (recipeIdx <= 0) {
+                            throw PatchException("Could not locate post-optical-pass CustomRecipe merge label after index $i")
+                        }
+                        val prevMove = insns[recipeIdx - 1]
+                        if (prevMove.opcode !in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16) ||
+                            prevMove !is TwoRegisterInstruction
+                        ) {
+                            throw PatchException("Expected bitmap move-object before merge label at index $recipeIdx")
+                        }
+                        branchSites += RenderBranchSite(
+                            insertIndex = recipeIdx,
+                            bitmapReg = prevMove.registerA,
+                            thisReg = thisReg
+                        )
                     }
-                    branchSites += RenderBranchSite(
-                        insertIndex = nextIdx,
-                        bitmapReg = bitmapReg,
-                        thisReg = nextInsn.registerB
-                    )
                 }
             }
         }
@@ -80,7 +146,7 @@ internal val renderEffectsPatch = patch {
             throw PatchException("Expected 3 render branches in FilmToneEngine\$applyFilmFilter\$2, found ${branchSites.size}")
         }
 
-        // The merge label runs whether NeoFilm applied dust or skipped it, before frame borders.
+        // The merge label runs whether NeoFilm applied optical post-passes/dust or skipped them, before frame borders.
         for (site in branchSites.asReversed()) {
             val regProvider = renderMethod.getFreeRegisterProvider(
                 site.insertIndex,

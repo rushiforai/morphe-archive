@@ -76,18 +76,19 @@ public class VodChaptersTest {
         VodChapters.KNOWN.clear();
         Gql.io = Runnable::run;
         Gql.main = Runnable::run;
-        context = mock(Context.class);
+        context = mock(android.app.Activity.class);
         view = mock(View.class);
         when(view.isAttachedToWindow()).thenReturn(true);
         when(view.getContext()).thenReturn(context);
         Fields.playerOnScreen(player, view);
         chapters = mockStatic(VodChapters.class, CALLS_REAL_METHODS);
         chapters.when(() -> VodChapters.videoOf(player)).thenReturn("video model");
-        chapters.when(() -> VodChapters.idOf("video model")).thenReturn("2940471411");
+        // Twitch's video model holds the id with a "v" before the number, as on the phone.
+        chapters.when(() -> VodChapters.idOf("video model")).thenReturn("v2940471411");
         notice = mockStatic(Notice.class, CALLS_REAL_METHODS);
         notice.when(() -> Notice.show(any(), anyString(), anyString())).thenAnswer(call -> notes.add(call.getArgument(1)));
         gql = mockStatic(StitchedAds.class);
-        gql.when(() -> StitchedAds.fetchText(anyString(), anyString())).thenAnswer(call -> {
+        gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), eq(Gql.MOST_BYTES))).thenAnswer(call -> {
             asked.add(call.getArgument(1));
             if (answer == null) throw new IOException("offline");
             return answer;
@@ -204,6 +205,57 @@ public class VodChaptersTest {
         assertEquals(Arrays.asList("This video has no chapters", "Couldn't load the chapters"), notes);
         assertTrue(VodChapters.KNOWN.isEmpty());
         assertFalse(Guard.failed(Features.PLAYBACK_VOD_CHAPTERS));
+    }
+
+    @Test
+    public void anAnswerAfterTheVideoWasClosedIsKeptButNotShown() {
+        // The viewer closes the video while the slow answer is on its way (QA 1.1.0, R1-7).
+        gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), eq(Gql.MOST_BYTES))).thenAnswer(call -> {
+            Fields.noPlayer();
+            return answer;
+        });
+        try (MockedConstruction<AlertDialog.Builder> dialogs = mockConstruction(AlertDialog.Builder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+            VodChapters.choose();
+            assertTrue(dialogs.constructed().isEmpty());
+        }
+        assertTrue("kept for the next tap", VodChapters.KNOWN.containsKey("2940471411"));
+        assertFalse(Guard.failed(Features.PLAYBACK_VOD_CHAPTERS));
+    }
+
+    @Test
+    public void aLateAnswerOrFailureShowsNothingOnceTheViewerMovedOn() {
+        // The failure's note came over another screen, and the list over a finishing screen, in picture in picture or
+        // with the switch off; a dialog on a finished screen throws, which turned the chapters off (QA 1.1.0, Q6-V9).
+        android.app.Activity screen = (android.app.Activity) context;
+        Runnable[] moveOn = {
+            Fields::noPlayer,
+            () -> when(screen.isFinishing()).thenReturn(true),
+            () -> when(screen.isDestroyed()).thenReturn(true),
+            () -> when(screen.isInPictureInPictureMode()).thenReturn(true),
+            () -> Switches.set(Features.PLAYBACK_VOD_CHAPTERS, false),
+        };
+        for (Runnable move : moveOn) {
+            for (String reply : new String[] {ANSWER, null}) {
+                VodChapters.KNOWN.clear();
+                gql.when(() -> StitchedAds.fetchText(anyString(), anyString(), eq(Gql.MOST_BYTES))).thenAnswer(call -> {
+                    move.run();
+                    if (reply == null) throw new IOException("offline");
+                    return reply;
+                });
+                try (MockedConstruction<AlertDialog.Builder> dialogs = mockConstruction(AlertDialog.Builder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+                    VodChapters.choose();
+                    assertTrue(dialogs.constructed().isEmpty());
+                }
+                assertTrue(notes.isEmpty());
+                Fields.playerOnScreen(player, view);
+                org.mockito.Mockito.reset(screen);
+                when(view.getContext()).thenReturn(context);
+                Switches.set(Features.PLAYBACK_VOD_CHAPTERS, true);
+            }
+        }
+        assertFalse(Guard.failed(Features.PLAYBACK_VOD_CHAPTERS));
+        when(view.getContext()).thenReturn(mock(Context.class));
+        assertFalse("no screen to show over", VodChapters.waiting(player, "2940471411", mock(Context.class)));
     }
 
     @Test

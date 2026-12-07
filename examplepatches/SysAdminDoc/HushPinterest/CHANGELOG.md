@@ -4,6 +4,10 @@ Every HushPinterest release, newest first.
 
 ## Unreleased
 
+* `Download pins` saves a video's biggest MP4 now. Pinterest lists every MP4 of a video at the same size, so the 360p copy used to win over the 720p one. (#58)
+
+## 0.0.16 (2026-12-06)
+
 * The patches now target Pinterest 14.46.0, version code 14468010. APKMirror has it as a plain APK for Android 10 or newer. Older Pinterest versions are refused.
 * The patches are now built on Morphe patcher 2.8.2, so you'll need Morphe Manager 2.10.2 or newer to apply them. Desktop patching needs morphe-desktop 2.6.3.
 * `Pick pin menu rows` now lists the rows Pinterest 14.45.0 added, so Follow and Unfollow can be hidden like the rest. The new hide-reason and ad rows are there too. (#43)
@@ -23,7 +27,7 @@ Every HushPinterest release, newest first.
 * `Hide suggested boards` and `Expand board list` work on the list version of the Save to sheet, the one Pinterest shows once you have more than three boards. A new `Board list height` row picks full screen or just tall enough for your boards, and `Save right away` skips the short wait after you tap a board. `Save right away` starts off and `Board list height` starts at full screen. (#32, #33, #48)
 * `Custom save sound` plays for saves into a board and for one-tap saves on a board tab, and it isn't cut short when the sheet closes. You can pick a second sound just for board saves, and `Save sound volume` sets how loud they play. (#48)
 * A pin picked as a board tab's cover stays sharp instead of using the small grid copy. (#48)
-* `Download pins` saves the biggest version of a video a pin lists. A small MP4 used to win over a 720p stream. (#58)
+* `Download pins` compares the sizes Pinterest lists for a video before it picks a file. It used to take an MP4 whatever its size.
 * Tapping a pin in `Your likes and comments` or `Download history` opens it in front of the settings, and a comment or reply opens its pin with the comments showing. (#48)
 * `View` in the long-press menu opens right away and swaps in the full picture when it arrives. Swipe sideways for the next or previous pin, swipe up or down to close, or tap `Open pin` for its page. `Arrows in View` adds buttons for the same moves. (#48)
 * New `Arrows on pin pages` switch under Swipe down to close pins, and a `Keep the long-press menu open` switch under Pin actions, so lifting your finger without choosing leaves the round menu up. Both start off. (#48)

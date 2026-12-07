@@ -40,6 +40,15 @@ html.inapp #pickGrid .themerow { margin-top: 0; }
 html.inapp .appbar > .barord { margin: 0 4px 0 0; } /* right of the empty title that spaces the bar (list.js #barOrd, base.css) */
 html.inapp .appbar > .baroff { margin-left: 0; } /* Disable redesign right of the back arrow (Nov 30): the bar's room is exact at 412 px */
 /* back swipe (app-post.js): the card menu sits behind the screen that follows the finger */
+/* The big parts that move keep their own layer for good (Dec 6 code review, after Max's Ambient mode flash). A layer
+   that only lives while a part moves (a class's will-change, an animation) is dropped as the motion ends, and the
+   phone then draws the whole part again into the page in that frame; when that takes longer than a frame (a big blur
+   in the preview, many glass cards) the part is missing for a frame. It happened three times on the phone (the card
+   menu Nov 29, the top bar Nov 30, the list Dec 6) and never on the emulator or a desktop, so the layers no longer
+   depend on how fast a device draws: the screen (card growth, Back swipe), the card menu (its growth out of the Back
+   arrow, the Back swipe), the preview and the list (tab slides, base.css) are layers at rest too. */
+html.inapp .editor, html.inapp #picker { will-change: transform; }
+html.inapp #stage { will-change: opacity, transform; }
 html.inapp.peekreset #picker, html.inapp.peekreset #picker *, html.inapp.peekreset .editor { transition: none !important; }
 html.inapp.peekback #picker { z-index: 20; transition: none; pointer-events: none; will-change: transform; }
 html.inapp.peekback #pickScrim { display: none; }

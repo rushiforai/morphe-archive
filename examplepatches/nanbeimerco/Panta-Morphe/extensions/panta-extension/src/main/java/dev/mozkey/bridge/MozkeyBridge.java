@@ -1,0 +1,344 @@
+package dev.mozkey.bridge;
+
+import android.content.Context;
+import android.util.Log;
+import java.io.File;
+import java.io.FileOutputStream;
+
+/**
+ * Runs Gboard's Japanese input on Mozkey.
+ *
+ * A Morphe bytecode patch calls {@link #bind()} at the start of Gboard's MozcJni loader.
+ * Native libraries ({@code libmozkey.so} / {@code libzenz.so}) are loaded from the APK's
+ * {@code nativeLibraryDir} (SELinux W^X compliant on Android 10-16), with fallback to APK assets.
+ * Data files ({@code mozc.data} / {@code zenz.gguf}) are loaded from {@code noBackupFilesDir/mozkey/}
+ * (downloaded or imported via SettingsActivity), falling back cleanly to Gboard's stock engine
+ * when {@code mozc.data} has not yet been installed.
+ */
+public final class MozkeyBridge {
+    private static final String TAG = "MozkeyBridge";
+    private static final String MOZC_JNI = "com.google.android.apps.inputmethod.libs.mozc.session.MozcJni";
+    private static volatile boolean bound;
+    private static volatile boolean zenzReady;
+
+    private MozkeyBridge() {}
+
+    public static boolean isBound() {
+        return bound;
+    }
+
+    public static boolean isZenzReady() {
+        return zenzReady;
+    }
+
+    public static synchronized void bind() {
+        if (bound) return;
+        try {
+            Context context = (Context) Class.forName("android.app.ActivityThread")
+                .getMethod("currentApplication").invoke(null);
+            if (context == null) {
+                Log.e(TAG, "no application context yet");
+                return;
+            }
+            bindWithContext(context);
+        } catch (Throwable t) {
+            Log.e(TAG, "could not bind Mozkey engine; Gboard's own engine stays in use", t);
+        }
+    }
+
+    static synchronized boolean tryBind(Context context) {
+        if (bound) return true;
+        if (context == null) return false;
+        try {
+            Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            bindWithContext(app);
+            return bound;
+        } catch (Throwable t) {
+            Log.e(TAG, "tryBind failed", t);
+            return false;
+        }
+    }
+
+    private static void bindWithContext(Context context) throws Exception {
+        File dir = DataAssets.dataDir(context);
+        File data = DataAssets.resolveMozcData(context);
+        if (data == null || !data.isFile()) {
+            Log.i(TAG, "mozc.data not installed yet; Gboard stock Japanese engine stays active");
+            return;
+        }
+        loadMozkeyNativeLib(context, dir);
+        File profile = new File(context.getFilesDir(), "mozkey_profile");
+        if (!profile.isDirectory()) profile.mkdirs();
+        linkGboardUserDictionary(context, profile);
+        if (TRACE) traceDir = context.getExternalFilesDir(null);
+        Class<?> target = Class.forName(MOZC_JNI, false, MozkeyBridge.class.getClassLoader());
+        bound = nativeBind(target, data.getAbsolutePath(), profile.getAbsolutePath());
+        Log.i(TAG, "bound Mozkey engine: " + bound);
+        if (bound) {
+            Settings.attach(context);
+            prepareZenz(context, dir);
+        }
+    }
+
+    /**
+     * Symlinks {@code mozkey_profile/user_dictionary.db} to Gboard's own
+     * {@code <dataDir>/.mozc/user_dictionary.db} so Personal Dictionary edits saved by Gboard
+     * (and followed by MozcJni RELOAD) reach Mozkey immediately without mixing other profile files.
+     */
+    private static void linkGboardUserDictionary(Context context, File profileDir) {
+        try {
+            String dataDir = context.getApplicationInfo().dataDir;
+            if (dataDir == null || dataDir.isEmpty()) return;
+            File mozcDir = new File(dataDir, ".mozc");
+            if (!mozcDir.isDirectory()) mozcDir.mkdirs();
+            File gboardDict = new File(mozcDir, "user_dictionary.db");
+            File mozkeyDict = new File(profileDir, "user_dictionary.db");
+            try {
+                String existing = android.system.Os.readlink(mozkeyDict.getAbsolutePath());
+                if (gboardDict.getAbsolutePath().equals(existing)) {
+                    return;
+                }
+                mozkeyDict.delete();
+            } catch (Throwable notSymlink) {
+                if (mozkeyDict.exists()) {
+                    if (!gboardDict.exists() && mozkeyDict.length() > 0) {
+                        mozkeyDict.renameTo(gboardDict);
+                    } else {
+                        mozkeyDict.delete();
+                    }
+                }
+            }
+            android.system.Os.symlink(gboardDict.getAbsolutePath(), mozkeyDict.getAbsolutePath());
+            Log.i(TAG, "linked user_dictionary.db -> " + gboardDict.getAbsolutePath());
+        } catch (Throwable t) {
+            Log.w(TAG, "could not link Gboard user_dictionary.db", t);
+        }
+    }
+
+    private static void loadMozkeyNativeLib(Context context, File dir) throws Exception {
+        try {
+            System.loadLibrary("mozkey");
+            return;
+        } catch (UnsatisfiedLinkError first) {
+            Log.w(TAG, "System.loadLibrary(\"mozkey\") failed, trying fallback", first);
+        }
+        String nativeDir = context.getApplicationInfo().nativeLibraryDir;
+        if (nativeDir != null) {
+            File direct = new File(nativeDir, "libmozkey.so");
+            if (direct.isFile()) {
+                System.load(direct.getAbsolutePath());
+                return;
+            }
+        }
+        File extracted = DataAssets.extractAsset(context, "mozkey/libmozkey.so", new File(dir, "libmozkey.so"));
+        System.load(extracted.getAbsolutePath());
+    }
+
+    private static String resolveZenzLibPath(Context context, File dir) throws Exception {
+        String nativeDir = context.getApplicationInfo().nativeLibraryDir;
+        if (nativeDir != null) {
+            File direct = new File(nativeDir, "libzenz.so");
+            if (direct.isFile()) {
+                return direct.getAbsolutePath();
+            }
+        }
+        try {
+            System.loadLibrary("zenz");
+            return "libzenz.so";
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+        if (DataAssets.hasAsset(context, "mozkey/libzenz.so")) {
+            File extracted = DataAssets.extractAsset(context, "mozkey/libzenz.so", new File(dir, "libzenz.so"));
+            return extracted.getAbsolutePath();
+        }
+        return null;
+    }
+
+    static void reloadZenz(Context context) {
+        if (!bound || context == null) return;
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        prepareZenz(app, DataAssets.dataDir(app));
+    }
+
+    /**
+     * Zenz (in-process llama.cpp) runs from files: the model is large, so it is initialized off the
+     * main thread; the engine reports zenz unavailable until then.
+     */
+    private static void prepareZenz(Context context, File dir) {
+        new Thread(() -> {
+            try {
+                File model = DataAssets.resolveZenzModel(context);
+                if (model == null || !model.isFile()) {
+                    zenzReady = false;
+                    trace("zenz model not installed");
+                    return;
+                }
+                String libPath = resolveZenzLibPath(context, dir);
+                if (libPath == null) {
+                    zenzReady = false;
+                    trace("libzenz.so not found");
+                    return;
+                }
+                nativeSetZenzRuntime(libPath, model.getAbsolutePath(), 4);
+                zenzReady = true;
+                trace("zenz runtime ready");
+            } catch (Throwable t) {
+                zenzReady = false;
+                trace("zenz runtime unavailable: " + t);
+            }
+        }, "mozkey-zenz-setup").start();
+    }
+
+    /** Settings for the engine: "config_field=value" lines (see {@link Settings}). */
+    static void setSettings(String text) {
+        if (bound) nativeSetSettings(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Delay (ms) of a command the engine wants run later, or -1; reads once. */
+    static int takeCallbackDelay() {
+        return bound ? nativeTakeCallbackDelay() : -1;
+    }
+
+    /** The next cursor move Gboard reports runs the engine's delayed command. */
+    static void requestCallback(boolean on) {
+        if (bound) nativeRequestCallback(on);
+    }
+
+    private static native void nativeSetSettings(byte[] text);
+
+    private static native void nativeSetZenzRuntime(String libPath, String modelPath, int threads);
+
+    private static native int nativeTakeCallbackDelay();
+
+    private static native void nativeRequestCallback(boolean on);
+
+    /** True once after Enter committed a sentence (the engine turned that Enter into SUBMIT). */
+    static boolean takeEnterCommit() {
+        if (!bound) return false;
+        try {
+            return nativeTakeEnterCommit();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static native boolean nativeTakeEnterCommit();
+
+    /** Current sentence: per segment "value TAB reading TAB focused". */
+    static String segments() {
+        return bound ? utf8(nativeSegments()) : "";
+    }
+
+    /** Per segment "value TAB reading TAB gap TAB candidates(0x1f-separated)"; empty if not analyzable. */
+    static String analyze() {
+        return bound ? utf8(nativeAnalyze()) : "";
+    }
+
+    /** Picks [value] for segment [index] in Gboard's session; returns the new segments or "". */
+    static String select(int index, String value) {
+        return bound ? utf8(nativeSelect(index, value.getBytes(java.nio.charset.StandardCharsets.UTF_8))) : "";
+    }
+
+    private static String utf8(byte[] b) {
+        return b == null ? "" : new String(b, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** The next MOVE_CURSOR from Gboard focuses segment [index]. */
+    static void requestFocus(int index) {
+        if (bound) nativeRequestFocus(index);
+    }
+
+    /** The next MOVE_CURSOR from Gboard puts the cursor at the end of segment [index] (-1: none). */
+    static void requestCursorEnd(int index) {
+        if (bound) nativeRequestCursorEnd(index);
+    }
+
+    private static native void nativeRequestCursorEnd(int index);
+
+    private static native void nativeRequestFocus(int index);
+
+    private static final boolean TRACE = false;
+    private static File traceDir;
+
+    /** A line in trace.log, beside the native bridge's (logcat drops lines on some devices). */
+    static void trace(String line) {
+        if (!TRACE) return;
+        Log.i("MozkeyBridge", line);
+        if (traceDir == null) return;
+        try (FileOutputStream out = new FileOutputStream(new File(traceDir, "trace.log"), true)) {
+            out.write((line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException ignored) {
+        }
+    }
+
+    /** Widen segment [index] by [amount] reading characters (narrow when negative), on the next poke. */
+    static void requestResize(int index, int amount) {
+        if (bound) nativeRequestResize(index, amount);
+    }
+
+    private static native void nativeRequestResize(int index, int amount);
+
+    /** True while Shift-English (temporary ASCII) is active inside the sentence. */
+    static boolean temporaryAscii() {
+        return bound && nativeTemporaryAscii();
+    }
+
+    /** The next cursor move Gboard reports switches the engine back to hiragana. */
+    static void requestHiragana(boolean on) {
+        if (bound) nativeRequestHiragana(on);
+    }
+
+    /** The next cursor move Gboard reports fixes the sentence as it is (strip's check button). */
+    static void requestSubmit(boolean on) {
+        if (bound) nativeRequestSubmit(on);
+    }
+
+    /** Where Gboard's cursor is inside the sentence just rendered, or -1 for its end. */
+    static int displayCursor() {
+        return bound ? nativeDisplayCursor() : -1;
+    }
+
+    /** -1 / 1 when an arrow key fixed the sentence at its left / right edge; reads once. */
+    static int takeEdgeMove() {
+        return bound ? nativeTakeEdgeMove() : 0;
+    }
+
+    private static native int nativeTakeEdgeMove();
+
+    private static native void nativeRequestSubmit(boolean on);
+
+    private static native int nativeDisplayCursor();
+
+    private static native boolean nativeTemporaryAscii();
+
+    private static native void nativeRequestHiragana(boolean on);
+
+    /** The user tapped at displayed [offset] in the open sentence. */
+    static void tapCursor(int offset) {
+        if (bound) nativeTapCursor(offset);
+    }
+
+    /** True while the engine's cursor is inside the sentence (not at its end). */
+    static boolean cursorInside() {
+        return bound && nativeCursorInside();
+    }
+
+    private static native boolean nativeCursorInside();
+
+    /** True while a tap reported by {@link #tapCursor} has not reached the engine yet. */
+    static boolean tapPending() {
+        return bound && nativeTapPending();
+    }
+
+    private static native boolean nativeTapPending();
+
+    private static native void nativeTapCursor(int offset);
+
+    private static native byte[] nativeSegments();
+
+    private static native byte[] nativeAnalyze();
+
+    private static native byte[] nativeSelect(int index, byte[] value);
+
+    private static native boolean nativeBind(Class<?> target, String dataPath, String profileDir);
+}

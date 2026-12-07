@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.telegram.misc.messagemenu
 
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origString
 import app.morphe.util.names.origParameterTypes
 import app.morphe.ExtensionDex
@@ -215,7 +216,7 @@ internal fun selectBetweenHosts(build: File, base: List<ClassDef>): List<ClassDe
             m.controlBody().any { it.controlField()?.origType == chat.origType }
     }
     val bar = chat.methods.flatMap { it.controlBody() }.mapNotNull { it.controlRef()?.substringBefore("->") }
-        .filter { it.startsWith("Lorg/telegram/ui/ActionBar/") }.toSet() + setOfNotNull(chat.superclass)
+        .filter { it.inTelegramPackage("Lorg/telegram/ui/ActionBar/") }.toSet() + setOfNotNull(chat.superclass)
     val barClasses = FixtureDex.classes(build, bar).values.map(ImmutableClassDef::of)
     val checked = chat.methods.flatMap { it.controlBody() }.filter { it.opcode == Opcode.INSTANCE_OF }.mapNotNull { it.controlRef() }.toSet()
     val rows = FixtureDex.classes(build, checked).values.filter { c -> c.methods.any { it.origName == "getMessageObject" } }.map(ImmutableClassDef::of)

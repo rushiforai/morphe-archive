@@ -1,0 +1,57 @@
+## [1.3.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.2.1...v1.3.0) (2026-12-06)
+
+### ✨ New Features
+
+* learned words first in suggestions ([38fdf45](https://github.com/richomeless/Gboard-learn-patch/commit/38fdf45eb9f3ee71c67bcea52c6332bd1269e440))
+
+## [1.2.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.2.0...v1.2.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* use low registers in mic hooks ([d3e566d](https://github.com/richomeless/Gboard-learn-patch/commit/d3e566de20ba4c40d599cbdf9425e400c2f1805c))
+
+## [1.2.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.1.4...v1.2.0) (2026-12-05)
+
+### ✨ New Features
+
+* auto unblock microphone via Shizuku ([546f10b](https://github.com/richomeless/Gboard-learn-patch/commit/546f10bacd43b79e30862d86ed19a8a17103a2c1))
+
+### 🐛 Bug Fixes
+
+* allow Shizuku API minSdk 24 ([fc059a2](https://github.com/richomeless/Gboard-learn-patch/commit/fc059a25f62f52282b384fe192d88ce005758178))
+
+## [1.1.4](https://github.com/richomeless/Gboard-learn-patch/compare/v1.1.3...v1.1.4) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Inject learned words into Gboard suggestion strip ([f372d7e](https://github.com/richomeless/Gboard-learn-patch/commit/f372d7efc87b55a202b24cefe9ca8011731ea810))
+
+## [1.1.3](https://github.com/richomeless/Gboard-learn-patch/compare/v1.1.2...v1.1.3) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* row ([65562fc](https://github.com/richomeless/Gboard-learn-patch/commit/65562fcb4c2b0d8c4f40481b8aaeebd413e65983))
+
+## [1.1.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.1.1...v1.1.2) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* suggestion strip now matches Gboard's own suggestion row ([25f2d02](https://github.com/richomeless/Gboard-learn-patch/commit/25f2d02bf6de6d8f1ac58e53c10a8c1645cb97bc))
+
+## [1.1.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.1.0...v1.1.1) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* open Learned words screen with an explicit intent ([0993d11](https://github.com/richomeless/Gboard-learn-patch/commit/0993d117c37ed5aabd4d476f591edc85bb84a3f7))
+
+## [1.1.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+### ✨ New Features
+
+* add Learned words backup patch ([c5b3d40](https://github.com/richomeless/Gboard-learn-patch/commit/c5b3d4022a53ae7b53596f8ee32c0f0bf0529cca))
+
+## 1.0.0 (2026-12-01)
+
+### ✨ New Features
+
+* learn typed words patch ([17be699](https://github.com/richomeless/Gboard-learn-patch/commit/17be699003ceeef46ab45474c24ee61b57b8e6d9))

@@ -26,7 +26,8 @@
         { key: "show_dim_menu", titleKey: "player.show_dim_menu.title", summaryKey: "player.show_dim_menu.summary", defaultVal: false },
         { key: "show_dim_btn", titleKey: "player.show_dim_btn.title", summaryKey: "player.show_dim_btn.summary", defaultVal: false },
         { key: "show_queue", titleKey: "player.show_queue.title", summaryKey: "player.show_queue.summary", defaultVal: false },
-        { key: "queue_longpress", titleKey: "player.queue_longpress.title", summaryKey: "player.queue_longpress.summary", defaultVal: false }
+        { key: "queue_longpress", titleKey: "player.queue_longpress.title", summaryKey: "player.queue_longpress.summary", defaultVal: false },
+        { key: "show_top_nav", titleKey: "player.show_top_nav.title", summaryKey: "player.show_top_nav.summary", defaultVal: false }
     ];
 
     var PLAYER_OVERLAY_TOGGLES = [
@@ -44,6 +45,7 @@
         { key: "comments", titleKey: "player.comments.title" },
         { key: "ask", titleKey: "player.ask.title" },
         { key: "save", titleKey: "player.save.title" },
+        { key: "shop", titleKey: "player.shop.title" },
         { key: "thanks", titleKey: "player.thanks.title" },
         { key: "report", titleKey: "player.report.title" },
         { key: "stats", titleKey: "player.stats.title" }
@@ -155,6 +157,72 @@
         ];
     }
 
+    function clockFormatOptionsList() {
+        return [
+            { id: "12h", text: t("appearance.clock_format.12h") },
+            { id: "24h", text: t("appearance.clock_format.24h") }
+        ];
+    }
+
+    function themePresetOptionsList() {
+        return [
+            { id: "default", text: t("appearance.theme.default") },
+            { id: "amoled", text: t("appearance.theme.amoled") },
+            { id: "midnight", text: t("appearance.theme.midnight") },
+            { id: "purple", text: t("appearance.theme.purple") },
+            { id: "forest", text: t("appearance.theme.forest") },
+            { id: "custom", text: t("appearance.theme.custom") }
+        ];
+    }
+
+    var COLOR_SWATCHES = [
+        { h: 0, s: 78, l: 44 },    // Red
+        { h: 18, s: 82, l: 46 },   // Coral
+        { h: 36, s: 82, l: 46 },   // Amber
+        { h: 52, s: 78, l: 46 },   // Gold
+        { h: 98, s: 65, l: 40 },   // Lime
+        { h: 148, s: 70, l: 38 },  // Emerald
+        { h: 174, s: 72, l: 40 },  // Teal
+        { h: 196, s: 80, l: 44 },  // Cyan
+        { h: 216, s: 82, l: 45 },  // Sky Blue
+        { h: 240, s: 75, l: 48 },  // Indigo
+        { h: 274, s: 74, l: 46 },  // Purple
+        { h: 322, s: 78, l: 46 }   // Magenta
+    ];
+
+    function hslToHex(h, s, l) {
+        var sat = s / 100;
+        var lig = l / 100;
+        var c = (1 - Math.abs(2 * lig - 1)) * sat;
+        var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        var m = lig - c / 2;
+        var r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        function hex(v) {
+            var n = Math.round((v + m) * 255);
+            var str = Math.max(0, Math.min(255, n)).toString(16).toUpperCase();
+            return str.length < 2 ? "0" + str : str;
+        }
+        return "#" + hex(r) + hex(g) + hex(b);
+    }
+
+    function parseSavedHsl() {
+        var raw = getString("YOUTV_APPEARANCE_THEME_HSL", "220,75,45");
+        var parts = String(raw || "220,75,45").split(",");
+        var h = parseInt(parts[0], 10);
+        var s = parseInt(parts[1], 10);
+        var l = parseInt(parts[2], 10);
+        if (!isFinite(h)) h = 220;
+        if (!isFinite(s)) s = 75;
+        if (!isFinite(l)) l = 45;
+        return [((h % 360) + 360) % 360, Math.max(0, Math.min(100, s)), Math.max(15, Math.min(85, l))];
+    }
+
     // ---- Storage helpers ----------------------------------------------------------------------
     function getBool(key, def) {
         try {
@@ -264,6 +332,13 @@
             ["line", { x1: "1", y1: "14", x2: "7", y2: "14" }],
             ["line", { x1: "9", y1: "8", x2: "15", y2: "8" }],
             ["line", { x1: "17", y1: "16", x2: "23", y2: "16" }]
+        ],
+        appearance: [
+            ["circle", { cx: "13.5", cy: "6.5", r: "0.7", fill: "currentColor" }],
+            ["circle", { cx: "17.5", cy: "10.5", r: "0.7", fill: "currentColor" }],
+            ["circle", { cx: "8.5", cy: "7.5", r: "0.7", fill: "currentColor" }],
+            ["circle", { cx: "6.5", cy: "12.5", r: "0.7", fill: "currentColor" }],
+            ["path", { d: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" }]
         ],
         ryd: [
             ["path", { d: "M17 14V2" }],
@@ -428,7 +503,26 @@
             ".birdy-yt-dropdown-opt-text { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.7rem 0; }" +
             ".birdy-yt-dropdown-opt-hint { font-size: 0.88rem; font-weight: 400; color: #aaaaaa; line-height: 1.3; }" +
             ".birdy-yt-dropdown-opt.birdy-focus .birdy-yt-dropdown-opt-hint { color: #333333 !important; }" +
-            ".birdy-row-disabled { opacity: 0.34 !important; pointer-events: none !important; filter: grayscale(0.75); }"
+            ".birdy-row-disabled { opacity: 0.34 !important; pointer-events: none !important; filter: grayscale(0.75); }" +
+            ".birdy-cp-menu { width: 760px; max-width: 90vw; background: rgba(24,24,28,0.96); border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; }" +
+            ".birdy-cp-header { display: flex; align-items: center; justify-content: space-between; }" +
+            ".birdy-cp-title { margin: 0; font-size: 1.55rem; font-weight: 700; color: #ffffff; }" +
+            ".birdy-cp-hex { font-family: monospace; font-size: 1.15rem; font-weight: 700; padding: 6px 14px; border-radius: 10px; background: rgba(255,255,255,0.12); color: #ffffff; }" +
+            ".birdy-cp-preview { height: 74px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.18); display: flex; align-items: flex-end; justify-content: space-between; padding: 12px 18px; box-sizing: border-box; }" +
+            ".birdy-cp-preview-hint { font-size: 0.92rem; font-weight: 500; opacity: 0.85; }" +
+            ".birdy-cp-swatches { display: flex; gap: 10px; justify-content: space-between; padding: 8px 10px; border-radius: 14px; border: 2px solid transparent; }" +
+            ".birdy-cp-swatches.birdy-cp-row-focus { border-color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.06); }" +
+            ".birdy-cp-swatch { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.22); box-sizing: border-box; cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease; }" +
+            ".birdy-cp-swatch.birdy-focus { transform: scale(1.24); border-color: #ffffff !important; box-shadow: 0 0 0 3px rgba(0,0,0,0.45); }" +
+            ".birdy-cp-slider-row { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border-radius: 14px; border: 2px solid transparent; }" +
+            ".birdy-cp-slider-row.birdy-focus { border-color: #ffffff; background: rgba(255,255,255,0.10); }" +
+            ".birdy-cp-slider-top { display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 600; }" +
+            ".birdy-cp-label { color: #f1f1f1; }" +
+            ".birdy-cp-track { position: relative; height: 22px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25); }" +
+            ".birdy-cp-thumb { position: absolute; top: 50%; width: 26px; height: 26px; border-radius: 50%; background: #ffffff; border: 3px solid #14161A; transform: translate(-50%, -50%); box-shadow: 0 2px 6px rgba(0,0,0,0.6); }" +
+            ".birdy-cp-actions { display: flex; justify-content: flex-end; gap: 14px; margin-top: 4px; }" +
+            ".birdy-cp-apply { padding: 12px 32px; border-radius: 999px; border: none; font-size: 1.15rem; font-weight: 700; background: rgba(255,255,255,0.16); color: #ffffff; cursor: pointer; }" +
+            ".birdy-cp-apply.birdy-focus { background: #ffffff !important; color: #111111 !important; transform: scale(1.04); }"
         );
         document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
     } catch (e) {}
@@ -453,12 +547,12 @@
 
     var TABS = [
         { key: "sponsorblock", labelKey: "hub.tab.sponsorblock", icon: ICONS.sponsorblock },
-        { key: "seekbar", labelKey: "hub.tab.seekbar", icon: ICONS.seekbar },
         { key: "ads", labelKey: "hub.tab.ads", icon: ICONS.ads },
         { key: "player", labelKey: "hub.tab.player", icon: ICONS.player },
         { key: "video", labelKey: "hub.tab.video", icon: ICONS.video },
         { key: "shorts", labelKey: "hub.tab.shorts", icon: ICONS.shorts },
         { key: "ui_tweaks", labelKey: "hub.tab.ui_tweaks", icon: ICONS.ui_tweaks },
+        { key: "appearance", labelKey: "hub.tab.appearance", icon: ICONS.appearance },
         { key: "dearrow", labelKey: "hub.tab.dearrow", icon: ICONS.dearrow },
         { key: "ryd", labelKey: "hub.tab.ryd", icon: ICONS.ryd },
         { key: "about", labelKey: "hub.tab.about", icon: ICONS.about }
@@ -617,7 +711,10 @@
 
         if (activeTabKey === "sponsorblock") {
             var sbEnabled = getBool("YOUTV_SPONSORBLOCK", true);
+            var sbColorsOn = getBool("YOUTV_SPONSORBLOCK_COLORS", true);
             var sbChildRows = [];
+            var seekbarChildRows = [];
+            var seekbarMasterRow = null;
             appendRow(frag, createToggleRow(
                 t("feature.sponsorblock.name"),
                 t("feature.sponsorblock.summary"),
@@ -627,6 +724,9 @@
                 null,
                 function (val) {
                     for (var s = 0; s < sbChildRows.length; s++) setRowDisabled(sbChildRows[s], !val);
+                    setRowDisabled(seekbarMasterRow, !val);
+                    var allowColors = val && getBool("YOUTV_SPONSORBLOCK_COLORS", true);
+                    for (var c = 0; c < seekbarChildRows.length; c++) setRowDisabled(seekbarChildRows[c], !allowColors);
                 }
             ));
             for (var i = 0; i < CATEGORIES.length; i++) {
@@ -635,11 +735,12 @@
                 sbChildRows.push(sbRow);
                 appendRow(frag, sbRow);
             }
-        } else if (activeTabKey === "seekbar") {
-            var sbMasterOn = getBool("YOUTV_SPONSORBLOCK", true);
-            var sbColorsOn = getBool("YOUTV_SPONSORBLOCK_COLORS", true);
-            var seekbarChildRows = [];
-            var seekbarMasterRow = createToggleRow(
+            var sbSubHead = document.createElement("div");
+            sbSubHead.className = "birdy-yt-subsec";
+            sbSubHead.textContent = t("hub.tab.seekbar");
+            frag.appendChild(sbSubHead);
+
+            seekbarMasterRow = createToggleRow(
                 t("feature.sponsorblock_colors.name"),
                 t("feature.sponsorblock_colors.summary"),
                 "YOUTV_SPONSORBLOCK_COLORS",
@@ -651,7 +752,7 @@
                     for (var c = 0; c < seekbarChildRows.length; c++) setRowDisabled(seekbarChildRows[c], !allow);
                 }
             );
-            setRowDisabled(seekbarMasterRow, !sbMasterOn);
+            setRowDisabled(seekbarMasterRow, !sbEnabled);
             appendRow(frag, seekbarMasterRow);
             for (var j = 0; j < CATEGORIES.length; j++) {
                 var cat = CATEGORIES[j];
@@ -665,7 +766,7 @@
                     false,
                     cat.color
                 );
-                setRowDisabled(colorRow, !(sbMasterOn && sbColorsOn));
+                setRowDisabled(colorRow, !(sbEnabled && sbColorsOn));
                 seekbarChildRows.push(colorRow);
                 appendRow(frag, colorRow);
             }
@@ -845,6 +946,17 @@
             sSec1.className = "birdy-yt-subsec";
             sSec1.textContent = t("hub.sec.playback");
             frag.appendChild(sSec1);
+            appendRow(frag, createToggleRow(
+                t("shorts.autoscroll.title"),
+                t("shorts.autoscroll.summary"),
+                "YOUTV_SHORTS_AUTOSCROLL",
+                false,
+                false,
+                null,
+                function () {
+                    if (typeof window.birdySyncShortsAutoScroll === "function") window.birdySyncShortsAutoScroll();
+                }
+            ));
             appendRow(frag, createDropdownRow(
                 t("shorts.quality.title"),
                 t("shorts.quality.summary"),
@@ -945,6 +1057,83 @@
                     appendRow(frag, tRow);
                 })(TOPIC_TABS[m]);
             }
+        } else if (activeTabKey === "appearance") {
+            var aSecTheme = document.createElement("div");
+            aSecTheme.className = "birdy-yt-subsec";
+            aSecTheme.textContent = t("appearance.sec.theme");
+            frag.appendChild(aSecTheme);
+
+            appendRow(frag, createDropdownRow(
+                t("appearance.theme.title"),
+                t("appearance.theme.summary"),
+                themePresetOptionsList(),
+                getString("YOUTV_APPEARANCE_THEME", "default"),
+                function (nextTheme) {
+                    setString("YOUTV_APPEARANCE_THEME", nextTheme);
+                    if (typeof window.birdySyncTheme === "function") window.birdySyncTheme();
+                    if (nextTheme === "custom") {
+                        openColorPickerModal();
+                    }
+                }
+            ));
+
+            var curHsl = parseSavedHsl();
+            var curHex = hslToHex(curHsl[0], curHsl[1], curHsl[2]);
+            appendRow(frag, createActionRow(
+                t("appearance.color_picker.title"),
+                t("appearance.color_picker.summary"),
+                curHex,
+                function () {
+                    openColorPickerModal();
+                }
+            ));
+
+            var aSecClock = document.createElement("div");
+            aSecClock.className = "birdy-yt-subsec";
+            aSecClock.textContent = t("appearance.sec.clock");
+            frag.appendChild(aSecClock);
+
+            var clockEnabled = getBool("YOUTV_APPEARANCE_CLOCK", false);
+            var clockAlwaysRow = null;
+            var clockFmtRow = null;
+            appendRow(frag, createToggleRow(
+                t("appearance.clock.title"),
+                t("appearance.clock.summary"),
+                "YOUTV_APPEARANCE_CLOCK",
+                false,
+                false,
+                null,
+                function (val) {
+                    setRowDisabled(clockAlwaysRow, !val);
+                    setRowDisabled(clockFmtRow, !val);
+                    if (typeof window.birdySyncClock === "function") window.birdySyncClock();
+                }
+            ));
+            clockAlwaysRow = createToggleRow(
+                t("appearance.clock_always.title"),
+                t("appearance.clock_always.summary"),
+                "YOUTV_APPEARANCE_CLOCK_ALWAYS",
+                false,
+                false,
+                null,
+                function () {
+                    if (typeof window.birdySyncClock === "function") window.birdySyncClock();
+                }
+            );
+            setRowDisabled(clockAlwaysRow, !clockEnabled);
+            appendRow(frag, clockAlwaysRow);
+            clockFmtRow = createDropdownRow(
+                t("appearance.clock_format.title"),
+                t("appearance.clock_format.summary"),
+                clockFormatOptionsList(),
+                getString("YOUTV_APPEARANCE_CLOCK_FORMAT", "12h"),
+                function (newFmt) {
+                    setString("YOUTV_APPEARANCE_CLOCK_FORMAT", newFmt);
+                    if (typeof window.birdySyncClock === "function") window.birdySyncClock();
+                }
+            );
+            setRowDisabled(clockFmtRow, !clockEnabled);
+            appendRow(frag, clockFmtRow);
         } else if (activeTabKey === "dearrow") {
             var dearrowEnabled = getBool("YOUTV_DEARROW", false);
             var dearrowChildRows = [];
@@ -994,6 +1183,27 @@
                     addRestartBannerIfNeeded();
                     renderContent();
                     updateFocusUI();
+                }
+            ));
+
+            appendRow(frag, createActionRow(
+                t("about.fix_links.title"),
+                t("about.fix_links.summary"),
+                t("about.fix_links.action"),
+                function () {
+                    openDropdown(
+                        t("about.fix_links.title"),
+                        [
+                            { id: "stock", text: t("about.fix_links.step1") },
+                            { id: "birdy", text: t("about.fix_links.step2") }
+                        ],
+                        "",
+                        function (choice) {
+                            if (window.youtv && typeof window.youtv.report === "function") {
+                                window.youtv.report(choice === "stock" ? "@fixlinks_stock" : "@fixlinks_birdy");
+                            }
+                        }
+                    );
                 }
             ));
 
@@ -1199,6 +1409,183 @@
     }
 
     var activeDropdown = null;
+    var activeColorPicker = null;
+
+    function closeColorPicker(applied) {
+        if (!activeColorPicker) return;
+        if (activeColorPicker.backdrop && activeColorPicker.backdrop.parentNode) {
+            activeColorPicker.backdrop.parentNode.removeChild(activeColorPicker.backdrop);
+        }
+        activeColorPicker = null;
+        if (!applied && typeof window.birdySyncTheme === "function") {
+            window.birdySyncTheme();
+        }
+        if (applied) {
+            renderContent();
+        }
+        updateFocusUI();
+    }
+
+    function openColorPickerModal() {
+        closeDropdown();
+        closeColorPicker(false);
+        if (!screenEl) return;
+
+        var hsl = parseSavedHsl();
+        var state = {
+            h: hsl[0],
+            s: hsl[1],
+            l: hsl[2],
+            rowIdx: 0,      // 0: swatches, 1: hue, 2: sat, 3: intensity, 4: apply
+            swatchIdx: 8
+        };
+
+        var backdrop = document.createElement("div");
+        backdrop.className = "birdy-yt-dropdown-backdrop";
+        backdrop.onclick = function (e) {
+            if (e.target === backdrop) closeColorPicker(false);
+        };
+
+        var menu = document.createElement("div");
+        menu.className = "birdy-cp-menu";
+
+        var header = document.createElement("div");
+        header.className = "birdy-cp-header";
+        var heading = document.createElement("h3");
+        heading.className = "birdy-cp-title";
+        heading.textContent = t("appearance.color_picker.title");
+        var hexBadge = document.createElement("span");
+        hexBadge.className = "birdy-cp-hex";
+        header.appendChild(heading);
+        header.appendChild(hexBadge);
+
+        var preview = document.createElement("div");
+        preview.className = "birdy-cp-preview";
+        var previewHint = document.createElement("span");
+        previewHint.className = "birdy-cp-preview-hint";
+        previewHint.textContent = t("appearance.color_picker.hint");
+        preview.appendChild(previewHint);
+
+        var swatchRow = document.createElement("div");
+        swatchRow.className = "birdy-cp-swatches";
+        var swatchEls = [];
+        for (var i = 0; i < COLOR_SWATCHES.length; i++) {
+            (function (sw, idx) {
+                var dot = document.createElement("div");
+                dot.className = "birdy-cp-swatch";
+                dot.style.backgroundColor = "hsl(" + sw.h + "," + sw.s + "%," + sw.l + "%)";
+                dot.onclick = function () {
+                    state.h = sw.h;
+                    state.s = sw.s;
+                    state.l = sw.l;
+                    state.swatchIdx = idx;
+                    syncPickerUI();
+                };
+                swatchRow.appendChild(dot);
+                swatchEls.push(dot);
+            })(COLOR_SWATCHES[i], i);
+        }
+
+        function buildSlider(labelText) {
+            var row = document.createElement("div");
+            row.className = "birdy-cp-slider-row";
+            var top = document.createElement("div");
+            top.className = "birdy-cp-slider-top";
+            var lbl = document.createElement("span");
+            lbl.className = "birdy-cp-label";
+            lbl.textContent = labelText;
+            var val = document.createElement("span");
+            val.className = "birdy-cp-label";
+            top.appendChild(lbl);
+            top.appendChild(val);
+            var track = document.createElement("div");
+            track.className = "birdy-cp-track";
+            var thumb = document.createElement("div");
+            thumb.className = "birdy-cp-thumb";
+            track.appendChild(thumb);
+            row.appendChild(top);
+            row.appendChild(track);
+            return { row: row, val: val, track: track, thumb: thumb };
+        }
+
+        var hueSlider = buildSlider(t("appearance.color_picker.hue"));
+        hueSlider.track.style.background =
+            "linear-gradient(to right,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%)";
+        var satSlider = buildSlider(t("appearance.color_picker.sat"));
+        var lightSlider = buildSlider(t("appearance.color_picker.light"));
+
+        var actions = document.createElement("div");
+        actions.className = "birdy-cp-actions";
+        var applyBtn = document.createElement("button");
+        applyBtn.className = "birdy-cp-apply";
+        applyBtn.textContent = t("appearance.color_picker.apply");
+        function commitColor() {
+            setString("YOUTV_APPEARANCE_THEME", "custom");
+            setString("YOUTV_APPEARANCE_THEME_HSL", state.h + "," + state.s + "," + state.l);
+            if (typeof window.birdySyncTheme === "function") window.birdySyncTheme();
+            closeColorPicker(true);
+        }
+        applyBtn.onclick = commitColor;
+        actions.appendChild(applyBtn);
+
+        menu.appendChild(header);
+        menu.appendChild(preview);
+        menu.appendChild(swatchRow);
+        menu.appendChild(hueSlider.row);
+        menu.appendChild(satSlider.row);
+        menu.appendChild(lightSlider.row);
+        menu.appendChild(actions);
+        backdrop.appendChild(menu);
+        screenEl.appendChild(backdrop);
+
+        function syncPickerUI() {
+            var hex = hslToHex(state.h, state.s, state.l);
+            hexBadge.textContent = hex;
+            hexBadge.style.backgroundColor = "hsl(" + state.h + "," + state.s + "%," + state.l + "%)";
+            hexBadge.style.color = state.l > 60 ? "#111111" : "#ffffff";
+
+            if (typeof window.birdyBuildThemeGradient === "function") {
+                preview.style.background = window.birdyBuildThemeGradient("custom", [state.h, state.s, state.l]);
+            } else {
+                preview.style.background = "linear-gradient(135deg, hsl(" + state.h + "," + state.s + "%," + state.l + "%), #0a0a0e)";
+            }
+            previewHint.style.color = "#ffffff";
+
+            hueSlider.val.textContent = state.h + "\u00B0";
+            hueSlider.thumb.style.left = (state.h / 360 * 100) + "%";
+
+            satSlider.val.textContent = state.s + "%";
+            satSlider.track.style.background =
+                "linear-gradient(to right, hsl(" + state.h + ",0%," + state.l + "%), hsl(" + state.h + ",100%," + state.l + "%))";
+            satSlider.thumb.style.left = state.s + "%";
+
+            lightSlider.val.textContent = state.l + "%";
+            lightSlider.track.style.background =
+                "linear-gradient(to right, hsl(" + state.h + "," + state.s + "%,15%), hsl(" + state.h + "," + state.s + "%,50%), hsl(" + state.h + "," + state.s + "%,85%))";
+            lightSlider.thumb.style.left = ((state.l - 15) / 70 * 100) + "%";
+
+            swatchRow.classList.toggle("birdy-cp-row-focus", state.rowIdx === 0);
+            for (var k = 0; k < swatchEls.length; k++) {
+                swatchEls[k].classList.toggle("birdy-focus", state.rowIdx === 0 && state.swatchIdx === k);
+            }
+            hueSlider.row.classList.toggle("birdy-focus", state.rowIdx === 1);
+            satSlider.row.classList.toggle("birdy-focus", state.rowIdx === 2);
+            lightSlider.row.classList.toggle("birdy-focus", state.rowIdx === 3);
+            applyBtn.classList.toggle("birdy-focus", state.rowIdx === 4);
+
+            if (typeof window.birdySyncTheme === "function") {
+                window.birdySyncTheme({ theme: "custom", hsl: [state.h, state.s, state.l] });
+            }
+        }
+
+        activeColorPicker = {
+            backdrop: backdrop,
+            state: state,
+            sync: syncPickerUI,
+            commit: commitColor
+        };
+        syncPickerUI();
+    }
 
     function closeDropdown() {
         if (!activeDropdown) return;
@@ -1294,6 +1681,41 @@
             focusIdx: initialIdx
         };
         updateDropdownFocus();
+    }
+
+    function createActionRow(titleText, summaryText, buttonText, onClick) {
+        var row = document.createElement("div");
+        row.className = "birdy-yt-row";
+        row.setAttribute("data-type", "action");
+
+        var left = document.createElement("div");
+        left.className = "birdy-yt-row-left";
+        var titleWrap = document.createElement("div");
+        titleWrap.className = "birdy-yt-row-title-wrap";
+        var rowTitle = document.createElement("span");
+        rowTitle.className = "birdy-yt-row-title";
+        rowTitle.textContent = titleText;
+        titleWrap.appendChild(rowTitle);
+        left.appendChild(titleWrap);
+
+        if (summaryText) {
+            var rowSummary = document.createElement("span");
+            rowSummary.className = "birdy-yt-row-summary";
+            rowSummary.textContent = summaryText;
+            left.appendChild(rowSummary);
+        }
+
+        var actionBtn = document.createElement("button");
+        actionBtn.className = "birdy-yt-select";
+        actionBtn.textContent = buttonText;
+
+        row.onclick = function () {
+            if (typeof onClick === "function") onClick();
+        };
+
+        row.appendChild(left);
+        row.appendChild(actionBtn);
+        return row;
     }
 
     function createDropdownRow(titleText, summaryText, options, currentId, onSelect) {
@@ -1433,6 +1855,65 @@
         if (!isHubOpen()) return;
         var code = e.keyCode || e.which;
 
+        if (activeColorPicker) {
+            var st = activeColorPicker.state;
+            if (code === 27 || code === 4 || code === 10009 ||
+                e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack") {
+                stopEvent(e);
+                closeColorPicker(false);
+            } else if (code === 38) { // UP
+                stopEvent(e);
+                if (st.rowIdx > 0) {
+                    st.rowIdx--;
+                    activeColorPicker.sync();
+                }
+            } else if (code === 40) { // DOWN
+                stopEvent(e);
+                if (st.rowIdx < 4) {
+                    st.rowIdx++;
+                    activeColorPicker.sync();
+                }
+            } else if (code === 37) { // LEFT
+                stopEvent(e);
+                if (st.rowIdx === 0) {
+                    st.swatchIdx = (st.swatchIdx - 1 + COLOR_SWATCHES.length) % COLOR_SWATCHES.length;
+                } else if (st.rowIdx === 1) {
+                    st.h = (st.h - 10 + 360) % 360;
+                } else if (st.rowIdx === 2) {
+                    st.s = Math.max(0, st.s - 10);
+                } else if (st.rowIdx === 3) {
+                    st.l = Math.max(15, st.l - 5);
+                }
+                activeColorPicker.sync();
+            } else if (code === 39) { // RIGHT
+                stopEvent(e);
+                if (st.rowIdx === 0) {
+                    st.swatchIdx = (st.swatchIdx + 1) % COLOR_SWATCHES.length;
+                } else if (st.rowIdx === 1) {
+                    st.h = (st.h + 10) % 360;
+                } else if (st.rowIdx === 2) {
+                    st.s = Math.min(100, st.s + 10);
+                } else if (st.rowIdx === 3) {
+                    st.l = Math.min(85, st.l + 5);
+                }
+                activeColorPicker.sync();
+            } else if (code === 13 || code === 23) { // OK / ENTER
+                stopEvent(e);
+                if (st.rowIdx === 0) {
+                    var picked = COLOR_SWATCHES[st.swatchIdx];
+                    if (picked) {
+                        st.h = picked.h;
+                        st.s = picked.s;
+                        st.l = picked.l;
+                        activeColorPicker.sync();
+                    }
+                } else {
+                    activeColorPicker.commit();
+                }
+            }
+            return;
+        }
+
         if (activeDropdown) {
             if (code === 27 || code === 4 || code === 10009 || code === 37 ||
                 e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack") {
@@ -1559,6 +2040,7 @@
             }
         }
         screenEl.classList.add("show");
+        if (typeof window.birdySyncTheme === "function") window.birdySyncTheme();
         updateSidebarActive();
         renderContent();
         focusArea = "sidebar";

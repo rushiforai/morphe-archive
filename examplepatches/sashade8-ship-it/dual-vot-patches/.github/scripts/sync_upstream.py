@@ -1426,6 +1426,31 @@ def merge_streaming_data_request_stable240(source: str) -> str:
     )
 
 
+STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS = (
+    "54e98068b28cc7d20830c6eab47d3de8565f06bd",
+    "3db8f5fd37e4b333b98968620f1d98139bbc4b49",
+    "1dc4b07a46d25cbef6d09db3486b455dcbb299d4",
+)
+
+
+def merge_streaming_data_request_dev2602(source: str) -> str:
+    increment = "        if (!isDownload) playbackFetchesInProgress.incrementAndGet();\n"
+    if source.count(increment) != 1:
+        raise SyncError("Unexpected dev 2.6.0-dev.2 playback counter")
+
+    merged = merge_reviewed_source_conflict(
+        source,
+        "60a8d3d946befcc60deda6ecb069e7abdbb1ffbe23e397585cb1e7807ee6ef0a",
+        lambda ours, theirs: theirs.replace("if (!isDownload)", "if (isPlaybackFetch)")
+        .replace("clientOrder, isDownload);", "clientOrder, isDownload, directStreamsOnly);"),
+    )
+    return merged.replace(
+        increment,
+        "        final boolean isPlaybackFetch = !isDownload && !directStreamsOnly;\n"
+        "        if (isPlaybackFetch) playbackFetchesInProgress.incrementAndGet();\n",
+    )
+
+
 def merge_streaming_data_request_dev2508(source: str) -> str:
     # Keep the per-request client list and return direct audio failures before
     # Morphe's final retry, which can update the preferred playback client.
@@ -1457,6 +1482,7 @@ def resolve_streaming_data_request_conflict() -> None:
                        STREAMING_DATA_REQUEST_DEV2411_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS,
+                       STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS):
         destination = ROOT / STREAMING_DATA_REQUEST_PATH
         merge_known = {
@@ -1471,6 +1497,7 @@ def resolve_streaming_data_request_conflict() -> None:
             STREAMING_DATA_REQUEST_DEV2411_CONFLICT_BLOBS: merge_streaming_data_request_dev2411,
             STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS: merge_streaming_data_request_dev2412,
             STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS: merge_streaming_data_request_dev2508,
+            STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
             STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS: merge_streaming_data_request_stable240,
             STREAMING_DATA_REQUEST_DEV237_CONFLICT_BLOBS: merge_streaming_data_request_dev237,
         }[stage_blobs]
@@ -1892,6 +1919,12 @@ def resolve_stable200_test_dependencies() -> None:
 
 
 DEV247_PATCH_BUILD_PATH = "patches/build.gradle.kts"
+DEV2602_PATCH_BUILD_CONFLICT_BLOBS = (
+    "3a61ce4f147e9b8e15e6712e1d8c69b48cd6ed3e",
+    "c34afc58dd3ecc0eab4f72ae5213bf4bad817f2a",
+    "b8ba6a31733398374fe1db8afd0ee839e70f9de3",
+)
+
 DEV247_PATCH_BUILD_CONFLICT_BLOBS = (
     "6f3a1f0796cbe31ec7ab16b0896cefc3dda68b76",
     "fa65ef58756947e3c11cfc35d63ae0e467f434e8",
@@ -1929,15 +1962,29 @@ def merge_dev247_patch_build(source: str) -> str:
     return merged
 
 
-def resolve_dev247_patch_build_conflict() -> None:
+def merge_dev2602_patch_build(source: str) -> str:
+    """Keep the Dual identity and Morphe's compression imports."""
+    return merge_reviewed_source_conflict(
+        source,
+        "0afb3913a990867d72094e4213c5b488281a578f9f604c86139c2dc523c06061",
+        lambda ours, theirs: ours + theirs,
+    )
+
+
+def resolve_patch_build_conflict() -> None:
     path = DEV247_PATCH_BUILD_PATH
     if path not in unresolved_paths():
         return
     blobs = tuple(output_of("git", "rev-parse", f":{stage}:{path}") for stage in (1, 2, 3))
-    if blobs not in (DEV247_PATCH_BUILD_CONFLICT_BLOBS, STABLE240_PATCH_BUILD_CONFLICT_BLOBS):
+    merge_known = {
+        DEV247_PATCH_BUILD_CONFLICT_BLOBS: merge_dev247_patch_build,
+        STABLE240_PATCH_BUILD_CONFLICT_BLOBS: merge_dev247_patch_build,
+        DEV2602_PATCH_BUILD_CONFLICT_BLOBS: merge_dev2602_patch_build,
+    }.get(blobs)
+    if merge_known is None:
         return
     destination = ROOT / path
-    merged = merge_dev247_patch_build(destination.read_text(encoding="utf-8"))
+    merged = merge_known(destination.read_text(encoding="utf-8"))
     destination.write_text(merged, encoding="utf-8", newline="")
     run("git", "add", "--", path)
 
@@ -2020,7 +2067,7 @@ def merge_ref(
     resolve_youtube_junit_conflict()
     resolve_stable200_test_dependencies()
     resolve_dev1498_vot_sheet_conflict()
-    resolve_dev247_patch_build_conflict()
+    resolve_patch_build_conflict()
     resolve_dev2412_player_overlay_conflict()
 
     remaining = unresolved_paths()

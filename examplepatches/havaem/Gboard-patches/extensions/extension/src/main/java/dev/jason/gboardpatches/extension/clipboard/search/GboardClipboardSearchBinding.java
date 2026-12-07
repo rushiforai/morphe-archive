@@ -48,20 +48,20 @@ public final class GboardClipboardSearchBinding {
         Class<?> addEntryKeyboard = Class.forName(
                 "com.google.android.apps.inputmethod.libs.clipboard.ClipboardAddEntryKeyboard",
                 false, loader);
-        Class<?> clip = Class.forName("fpk", false, loader);
-        Class<?> adapterClass = Class.forName("fqn", false, loader);
-        Class<?> controllerClass = Class.forName("frc", false, loader);
-        Class<?> popupClass = Class.forName("fpu", false, loader);
+        Class<?> clip = Class.forName("fqz", false, loader);
+        Class<?> adapterClass = Class.forName("fsc", false, loader);
+        Class<?> controllerClass = Class.forName("fsp", false, loader);
+        Class<?> popupClass = Class.forName("frj", false, loader);
         Class<?> editField = Class.forName(
                 "com.google.android.libraries.inputmethod.widgets.EditTextOnKeyboard", false, loader);
-        Class<?> keyboardType = Class.forName("qch", false, loader);
-        saverType = Class.forName("fqo", false, loader);
+        Class<?> keyboardType = Class.forName("qge", false, loader);
+        saverType = Class.forName("fsd", false, loader);
         if (!saverType.isInterface() || !saverType.isAssignableFrom(controllerClass)) {
             throw new NoSuchFieldException("Clipboard add-entry saver mismatch");
         }
-        openAddEntry = method(keyboard, "N", void.class, clip);
+        openAddEntry = method(keyboard, "R", void.class, clip);
         reload = method(adapterClass, "J", void.class);
-        controller = field(keyboard, "b", Class.forName("frh", false, loader));
+        controller = field(keyboard, "b", Class.forName("fsv", false, loader));
         adapter = field(keyboard, "c", adapterClass);
         addEntry = field(controllerClass, "e", addEntryKeyboard);
         addEntryType = field(controllerClass, "c", keyboardType);
@@ -74,7 +74,7 @@ public final class GboardClipboardSearchBinding {
         popupField = field(popupClass, "d", editField);
         // Closes the popup and switches back to the clipboard, as Cancel does.
         closePopup = method(popupClass, "d", void.class);
-        Field kind = Class.forName("fsd", false, loader).getDeclaredField("b");
+        Field kind = Class.forName("ftv", false, loader).getDeclaredField("b");
         kind.setAccessible(true);
         addEntryKind = kind.get(null);
         if (!EditText.class.isAssignableFrom(queryField.getType())) {

@@ -373,20 +373,221 @@ public final class SBrowserXStartPageServer {
             }
         }
 
+        byte[] best = fetchFaviconPipeline(safeHost);
+        if (best == null) {
+            String parentHost = extractParentDomain(safeHost);
+            if (parentHost != null) {
+                best = fetchFaviconPipeline(parentHost);
+            }
+        }
+        if (best != null && best.length > 32) {
+            putFaviconRam(safeHost, best);
+            if (cacheFile != null) {
+                try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
+                    fos.write(best);
+                    fos.flush();
+                } catch (Throwable ignored) {}
+            }
+            return best;
+        }
+        return null;
+    }
+
+    private static String extractParentDomain(String host) {
+        if (host == null) return null;
+        String[] parts = host.split("\\.");
+        if (parts.length <= 2) return null;
+        String last = parts[parts.length - 1];
+        String secondLast = parts[parts.length - 2];
+        // Keep 3 labels for common multi-part TLDs like co.uk, com.ua, org.ru
+        if (last.length() == 2 && (secondLast.equals("co") || secondLast.equals("com") || secondLast.equals("org") || secondLast.equals("net") || secondLast.equals("gov"))) {
+            if (parts.length <= 3) return null;
+            return parts[parts.length - 3] + "." + secondLast + "." + last;
+        }
+        return secondLast + "." + last;
+    }
+
+    private static byte[] fetchFaviconPipeline(String safeHost) {
+        byte[] lowResFallback = null;
+        // Tier 1: Google S2 favicon service (prefer high-res >16px; keep 16px as fallback)
         try {
-            String url = "https://www.google.com/s2/favicons?domain=" + URLEncoder.encode(safeHost, "UTF-8") + "&sz=128";
-            byte[] fetched = httpGetBytes(url, 5000);
-            if (fetched != null && fetched.length > 32) {
-                putFaviconRam(safeHost, fetched);
-                if (cacheFile != null) {
-                    try (FileOutputStream fos = new FileOutputStream(cacheFile)) {
-                        fos.write(fetched);
-                        fos.flush();
-                    } catch (Throwable ignored) {}
-                }
-                return fetched;
+            String gUrl = "https://www.google.com/s2/favicons?domain_url=" + URLEncoder.encode("https://" + safeHost, "UTF-8") + "&sz=128";
+            byte[] raw = httpGetBytesFollowRedirects(gUrl, 4500, 262144);
+            byte[] png = normalizeValidBitmapToPng(raw, 24);
+            if (png != null) return png;
+            byte[] smallPng = normalizeValidBitmapToPng(raw, 8);
+            if (smallPng != null) lowResFallback = smallPng;
+        } catch (Throwable ignored) {}
+
+        // Tier 2: DuckDuckGo favicon service
+        try {
+            String ddgUrl = "https://icons.duckduckgo.com/ip3/" + URLEncoder.encode(safeHost, "UTF-8") + ".ico";
+            byte[] raw = httpGetBytesFollowRedirects(ddgUrl, 4500, 262144);
+            byte[] png = normalizeValidBitmapToPng(raw, 24);
+            if (png != null) return png;
+            if (lowResFallback == null) {
+                lowResFallback = normalizeValidBitmapToPng(raw, 8);
             }
         } catch (Throwable ignored) {}
+
+        // Tier 2b: Yandex Favicon v2 (stub=1 returns 404 when absent; great for Cloudflare/CIS/mirror domains)
+        try {
+            String yandexUrl = "https://favicon.yandex.net/favicon/v2/" + URLEncoder.encode("https://" + safeHost, "UTF-8") + "?size=120&stub=1";
+            byte[] raw = httpGetBytesFollowRedirects(yandexUrl, 4500, 262144);
+            byte[] png = normalizeValidBitmapToPng(raw, 24);
+            if (png != null) return png;
+            if (lowResFallback == null) {
+                lowResFallback = normalizeValidBitmapToPng(raw, 8);
+            }
+        } catch (Throwable ignored) {}
+
+        // Tier 3: Direct site icons (/apple-touch-icon.png, /favicon.ico)
+        String[] directPaths = new String[] {
+            "https://" + safeHost + "/apple-touch-icon.png",
+            "https://" + safeHost + "/apple-touch-icon-precomposed.png",
+            "https://" + safeHost + "/favicon.ico"
+        };
+        for (String u : directPaths) {
+            try {
+                byte[] raw = httpGetBytesFollowRedirects(u, 4000, 524288);
+                byte[] png = normalizeValidBitmapToPng(raw, 16);
+                if (png != null) return png;
+            } catch (Throwable ignored) {}
+        }
+
+        // Tier 4: Parse <link rel="...icon..." href="..."> from HTML <head>
+        try {
+            byte[] htmlBytes = httpGetBytesFollowRedirects("https://" + safeHost + "/", 4500, 40960);
+            if (htmlBytes != null && htmlBytes.length > 0) {
+                String html = new String(htmlBytes, StandardCharsets.UTF_8);
+                String iconHref = extractIconHrefFromHtml(html, "https://" + safeHost + "/");
+                if (iconHref != null && !iconHref.isEmpty()) {
+                    byte[] raw = httpGetBytesFollowRedirects(iconHref, 4000, 524288);
+                    byte[] png = normalizeValidBitmapToPng(raw, 12);
+                    if (png != null) return png;
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        return lowResFallback;
+    }
+
+    private static byte[] normalizeValidBitmapToPng(byte[] raw, int minPx) {
+        if (raw == null || raw.length < 32) return null;
+        try {
+            Bitmap bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+            if (bmp == null) return null;
+            int w = bmp.getWidth();
+            int h = bmp.getHeight();
+            if (w < minPx && h < minPx) {
+                bmp.recycle();
+                return null;
+            }
+            if (w > 192 || h > 192) {
+                float scale = 192f / Math.max(w, h);
+                Bitmap scaled = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
+                if (scaled != bmp) bmp.recycle();
+                bmp = scaled;
+            }
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 95, baos);
+            bmp.recycle();
+            byte[] out = baos.toByteArray();
+            return out.length > 32 ? out : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String extractIconHrefFromHtml(String html, String baseUrl) {
+        if (html == null || html.isEmpty()) return null;
+        String lower = html.toLowerCase(Locale.US);
+        String bestHref = null;
+        int bestScore = -1;
+        int idx = 0;
+        while ((idx = lower.indexOf("<link", idx)) != -1) {
+            int end = lower.indexOf('>', idx);
+            if (end == -1) break;
+            String tag = html.substring(idx, end + 1);
+            String tagLower = lower.substring(idx, end + 1);
+            idx = end + 1;
+            if (!tagLower.contains("icon")) continue;
+            String rel = extractHtmlAttr(tag, "rel");
+            if (rel == null) continue;
+            String relLower = rel.toLowerCase(Locale.US);
+            if (!relLower.contains("icon")) continue;
+            String href = extractHtmlAttr(tag, "href");
+            if (href == null || href.isEmpty() || href.startsWith("data:")) continue;
+            String hrefLower = href.toLowerCase(Locale.US);
+            if (hrefLower.endsWith(".svg") || hrefLower.contains(".svg?")) continue;
+            int score = relLower.contains("apple-touch-icon") ? 3 : (hrefLower.contains(".png") ? 2 : 1);
+            if (score > bestScore) {
+                bestScore = score;
+                bestHref = href;
+            }
+        }
+        if (bestHref == null) return null;
+        try {
+            return new java.net.URL(new java.net.URL(baseUrl), bestHref).toString();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String extractHtmlAttr(String tag, String attrName) {
+        String lower = tag.toLowerCase(Locale.US);
+        int p = lower.indexOf(attrName + "=");
+        if (p == -1) return null;
+        int valStart = p + attrName.length() + 1;
+        while (valStart < tag.length() && Character.isWhitespace(tag.charAt(valStart))) valStart++;
+        if (valStart >= tag.length()) return null;
+        char quote = tag.charAt(valStart);
+        if (quote == '"' || quote == '\'') {
+            int valEnd = tag.indexOf(quote, valStart + 1);
+            return valEnd > valStart ? tag.substring(valStart + 1, valEnd).trim() : null;
+        }
+        int valEnd = valStart;
+        while (valEnd < tag.length() && !Character.isWhitespace(tag.charAt(valEnd)) && tag.charAt(valEnd) != '>') valEnd++;
+        return tag.substring(valStart, valEnd).trim();
+    }
+
+    private static byte[] httpGetBytesFollowRedirects(String urlStr, int timeoutMs, int maxBytes) throws Exception {
+        String current = urlStr;
+        for (int hops = 0; hops < 4; hops++) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new java.net.URL(current).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(timeoutMs);
+                conn.setReadTimeout(timeoutMs);
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0");
+                int code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    if (loc == null || loc.isEmpty()) return null;
+                    current = new java.net.URL(new java.net.URL(current), loc).toString();
+                    continue;
+                }
+                if (code < 200 || code >= 300) return null;
+                try (InputStream is = conn.getInputStream();
+                     ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    int total = 0;
+                    while ((n = is.read(buf)) > 0) {
+                        int toWrite = Math.min(n, maxBytes - total);
+                        if (toWrite > 0) {
+                            baos.write(buf, 0, toWrite);
+                            total += toWrite;
+                        }
+                        if (total >= maxBytes) break;
+                    }
+                    return baos.toByteArray();
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
         return null;
     }
 

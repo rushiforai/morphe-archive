@@ -122,6 +122,24 @@ public class TraceTest {
     }
 
     @Test
+    public void aClockSetBackEndsTheLogRatherThanStretchIt() {
+        // QA 1.1.0, R1b-3: turned on, then the phone's clock set back a day: "1470 minutes" left, and it kept recording.
+        Trace.start(app());
+        write("until", System.currentTimeMillis() + Trace.SPAN + 24 * 60 * 60_000L);
+        assertFalse(Trace.on());
+        assertEquals(0, Trace.minutesLeft());
+        assertFalse(stored.values.containsKey(Trace.UNTIL));
+    }
+
+    @Test
+    public void aClockNudgedBackByItsNetworkKeepsTheLogOn() {
+        // The review of R1b: a correction of a few seconds just after the log was turned on ended it at once.
+        Trace.start(app());
+        write("until", System.currentTimeMillis() + Trace.SPAN + 5_000L);
+        assertTrue(Trace.on());
+    }
+
+    @Test
     public void aStartCarriesOnALogTurnedOnBefore() {
         Context context = app();
         stored.values.put(Trace.UNTIL, System.currentTimeMillis() + 60_000);
@@ -227,7 +245,7 @@ public class TraceTest {
         Trace.start(context);
         Trace.note(Features.DANMAKU_CHAT, "laid on player_pane");
         assertTrue(Report.text("app", "device", patched, Arrays.asList()).matches("(?s).*\nDetailed log: recording, \\d+ lines\n.*"));
-        assertTrue(Report.issue("app", "device", patched, Arrays.asList()).matches(".*Detailed%20log%3A%20recording%2C%20\\d+%20lines.*"));
+        assertTrue(Report.issue("app", "device", patched, Arrays.asList(), -1).matches(".*Detailed%20log%3A%20recording%2C%20\\d+%20lines.*"));
         Trace.stop(context);
         String saved = Report.saved("app", "device", patched, Arrays.asList("11-28 10:00:00 started"));
         assertTrue(saved, saved.startsWith("ViolaTV report\n"));

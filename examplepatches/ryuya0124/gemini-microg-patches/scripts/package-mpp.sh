@@ -21,7 +21,7 @@ mkdir -p "$tree/META-INF"
   printf '%s\n' 'Manifest-Version: 1.0' 'Name: Gemini microG patches' \
     'Description: Gemini login and Secure Folder support with microG'
   printf '%s\n' "Version: $version" "Timestamp: $timestamp" "Source: $repo" \
-    'Author: ryuya0124' "Website: $repo" 'Patcher-Version: 2.5.0'
+    'Author: ryuya0124' "Website: $repo" "Patcher-Version: $MORPHE_PATCHER_API_VERSION"
 } | LC_ALL=C awk '{ while(length($0)>70){printf "%s\r\n",substr($0,1,70);$0=" " substr($0,71)} printf "%s\r\n",$0 } END {printf "\r\n"}' > "$tree/META-INF/MANIFEST.MF"
 require_file "$1/classes.dex"
 dex=("$1"/classes*.dex)

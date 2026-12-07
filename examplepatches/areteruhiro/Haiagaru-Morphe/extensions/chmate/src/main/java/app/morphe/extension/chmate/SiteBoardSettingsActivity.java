@@ -57,9 +57,24 @@ public final class SiteBoardSettingsActivity extends Activity {
         rows.addView(help);
 
         LiveSettings live = new LiveSettings(gateway.prefs, () -> {});
+        addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.EXTEND_BAKUSAI_LIST_TIMEOUT,
+                "爆サイのスレ一覧のタイムアウトを延長", false);
+        addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.EXTEND_BAKUSAI_THREAD_TIMEOUT,
+                "爆サイのスレ本文のタイムアウトを延長", true);
+        TextView timeoutHelp = new TextView(activity);
+        timeoutHelp.setText("オンにするとChMate側の待ち時間を最大120秒まで延長します。オフでは通常の待ち時間を使います。"
+                + "初期設定は一覧がオフ、本文がオンです。");
+        rows.addView(timeoutHelp);
+        addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.BAKUSAI_PARTIAL_PREVIEW,
+                "爆サイで取得できたレスを読み込み中にプレビュー", false);
+        TextView previewHelp = new TextView(activity);
+        previewHelp.setText("読み込み中に、取得できたレスを元の番号順で表示します。プレビューはNG判定前です。"
+                + "取得が終わると閉じ、通常のスレ表示に切り替わります。初期設定はオフです。");
+        rows.addView(previewHelp);
+
         LiveSettings.Toggle pace = new LiveSettings.Toggle(activity);
         pace.setText("爆サイのスレ一覧の取得間隔を空ける");
-        pace.setChecked(gateway.prefs.getBoolean(SiteBoardGateway.PACE_BAKUSAI_LIST, true));
+        pace.setChecked(gateway.prefs.getBoolean(SiteBoardGateway.PACE_BAKUSAI_LIST, SiteBoardGateway.BAKUSAI_LIST_PACING_DEFAULT));
         rows.addView(pace);
 
         TextView delayLabel = new TextView(activity);
@@ -77,8 +92,17 @@ public final class SiteBoardSettingsActivity extends Activity {
                 SiteBoardGateway.MAX_BAKUSAI_LIST_INTERVAL);
 
         TextView pacingHelp = new TextView(activity);
-        pacingHelp.setText("初期設定はオン、2500ミリ秒です。1〜10000で設定できます。オフにすると一覧専用の待機を省きます。スレ本文の取得間隔と、サイトの制限応答に従う待機は維持します。");
+        pacingHelp.setText("初期設定はオフです。オンにした場合の初期値は2500ミリ秒で、1〜10000で設定できます。オフにすると一覧専用の待機を省きます。スレ本文の取得間隔と、サイトの制限応答に従う待機は維持します。");
         rows.addView(pacingHelp);
+    }
+
+    private static void addBakusaiToggle(Activity activity, LinearLayout rows, SiteBoardGateway gateway,
+            LiveSettings live, String key, String title, boolean initial) {
+        LiveSettings.Toggle toggle = new LiveSettings.Toggle(activity);
+        toggle.setText(title);
+        toggle.setChecked(gateway.prefs.getBoolean(key, initial));
+        rows.addView(toggle);
+        live.toggle(toggle, key);
     }
 
     private void selectListLimitBoard(){

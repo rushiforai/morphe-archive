@@ -1,3 +1,15 @@
+## [1.9.0](https://github.com/WZSE/aapam-patches/compare/v1.8.0...v1.9.0) (2026-12-07)
+
+### ✨ New Features
+
+* **cred:** add disable protect patch, v6.2.1.214 support, and morphe-patcher 2.x ([212dd75](https://github.com/WZSE/aapam-patches/commit/212dd75b87f7838db047217704dbbe66a2d2f1e9))
+
+## [1.9.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.8.0...v1.9.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* **cred:** add disable protect patch, v6.2.1.214 support, and morphe-patcher 2.x ([212dd75](https://github.com/WZSE/aapam-patches/commit/212dd75b87f7838db047217704dbbe66a2d2f1e9))
+
 ## [1.8.0](https://github.com/WZSE/aapam-patches/compare/v1.7.0...v1.8.0) (2026-11-25)
 
 ### ✨ New Features

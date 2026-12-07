@@ -66,7 +66,7 @@
     [
       "@semantic-release/exec",
       {
-        "successCmd": "git add patches-bundle.json \
+        "successCmd": "git add patches-bundle.json patches-list.json README.md \
           && git commit -m \"chore: Publish v${nextRelease.version} in patches-bundle.json [skip ci]\" \
           && git pull --rebase --autostash origin ${branch.name} \
           && git push origin HEAD:${branch.name}"

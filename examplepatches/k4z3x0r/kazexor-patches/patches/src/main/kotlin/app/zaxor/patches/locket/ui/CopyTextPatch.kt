@@ -1,0 +1,43 @@
+// patches/src/main/kotlin/app/zaxor/patches/locket/ui/CopyTextPatch.kt
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Locket Widget Long-press copy captions & group moment text patch
+
+package app.zaxor.patches.locket.ui
+
+import app.morphe.patcher.patch.patch
+import app.zaxor.patches.locket.network.spoofFirebaseCertPatch
+import app.zaxor.patches.locket.settings.locketSettingsMenuPatch
+import app.zaxor.patches.locket.shared.Constants.CATEGORY_FEED_PRIVACY
+import app.zaxor.patches.locket.shared.Constants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.PatchFeatureId
+import app.zaxor.patches.locket.shared.hermes.HermesMutation
+import app.zaxor.patches.locket.shared.markFeatureAppliedInMainApplication
+import app.zaxor.patches.locket.shared.queueBundleMutations
+
+/**
+ * Attachment: `DynamicAnimatedText` (used exclusively by `Caption`) and `getBodyText` inside
+ * `assets/index.android.bundle` (HBC v96), bridged natively via `LocketBridgeDispatcher`.
+ * Mechanism: Attaches `onLongPress` via `VolumeKeyModule.addListener.bind(mod, "locket:copy:" + text)`
+ * to moment captions (gated live by `LocketPatchesSettings.isActive("copy_text")`) and extends
+ * `getBodyText` so Locket's built-in group message Copy action also copies group moment captions.
+ * Constraint: Zero overlap with `UnlimitedCaptionsPatch` (`BasicCaptionOverlayWrapperForSentOverlayItem`).
+ */
+@Suppress("unused")
+val copyTextPatch = patch(
+    name = "Long-press copy captions",
+    description = "Long-press any moment caption to copy it to your clipboard, and enables copying captions on Group Chat moments from the chat menu. [Toggle in Settings: Live]",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_FEED_PRIVACY)
+
+    dependsOn(spoofFirebaseCertPatch, locketSettingsMenuPatch)
+
+    execute {
+        markFeatureAppliedInMainApplication(PatchFeatureId.COPY_TEXT)
+
+        queueBundleMutations(
+            "Long-press copy captions",
+            HermesMutation.CopyText(configKey = "getBodyText"),
+        )
+    }
+}

@@ -26,9 +26,12 @@ import java.util.Set;
 import dev.jason.gboardpatches.extension.keyboard.GboardAmoledDarkKeyboardSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAtMentionSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardAppearanceSettingsGroupFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardLauncherIconSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerEnhancementsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerKeyboardPrefs;
+import dev.jason.gboardpatches.extension.keyboard.GboardRowSwipeUndoSettingsFeature;
+import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettingsFeature;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, manifest = Config.NONE)
@@ -69,6 +72,19 @@ public final class GboardRamblerSettingsOrganizationTest {
                 "AMOLED must be the first child of Appearance & Theme",
                 appearanceChildren.get(0) instanceof GboardAmoledDarkKeyboardSettingsFeature);
 
+        GboardKeyboardToolsSettingsGroupFeature tools =
+                findFirst(roots, GboardKeyboardToolsSettingsGroupFeature.class);
+        Assert.assertNotNull(tools);
+        List<GboardPatchesSettingsContract.Feature> toolsChildren =
+                tools.getNavigationChildren();
+        Assert.assertTrue(toolsChildren.size() >= 2);
+        Assert.assertTrue(
+                "Top Row Swipe must be first under Keyboard Tools",
+                toolsChildren.get(0) instanceof GboardTopRowSwipeSettingsFeature);
+        Assert.assertTrue(
+                "Row 2 & 3 Swipe Undo & Redo must sit right under Top Row Swipe",
+                toolsChildren.get(1) instanceof GboardRowSwipeUndoSettingsFeature);
+
         GboardLauncherIconSettingsFeature launcher =
                 findFirst(roots, GboardLauncherIconSettingsFeature.class);
         Assert.assertNotNull(launcher);
@@ -97,54 +113,35 @@ public final class GboardRamblerSettingsOrganizationTest {
     }
 
     @Test
-    public void ramblerHubCommandsDispatchExplicitPackageScopedIntentsForAllSixSections() {
+    public void ramblerHubOpensDirectlyOnRootTapWithoutIntermediateSubmenu() {
         GboardRamblerEnhancementsSettingsFeature feature =
                 new GboardRamblerEnhancementsSettingsFeature(app);
         Assert.assertTrue(feature.isAvailable(app));
 
         GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
         GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
-        List<GboardPatchesSettingsContract.Row> rows = screen.getRows();
-        Assert.assertEquals(6, rows.size());
-        Assert.assertEquals("Instructions & App Rules", rows.get(4).getTitle().toString());
-        Assert.assertEquals(
-                "Manage per-app custom instructions and automatic rules.",
-                rows.get(4).getSummary().toString());
-        Assert.assertEquals("App Updates (OTA)", rows.get(5).getTitle().toString());
-        Assert.assertEquals(
-                "Check for Rambler Bangla releases and install verified updates.",
-                rows.get(5).getSummary().toString());
+        Assert.assertTrue(
+                "Rambler root entry must not show a duplicate intermediate submenu",
+                screen.getRows().isEmpty());
 
-        String[] expectedSections = {
-                "",
-                "bangla",
-                "playground",
-                "waveform",
-                "custom_instructions",
-                "updates"
-        };
-        for (int index = 0; index < expectedSections.length; index++) {
-            Assert.assertTrue(rows.get(index) instanceof GboardPatchesSettingsContract.CommandRow);
-            ((GboardPatchesSettingsContract.CommandRow) rows.get(index)).getAction().run();
-            Intent started = Shadows.shadowOf(app).getNextStartedActivity();
-            Assert.assertNotNull("Missing launched intent for section " + expectedSections[index],
-                    started);
-            Assert.assertEquals(
-                    GboardRamblerKeyboardPrefs.ACTION_OPEN_RAMBLER_SETTINGS,
-                    started.getAction());
-            Assert.assertEquals(app.getPackageName(), started.getPackage());
-            Assert.assertEquals(
-                    new ComponentName(
-                            app.getPackageName(),
-                            GboardRamblerKeyboardPrefs.RAMBLER_ENHANCEMENTS_ACTIVITY_CLASS),
-                    started.getComponent());
-            Assert.assertEquals(
-                    expectedSections[index],
-                    started.getStringExtra(GboardRamblerKeyboardPrefs.EXTRA_RAMBLER_SECTION));
-            Assert.assertTrue(
-                    "Non-Activity context must include FLAG_ACTIVITY_NEW_TASK",
-                    (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
-        }
+        feature.openRootEntry(host);
+        Intent started = Shadows.shadowOf(app).getNextStartedActivity();
+        Assert.assertNotNull("Missing launched intent for Rambler Hub", started);
+        Assert.assertEquals(
+                GboardRamblerKeyboardPrefs.ACTION_OPEN_RAMBLER_SETTINGS,
+                started.getAction());
+        Assert.assertEquals(app.getPackageName(), started.getPackage());
+        Assert.assertEquals(
+                new ComponentName(
+                        app.getPackageName(),
+                        GboardRamblerKeyboardPrefs.RAMBLER_ENHANCEMENTS_ACTIVITY_CLASS),
+                started.getComponent());
+        Assert.assertEquals(
+                GboardRamblerEnhancementsSettingsFeature.SECTION_HUB,
+                started.getStringExtra(GboardRamblerKeyboardPrefs.EXTRA_RAMBLER_SECTION));
+        Assert.assertTrue(
+                "Non-Activity context must include FLAG_ACTIVITY_NEW_TASK",
+                (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
     }
 
     @Test
@@ -256,6 +253,48 @@ public final class GboardRamblerSettingsOrganizationTest {
         Assert.assertFalse(
                 "PREF_KEY_HIDE_LAUNCHER_ICON must not be written when PM fails",
                 prefs.contains(GboardRamblerKeyboardPrefs.PREF_KEY_HIDE_LAUNCHER_ICON));
+    }
+
+    @Test
+    public void rowSwipeUndoSettingsScreenPersistsMasterToggleModeAndActiveRows() {
+        Assert.assertFalse(GboardRamblerKeyboardPrefs.readRowSwipeUndoEnabled(app));
+        Assert.assertEquals(
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_MODE_UNDO_REDO,
+                GboardRamblerKeyboardPrefs.readRowSwipeUndoMode(app));
+        Assert.assertEquals(
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_BOTH,
+                GboardRamblerKeyboardPrefs.readRowSwipeUndoRows(app));
+
+        GboardRowSwipeUndoSettingsFeature feature = new GboardRowSwipeUndoSettingsFeature(app);
+        Assert.assertTrue(feature.isAvailable(app));
+        Assert.assertTrue(feature.showRootEntryToggle());
+
+        GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
+        GboardPatchesSettingsContract.Screen initial = feature.buildScreen(host);
+        List<GboardPatchesSettingsContract.Row> rows = initial.getSections().get(0).getItems();
+        Assert.assertEquals(3, rows.size());
+        Assert.assertFalse(rows.get(1).isEnabled());
+        Assert.assertFalse(rows.get(2).isEnabled());
+
+        ((GboardPatchesSettingsContract.ToggleRow) rows.get(0)).getToggleAction().accept(true);
+        Assert.assertTrue(GboardRamblerKeyboardPrefs.readRowSwipeUndoEnabled(app));
+
+        GboardPatchesSettingsContract.Screen enabledScreen = feature.buildScreen(host);
+        List<GboardPatchesSettingsContract.Row> enabledRows =
+                enabledScreen.getSections().get(0).getItems();
+        Assert.assertTrue(enabledRows.get(1).isEnabled());
+        Assert.assertTrue(enabledRows.get(2).isEnabled());
+
+        Assert.assertTrue(GboardRamblerKeyboardPrefs.writeRowSwipeUndoMode(
+                app, GboardRamblerKeyboardPrefs.ROW_SWIPE_MODE_DELETE_WORD));
+        Assert.assertTrue(GboardRamblerKeyboardPrefs.writeRowSwipeUndoRows(
+                app, GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_SECOND_ONLY));
+        Assert.assertEquals(
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_MODE_DELETE_WORD,
+                GboardRamblerKeyboardPrefs.readRowSwipeUndoMode(app));
+        Assert.assertEquals(
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_SECOND_ONLY,
+                GboardRamblerKeyboardPrefs.readRowSwipeUndoRows(app));
     }
 
     private static void collectUniqueFeatureClasses(

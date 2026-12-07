@@ -1,0 +1,32 @@
+/*
+ * Copyright (C) 2026 hxreborn
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package app.fyfix.patches.groundnews.misc.tracking
+
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
+import app.fyfix.patches.shared.compat.AppCompatibilities
+import app.fyfix.patches.shared.misc.analytics.deactivateFirebaseAnalyticsPatch
+import app.fyfix.patches.shared.misc.analytics.disableAnalyticsCollectionPatch
+import app.fyfix.patches.shared.misc.analytics.disableCrashlyticsCollectionPatch
+import app.fyfix.patches.shared.misc.analytics.disableFirebaseSessionsPatch
+
+@Suppress("unused")
+val disableTrackingPatch = patch(
+    name = "Disable tracking",
+    description = "Stops usage analytics and crash reporting.",
+) {
+    compatibleWith(AppCompatibilities.GROUND_NEWS)
+    dependsOn(
+        disableAnalyticsCollectionPatch,
+        deactivateFirebaseAnalyticsPatch,
+        disableCrashlyticsCollectionPatch,
+        disableFirebaseSessionsPatch,
+    )
+    execute {
+        AnalyticsOptOutFingerprints.forEach { it.method.returnEarly(true) }
+        TelemetryFingerprints.forEach { it.method.returnEarly() }
+        AmplitudeEventFingerprint.matchAll(2..2).forEach { it.method.returnEarly() }
+    }
+}

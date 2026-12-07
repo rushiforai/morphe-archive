@@ -18,6 +18,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origRef
 import app.morphe.util.names.replaceInstruction
@@ -181,7 +182,7 @@ class LocalNamesFixtureTest {
             while (wanted.isNotEmpty()) {
                 val found = FixtureDex.classes(build, wanted)
                 classes.putAll(found)
-                wanted = found.values.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") && it !in classes }.toSet()
+                wanted = found.values.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") && it !in classes }.toSet()
             }
             for ((type, names) in fields) {
                 assertNotNull("${build.name}: $type", classes[type])

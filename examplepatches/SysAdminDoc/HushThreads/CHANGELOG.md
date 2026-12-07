@@ -2,6 +2,10 @@
 
 Changes in the source build, then released versions.
 
+## Unreleased
+
+* **Docs:** The two settings screenshots in the README show the new look now, the main page with its category cards and the Privacy page. They were still the old fold-open layout.
+
 ## 0.0.19 (2026-12-05)
 
 * HushThreads now patches Threads 457.0.0.57.74 only, on all ten APKMirror variants (arm64-v8a, armeabi-v7a, x86_64 and x86). Update Threads to 457 before you patch. v0.0.18 is the last release for 455.0.0.55.72.
@@ -29,6 +33,7 @@ Changes in the source build, then released versions.
 * **Tooling:** The release scripts find the JDK around the `java` on PATH again. With a new enough java first on PATH they used to get back a bare `java` with no folder, and the whole-app walk contracts stopped on an empty path.
 * **Tooling:** A release runs the tests once now, in its build stage. Preflight and the push hook ran them too, along with a large set of tests that only checked the release scripts themselves, so the tests ran three times before a bundle got built. A fix after they pass runs them again only when it touches something they read. Those script tests are gone, and the push hook is a check of a few seconds for AI authorship, device serials and home folder paths.
 * **Tooling:** The README patch table check and the test that fetched every mirror link in the source notices are gone, since they checked docs and not the patches. The part that makes sure `patches-list.json` names exactly the patches in the source stays, now called `PatchListNamesTest`.
+* **Tooling:** The whole-app walk opens each settings category on its own page and comes back, the way the new settings work. It used to look for sections that fold open on the main page and stopped before tapping anything.
 
 ## 0.0.18 (2026-11-13)
 

@@ -77,8 +77,10 @@ internal fun BytecodePatchContext.resolveReactionEffectsOff(): MutableMethod {
         if (cls.origType.startsWith("Lapp/hushtelegram/")) return@forEachClassMentioning
         cls.methods.filter { m ->
             val p = m.parameterTypes.map(CharSequence::toString)
+            // 13.4's R8 narrows the cell from View to an app class of its own.
             AccessFlags.STATIC.isSet(m.accessFlags) && m.origReturnType == "V" && p.size == 9 &&
-                p[2] == "Landroid/view/View;" && p[3] == "Landroid/view/View;" && p[4] == "F" && p[5] == "F" && p[7] == "I" && p[8] == "I" &&
+                (p[2] == "Landroid/view/View;" || p[2].startsWith("L") && !p[2].startsWith("Ljava/") && !p[2].startsWith("Landroid/")) &&
+                p[3] == "Landroid/view/View;" && p[4] == "F" && p[5] == "F" && p[7] == "I" && p[8] == "I" &&
                 m.controlBody().let { body -> body.any { it.controlString() == ANIMATIONS_KEY } && body.any { it.controlRef() == ref(m) } }
         }.forEach { found += cls.type to ref(it) }
     }

@@ -41,12 +41,15 @@ public final class AlertProfileListener extends NotificationListenerService {
 
     static final class Sample {
         final String[] titles, bodies;
+        /** The first payment read (wizard hints); all of them in hits. */
         final AlertProfile.Hit hit;
+        final List<AlertProfile.Hit> hits;
         final long at = SystemClock.elapsedRealtime();
-        Sample(String[] titles, String[] bodies, AlertProfile.Hit hit) {
+        Sample(String[] titles, String[] bodies, List<AlertProfile.Hit> hits) {
             this.titles = titles;
             this.bodies = bodies;
-            this.hit = hit;
+            this.hits = hits;
+            this.hit = hits.isEmpty() ? null : hits.get(0);
         }
     }
 
@@ -137,21 +140,24 @@ public final class AlertProfileListener extends NotificationListenerService {
                 lines(n.extras),value(n.extras,Notification.EXTRA_SUB_TEXT)};
             String text = store.getString("profile/" + pkg,"");
             AlertProfile profile = text.isEmpty() ? null : new AlertProfile(text);
-            AlertProfile.Hit hit = profile == null ? null : profile.read(titles,bodies);
+            // One notification may hold two payments (loan interest and capital): each becomes its own entry.
+            List<AlertProfile.Hit> hits = profile == null ? new ArrayList<>() : profile.readAll(titles,bodies);
             MerchantStore.Record result = MerchantStore.Record.SKIPPED;
             if (on && profile != null && store.getBoolean("inbox/" + pkg,false)) {
-                result = MerchantStore.record(this,pkg,event.getKey(),event.getPostTime(),hit);
+                result = MerchantStore.recordAll(this,pkg,event.getKey(),event.getPostTime(),hits);
                 // Not read by any rule (a refund, a declined payment, a new layout): offer it in "To review" to learn a rule from it.
-                if (hit == null) UnknownAlerts.record(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies));
+                if (hits.isEmpty()) UnknownAlerts.record(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies));
+                // Read: kept too, so a rule for its other lines (loan capital next to interest) can be learnt now.
+                else UnknownAlerts.recordRead(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies),event.getKey(),hits);
                 if (automatic) MerchantStore.receipt(this,event.getPostTime(),result,
-                    profile.name + " · " + result.name(),String.valueOf(hit != null ? hit.rule + 1 : 0));
+                    profile.name + " · " + result.name(),rules(hits));
             }
             if (!automatic) return result;
             boolean full = requested.equals(pkg) && SystemClock.elapsedRealtime() < deadline;
             if (full) requested = "";
             Sample previous = sample(pkg);
             if (full || previous == null || previous.titles == null) {
-                samples.put(pkg,new Sample(full ? titles : null,full ? bodies : null,hit));
+                samples.put(pkg,new Sample(full ? titles : null,full ? bodies : null,hits));
                 expiry.removeCallbacks(expire);
                 expire.run();
             }
@@ -159,6 +165,17 @@ public final class AlertProfileListener extends NotificationListenerService {
         } catch (JSONException | RuntimeException malformed) {
             return MerchantStore.Record.FAILED;
         }
+    }
+
+    /** Rule numbers for the receipt: "0" none, "3", or "3+8" for a notification with two payments. */
+    static String rules(List<AlertProfile.Hit> hits) {
+        if (hits.isEmpty()) return "0";
+        StringBuilder out = new StringBuilder();
+        for (AlertProfile.Hit h : hits) {
+            if (out.length() > 0) out.append('+');
+            out.append(h.rule + 1);
+        }
+        return out.toString();
     }
 
     private static String value(Bundle b, String key) {

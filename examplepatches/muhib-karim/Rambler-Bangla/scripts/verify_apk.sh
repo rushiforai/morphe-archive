@@ -8,7 +8,8 @@
 # package/versionCode/versionName (androguard; aapt2 badging when available),
 # RamblerEnhancementsActivity manifest registration (enforced whenever the APK
 # ships RamblerEnhancementsActivity in DEX or --require-rambler-activity is set),
-# 16KB page alignment on uncompressed native .so entries when present, signature
+# 16KB page alignment on uncompressed native .so entries when present, rejection
+# of compressed .so entries when android:extractNativeLibs="false", signature
 # scheme verification + signer certs (apksig / apksigner — fails closed if missing),
 # and optionally the fail-closed fingerprint anchors.
 # No Google binaries are fetched or produced by this script.
@@ -99,11 +100,14 @@ with zipfile.ZipFile(apk_path, "r") as zf:
         zi for zi in zf.infolist()
         if zi.filename.startswith("lib/") and zi.filename.endswith(".so")
     ]
+    compressed_so = [
+        zi.filename for zi in so_infos if zi.compress_type != zipfile.ZIP_STORED
+    ]
     if not so_infos:
         print("  native .so 16KB alignment: N/A (no .so entries)")
     else:
         stored_so = [zi for zi in so_infos if zi.compress_type == zipfile.ZIP_STORED]
-        deflated_count = len(so_infos) - len(stored_so)
+        deflated_count = len(compressed_so)
         misaligned = []
         with open(apk_path, "rb") as fp:
             for zi in stored_so:
@@ -142,6 +146,29 @@ print("  package:", pkg)
 print("  versionCode:", a.get_androidversion_code(), " versionName:", a.get_androidversion_name())
 print("  minSdk:", a.get_min_sdk_version(), " targetSdk:", a.get_target_sdk_version())
 print("  abis:", sorted({f.split("/")[1] for f in a.get_files() if f.startswith("lib/")}) or "none")
+
+extract_native_libs = None
+manifest_xml = a.get_android_manifest_xml() if hasattr(a, "get_android_manifest_xml") else None
+if manifest_xml is not None:
+    app_el = manifest_xml.find("application")
+    if app_el is not None:
+        for attr_k, attr_v in app_el.attrib.items():
+            local_k = attr_k.rsplit("}", 1)[-1].rsplit(":", 1)[-1]
+            if local_k == "extractNativeLibs":
+                extract_native_libs = str(attr_v).strip().lower()
+                break
+if extract_native_libs is None and hasattr(a, "get_attribute_value"):
+    raw_enl = a.get_attribute_value("application", "extractNativeLibs")
+    if raw_enl is not None:
+        extract_native_libs = str(raw_enl).strip().lower()
+print("  extractNativeLibs:", extract_native_libs if extract_native_libs is not None else "unset")
+if extract_native_libs in ("false", "0") and compressed_so:
+    print(
+        f"  ERROR: android:extractNativeLibs=\"false\" but {len(compressed_so)}/{len(so_infos)} "
+        f"native .so entries are compressed (compress_type != 0): {compressed_so[:10]}",
+        file=sys.stderr,
+    )
+    errors += 1
 
 activities = a.get_activities() or []
 has_manifest_activity = any(

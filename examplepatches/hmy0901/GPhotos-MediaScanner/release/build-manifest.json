@@ -1,0 +1,29 @@
+{
+  "project": "Morphe Google Photos Independent Media Scanner",
+  "version": "1.0.0",
+  "artifact": "release/patches-1.0.0.mpp",
+  "sizeBytes": 743153,
+  "sha256": "1a01459b8d9ceaade9ce3303269984588dcc6f9173b39dbbff4c3fe80024478e",
+  "gradleTask": "./gradlew buildAndroid",
+  "patcherVersion": "2.4.0",
+  "morpheGradlePluginVersion": "2.1.1",
+  "extensionArchive": "extensions/gphotos-mediascanner.mpe",
+  "extensionNamespace": "app.morphe.extension.gphotos.mediascanner",
+  "upstreamCommits": {
+    "morphe-patches-template": "e00dc144a0afda98fa6fdc52e5113e4d7f6a7198",
+    "morphe-patcher": "0aed87c4e3264cf9233feab7ed26cf2543a08b96",
+    "rushiranpise-morphe-patches": "13b8a3d714ab048101da69a358f42ac7932c34e9"
+  },
+  "verifiedGooglePhotosApks": [
+    {
+      "versionName": "7.92.0.977185651",
+      "versionCode": 52372370,
+      "sha256": "fc6f161a0bb28bf719b834132f026ebe692dc6bc633a559d11db412694ed472e"
+    },
+    {
+      "versionName": "7.96.0.996044120",
+      "versionCode": 52514927,
+      "sha256": "8cb9098fa2b9db2fea73588189606c0ec787902d0125e806524a63b0d20fe259"
+    }
+  ]
+}

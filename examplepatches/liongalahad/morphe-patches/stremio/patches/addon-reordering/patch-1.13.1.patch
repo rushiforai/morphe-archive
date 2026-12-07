@@ -1,0 +1,56 @@
+diff --git a/smali/bs2.smali b/smali/bs2.smali
+--- a/smali/bs2.smali
++++ b/smali/bs2.smali
+@@ -6992,6 +6992,13 @@
+     move-object v5, p2
+ 
+     .line 43
++    invoke-static {v0, v5}, Lcom/stremio/morphe/AddonComposeReorder;->decorate(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
++    move-result-object v0
++    check-cast v0, Lgm4;
++    invoke-static {v5}, Lcom/stremio/morphe/AddonComposeReorder;->longClick(Ljava/lang/Object;)Ljava/lang/Object;
++    move-result-object v4
++    check-cast v4, Lln2;
++
+     invoke-static/range {v0 .. v6}, Lpe8;->l(Lgm4;Liq4;Lb46;ZLln2;Lln2;I)Lgm4;
+ 
+     .line 44
+diff --git a/smali/r9.smali b/smali/r9.smali
+--- a/smali/r9.smali
++++ b/smali/r9.smali
+@@ -247,6 +247,8 @@
+ .method public final d()V
+     .locals 1
+ 
++    invoke-static {p0}, Lcom/stremio/morphe/AddonComposeReorder;->release(Ljava/lang/Object;)V
++
+     .line 1
+     iget-object p0, p0, Lr9;->b:Lf27;
+ 
+diff --git a/smali_classes3/i9.smali b/smali_classes3/i9.smali
+--- a/smali_classes3/i9.smali
++++ b/smali_classes3/i9.smali
+@@ -1121,6 +1121,9 @@
+ 
+     .line 102
+     check-cast v5, Lr9;
++
++    invoke-static {v2, v5, v7}, Lcom/stremio/morphe/AddonComposeReorder;->prepare(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/Object;)V
++
+ 
+     .line 103
+     .line 104
+diff --git a/smali/cl.smali b/smali/cl.smali
+--- a/smali/cl.smali
++++ b/smali/cl.smali
+@@ -1503,4 +1503,10 @@
+ .method public final dispatchKeyEvent(Landroid/view/KeyEvent;)Z
+     .locals 1
+ 
++    invoke-static {p1}, Lcom/stremio/morphe/AddonComposeReorder;->dispatchBack(Landroid/view/KeyEvent;)Z
++    move-result v0
++    if-eqz v0, :morphe_regular_key
++    return v0
++    :morphe_regular_key
++
+     .line 1

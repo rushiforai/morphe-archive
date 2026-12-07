@@ -1,0 +1,187 @@
+package dev.jason.gboardpatches.extension.keyboard;
+
+import android.content.Context;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
+import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+
+/**
+ * Patches -> Keyboard Tools: live configuration for horizontal left/right swipe Undo &amp; Redo
+ * (and optional Flexboard-style Delete-Word / Restore) on Gboard's 2nd (A-L) and 3rd (Z-M) rows.
+ */
+public final class GboardRowSwipeUndoSettingsFeature
+        implements GboardPatchesSettingsContract.Feature {
+    private static final String UNUSED_CUSTOM_VALUE = "__unused__";
+
+    private final Context textContext;
+
+    public GboardRowSwipeUndoSettingsFeature(Context context) {
+        this.textContext = context;
+    }
+
+    @Override
+    public String getEntryTitle() {
+        return text(R.string.gboard_patches_row_swipe_undo_title);
+    }
+
+    @Override
+    public String getEntrySummary() {
+        return text(R.string.gboard_patches_row_swipe_undo_summary);
+    }
+
+    @Override
+    public int getEntryIcon() {
+        return GboardPatchesIcons.BOLT;
+    }
+
+    @Override
+    public String getEntryTone() {
+        return "teal";
+    }
+
+    @Override
+    public String getRootSectionKey() {
+        return GboardPatchesSettingsContract.ROOT_SECTION_KEYBOARD;
+    }
+
+    @Override
+    public boolean showRootEntryToggle() {
+        return true;
+    }
+
+    @Override
+    public boolean isAvailable(Context context) {
+        return GboardRamblerKeyboardPrefs.isRowSwipeUndoAvailable();
+    }
+
+    @Override
+    public GboardPatchesSettingsContract.Screen buildScreen(
+            GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = host == null ? textContext : host.getContext();
+        boolean enabled = GboardRamblerKeyboardPrefs.readRowSwipeUndoEnabled(ctx);
+        String mode = GboardRamblerKeyboardPrefs.readRowSwipeUndoMode(ctx);
+        String activeRows = GboardRamblerKeyboardPrefs.readRowSwipeUndoRows(ctx);
+
+        String title = text(R.string.gboard_patches_row_swipe_undo_title);
+        String summary = text(R.string.gboard_patches_row_swipe_undo_summary);
+        String badge = text(R.string.gboard_patches_header_badge);
+
+        List<GboardPatchesSettingsContract.Row> rows =
+                new ArrayList<GboardPatchesSettingsContract.Row>();
+        rows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_row_swipe_undo_enabled_title),
+                text(R.string.gboard_patches_row_swipe_undo_enabled_summary),
+                true,
+                enabled,
+                value -> {
+                    GboardRamblerKeyboardPrefs.writeRowSwipeUndoEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }).setMasterToggle(true));
+        rows.add(new GboardPatchesSettingsContract.SelectorRow(
+                text(R.string.gboard_patches_row_swipe_undo_mode_title),
+                text(R.string.gboard_patches_row_swipe_undo_mode_summary),
+                modeLabel(mode),
+                enabled,
+                () -> showModeDialog(host, ctx, mode)));
+        rows.add(new GboardPatchesSettingsContract.SelectorRow(
+                text(R.string.gboard_patches_row_swipe_undo_rows_title),
+                text(R.string.gboard_patches_row_swipe_undo_rows_summary),
+                rowsLabel(activeRows),
+                enabled,
+                () -> showRowsDialog(host, ctx, activeRows)));
+
+        return new GboardPatchesSettingsContract.Screen(
+                title,
+                badge,
+                title,
+                summary,
+                Collections.singletonList(new GboardPatchesSettingsContract.StatusBlock(
+                        text(R.string.gboard_patches_row_swipe_undo_note_title),
+                        text(R.string.gboard_patches_row_swipe_undo_note_summary),
+                        GboardPatchesSettingsContract.StatusTone.INFO)),
+                Collections.singletonList(new GboardPatchesSettingsContract.Section(
+                        text(R.string.gboard_patches_row_swipe_undo_section),
+                        rows)));
+    }
+
+    private void showModeDialog(
+            GboardPatchesSettingsContract.FeatureHost host,
+            Context ctx,
+            String currentMode) {
+        String[] labels = {
+                text(R.string.gboard_patches_row_swipe_undo_mode_undo_redo),
+                text(R.string.gboard_patches_row_swipe_undo_mode_delete_word)
+        };
+        String[] values = {
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_MODE_UNDO_REDO,
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_MODE_DELETE_WORD
+        };
+        GboardPatchesSettingsContract.showChoiceDialog(
+                host,
+                text(R.string.gboard_patches_row_swipe_undo_mode_title),
+                labels,
+                values,
+                currentMode,
+                UNUSED_CUSTOM_VALUE,
+                () -> { },
+                selected -> {
+                    GboardRamblerKeyboardPrefs.writeRowSwipeUndoMode(ctx, selected);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+    }
+
+    private void showRowsDialog(
+            GboardPatchesSettingsContract.FeatureHost host,
+            Context ctx,
+            String currentRows) {
+        String[] labels = {
+                text(R.string.gboard_patches_row_swipe_undo_rows_both),
+                text(R.string.gboard_patches_row_swipe_undo_rows_second),
+                text(R.string.gboard_patches_row_swipe_undo_rows_third)
+        };
+        String[] values = {
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_BOTH,
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_SECOND_ONLY,
+                GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_THIRD_ONLY
+        };
+        GboardPatchesSettingsContract.showChoiceDialog(
+                host,
+                text(R.string.gboard_patches_row_swipe_undo_rows_title),
+                labels,
+                values,
+                currentRows,
+                UNUSED_CUSTOM_VALUE,
+                () -> { },
+                selected -> {
+                    GboardRamblerKeyboardPrefs.writeRowSwipeUndoRows(ctx, selected);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+    }
+
+    private String modeLabel(String mode) {
+        if (GboardRamblerKeyboardPrefs.ROW_SWIPE_MODE_DELETE_WORD.equals(mode)) {
+            return text(R.string.gboard_patches_row_swipe_undo_mode_delete_word);
+        }
+        return text(R.string.gboard_patches_row_swipe_undo_mode_undo_redo);
+    }
+
+    private String rowsLabel(String rows) {
+        if (GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_SECOND_ONLY.equals(rows)) {
+            return text(R.string.gboard_patches_row_swipe_undo_rows_second);
+        }
+        if (GboardRamblerKeyboardPrefs.ROW_SWIPE_ROWS_THIRD_ONLY.equals(rows)) {
+            return text(R.string.gboard_patches_row_swipe_undo_rows_third);
+        }
+        return text(R.string.gboard_patches_row_swipe_undo_rows_both);
+    }
+
+    private String text(int resId) {
+        return GboardSettingsText.get(textContext, resId);
+    }
+}

@@ -3,20 +3,24 @@ package io.github.sabopura.violatv.chat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import android.app.Activity;
+import android.app.Application;
+import android.content.res.Resources;
 import android.view.View;
+import android.view.ViewGroup;
 
 import java.util.Arrays;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.After;
 import org.junit.Before;
@@ -27,24 +31,11 @@ import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Switches;
 
-/** E9: hype trains and gift highlights are dropped, leaderboards come with every board off, extension icons hide. */
+/**
+ * E9: hype trains and gift highlights are dropped, the leaderboards and the extensions' icons hide by their views' names;
+ * while ticked, pinned messages and shared chat notices are dropped too.
+ */
 public class HighlightsTest {
-    /** Twitch's leaderboard settings, as the bridges see them. */
-    static final class Board {
-        final String board;
-        final boolean on;
-        final String period;
-
-        Board(String board, boolean on, String period) {
-            this.board = board;
-            this.on = on;
-            this.period = period;
-        }
-    }
-
-    private final View root = mock(View.class);
-    private final AtomicInteger casts = new AtomicInteger();
-
     @Before
     public void on() {
         Switches.reset();
@@ -68,16 +59,6 @@ public class HighlightsTest {
                 if ("broken".equals(call.getArgument(0))) throw new IllegalStateException("a newer Twitch");
                 return call.getArgument(0);
             });
-            highlights.when(() -> Highlights.boardOf(any())).thenAnswer(call -> {
-                casts.incrementAndGet();
-                Object made = call.getArgument(0);
-                if (!(made instanceof Board)) throw new ClassCastException("not the settings");
-                return ((Board) made).board;
-            });
-            highlights.when(() -> Highlights.periodOf(any())).thenAnswer(call -> ((Board) call.getArgument(0)).period);
-            highlights.when(() -> Highlights.settings(any(), anyBoolean(), anyBoolean(), anyBoolean(), any()))
-                    .thenAnswer(call -> new Board(call.getArgument(0), call.<Boolean>getArgument(1) || call.<Boolean>getArgument(2), call.getArgument(4)));
-            highlights.when(() -> Highlights.rootOf("icons")).thenReturn(root);
             return work.call();
         }
     }
@@ -86,6 +67,8 @@ public class HighlightsTest {
     public void hypeTrainsAndGiftsAreDroppedOthersStay() throws Exception {
         assertTrue(bridged(() -> Highlights.add(new String[] {"hype_train"})));
         assertTrue(bridged(() -> Highlights.add(new String[] {"gift_sub"})));
+        // SUBtember's offers (Q2, 2026-11-30: they showed with the switch on).
+        assertTrue(bridged(() -> Highlights.add(new String[] {"subtember"})));
         assertFalse(bridged(() -> Highlights.add(new String[] {"polls"})));
         assertFalse(bridged(() -> Highlights.add(new String[0])));
         assertFalse(bridged(() -> Highlights.add("removed")));
@@ -94,28 +77,104 @@ public class HighlightsTest {
     }
 
     @Test
-    public void leaderboardsComeWithEveryBoardOff() throws Exception {
-        Board twitchs = new Board("weekly", true, "week");
-        Board ours = (Board) bridged(() -> Highlights.leaderboard(twitchs));
-        assertFalse(ours.on);
-        assertEquals("week", ours.period);
-        // Other things the lambda makes pass, and their class is cast once.
-        assertSame("other", bridged(() -> Highlights.leaderboard("other")));
-        assertSame("another", bridged(() -> Highlights.leaderboard("another")));
-        assertEquals(2, casts.get());
-        assertNull(bridged(() -> Highlights.leaderboard(null)));
+    public void pinnedMessagesAndSharedChatNoticesGoWhileTicked() throws Exception {
+        assertFalse(bridged(() -> Highlights.add(new String[] {Highlights.PINNED})));
+        assertFalse(bridged(() -> Highlights.add(new String[] {Highlights.SHARED_CHAT})));
+        Switches.tick(Features.CHECK_CHAT_HIDE_HIGHLIGHTS_PINNED, true);
+        assertTrue(bridged(() -> Highlights.add(new String[] {Highlights.PINNED})));
+        assertFalse(bridged(() -> Highlights.add(new String[] {Highlights.SHARED_CHAT})));
+        Switches.tick(Features.CHECK_CHAT_HIDE_HIGHLIGHTS_SHARED_CHAT, true);
+        assertTrue(bridged(() -> Highlights.add(new String[] {Highlights.SHARED_CHAT})));
+        assertFalse(bridged(() -> Highlights.add(new String[] {"polls"})));
         Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, false);
-        assertSame(twitchs, bridged(() -> Highlights.leaderboard(twitchs)));
+        assertFalse(bridged(() -> Highlights.add(new String[] {Highlights.PINNED})));
+    }
+
+    /** A view of [name] whose visibility is what was last set, starting at [visibility]. */
+    private static View view(Class<? extends View> type, String name, int visibility) {
+        View view = mock(type);
+        when(view.getId()).thenReturn(name.hashCode());
+        int[] now = {visibility};
+        when(view.getVisibility()).thenAnswer(call -> now[0]);
+        doAnswer(call -> {
+            now[0] = call.getArgument(0);
+            return null;
+        }).when(view).setVisibility(anyInt());
+        return view;
+    }
+
+    /** The chat's header as Twitch 32.2.0 lays it out: the extensions' icons and the leaderboards, side by side. */
+    private View[] header(Activity activity) {
+        Resources resources = mock(Resources.class);
+        when(activity.getResources()).thenReturn(resources);
+        when(resources.getIdentifier(anyString(), eq("id"), any())).thenAnswer(call -> call.<String>getArgument(0).hashCode());
+        View icons = view(ViewGroup.class, "leaderboards_extensions_container", View.VISIBLE);
+        View boards = view(ViewGroup.class, "leaderboards_container", View.VISIBLE);
+        ViewGroup decor = (ViewGroup) view(ViewGroup.class, "leaderboards_with_extension_header", View.VISIBLE);
+        when(decor.getChildCount()).thenReturn(2);
+        when(decor.getChildAt(0)).thenReturn(icons);
+        when(decor.getChildAt(1)).thenReturn(boards);
+        return new View[] {decor, icons, boards};
+    }
+
+    /**
+     * Without the strip above the chat (landscape, or a channel without leaderboards) Twitch draws the extensions'
+     * icons in the chat header's own container, and in landscape a button that opens the leaderboards: they hide and
+     * come back too (the review of Q16: the hooks that were taken out had kept them away).
+     */
+    @Test
+    public void theHeadersOwnIconsAndTheLeaderboardsButtonHideAndComeBackToo() {
+        Activity activity = mock(Activity.class);
+        Resources resources = mock(Resources.class);
+        when(activity.getResources()).thenReturn(resources);
+        when(resources.getIdentifier(anyString(), eq("id"), any())).thenAnswer(call -> call.<String>getArgument(0).hashCode());
+        View icons = view(ViewGroup.class, "extension_button_container", View.VISIBLE);
+        View button = view(View.class, "leaderboards_icon", View.VISIBLE);
+        ViewGroup header = (ViewGroup) view(ViewGroup.class, "chat_header", View.VISIBLE);
+        when(header.getChildCount()).thenReturn(2);
+        when(header.getChildAt(0)).thenReturn(icons);
+        when(header.getChildAt(1)).thenReturn(button);
+        Highlights.hide(activity, header);
+        assertEquals(View.GONE, icons.getVisibility());
+        assertEquals(View.GONE, button.getVisibility());
+        assertEquals(View.VISIBLE, header.getVisibility());
+        Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, false);
+        Highlights.hide(activity, header);
+        assertEquals(View.VISIBLE, icons.getVisibility());
+        assertEquals(View.VISIBLE, button.getVisibility());
+    }
+
+    /**
+     * The leaderboards and the extensions' icons hide on the open stream, and come back on it once the switch is off
+     * (Q16, 2026-12-03: the leaderboards came with every board off, which Twitch reads once a stream, so they stayed
+     * hidden until the next stream; Q6-R2-39: the icons stayed gone until the screen was made again).
+     */
+    @Test
+    public void theLeaderboardsAndTheExtensionsIconsComeBackOnTheSameStream() {
+        Activity activity = mock(Activity.class);
+        View[] header = header(activity);
+        Highlights.hide(activity, header[0]);
+        assertEquals(View.GONE, header[1].getVisibility());
+        assertEquals(View.GONE, header[2].getVisibility());
+        assertEquals(View.VISIBLE, header[0].getVisibility());
+        Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, false);
+        Highlights.hide(activity, header[0]);
+        assertEquals(View.VISIBLE, header[1].getVisibility());
+        assertEquals(View.VISIBLE, header[2].getVisibility());
+        Highlights.start(mock(Application.class));
     }
 
     @Test
-    public void extensionIconsHide() throws Exception {
-        assertTrue(bridged(() -> Highlights.extensions("icons")));
-        verify(root).setVisibility(View.GONE);
-        assertTrue(bridged(() -> Highlights.extensions("no view")));
-        Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, false);
-        assertFalse(bridged(() -> Highlights.extensions("icons")));
-        verify(root, times(1)).setVisibility(View.GONE);
+    public void aFailedLookPutsThemBack() {
+        Activity activity = mock(Activity.class);
+        View[] header = header(activity);
+        Highlights.hide(activity, header[0]);
+        assertEquals(View.GONE, header[2].getVisibility());
+        when(((ViewGroup) header[0]).getChildCount()).thenThrow(new IllegalStateException("gone"));
+        Highlights.hide(activity, header[0]);
+        assertTrue(Guard.failed(Features.CHAT_HIDE_HIGHLIGHTS));
+        assertEquals(View.VISIBLE, header[1].getVisibility());
+        assertEquals(View.VISIBLE, header[2].getVisibility());
     }
 
     @Test
@@ -124,17 +183,7 @@ public class HighlightsTest {
         assertTrue(Guard.failed(Features.CHAT_HIDE_HIGHLIGHTS));
         Switches.reset();
         Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, true);
-        try (MockedStatic<Highlights> highlights = mockStatic(Highlights.class, CALLS_REAL_METHODS)) {
-            highlights.when(() -> Highlights.boardOf(any())).thenThrow(new IllegalStateException("a newer Twitch"));
-            highlights.when(() -> Highlights.rootOf(any())).thenThrow(new IllegalStateException("a newer Twitch"));
-            assertSame("made", Highlights.leaderboard("made"));
-            Switches.reset();
-            Switches.set(Features.CHAT_HIDE_HIGHLIGHTS, true);
-            assertFalse(Highlights.extensions("icons"));
-        }
-        assertTrue(Guard.failed(Features.CHAT_HIDE_HIGHLIGHTS));
-        for (Object bridge : Arrays.asList(Highlights.modelOf(1), Highlights.kindOf(1), Highlights.idOf(1), Highlights.boardOf(1),
-                Highlights.periodOf(1), Highlights.settings(1, false, false, false, 1), Highlights.rootOf(1))) {
+        for (Object bridge : Arrays.asList(Highlights.modelOf(1), Highlights.kindOf(1), Highlights.idOf(1))) {
             assertNull(bridge);
         }
     }

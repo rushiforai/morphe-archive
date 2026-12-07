@@ -101,7 +101,7 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
 
     @Override public KeepEdits.Stored stored(long dialogId, int id) throws Exception {
         String sql = "SELECT out, ttl, data FROM messages_v2 WHERE mid = " + id + " AND uid = " + dialogId;
-        Object database = call(storage, "getDatabase");
+        Object database = HostNames.getterOrField(storage, "getDatabase", "database");
         Object cursor = method(database.getClass(), "queryFinalized", String.class, Object[].class).invoke(database, sql, new Object[0]);
         try {
             Class<?> type = cursor.getClass();
@@ -124,7 +124,7 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
     }
 
     @Override public void post(Runnable work) throws Exception {
-        Object queue = call(storage, "getStorageQueue");
+        Object queue = HostNames.getterOrField(storage, "getStorageQueue", "storageQueue");
         Object accepted = method(queue.getClass(), "postRunnable", Runnable.class).invoke(queue, work);
         if (Boolean.FALSE.equals(accepted)) throw new IllegalStateException("the storage queue took no work");
     }
@@ -138,7 +138,7 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
         // The same lookup Telegram's own deletion starts with: a chat's messages, or any chat but a channel.
         String sql = "SELECT uid, mid, out, ttl, data FROM messages_v2 WHERE mid IN(" + list + ")"
                 + (dialogId != 0 ? " AND uid = " + dialogId : " AND is_channel = 0");
-        Object database = call(storage, "getDatabase");
+        Object database = HostNames.getterOrField(storage, "getDatabase", "database");
         Object cursor = method(database.getClass(), "queryFinalized", String.class, Object[].class).invoke(database, sql, new Object[0]);
         ArrayList<KeepDeleted.Row> rows = new ArrayList<>();
         try {
@@ -187,7 +187,8 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
         Method[] cleanup = cleanup(notifications.getClass());
         Object deleted = cleanup[0].getParameterTypes()[0].getConstructor().newInstance();
         // Telegram's own key: 0 outside channels, the channel's dialog ID inside one.
-        cleanup[1].invoke(deleted, ids, -channelId);
+        if (cleanup[1].getParameterTypes()[0] == long.class) cleanup[1].invoke(deleted, -channelId, ids);
+        else cleanup[1].invoke(deleted, ids, -channelId);
         cleanup[0].invoke(notifications, deleted, false);
     }
 
@@ -314,7 +315,8 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
     /**
      * The cleanup and the put that fills its argument. The argument is androidx's LongSparseArray,
      * which R8 renames, so its type comes from the cleanup's own signature and its put is the one
-     * (Object, long) method that type has. The patch refuses a build where either isn't single.
+     * (Object, long) or (long, Object) method that type has: 13.3's R8 put the value first, 13.4's
+     * keeps androidx's key first. The patch refuses a build where either isn't single.
      */
     private static Method[] cleanup(Class<?> notifications) throws Exception {
         String key = notifications.getName() + "#cleanup";
@@ -334,7 +336,8 @@ final class KeepDeletedBridge implements KeepDeleted.Source, KeepEdits.Source {
         for (Method candidate : clear.getParameterTypes()[0].getMethods()) {
             Class<?>[] parameters = candidate.getParameterTypes();
             if (Modifier.isStatic(candidate.getModifiers()) || candidate.getReturnType() != void.class || parameters.length != 2
-                    || parameters[0] != Object.class || parameters[1] != long.class) continue;
+                    || !(parameters[0] == Object.class && parameters[1] == long.class
+                        || parameters[0] == long.class && parameters[1] == Object.class)) continue;
             if (put != null) throw new IllegalStateException("two sparse array puts");
             put = candidate;
         }

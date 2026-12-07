@@ -40,12 +40,20 @@ val stripLinkTrackingPatch = bytecodePatch(
         requireRuntime("addAutologinToken", listOf("Z"), "Z")
         val autologin = resolveAutologinGate(plan)
         checkShape(plan.shares.isNotEmpty(), "no verified Share Link chooser")
-        // Copying and pasting come second: a build without them keeps opened and shared links cleaned.
-        listOf("copiedLinkTracking", "pastedLinkTracking").forEach { requireStatusMethod(it) }
+        // Copying, pasting and sending come second: a build without them keeps opened and shared links cleaned.
+        // Their status methods and the send's hook are asked for here, so an extension without one is refused whole.
+        listOf("copiedLinkTracking", "pastedLinkTracking", "sentLinkTracking").forEach { requireStatusMethod(it) }
+        requireRuntime("cleanSent", listOf("Ljava/lang/Object;"), "V")
         val copyPaste = try {
             resolveCopyPaste()
         } catch (unfit: PatchException) {
             patchLog.warning("Strip link tracking: ${unfit.message}. Links you copy and paste are left as they are.")
+            null
+        }
+        val sent = try {
+            resolveSentLinks()
+        } catch (unfit: PatchException) {
+            patchLog.warning("Strip link tracking: ${unfit.message}. Links in messages you send are left as they are.")
             null
         }
         writeProtection(plan)
@@ -61,6 +69,10 @@ val stripLinkTrackingPatch = bytecodePatch(
         copyPaste?.let { sites ->
             sites.insertCopy()
             enableCapability("copiedLinkTracking")
+        }
+        sent?.let { site ->
+            applySentLinks(site)
+            enableCapability("sentLinkTracking")
         }
         pastes = copyPaste?.takeIf { it.pastes.isNotEmpty() }
         enableCapability("openedLinkTracking")

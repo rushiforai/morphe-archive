@@ -100,11 +100,16 @@ internal class GalleryCameraSites(
 )
 
 /**
- * A camera permission request the user's tap leads to. The wake goes in at [index], handed the
- * layout in [layout]; when [load] is set, the hook first reads the layout into [layout] from that
- * field of the method's own object, since the request's code keeps it nowhere it can be proven.
+ * A camera permission request the user's tap leads to. The wake goes in at [index], where the
+ * asking side of a permission branch starts, handed the layout in [layout]. [button] tells the
+ * camera button's request from the tile's.
  */
-internal class PermissionAsk(val method: MutableMethod, val index: Int, val layout: Int, val load: FieldReference? = null)
+internal class PermissionAsk(val method: MutableMethod, val index: Int, val layout: Int, val button: Boolean = false)
+
+private val CONDITIONAL_BRANCHES = setOf(
+    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+    Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+)
 
 internal fun BytecodePatchContext.resolveGalleryCameraSites(): GalleryCameraSites {
     requireRuntimeHooks()
@@ -208,18 +213,24 @@ private fun BytecodePatchContext.permissionAsks(check: Method, tap: Method): Lis
         val reads = body.indices.filter { body[it].opcode == Opcode.IGET_BOOLEAN && body[it].field() == missing }
         val request = method.cameraOnlyRequests().one("${stock.name} camera request", ::refuse)
         if (reads.isEmpty()) {
-            // The camera button: asks when the permission is missing and opens the tile's tap
-            // otherwise. Its lambda holds the gallery in its one gallery field, read again here.
-            shape(body.count { it.leadsTo(tap) } == 1, "camera button no longer leads to the tile's tap")
-            shape(!method.isStatic(), "camera button is no longer a lambda that holds its gallery")
-            val galleries = method.instructions().mapNotNull { instruction -> instruction.takeIf { it.opcode == Opcode.IGET_OBJECT }
-                ?.field()?.takeIf { it.origDefiningClass == method.origDefiningClass && it.origType == PHOTO_LAYOUT } }.distinct()
-            val gallery = galleries.one("camera button's gallery field", ::refuse)
-            val self = method.localRegisterCount()
-            shape(self <= 15, "camera button keeps this past v15")
-            method.requireThisIntact(PATCH, listOf(request))
-            val layout = method.freeLocalsAt(PATCH, request, 1, highest = 15).single()
-            PermissionAsk(method, request, layout, gallery)
+            // The camera button: one branch either asks, when the permission is missing, or runs
+            // the tile's tap on the gallery. Since Telegram 13.4 R8 puts the gallery in this's
+            // register and writes the activity over it on the asking side, so the wake goes in
+            // where that side starts, handed the register the tap reads: nothing else reaches the
+            // tap, and the branch writes nothing, so both sides hold the same gallery there.
+            val taps = body.indices.filter { body[it].leadsTo(tap) }
+            shape(taps.size == 1, "camera button no longer leads to the tile's tap")
+            val tapAt = taps.single()
+            val flow = ControlFlow.of(method)
+            val branch = flow.normal.indices.filter { tapAt in flow.normal[it] }.singleOrNull()
+            val index = (branch ?: -2) + 1
+            shape(branch != null && body[branch].opcode in CONDITIONAL_BRANCHES && tapAt != index &&
+                flow.exceptional.none { tapAt in it || index in it } &&
+                flow.normal.indices.filter { index in flow.normal[it] } == listOf(branch) &&
+                request in index until index + 8 && (index until request).none { at -> body[at].opcode.let { op ->
+                    op.canContinue().not() || op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32 } },
+                "camera button's request no longer sits on the branch that skips the tile's tap")
+            PermissionAsk(method, index, body[tapAt].namedRegisters()[0], button = true)
         } else {
             // The grid's click on the tile while the permission is missing. The flag's read names
             // the gallery's register, and the wake goes in on the branch that asks.
@@ -274,9 +285,8 @@ private fun GalleryCameraSites.apply() {
     """.trimIndent())
 
     for (ask in asks) {
-        val load = ask.load?.let { "iget-object v${ask.layout}, v${ask.method.localRegisterCount()}, ${it.definingClass}->${it.name}:${it.type}\n" }
         ask.method.addInstructionsAtControlFlowLabel(ask.index,
-            "${load.orEmpty()}invoke-static/range {v${ask.layout} .. v${ask.layout}}, $GALLERY_CAMERA->wakeForPermission($OBJECT)V")
+            "invoke-static/range {v${ask.layout} .. v${ask.layout}}, $GALLERY_CAMERA->wakeForPermission($OBJECT)V")
     }
     // Before the dialog shows, so nothing in this open finds the gallery still awake from the last.
     val menuSelf = menuShow.localRegisterCount()

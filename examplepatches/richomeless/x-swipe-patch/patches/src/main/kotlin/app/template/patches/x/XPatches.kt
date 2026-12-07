@@ -30,7 +30,7 @@ internal val COMPATIBILITY_X = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0x000000,
     targets = listOf(
-        AppTarget(version = "12.46.1-prod.01")
+        AppTarget(version = "12.48.1-prod.01")
     )
 )
 
@@ -45,7 +45,7 @@ private object ViewerHandlerConstructorFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Landroidx/compose/runtime/n1;",
-        "Lcom/x/video/tab/m;",
+        "Lcom/x/video/tab/l;",
         "Lkotlin/jvm/functions/Function1;",
         "Landroidx/compose/runtime/n1;",
         "Landroidx/compose/runtime/n1;",
@@ -96,7 +96,7 @@ val swipeFullscreenPatch = patch(
             returnIndex,
             """
                 invoke-static {p0}, $EXTENSION_CLASS;->register(Ljava/lang/Object;)V
-                sget-object v0, Lcom/x/video/tab/m7;->a:Lcom/x/video/tab/m7;
+                sget-object v0, Lcom/x/video/tab/w7;->a:Lcom/x/video/tab/w7;
                 invoke-static {v0}, $EXTENSION_CLASS;->setEvent(Ljava/lang/Object;)V
             """
         )

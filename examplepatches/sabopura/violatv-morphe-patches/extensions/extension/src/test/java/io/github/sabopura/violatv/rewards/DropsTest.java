@@ -46,6 +46,18 @@ public class DropsTest {
         failed.setAccessible(true);
         Arrays.fill((boolean[]) failed.get(null), false);
         switches(Features.DEFAULT_ON.clone());
+        io.github.sabopura.violatv.core.RetryTest.forget(Drops.CLAIMED);
+        io.github.sabopura.violatv.core.Retry.clock = () -> now[0];
+    }
+
+    private static final long[] now = {1_000};
+
+    @Test
+    public void aDropStillClaimableAfterAWaitIsClaimedAgain() {
+        states(new Claimable("d1"));
+        now[0] += io.github.sabopura.violatv.core.Retry.FIRST_MILLIS;
+        states(new Claimable("d1"));
+        assertEquals(Arrays.asList("state claimable d1", "handler0 tap d1", "state claimable d1", "handler0 tap d1"), log);
     }
 
     private static void switches(boolean[] values) throws ReflectiveOperationException {
@@ -93,17 +105,20 @@ public class DropsTest {
     }
 
     @Test
-    public void aStateThatFailsToReachTheNoticeIsHandedOverAgain() {
+    public void aStateThatFailsToReachTheNoticeIsHandedOverOnceAndItsErrorGoesOnToTwitch() {
         List<String> tries = new ArrayList<>();
+        IllegalStateException busy = new IllegalStateException("busy");
         try (MockedStatic<Drops> drops = mockStatic(Drops.class, CALLS_REAL_METHODS)) {
             drops.when(() -> Drops.push(any(), any())).thenAnswer(call -> {
                 tries.add("push");
-                if (tries.size() == 1) throw new IllegalStateException("busy");
-                return null;
+                throw busy;
             });
             Drops.state("presenter", "info");
+            org.junit.Assert.fail("Twitch's own error is Twitch's");
+        } catch (IllegalStateException thrown) {
+            org.junit.Assert.assertSame(busy, thrown);
         }
-        assertEquals(Arrays.asList("push", "push"), tries);
-        assertTrue(Guard.failed(Features.REWARDS_DROPS));
+        assertEquals(Arrays.asList("push"), tries);
+        org.junit.Assert.assertFalse(Guard.failed(Features.REWARDS_DROPS));
     }
 }

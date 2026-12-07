@@ -13,6 +13,11 @@ advertising and tracking. Everything happens locally on your device when you pat
 - **Unlock VN Premium** — premium filters, effects, transitions, templates, fonts and
   stickers, custom LUT (`.cube`) import, chroma key and mask tools, project folders,
   project and sharing limits, and export presets.
+- **Remove ending card** — the "Made with VN" ending card no longer appears in preview
+  or export. Drafts that carry the ending as a timeline clip keep an empty segment
+  that can be deleted like any other clip.
+- **Disable in-app update prompts** — VN no longer shows the automatic
+  "new version" prompt on app start or resume.
 - **Hide Pro tab & upgrade prompts** — removes the Pro/crown entry point from the
   bottom navigation. Works standalone, without unlocking anything.
 - **Hide export nags** — the post-export "rate VN" review dialog and the
@@ -42,11 +47,11 @@ You need the original VN `.apkm` (e.g. from APKMirror) — Morphe Manager walks 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.2.0](https://github.com/fyfixCOM/vn-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.0](https://github.com/fyfixCOM/vn-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**VN**](PATCHES.md#vn-comfrontrowvlog) | 6 | `2.12.0`, `2.20.0`, `2.22.1`, `2.26.2` | [`com.frontrow.vlog`](https://play.google.com/store/apps/details?id=com.frontrow.vlog) |
+| 1 | [**VN**](PATCHES.md#vn-comfrontrowvlog) | 8 | `2.12.0`, `2.20.0`, `2.22.1`, `2.26.2` | [`com.frontrow.vlog`](https://play.google.com/store/apps/details?id=com.frontrow.vlog) |
 <!-- PATCHES_END -->
 
 ## 🗺️ Roadmap
@@ -63,8 +68,8 @@ releases before they can ship as patches — tracked in
 | Tracking & telemetry reduction | ✅ shipped (Reduce tracking) |
 | Hide Pro tab & upgrade prompts | ✅ shipped (Hide Pro tab & upgrade prompts) |
 | Hide export review/rating nags | ✅ shipped (Hide export nags) |
-| Remove "Made with VN" ending card generator | 🔜 planned |
-| Disable in-app update prompts | 🔜 planned |
+| Remove "Made with VN" ending card generator | ✅ shipped (Remove ending card) |
+| Disable in-app update prompts | ✅ shipped (Disable in-app update prompts) |
 | Unlocked custom export bitrate/fps presets beyond the entitlement gate | ✅ shipped (Unlock VN Premium) |
 | Remove project-list ad banners inside the editor UI | ✅ shipped (Hide projects ads) |
 

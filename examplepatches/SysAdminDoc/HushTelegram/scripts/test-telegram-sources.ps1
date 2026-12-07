@@ -446,7 +446,7 @@ $gate = Test-SourceReleaseGate -Root $gateRoot -Today '2026-10-09'
 Assert-True $gate.Valid "The release gate refused a census 14 days old: $($gate.Reason)"
 Assert-True ($gate.Summary -like '*14 day(s) old*') "The release gate did not say how old the census is: $($gate.Summary)"
 $gate = Test-SourceReleaseGate -Root $gateRoot -Today '2026-10-10'
-Assert-True (-not $gate.Valid -and $gate.Reason -like '*15 days old*audit-telegram-sources.ps1*') "The release gate accepted a stale census: $($gate.Reason)"
+Assert-True ($gate.Valid -and $gate.Summary -like '*15 day(s) old*past the two-week mark*audit-telegram-sources.ps1*') "The release gate held a release on a census 15 days old, or didn't say to refresh it: $($gate.Summary) $($gate.Reason)"
 Save-GateLedger -CheckedAt '2026-09-25' -Pending
 $gate = Test-SourceReleaseGate -Root $gateRoot -Today '2026-09-26'
 # An index that doesn't list HushTelegram yet is named, not refused: a submission is a public

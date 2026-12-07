@@ -1,0 +1,48 @@
+{
+  "app": "Netflix",
+  "package_name": "com.netflix.mediaclient",
+  "status": "COMPLETED",
+  "patch_count": 60,
+  "feature_id_count": 59,
+  "baseline_apk": {
+    "version": "9.95.0 build 3 74918",
+    "file": "netflix-9.95.0-74918.apks",
+    "sha256": "CFF08A3063AE3D018F3E393B7EE6A8D44F0BA38B5960C6BFCE6B8FFA9023B362"
+  },
+  "patched_apk": {
+    "file": "netflix-9.95.0-74918-x0r-all60.apk",
+    "size_bytes": 65980169,
+    "sha256": "4178A092005B3551A9CA7591532AFF830BC63B0CE7D7B73172F57793FC1CCBEE",
+    "applied_patches": 60,
+    "apksigner_ok": true,
+    "dexdump_ok": "8/8"
+  },
+  "devices_verified": [
+    {
+      "serial": "49d8c506",
+      "profile": "Rooted Android 15 arm64-v8a",
+      "fatals": 0,
+      "pss_kb": 222026
+    },
+    {
+      "serial": "127.0.0.1:16544",
+      "profile": "Clean Non-Root Android 12",
+      "checks_passed": "7/7",
+      "fatals": 0,
+      "pss_kb": 229118
+    }
+  ],
+  "tasks": [
+    { "id": "NF-01", "title": "Fix P0 onCreate markApplied/applyPatchDefault ordering", "status": "DONE" },
+    { "id": "NF-02", "title": "Rewrite BlockTelemetryPatch for 9.95+ R8 targets", "status": "DONE" },
+    { "id": "NF-03", "title": "Scope CustomHoldSpeedPatch to resolved player speed method", "status": "DONE" },
+    { "id": "NF-04", "title": "Fix RemoveNavTabs key typo, Games tab & 16-bit register moves", "status": "DONE" },
+    { "id": "NF-05", "title": "Decouple player lifecycle & clear FLAG_KEEP_SCREEN_ON cleanly", "status": "DONE" },
+    { "id": "NF-06", "title": "Selective ANDROID_ID filter & TRANSPORT_CELLULAR Wi-Fi spoof", "status": "DONE" },
+    { "id": "NF-07", "title": "Lift AD_SUPPORTED plan Picture-in-Picture gate", "status": "DONE" },
+    { "id": "NF-08", "title": "Toolbox visibility, OLED Blackout gesture/brightness guards", "status": "DONE" },
+    { "id": "NF-09", "title": "HiddenCategories persistent Favorites, Popular chips & insets", "status": "DONE" },
+    { "id": "NF-10", "title": "Settings Hub category filters, styled Switches, AMOLED & 100% i18n", "status": "DONE" },
+    { "id": "NF-11", "title": "Add HorizontalSwipeSeekPatch, PlayerTouchLockPatch, WatchTimeGuardPatch, NetflixAppLockPatch", "status": "DONE" }
+  ]
+}

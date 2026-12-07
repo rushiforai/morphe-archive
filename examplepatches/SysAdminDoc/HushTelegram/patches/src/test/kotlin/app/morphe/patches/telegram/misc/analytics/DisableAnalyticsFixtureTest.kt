@@ -16,6 +16,7 @@ import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -116,11 +117,15 @@ class DisableAnalyticsFixtureTest {
         val check = after.subList(0, hook).indexOfLast {
             it.opcode == Opcode.INVOKE_VIRTUAL && (it as ReferenceInstruction).reference.origString() == "Ljava/util/ArrayList;->isEmpty()Z"
         }
-        assertTrue("$where: the batch was checked just before", check in hook - 3 until hook)
-        assertEquals(
-            "$where: the hook gets the batch the check read",
-            (after[check] as FiveRegisterInstruction).registerC, (after[hook] as FiveRegisterInstruction).registerC,
-        )
+        // 13.4 sends the batch as lists of one chat's reads, each cast to a List right above its request.
+        val batch = if (check in hook - 3 until hook) {
+            (after[check] as FiveRegisterInstruction).registerC
+        } else {
+            assertEquals("$where: the batch was checked, or one chat's list cast, just before", Opcode.CHECK_CAST, after[hook - 1].opcode)
+            assertEquals("$where: cast to a List", "Ljava/util/List;", (after[hook - 1] as ReferenceInstruction).reference.origString())
+            (after[hook - 1] as OneRegisterInstruction).registerA
+        }
+        assertEquals("$where: the hook gets the batch the check read", batch, (after[hook] as FiveRegisterInstruction).registerC)
         assertEquals("$where: nothing else moved", before.map { it.opcode }, (after.subList(0, hook) + after.subList(hook + 5, after.size)).map { it.opcode })
     }
 

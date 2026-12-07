@@ -60,7 +60,34 @@ public final class AdServer {
     }
 
     private static boolean refuses(String url) {
-        return Settings.enabled(FEATURE) && !Guard.failed(FEATURE) && isAdServer(url);
+        return Settings.enabled(FEATURE) && !Guard.failed(FEATURE) && isAdServer(url) && !supported(url);
+    }
+
+    /** Whether [url] is the player's ad request for a live stream of a channel the viewer supports (A8). */
+    static boolean supported(String url) {
+        return "live".equals(parameter(url, "vtype")) && Support.watches(parameter(url, "chan"));
+    }
+
+    /** The value of [name] in [url]'s query (as the player's video ad requests have "chan" and "vtype"), or null. */
+    static String parameter(String url, String name) {
+        int query = url.indexOf('?');
+        if (query < 0) return null;
+        int end = url.indexOf('#', query);
+        for (String pair : url.substring(query + 1, end < 0 ? url.length() : end).split("&")) {
+            if (!pair.startsWith(name + "=")) continue;
+            // OkHttp's description of a request goes on after its URL (", headers=…}"); a user name has none of these.
+            String value = pair.substring(name.length() + 1);
+            for (char stop : new char[] {',', '}', ' '}) {
+                int at = value.indexOf(stop);
+                if (at >= 0) value = value.substring(0, at);
+            }
+            try {
+                return java.net.URLDecoder.decode(value, "UTF-8");
+            } catch (java.io.UnsupportedEncodingException | IllegalArgumentException malformed) {
+                return null;
+            }
+        }
+        return null;
     }
 
     /** The URL in OkHttp's description of a request ("Request{method=GET, url=https://…, …}"). */

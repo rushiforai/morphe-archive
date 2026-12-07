@@ -29,3 +29,11 @@ Keep the verified 25.0.9 lockfile; decline this particular incompatible version 
 - No automatic release, tag, Issue updates, branch history rewrite or published Release changes.
 - Keep existing `.releaserc` approval gates, branch configuration, and release asset policies.
 - Only merge these changes into `dev` after the no-publish tests and CI pass.
+
+## Follow-up — 2026-12-04
+
+- Current Gradle D8/R8 dependency moves to 9.5.33; historical checksum-pinned reconstruction scripts remain unchanged.
+- v2.4.0-rc.1 already tests Morphe Desktop 2.6.3 (SHA-256 21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628). Older Desktop binaries remain only for historical reproduction and compatibility checks.
+- semantic-release 26.0.1 is stable, but its declared dependencies include prerelease analyzer/core/notes packages. The isolated migration script removes the unused Gradle npm plugin from a temporary copy, aligns the fail-closed npm stub metadata to the upstream dependency range, resolves a strict-peer lockfile, and runs the existing guards and no-publish regression tests. It produces candidate manifests only after all checks pass. Do not replace the active release lockfile until the result has been reviewed; no npm publication or release is invoked.
+
+- Follow-up CI correction: remove the stale lock only in the isolated migration workspace before strict resolution. Published v2.4.0 development-branch checks compile source and exercise current D8 separately, then verify the immutable published MPP with its pinned SHA-256; no duplicate delivery artifact or expired RC dependency.

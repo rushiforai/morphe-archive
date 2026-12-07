@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -57,6 +57,11 @@ public final class PlaylistPatch {
      * Prefix of the browse id of a playlist page, followed by the playlist id.
      */
     private static final String PLAYLIST_BROWSE_ID_PREFIX = "VL";
+
+    /**
+     * Read once, as the setting needs a restart and the hook is called by every read of the flag.
+     */
+    private static final boolean RESTORE_OLD_PLAYLIST_BUTTON = Settings.RESTORE_OLD_PLAYLIST_BUTTON.get();
 
     /**
      * Width of a widened drag handle and of its touch area.
@@ -117,6 +122,20 @@ public final class PlaylistPatch {
      */
     public static void clearBrowseId() {
         playlistShown = false;
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * Accounts get the bar or the round button that opens the playlist below the player depending on a
+     * server experiment. The setting only turns the round button off, so accounts without it keep the bar.
+     */
+    public static boolean usePlaylistRoundButton(boolean original) {
+        return useRoundButton(original, RESTORE_OLD_PLAYLIST_BUTTON);
+    }
+
+    static boolean useRoundButton(boolean original, boolean restoreOldButton) {
+        return original && !restoreOldButton;
     }
 
     private static boolean isPlaylistShown() {

@@ -19,6 +19,12 @@ final class ExpertSettings {
     static final String RUNTIME_VERSION = RuntimeVersion.OPTIMIZE;
     static final String BACKGROUND_POSTING = BackgroundPostingUi.ENABLED;
 
+    static void enableOptimizations(java.util.Map<String,Object> values) {
+        for (String key : new String[]{MIGRATION_ONCE, HISTORY_LIMIT, CHAIN_ANCESTORS, BOARD_DB,
+                MODEL_ACCESS, NEW_DAT, BOARD_COOKIES, COOKIE_AUTH_UI, RUNTIME_VERSION,
+                FilterPosition.DELAYED_SNAPSHOT}) values.put(key, true);
+    }
+
     private static void optimization(LinearLayout options, Activity activity,
             SharedPreferences prefs, String key, String label, String description) {
         LiveSettings.Toggle toggle = new LiveSettings.Toggle(activity);
@@ -76,10 +82,10 @@ final class ExpertSettings {
                 XPostPreviewPosition::settingsChanged);
         LiveSettings.Toggle delayedFilterPosition=new LiveSettings.Toggle(activity);
         delayedFilterPosition.setText("遅延位置スナップショット");
-        delayedFilterPosition.setChecked(prefs.getBoolean(FilterPosition.DELAYED_SNAPSHOT,false));
+        delayedFilterPosition.setChecked(prefs.getBoolean(FilterPosition.DELAYED_SNAPSHOT,true));
         options.addView(delayedFilterPosition);
         android.widget.TextView delayedFilterPositionHelp=new android.widget.TextView(activity);
-        delayedFilterPositionHelp.setText("初期OFF。フィルター変更前の全行位置スナップショットを省き、一覧更新後に位置を探します。フィルター変更後に表示位置がずれる場合はOFFのままにしてください。変更後のフィルター操作から反映されます。");
+        delayedFilterPositionHelp.setText("初期ON。フィルター変更前の全行位置スナップショットを省き、一覧更新後に位置を探します。フィルター変更後に表示位置がずれる場合はOFFにしてください。変更後のフィルター操作から反映されます。");
         options.addView(delayedFilterPositionHelp);
         new LiveSettings(prefs,()->{}).toggle(delayedFilterPosition,FilterPosition.DELAYED_SNAPSHOT);
         LiveSettings.Toggle conditionalRefresh = new LiveSettings.Toggle(activity);

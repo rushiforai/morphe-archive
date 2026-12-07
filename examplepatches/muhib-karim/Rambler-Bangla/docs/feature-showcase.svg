@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v37.2.0 — Feature Overview Poster</title>
-  <desc id="desc">Six-pillar architectural overview of Rambler Bangla v37.2.0: RBLM v3 Context LM (104k trigrams, 1,663 merges, 42 BanglaBERT edges) with Pure-Java RBCS v1 and RBPN v1 CRFs, Live Dictation Playground with 3-Mode Bangla ITN and Spoken Commands, Personalized Strip 2.0 with Macros and Tabbed Manager, Calculator 2.0 with Fail-Closed Privacy, Reorganized Settings with Insights 2.0 and Atomic Clipboard, and AMOLED Dark with Single-Flight SHA-256 OTA.</desc>
+  <title id="title">Rambler Bangla v38.0.1 — Feature Overview Poster</title>
+  <desc id="desc">Six-pillar architectural overview of Rambler Bangla v38.0.1: RBLM v4 Context LM (112.6k trigrams, 1,808 merges, 499k BD YouTube/dialect lines) + RBLR v1 Loanword Repair + RBCS v2/RBPN v2 CRFs, Optional AI Cleanup &amp; Direct BD Audio ASR, Live Dictation Playground with 3-Mode Bangla ITN, Personalized Strip 2.0, Row Swipe Undo &amp; Calculator 2.0, Zero-Overlap Settings with Native Voice Toolbar, and AMOLED Dark with SHA-256 OTA.</desc>
   <defs>
     <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#040B16"/>
@@ -17,19 +17,19 @@
 
   <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
     <!-- Header -->
-    <text x="44" y="52" font-size="25" font-weight="800" fill="#F2F6FC">Everything Inside Rambler Bangla <tspan fill="#F6B13E">v37.2.0</tspan></text>
-    <text x="44" y="78" font-size="14.2" fill="#AFC5DF">RBLM v3 + RBCS v1 / RBPN v1 CRFs · Live Dictation Playground · Strip 2.0 · Calculator 2.0 · Reorganized Settings · 60 Morphe Patches · GPL-3.0.</text>
+    <text x="44" y="52" font-size="25" font-weight="800" fill="#F2F6FC">Everything Inside Rambler Bangla <tspan fill="#F6B13E">v38.0.1</tspan></text>
+    <text x="44" y="78" font-size="14.2" fill="#AFC5DF">RBLM v4 + RBLR v1 (499k BD YouTube ML) · Optional Direct BD ASR · Row Swipe Undo · Voice Toolbar · Strip 2.0 · 62 Patches · GPL-3.0.</text>
 
     <!-- Row 1 -->
-    <!-- Card 1: Deterministic Orthography & RBLM v3 + CRFs -->
+    <!-- Card 1: Deterministic Orthography & RBLM v4 + RBLR v1 + CRFs -->
     <g transform="translate(44 104)">
       <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#F6B13E" stroke-opacity="0.55" stroke-width="1.5"/>
       <rect x="14" y="0" width="352" height="3.5" rx="1.75" fill="#F6B13E"/>
-      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">UPGRADED IN v37.2.0 · RBLM v3 + CRFs</text>
-      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">RBLM v3 &amp; Pure-Java CRFs</text>
-      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">150,230-word BD lexicon, 160k bigrams, 64k</text>
-      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">skip-bigrams, 104k trigrams, 1,663 merges &amp;</text>
-      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">42 BanglaBERT edges + RBCS v1 / RBPN v1 CRFs.</text>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">v38.0.1 · ZERO-JANK + 499K BD YOUTUBE ML</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">RBLM v4, RBLR v1 &amp; CRFs</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">150,887-word BD lexicon, 112.6k trigrams, 1,808</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">merges, 1,564 zero-FP RBLR v1 loan repairs &amp;</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">RBCS v2 / RBPN v2 + optional Direct BD ASR.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
       <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">&lt;5 ms · Zero native weights · Zero hallucinations</text>
     </g>
@@ -65,11 +65,11 @@
     <g transform="translate(44 328)">
       <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
       <rect x="14" y="0" width="352" height="3" rx="1.5" fill="#8BE3A8" fill-opacity="0.65"/>
-      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">CALCULATOR 2.0 · SWIFTKEY MODE</text>
-      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Calculator 2.0 &amp; Typing Tools</text>
-      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Inline %, ^, commas, Bengali (০-৯) digits &amp;</text>
-      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">AMOLED #000000 pills with incognito guard;</text>
-      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">opt-in SwiftKey Shift cycle &amp; local stats.</text>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">NEW IN v37.4.0 · ROW SWIPE &amp; CALCULATOR 2.0</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Row Swipe Undo &amp; Typing Tools</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Swipe rows 2 &amp; 3 left/right for native Undo/</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">Redo or Flexboard Delete/Restore; inline %, ^,</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">Bengali Calculator 2.0 &amp; opt-in SwiftKey tools.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
       <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">Fail-closed privacy · SwiftKey OFF by default</text>
     </g>
@@ -84,7 +84,7 @@
       <text x="22" y="112" font-size="12.8" fill="#C4D7EC">Quick Hub in Voice, Hide Icon in System; 7-day</text>
       <text x="22" y="132" font-size="12.8" fill="#C4D7EC">sparklines, Hex waves &amp; atomic drag clipboard.</text>
       <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
-      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">60 Morphe patches · Direct Boot CE safe</text>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">62 Morphe patches · Direct Boot CE safe</text>
     </g>
 
     <!-- Card 6: Themes & Auto-OTA -->

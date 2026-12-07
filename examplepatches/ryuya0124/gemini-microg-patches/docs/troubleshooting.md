@@ -4,6 +4,7 @@
 | --- | --- |
 | `Missing input` / ハッシュ不一致 | inputsのファイル名と配布バージョン。config/inputs.sha256を不用意に書き換えない |
 | KotlinやMorpheが見つからない | `scripts/setup-tools.sh` を実行。JDK 21が使われているか確認 |
+| Android版Managerでパッチ適用中にアプリが閉じる | 対応する単体APKがある場合はそれを選ぶ。必要に応じて「設定 → Patcher → Use embedded VM」をオフにしてManagerを開き直す。[メモリ不足の検証](testing/morphe-manager-memory.md) |
 | `INSTALL_FAILED_DUPLICATE_PERMISSION` | v0.3.2以降の標準選択で原本から再パッチ。Automatic Clone Setupを選択したままにする。元Googleの削除は不要 |
 | Providerの競合 | v0.3.2以降のAutomatic Clone Setupで自動設定。verify-clone-contract.shで生成物を確認 |
 | 起動時に `VerifyError` / `register index out of range (1 >= 1)` | v0.3.3以降のMPPを読み込み、元Google APKから再パッチ。Android版Managerの実装差によるレジスタ不足を修正済み。[再現・検証](testing/issue-8-manager-registers.md) |

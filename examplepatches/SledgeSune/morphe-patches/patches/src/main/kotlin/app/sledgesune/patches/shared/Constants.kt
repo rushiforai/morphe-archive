@@ -25,11 +25,9 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x33CCFF,
         targets = listOf(
-            // Stable release. Shares the same obfuscation mapping as the 5.27.4.900 beta the patches were
-            // developed against (consecutive build codes 1030748/1030749); every fingerprint verified identical.
+            // Stable release; every fingerprint verified against this build. (The beta 5.27.4.900 it was first
+            // developed on shared the same obfuscation mapping, but is no longer listed.)
             AppTarget(version = "5.27.0.1"),
-            // The beta the patches were originally developed against.
-            AppTarget(version = "5.27.4.900"),
             AppTarget(version = null, isExperimental = true),
         )
     )
@@ -44,6 +42,20 @@ object Constants {
         targets = listOf(
             // Version the patch was developed against.
             AppTarget(version = "2.3.0"),
+            AppTarget(version = null, isExperimental = true),
+        )
+    )
+
+    /** pixiv. APKMirror ships 6.203.0 as a single universal APK. */
+    val COMPATIBILITY_PIXIV = Compatibility(
+        name = "pixiv",
+        packageName = "jp.pxv.android",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x0096FA,
+        targets = listOf(
+            // Version the patch was developed against.
+            AppTarget(version = "6.203.0"),
+            // Hooks only un-obfuscated Material library code, so newer versions will likely work too.
             AppTarget(version = null, isExperimental = true),
         )
     )

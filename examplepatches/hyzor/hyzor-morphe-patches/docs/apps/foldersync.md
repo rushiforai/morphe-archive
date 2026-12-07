@@ -167,6 +167,20 @@ the legacy settings screen and the Compose one.
   remove `INTERNET` or break remote-config flags. A fully offline mode would be a separate
   internet-removal patch.
 
+## First-run onboarding
+
+A fresh install walks an onboarding flow and then, on the stock build, a **Google UMP consent
+dialog**; **Disable tracking** removes the dialog entirely because `AdManagerAdMob.d` returns
+before the form is built (see *Telemetry, tracking and ads*). Both paths were completed on the
+stock and patched 4.17.0 builds before the dashboard checks.
+
+The dashboard is the landing screen and needs no account: the About sheet, the Automation tab
+and a local folder pair are all reachable from it.
+
+FILL: the onboarding pages and the UMP dialog's exact buttons were not recorded by title; the
+next clean install should list them (and confirm the dialog is still absent on the patched
+build).
+
 ## Verification
 
 Static checks on 4.17.0 (`2020100219`), 2026-12-01:

@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a broken patch, crash, or unexpected behavior in Fifix.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Fifix bundle version, Discord target version, Morphe Manager version, and Android version.
+      placeholder: "Fifix 0.1.0 · Discord 355.10 · Morphe Manager 2.5.0 · Android 15"
+    validations:
+      required: true
+  - type: input
+    id: patch
+    attributes:
+      label: Affected patch or feature
+      placeholder: "e.g. Custom Rich Presence, Keep deleted messages"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Steps to reproduce and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Fifix debug log / crash report (optional)
+      description: Export from Discord Settings -> Fifix -> Patch Health, Backup & About. Never paste tokens.
+      render: text

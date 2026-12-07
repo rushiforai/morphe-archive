@@ -1,5 +1,6 @@
 /*
  * Copyright 2026 Morphe.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-18.
  * https://github.com/MorpheApp/morphe-patches/pull/4338
  *
@@ -8,6 +9,7 @@
 
 package app.morphe.extension.youtube.patches.general;
 
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -40,8 +42,10 @@ import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
+import app.morphe.extension.shared.ui.glass.GlassCapsuleDrawable;
 import app.morphe.extension.shared.ui.glass.GlassCapsuleGeometry;
 import app.morphe.extension.youtube.patches.general.NavigationButtonsPatch.NavigationBarStyle;
+import app.morphe.extension.youtube.patches.shorts.ShortsAmbientEdges;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
@@ -119,14 +123,25 @@ public final class GlassNavigationBar {
         return OPACITY / 50f;
     }
 
-    /** The actual capsule edges in this window, or false when only a rail or no bar is drawn. */
-    public static boolean getCapsuleSpanInWindow(View root, int[] out) {
+    /**
+     * The navigation bar that has the glass as its background in this window, or null when no such bar is shown there,
+     * as when only a rail or no bar is drawn.
+     */
+    @Nullable
+    public static View getBar(View root) {
         View pivotBar = currentPivotBar.get();
         if (pivotBar == null || !pivotBar.isShown() || !pivotBar.isAttachedToWindow()
                 || pivotBar.getRootView() != root || !(pivotBar.getBackground() instanceof GlassDrawable)
                 || !isHorizontalBottomBar(pivotBar)) {
-            return false;
+            return null;
         }
+        return pivotBar;
+    }
+
+    /** The actual capsule edges in this window, or false when only a rail or no bar is drawn. */
+    public static boolean getCapsuleSpanInWindow(View root, int[] out) {
+        View pivotBar = getBar(root);
+        if (pivotBar == null) return false;
 
         getCapsuleHorizontalBounds(pivotBar, pivotBar.getWidth(), capsuleSpan);
         if (capsuleSpan.right <= capsuleSpan.left) return false;
@@ -823,6 +838,13 @@ public final class GlassNavigationBar {
         @Override
         public boolean isOverDarkPlayer() {
             return ShortsPlayerState.getCurrent().isOpen();
+        }
+
+        @Override
+        public void drawDarkPlayerBar(Canvas canvas, Rect bounds) {
+            GlassCapsuleDrawable.Host.super.drawDarkPlayerBar(canvas, bounds);
+            // The glow of the Shorts ambient mode, if it is on, goes between the black and the capsule.
+            ShortsAmbientEdges.drawBar(host, canvas, bounds);
         }
     }
 

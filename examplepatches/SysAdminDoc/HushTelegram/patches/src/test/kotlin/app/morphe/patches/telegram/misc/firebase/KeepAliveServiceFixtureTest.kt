@@ -154,8 +154,8 @@ class KeepAliveServiceFixtureTest {
         ApkModule().use { module ->
             module.setManifest(AndroidManifestBlock.empty().apply {
                 setPackageName("org.telegram.messenger.web")
-                setVersionName("13.3.1")
-                setVersionCode(73469)
+                setVersionName("13.4.4")
+                setVersionCode(74079)
             })
             module.writeApk(apk)
         }

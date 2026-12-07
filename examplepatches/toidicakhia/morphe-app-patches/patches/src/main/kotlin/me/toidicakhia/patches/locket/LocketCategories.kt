@@ -2,6 +2,7 @@ package me.toidicakhia.patches.locket
 
 /** Category labels used by the Locket patches in the patch selector. */
 internal object LocketCategories {
+    const val APPEARANCE = "Appearance"
     const val CAMERA = "Camera"
     const val CAPTIONS = "Captions"
     const val CHAT = "Chat"

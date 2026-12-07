@@ -122,6 +122,23 @@ public class HidePhoneTest {
         assertEquals(Arrays.asList("7[0]", "9[]"), Centers.MADE.get(2).posted);
     }
 
+    /** 13.4's NotificationCenter, whose updateInterfaces R8 copied into its readers and dropped. */
+    public static final class InlinedCenters {
+        public static int mainUserInfoChanged = 9;
+        static final Map<Integer, InlinedCenters> MADE = new HashMap<>();
+        final List<String> posted = new ArrayList<>();
+
+        public static InlinedCenters getInstance(int account) { return MADE.computeIfAbsent(account, made -> new InlinedCenters()); }
+
+        public void postNotificationName(int id, Object... args) { posted.add(id + Arrays.toString(args)); }
+    }
+
+    @Test public void aBuildThatDroppedTheInterfaceIdStillRedrawsWithItsValue() throws Exception {
+        InlinedCenters.MADE.clear();
+        HidePhone.redraw(InlinedCenters.class, Arrays.asList(new Accounts.Entry(1, "Second")));
+        assertEquals(Arrays.asList("2[0]", "9[]"), InlinedCenters.MADE.get(1).posted);
+    }
+
     @Test public void pausingOrAnEarlyStartLeavesNumbersAlone() {
         Settings.HIDE_PHONE_NUMBER.save(true);
         assertTrue(HidePhone.on());

@@ -25,7 +25,7 @@ import app.plus.patches.shared.MessagesControllerIsSensitiveFingerprint
  */
 @Suppress("unused")
 val telegramBypassChannelRestrictionsPatch = bytecodePatch(
-    name = "Bypass channel restrictions",
+    name = "06 Bypass channel restrictions",
     description = "Отключает ограничения каналов и чатов: restriction_reason пусто, sensitive-поля " +
             "всегда доступны, окно запрета открытия чата не показывается, проверка открытия всегда успешна.",
     default = false,

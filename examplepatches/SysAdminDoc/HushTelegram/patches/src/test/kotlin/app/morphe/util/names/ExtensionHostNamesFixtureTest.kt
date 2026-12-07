@@ -23,20 +23,20 @@ private const val USER_CONFIG = "Lorg/telegram/messenger/UserConfig;"
 class ExtensionHostNamesFixtureTest {
     /** Per build: the row lines the extension needs for MessagesController, UserConfig and one inlined string. */
     private val expected = mapOf(
-        "73469" to listOf(
-            "m org.telegram.messenger.pp getInstance (I) u1",
-            "f org.telegram.messenger.a20 selectedAccount t0",
-            "r string PushReactText 7f0fde12",
+        "74079" to listOf(
+            "m l87 getInstance (I) s1",
+            "f e5c selectedAccount t0",
+            "r string PushReactText 7f0fddb8",
         ),
-        "73461" to listOf(
-            "m org.telegram.messenger.tp getInstance (I) u1",
-            "f org.telegram.messenger.y10 selectedAccount t0",
-            "r string PushReactText 7f0fde12",
+        "74071" to listOf(
+            "m e87 getInstance (I) s1",
+            "f a4c selectedAccount t0",
+            "r string PushReactText 7f0fddb8",
         ),
-        "22710" to listOf(
-            "m org.telegram.messenger.br getInstance (I) I1",
-            "f org.telegram.messenger.e50 selectedAccount N0",
-            "r string PushReactText 7f0fd93b",
+        "22790" to listOf(
+            "m hl8 getInstance (I) I1",
+            "f mce selectedAccount L0",
+            "r string PushReactText 7f0fd817",
         ),
     )
 

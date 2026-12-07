@@ -30,6 +30,7 @@ public final class BudgetActivity extends Activity {
     BudgetStore store; String month; LinearLayout root; List<BudgetStore.Row> rows = new ArrayList<BudgetStore.Row>();
     private BudgetGoals goals;
     private BudgetCellActions cellActions;
+    BudgetCategoryActions categories;
     private Locale amountLocale = Locale.getDefault();
     static final int TEXT = Color.rgb(33, 33, 33), MUTED = Color.rgb(110, 110, 110), SPEND = Color.rgb(196, 64, 48);
 
@@ -61,6 +62,7 @@ public final class BudgetActivity extends Activity {
         }
         goals = new BudgetGoals(this);
         cellActions = new BudgetCellActions(this, goals);
+        categories = new BudgetCategoryActions(this);
         render();
     }
 
@@ -341,6 +343,7 @@ public final class BudgetActivity extends Activity {
         actions.addView(chip(tr("Zero month", "Wyzeruj"), "budget-zero", v -> confirm(BudgetStore.ZERO)), gap);
         actions.addView(chip(tr("Available → 0", "Dostępne → 0"), "budget-balance-zero", v -> confirm(BudgetStore.BALANCE_ZERO)), gap);
         actions.addView(chip(tr("Goals", "Cele"), "budget-goals", v -> goals.show()), gap);
+        actions.addView(chip(tr("Categories", "Kategorie"), "budget-categories", v -> categories.menu()), gap);
         actions.addView(chip(hideAmounts ? tr("Show amounts", "Pokaż kwoty") : tr("Hide amounts", "Ukryj kwoty"), "budget-hide-amounts", v -> {
             getSharedPreferences(HIDE_PREFS, 0).edit().putBoolean(HIDE_KEY, !hideAmounts).apply();
             render();
@@ -372,6 +375,8 @@ public final class BudgetActivity extends Activity {
                 g.setBackgroundColor(GROUP_BG);
                 g.setMinimumHeight(px(36));
                 g.setContentDescription("budget-group:" + group);
+                final String groupGuid = r.groupGuid, groupName = r.group;
+                g.setOnClickListener(v -> categories.group(groupGuid, groupName));
                 ((TextView) g.getChildAt(3)).setTextColor(sum[2] < 0 ? SPEND : TEXT);
                 LinearLayout.LayoutParams top = new LinearLayout.LayoutParams(-1, -2);
                 top.topMargin = px(8);

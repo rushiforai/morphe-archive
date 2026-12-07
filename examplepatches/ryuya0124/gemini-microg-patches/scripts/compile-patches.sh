@@ -24,6 +24,10 @@ build_extension() {
 build_extension MicrogPermissions.java microg-permissions.bin
 build_extension ConversationUpdateCompatibility.java conversation-update.bin
 build_extension GeminiHaptics.java gemini-haptics.bin
+build_extension GeminiLocationFallback.java gemini-location.bin
+build_extension GeminiTaskHistory.java gemini-task-history.bin
 "$KOTLINC" "$ROOT/src/main/kotlin" -cp "$MORPHE_API" -d "$BUILD_DIR/gemini-patches.jar"
-jar uf "$BUILD_DIR/gemini-patches.jar" -C "$extension_dir/resources" extensions
+printf 'Patcher-Version: %s\n' "$MORPHE_PATCHER_API_VERSION" > "$extension_dir/manifest.mf"
+jar ufm "$BUILD_DIR/gemini-patches.jar" "$extension_dir/manifest.mf" \
+  -C "$extension_dir/resources" extensions
 printf 'Built %s\n' "$BUILD_DIR/gemini-patches.jar"

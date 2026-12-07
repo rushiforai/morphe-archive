@@ -310,6 +310,15 @@ public final class GboardRamblerBanglaNormalizer {
         {"হায়ি গেল", "হয়ে গেল"},
         {"দন্ত মেজে", "দাঁত মেজে"},
         {"গুগল কলবে", "গুগল কোল্যাবে"},
+        {"লোড ইউপি", "লোড আপ"},
+        {"বুট ইউপি", "বুট আপ"},
+        {"সেট ইউপি", "সেট আপ"},
+        {"ব্যাক ইউপি", "ব্যাক আপ"},
+        {"পিক ইউপি", "পিক আপ"},
+        {"ওয়েক ইউপি", "ওয়েক আপ"},
+        {"সাইন ইউপি", "সাইন আপ"},
+        {"লগ ইউপি", "লগ আপ"},
+        {"স্টার্ট ইউপি", "স্টার্ট আপ"},
     };
 
     private static final String[][] PREFIX_PHRASE_FIXES = {
@@ -555,6 +564,8 @@ public final class GboardRamblerBanglaNormalizer {
         m.put("একুরেট", "অ্যাকিউরেট");
         m.put("একিউরেট", "অ্যাকিউরেট");
         m.put("একিউরেত", "অ্যাকিউরেট");
+        m.put("আকুরাতলি", "অ্যাকিউরেটলি");
+        m.put("আকুরেটলি", "অ্যাকিউরেটলি");
         m.put("লেখটা", "লেখাটা");
         m.put("লেখ-টা", "লেখাটা");
         m.put("লেখাতা", "লেখাটা");
@@ -624,6 +635,8 @@ public final class GboardRamblerBanglaNormalizer {
         m.put("শরৎে", "শরতে");
         m.put("শরতে", "শরতে");
         m.put("উপয়ুক্ত", "উপযুক্ত");
+        m.put("তপ্তিওন", "টপশন");
+        m.put("থিংয়", "থিংগি");
 
         SPELLING_FIXES = Collections.unmodifiableMap(m);
 
@@ -704,8 +717,13 @@ public final class GboardRamblerBanglaNormalizer {
                     String fixed = lookupSpellingFix(word);
                     if (fixed != null) {
                         word = fixed;
-                    } else if (!morphFixed && !GboardRamblerLoanSpell.isKnownLoanOutput(word)) {
-                        word = GboardRamblerBanglaLexicon.correctWord(word);
+                    } else if (!morphFixed) {
+                        String loanRepaired = GboardRamblerLoanRepair.repairWord(word);
+                        if (loanRepaired != null) {
+                            word = loanRepaired;
+                        } else if (!GboardRamblerLoanSpell.isKnownLoanOutput(word)) {
+                            word = GboardRamblerBanglaLexicon.correctWord(word);
+                        }
                     }
                 }
 
@@ -789,14 +807,24 @@ public final class GboardRamblerBanglaNormalizer {
             }
         }
         // Contextual এখান -> এখন whenever NOT followed by থেকে / পর্যন্ত / হতে / দিয়ে / কার
-        // (bare এখান never stands alone in Bengali; Rambler ASR frequently slips এখন -> এখান).
-        if (out.contains("এখান ")) {
+        // (bare এখান never stands alone in Bengali; Rambler ASR frequently slips এখন -> এখান,
+        // including before sentence-final punctuation like "লিখছি এখান।").
+        if (out.contains("এখান")) {
             out = fixStandaloneEkhanToEkhon(out);
+        }
+        if (out.contains("পে না") || out.contains("ডে") || out.contains("ফলায়")) {
+            out = fixSpokenBdVerbSlips(out);
+        }
+        if (out.contains("বেতার")) {
+            out = fixContextualBetarToBetter(out);
         }
         if (out.contains("জনি না")) {
             out = fixClauseFinalJoniNa(out);
         }
         out = disambiguateWithinSharedColdDeadline(out);
+        if (out.contains("পরতে")) {
+            out = fixContextualStudyPorteToPordte(out);
+        }
         out = fixBengaliCalendarContext(out);
         if (out.contains("লেখ")) {
             out = fixNounLekhToLekha(out);
@@ -966,23 +994,28 @@ public final class GboardRamblerBanglaNormalizer {
             }
             boolean leftBoundary = idx == 0 || !isBengaliWordChar(text.charAt(idx - 1));
             int after = idx + 4;
-            boolean rightSpace = after < n && Character.isWhitespace(text.charAt(after));
-            if (leftBoundary && rightSpace) {
-                int nw = after + 1;
-                while (nw < n && Character.isWhitespace(text.charAt(nw))) {
-                    nw++;
+            boolean rightBoundary = after == n || !isBengaliWordChar(text.charAt(after));
+            if (leftBoundary && rightBoundary) {
+                boolean skipPostposition = false;
+                if (after < n && Character.isWhitespace(text.charAt(after))) {
+                    int nw = after + 1;
+                    while (nw < n && Character.isWhitespace(text.charAt(nw))) {
+                        nw++;
+                    }
+                    int nwEnd = nw;
+                    while (nwEnd < n && isBengaliWordChar(text.charAt(nwEnd))) {
+                        nwEnd++;
+                    }
+                    String nextWord = text.substring(nw, nwEnd);
+                    if ("থেকে".equals(nextWord)
+                            || "পর্যন্ত".equals(nextWord)
+                            || "হতে".equals(nextWord)
+                            || "দিয়ে".equals(nextWord)
+                            || "কার".equals(nextWord)) {
+                        skipPostposition = true;
+                    }
                 }
-                int nwEnd = nw;
-                while (nwEnd < n && isBengaliWordChar(text.charAt(nwEnd))) {
-                    nwEnd++;
-                }
-                String nextWord = text.substring(nw, nwEnd);
-                if (!nextWord.isEmpty()
-                        && !"থেকে".equals(nextWord)
-                        && !"পর্যন্ত".equals(nextWord)
-                        && !"হতে".equals(nextWord)
-                        && !"দিয়ে".equals(nextWord)
-                        && !"কার".equals(nextWord)) {
+                if (!skipPostposition) {
                     sb.append(text, i, idx).append("এখন");
                     i = after;
                     continue;
@@ -1116,6 +1149,242 @@ public final class GboardRamblerBanglaNormalizer {
                     || "এক".equals(word);
         }
         return false;
+    }
+
+    /**
+     * In Pure Bangla mode ({@code banglaOnly == true}), morphophonemically attaches Bengali
+     * case/classifier suffixes onto converted loanwords or valid stems (e.g. {@code ইউটিউব-এর -> ইউটিউবের},
+     * {@code পডকাস্ট-এ -> পডকাস্টে}, {@code ইস্যু-টা -> ইস্যুটা}, {@code ভিডিও-এর -> ভিডিওর}) while
+     * leaving genuine hyphenated compounds ({@code বাংলা-ইংলিশ}, {@code সাব-কমিটি}) untouched.
+     */
+    static String tryJoinBanglaOnlyLoanCaseSuffix(String word, String suffix) {
+        if (word == null || word.length() < 2 || suffix == null || suffix.isEmpty()) {
+            return null;
+        }
+        char last = word.charAt(word.length() - 1);
+        if (last == '\u09cd' || last == '\u0981') {
+            return null;
+        }
+        boolean endsCons = (last >= '\u0995' && last <= '\u09b9')
+                || last == '\u09dc' || last == '\u09dd' || last == '\u09df';
+        boolean endsVowelOrSign = (last >= '\u09be' && last <= '\u09cc')
+                || (last >= '\u0985' && last <= '\u0994')
+                || last == '\u09d7';
+        if ("এর".equals(suffix)) {
+            if (endsCons) {
+                return word + "\u09c7\u09b0"; // ের
+            }
+            if (endsVowelOrSign) {
+                return word + "\u09b0"; // র (ভিডিওর, ডেটার, ইস্যুর)
+            }
+            return null;
+        }
+        if ("এ".equals(suffix)) {
+            if (endsCons) {
+                return word + "\u09c7"; // ে (পডকাস্টে, কোল্যাবে)
+            }
+            return null;
+        }
+        if ("টা".equals(suffix) || "টি".equals(suffix)
+                || "টার".equals(suffix) || "টির".equals(suffix)
+                || "টাকে".equals(suffix) || "টাতে".equals(suffix)
+                || "টায়".equals(suffix) || "টাও".equals(suffix) || "টাই".equals(suffix)
+                || "কে".equals(suffix) || "তে".equals(suffix)
+                || "গুলো".equals(suffix) || "গুলা".equals(suffix)
+                || "গুলোর".equals(suffix) || "গুলোকে".equals(suffix) || "গুলোতে".equals(suffix)) {
+            return word + suffix;
+        }
+        return null;
+    }
+
+    private static final Set<String> PAY_NA_PRECEDERS = buildSet(
+            "জায়গা", "সময়", "সুযোগ", "খুঁজে", "খুজে", "টাকা", "কাজ", "খাবার", "ঘুম",
+            "শান্তি", "খবর", "উত্তর", "রাস্তা", "পথ", "উপায়", "বুঝতে", "খাইতে", "খেতে",
+            "ঘুমাইতে", "ঘুমাতে", "দেখতে", "শুনতে", "যেতে", "যাইতে", "করতে", "বসতে",
+            "থাকতে", "পড়তে", "লিখতে", "বলতে", "আসতে", "চলতে", "দাঁড়াতে", "হাঁটতে",
+            "নিতে", "দিতে", "রাখতে", "খুলতে", "কিছু", "কোনো", "কোন");
+
+    private static final Set<String> DEY_VERB_PRECEDERS = buildSet(
+            "যায়", "খায়", "করে", "বলে", "নেয়", "আসে", "হয়", "চলে", "রাখে", "লিখে",
+            "পড়ে", "দেখে", "শুনে", "বসে", "পাঠিয়ে", "তুলে", "ছেড়ে", "বাদ", "বানিয়ে",
+            "দেখিয়ে", "শুনিয়ে", "বুঝিয়ে", "কিনে", "এনে", "ধরে", "রেখে");
+
+    private static final Set<String> FALAY_PRECEDERS = buildSet(
+            "ঘুমায়", "খায়", "যায়", "দেয়", "করে", "বলে", "কেটে", "মেরে", "ভেঙে",
+            "ছিঁড়ে", "উড়িয়ে", "নষ্ট", "শেষ", "বাদ", "ছেড়ে", "ভুলে", "হয়ে", "নিয়ে");
+
+    private static final Set<String> BETTER_PRECEDERS = buildSet(
+            "চেয়ে", "থেকে", "চাইতে", "অনেক", "খুব", "আরও", "আরো", "একটু", "সবচেয়ে",
+            "বেশি", "কম", "মোটামুটি", "কতটা");
+
+    private static final Set<String> BETTER_FOLLOWERS = buildSet(
+            "ইংলিশ", "বানান", "বানানো", "অপশন", "রেজাল্ট", "পারফরম্যান্স", "কোয়ালিটি",
+            "অভিজ্ঞতা", "লাগছে", "লাগে");
+
+    private static final Set<String> RADIO_PRECEDERS = buildSet(
+            "বাংলাদেশ", "ঢাকা", "জাতীয়", "সরকারি", "আঞ্চলিক", "বাংলা", "স্বাধীন",
+            "চট্টগ্রাম", "রাজশাহী", "খুলনা", "সিলেট", "রংপুর", "আকাশবাণী", "বিবিসি",
+            "পুরোনো", "পুরানো", "স্থানীয়", "কমিউনিটি", "এফএম", "একটা", "একটি", "এই");
+
+    private static final Set<String> RADIO_FOLLOWERS = buildSet(
+            "কেন্দ্র", "কেন্দ্রে", "কেন্দ্রের", "তরঙ্গ", "যন্ত্র", "সম্প্রচার",
+            "অনুষ্ঠান", "বার্তা", "যোগাযোগ", "শিল্পী", "ভবন",
+            "স্টেশন", "সেন্টার", "সংযোগ", "নেটওয়ার্ক", "প্রযুক্তি", "মাধ্যম",
+            "সংবাদ", "খবর", "শোনা", "শোনো", "শুনছি", "শুনতাম", "চালানো",
+            "চ্যানেল", "অফিস", "বিভাগ");
+
+    /**
+     * Context-gated repair for spoken English loanword {@code better} misheard as Bengali
+     * {@code বেতার} (radio), e.g. {@code আগের চেয়ে বেতার → আগের চেয়ে বেটার}. Strictly preserves
+     * genuine radio contexts ({@code বাংলাদেশ বেতার}, {@code বেতার কেন্দ্র}, {@code বেতার তরঙ্গ}).
+     */
+    private static String fixContextualBetarToBetter(String text) {
+        if (text == null || !text.contains("বেতার") || userDictWords.contains("বেতার")) {
+            return text;
+        }
+        StringBuilder sb = null;
+        int n = text.length();
+        int last = 0;
+        int i = 0;
+        while (i < n) {
+            int idx = text.indexOf("বেতার", i);
+            if (idx < 0) {
+                break;
+            }
+            int end = idx + "বেতার".length();
+            boolean leftOk = idx == 0 || !isAnyWordChar(text.charAt(idx - 1));
+            boolean rightOk = end == n || !isAnyWordChar(text.charAt(end));
+            if (leftOk && rightOk) {
+                String prev = extractPrevWord(text, idx);
+                String next = extractNextWord(text, end);
+                boolean isRadio = RADIO_PRECEDERS.contains(prev) || RADIO_FOLLOWERS.contains(next);
+                boolean isBetter = BETTER_PRECEDERS.contains(prev) || BETTER_FOLLOWERS.contains(next);
+                if (!isRadio && isBetter) {
+                    if (sb == null) {
+                        sb = new StringBuilder(n + 4);
+                    }
+                    sb.append(text, last, idx).append("বেটার");
+                    last = end;
+                    i = end;
+                    continue;
+                }
+            }
+            i = idx + 1;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, last, n);
+        return sb.toString();
+    }
+
+    /**
+     * Strictly context-gated repair for spoken Bangladeshi acoustic slips:
+     * <ul>
+     *   <li>{@code <verb/noun> পে না} -> {@code পায় না} (never touches payment terms like বিকাশ পে)</li>
+     *   <li>{@code <verb> ডে} -> {@code দেয়} (never touches English loanwords like বার্থডে / টুডে)</li>
+     *   <li>{@code <verb> ফলায়} -> {@code ফালায়} (never touches agricultural ফসল ফলায়)</li>
+     * </ul>
+     */
+    private static String fixSpokenBdVerbSlips(String text) {
+        String out = text;
+        if (out.contains("পে না") && !userDictWords.contains("পে")) {
+            StringBuilder sb = null;
+            int n = out.length();
+            int last = 0;
+            int i = 0;
+            while (i < n) {
+                int idx = out.indexOf("পে না", i);
+                if (idx < 0) {
+                    break;
+                }
+                int end = idx + "পে না".length();
+                boolean leftOk = idx == 0 || !isAnyWordChar(out.charAt(idx - 1));
+                boolean rightOk = end == n || !isAnyWordChar(out.charAt(end));
+                if (leftOk && rightOk) {
+                    String prev = extractPrevWord(out, idx);
+                    if (PAY_NA_PRECEDERS.contains(prev) || (prev.length() >= 4 && prev.endsWith("ইতে"))) {
+                        if (sb == null) {
+                            sb = new StringBuilder(n + 8);
+                        }
+                        sb.append(out, last, idx).append("পায় না");
+                        last = end;
+                        i = end;
+                        continue;
+                    }
+                }
+                i = idx + 1;
+            }
+            if (sb != null) {
+                sb.append(out, last, n);
+                out = sb.toString();
+            }
+        }
+        if (out.contains("ডে") && !userDictWords.contains("ডে")) {
+            StringBuilder sb = null;
+            int n = out.length();
+            int last = 0;
+            int i = 0;
+            while (i < n) {
+                int idx = out.indexOf("ডে", i);
+                if (idx < 0) {
+                    break;
+                }
+                int end = idx + 2;
+                boolean leftOk = idx == 0 || !isAnyWordChar(out.charAt(idx - 1));
+                boolean rightOk = end == n || !isAnyWordChar(out.charAt(end));
+                if (leftOk && rightOk) {
+                    String prev = extractPrevWordCrossingComma(out, idx);
+                    if (DEY_VERB_PRECEDERS.contains(prev)) {
+                        if (sb == null) {
+                            sb = new StringBuilder(n + 8);
+                        }
+                        sb.append(out, last, idx).append("দেয়");
+                        last = end;
+                        i = end;
+                        continue;
+                    }
+                }
+                i = idx + 1;
+            }
+            if (sb != null) {
+                sb.append(out, last, n);
+                out = sb.toString();
+            }
+        }
+        if (out.contains("ফলায়") && !userDictWords.contains("ফলায়")) {
+            StringBuilder sb = null;
+            int n = out.length();
+            int last = 0;
+            int i = 0;
+            while (i < n) {
+                int idx = out.indexOf("ফলায়", i);
+                if (idx < 0) {
+                    break;
+                }
+                int end = idx + "ফলায়".length();
+                boolean leftOk = idx == 0 || !isAnyWordChar(out.charAt(idx - 1));
+                boolean rightOk = end == n || !isAnyWordChar(out.charAt(end));
+                if (leftOk && rightOk) {
+                    String prev = extractPrevWordCrossingComma(out, idx);
+                    if (FALAY_PRECEDERS.contains(prev)) {
+                        if (sb == null) {
+                            sb = new StringBuilder(n + 8);
+                        }
+                        sb.append(out, last, idx).append("ফালায়");
+                        last = end;
+                        i = end;
+                        continue;
+                    }
+                }
+                i = idx + 1;
+            }
+            if (sb != null) {
+                sb.append(out, last, n);
+                out = sb.toString();
+            }
+        }
+        return out;
     }
 
     private static boolean isBengaliWordChar(char c) {
@@ -1690,6 +1959,86 @@ public final class GboardRamblerBanglaNormalizer {
                         sb = new StringBuilder(n + 8);
                     }
                     sb.append(text, last, idx).append("আজ");
+                    last = end;
+                    i = end;
+                    continue;
+                }
+            }
+            i = idx + 1;
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, last, n);
+        return sb.toString();
+    }
+
+    private static final Set<String> CLOTHING_NOUNS_FOR_PORTE = buildSet(
+            "জামা", "জুতা", "জুতো", "শাড়ি", "কাপড়", "শার্ট", "প্যান্ট", "চশমা",
+            "পাঞ্জাবি", "গেঞ্জি", "টুপি", "ঘড়ি", "মালা", "স্যান্ডেল", "বোরকা",
+            "হিজাব", "মাস্ক", "পোশাক", "জ্যাকেট", "কোট", "সোয়েটার", "ব্লাউজ",
+            "লুঙ্গি", "ওড়না", "মোজা", "বেল্ট", "জামাকাপড়");
+
+    private static final Set<String> STUDY_PORTE_PREV = buildSet(
+            "বই", "বইটা", "বইগুলো", "কোরআন", "কুরআন", "নামাজ", "নামায", "দোয়া",
+            "হাদিস", "সূরা", "সুরা", "পড়া", "গল্প", "কবিতা", "খবর", "পত্রিকা",
+            "সংবাদপত্র", "উপন্যাস", "ক্লাস", "ক্লাসে", "স্কুলে", "কলেজে",
+            "মাদ্রাসায়", "মাদরাসায়", "বিশ্ববিদ্যালয়ে", "ইউনিভার্সিটিতে",
+            "কোচিংয়ে", "টিউশনিতে", "প্রাইভেট", "প্রাইভেটে", "লাইব্রেরিতে", "টেবিলে");
+
+    private static final Set<String> STUDY_PORTE_NEXT = buildSet(
+            "যায়", "যাই", "যাব", "যাবো", "যাচ্ছে", "যাচ্ছি", "গেছে", "গেছি", "গিয়েছে",
+            "বসে", "বসব", "বসবো", "বসবে", "বসেছে", "বসেছি",
+            "শিখছে", "শিখেছে", "ভালোবাসে", "ভালোবাসি");
+
+    private static boolean isClothingNounForPorte(String word) {
+        if (word == null || word.isEmpty()) {
+            return false;
+        }
+        if (CLOTHING_NOUNS_FOR_PORTE.contains(word)) {
+            return true;
+        }
+        String[] enclitics = {"গুলো", "গুলা", "টা", "টি"};
+        for (String suf : enclitics) {
+            if (word.length() > suf.length() + 1 && word.endsWith(suf)) {
+                if (CLOTHING_NOUNS_FOR_PORTE.contains(word.substring(0, word.length() - suf.length()))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Strictly context-guarded repair of {@code পরতে} &rarr; {@code পড়তে} in unmistakable
+     * study/reading/prayer/motion contexts (e.g. {@code খেলতে যায়, পরতে যায়}, {@code স্কুলে পরতে যায়},
+     * {@code কোরআন পরতে}, {@code বই পরতে}, {@code নামাজ পরতে}), while NEVER touching clothing/wearing
+     * contexts (e.g. {@code জামা পরতে}, {@code কাপড় পরতে}, {@code কাল সকালে পরতে হবে}).
+     */
+    private static String fixContextualStudyPorteToPordte(String text) {
+        StringBuilder sb = null;
+        int n = text.length();
+        int last = 0;
+        int i = 0;
+        final String target = "পরতে";
+        while (i < n) {
+            int idx = text.indexOf(target, i);
+            if (idx < 0) {
+                break;
+            }
+            int end = idx + target.length();
+            boolean leftOk = idx == 0 || !isAnyWordChar(text.charAt(idx - 1));
+            boolean rightOk = end == n || !isAnyWordChar(text.charAt(end));
+            if (leftOk && rightOk) {
+                String prev = extractPrevWord(text, idx);
+                String next = extractNextWord(text, end);
+                boolean blockedClothing = isClothingNounForPorte(prev)
+                        || (prev.isEmpty() && isClothingNounForPorte(extractPrevWordCrossingComma(text, idx)));
+                if (!blockedClothing && (STUDY_PORTE_PREV.contains(prev) || STUDY_PORTE_NEXT.contains(next))) {
+                    if (sb == null) {
+                        sb = new StringBuilder(n + 8);
+                    }
+                    sb.append(text, last, idx).append("পড়তে");
                     last = end;
                     i = end;
                     continue;

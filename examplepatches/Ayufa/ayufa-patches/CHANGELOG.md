@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/Ayufa/ayufa-patches/compare/v1.6.0...v1.7.0) (2026-12-06)
+
+### 🚀 Updated App Support
+
+* **Simeji:** Support Simeji 23.8 ([5bf678c](https://github.com/Ayufa/ayufa-patches/commit/5bf678cc68aa07345acd0f2025a165d66db4004a))
+
 ## [1.6.0](https://github.com/Ayufa/ayufa-patches/compare/v1.5.0...v1.6.0) (2026-11-28)
 
 ### ✨ New Features

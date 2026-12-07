@@ -35,10 +35,10 @@ import java.lang.reflect.Method;
  */
 public final class SimejiSettingsEntry {
 
-    /** Id of the always-hidden test item in the settings layout. */
-    private static final int TEST_ITEM_ID = 2131364862;
-    /** Id of the "about" item, used as an anchor for insertion. */
-    private static final int ABOUT_ITEM_ID = 2131364468;
+    /** Resource name of the always-hidden test item in the settings layout. */
+    private static final String TEST_ITEM_NAME = "test_page";
+    /** Resource name of the "about" item, used as an anchor for insertion. */
+    private static final String ABOUT_ITEM_NAME = "setting_about";
     private static final String ITEM_CLASS = "com.simeji.common.ui.SimejiSettingItemView";
     private static final String NATIVE_TAG = "ayufa_simeji_native_item";
     private static final String ROW_TAG = "ayufa_simeji_settings_row";
@@ -102,8 +102,14 @@ public final class SimejiSettingsEntry {
         }
     }
 
+    private static View findViewByIdName(View root, String name) {
+        Context ctx = root.getContext();
+        int id = ctx.getResources().getIdentifier(name, "id", ctx.getPackageName());
+        return id != 0 ? root.findViewById(id) : null;
+    }
+
     private static boolean insertNativeItem(View root) {
-        View about = root.findViewById(ABOUT_ITEM_ID);
+        View about = findViewByIdName(root, ABOUT_ITEM_NAME);
         if (about == null || !(about.getParent() instanceof ViewGroup)) {
             return false;
         }
@@ -154,7 +160,7 @@ public final class SimejiSettingsEntry {
     }
 
     private static boolean repurposeTestItem(final View root) {
-        View item = root.findViewById(TEST_ITEM_ID);
+        View item = findViewByIdName(root, TEST_ITEM_NAME);
         if (item == null) {
             return false;
         }
@@ -176,7 +182,7 @@ public final class SimejiSettingsEntry {
     }
 
     private static boolean appendNearKnownItem(View root) {
-        View anchor = root.findViewById(ABOUT_ITEM_ID);
+        View anchor = findViewByIdName(root, ABOUT_ITEM_NAME);
         if (anchor == null || !(anchor.getParent() instanceof ViewGroup)) {
             return false;
         }

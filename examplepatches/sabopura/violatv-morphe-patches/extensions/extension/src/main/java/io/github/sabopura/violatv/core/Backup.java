@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -15,34 +17,71 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * ViolaTV's settings as one JSON file the viewer keeps, to carry them to a reinstall or another phone: every
  * switch, choice, check and list, and whether ViolaTV is paused. An address typed for the playlist proxy is
- * left out, as it may hold a token. Restoring takes only keys this version knows and values it offers, so a
- * file from an older or newer ViolaTV restores what still fits and leaves the rest at its default.
+ * left out, as it may hold a token, and so is the DeepL key typed for chat translation. Restoring takes only keys this version knows and values it offers, so a
+ * file from an older or newer ViolaTV restores what still fits and leaves the rest as it is.
  */
 public final class Backup {
     static final String APP = "ViolaTV";
     static final int VERSION = 1;
+    /** The most bytes of a backup read: one with every setting is about 20 kB. */
+    static final int MOST = 1 << 20;
     /** Lists a backup never carries. */
     static final int[] LEFT_OUT = {Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS};
+    /**
+     * The left-out lists as they were at each of the last [UNDOS] snapshots taken for Undo, by the snapshot's mark:
+     * kept in memory only, never in a file, and put back when that snapshot is (QA 1.1.0, Q6-R3-6: Reset everything,
+     * then Undo, left the proxy's address and the DeepL key empty). One goes once its Undo was used, [UNDO_MILLIS]
+     * after it was taken (its Undo is long gone), or when the settings close ([forgetUndos]) (QA 1.1.0, Q13b).
+     */
+    static final int UNDOS = 4;
+    static final long UNDO_MILLIS = 60_000;
+    static BiConsumer<Runnable, Long> later = (work, millis) -> new Handler(Looper.getMainLooper()).postDelayed(work, millis);
+    static final String MARK = "undo";
+    static final Map<String, String[]> SECRETS = new LinkedHashMap<String, String[]>(8, 0.75f, false) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, String[]> eldest) {
+            return size() > UNDOS;
+        }
+    };
 
     private Backup() {
     }
 
-    /** The settings of this app as a backup's text, or "" when a stored value isn't of its setting's type. */
+    /**
+     * This app's settings as a backup's text, to put back with Undo, or "" when a stored value isn't of its setting's
+     * type. Its mark finds the left-out lists of the moment in memory.
+     */
     public static String current(Context context) {
         try {
-            return export(Settings.stored(context)).toString(2);
+            SharedPreferences stored = Settings.stored(context);
+            String[] secrets = new String[LEFT_OUT.length];
+            for (int i = 0; i < LEFT_OUT.length; i++) secrets[i] = stored.getString(Features.LIST_KEYS[LEFT_OUT[i]], "");
+            String mark = UUID.randomUUID().toString();
+            JSONObject snapshot = export(stored).put(MARK, mark);
+            synchronized (SECRETS) {
+                SECRETS.put(mark, secrets);
+            }
+            later.accept(() -> forget(mark), UNDO_MILLIS);
+            return snapshot.toString(2);
         } catch (JSONException | ClassCastException unreadable) {
             return "";
         }
     }
 
-    /** Writes this app's settings to the file the viewer picked; false when it couldn't. */
+    /** Writes this app's settings to the file the viewer picked (without what it leaves out); false when it couldn't. */
     public static boolean save(Context context, Uri file) {
-        return write(context, file, current(context));
+        try {
+            return write(context, file, export(Settings.stored(context)).toString(2));
+        } catch (JSONException | ClassCastException unreadable) {
+            return write(context, file, "");
+        }
     }
 
     /** Writes [text] to the file the viewer picked; false when it couldn't. */
@@ -60,7 +99,11 @@ public final class Backup {
         try (InputStream in = context.getContentResolver().openInputStream(file)) {
             ByteArrayOutputStream read = new ByteArrayOutputStream();
             byte[] chunk = new byte[8192];
-            for (int n = in.read(chunk); n > 0; n = in.read(chunk)) read.write(chunk, 0, n);
+            for (int n = in.read(chunk); n > 0; n = in.read(chunk)) {
+                read.write(chunk, 0, n);
+                // A file picked by mistake (a video) is not read whole on the main thread (QA 1.1.0, R3-7).
+                if (read.size() > MOST) return -1;
+            }
             return restore(context, read.toString("UTF-8"));
         } catch (IOException | RuntimeException failed) {
             return -1;
@@ -71,12 +114,33 @@ public final class Backup {
     public static int restore(Context context, String text) {
         try {
             SharedPreferences.Editor editor = Settings.stored(context).edit();
-            int set = restore(new JSONObject(text), editor);
+            JSONObject backup = new JSONObject(text);
+            int set = restore(backup, editor);
+            String[] secrets;
+            synchronized (SECRETS) {
+                secrets = SECRETS.remove(backup.optString(MARK, ""));
+            }
+            // A snapshot of this app's own, put back with Undo: the left-out lists of its moment come back too.
+            for (int i = 0; secrets != null && i < LEFT_OUT.length; i++) editor.putString(Features.LIST_KEYS[LEFT_OUT[i]], secrets[i]);
             editor.commit();
             Settings.reread();
             return set;
         } catch (JSONException notABackup) {
             return -1;
+        }
+    }
+
+    /** The left-out lists of the snapshot [mark] are let go. */
+    static void forget(String mark) {
+        synchronized (SECRETS) {
+            SECRETS.remove(mark);
+        }
+    }
+
+    /** The settings closed: no Undo is left, and the left-out lists of every snapshot are let go. */
+    public static void forgetUndos() {
+        synchronized (SECRETS) {
+            SECRETS.clear();
         }
     }
 
@@ -130,7 +194,8 @@ public final class Backup {
             JSONArray words = lists.optJSONArray(Features.LIST_KEYS[i]);
             if (words == null || leftOut(i)) continue;
             StringBuilder text = new StringBuilder();
-            for (int w = 0; w < words.length(); w++) text.append(words.optString(w)).append('\n');
+            // A null in the array is no entry (optString would read it as the word "null").
+            for (int w = 0; w < words.length(); w++) if (!words.isNull(w)) text.append(words.optString(w)).append('\n');
             editor.putString(Features.LIST_KEYS[i], String.join("\n", Settings.split(text.toString())));
             set++;
         }

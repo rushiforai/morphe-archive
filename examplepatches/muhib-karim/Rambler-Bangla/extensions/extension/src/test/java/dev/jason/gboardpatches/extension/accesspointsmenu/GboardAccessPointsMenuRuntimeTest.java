@@ -20,8 +20,10 @@ public class GboardAccessPointsMenuRuntimeTest {
     @Test public void mirroredBodyAndFullKeyboardLayoutUseLiveLocalPreferences() {
         SharedPreferences prefs = RuntimeEnvironment.getApplication().getSharedPreferences("menu1853", 0);
         prefs.edit().clear().commit();
-        assertEquals("An unset preference uses the redesigned menu",
-                0x7f0b070d, GboardAccessPointsMenuRuntime.selectBody(0x7f0b070c, prefs));
+        assertEquals("An unset preference uses the classic all-in-one grid menu",
+                0x7f0b070c, GboardAccessPointsMenuRuntime.selectBody(0x7f0b070d, prefs));
+        assertEquals("An unset preference uses the classic all-in-one grid layout",
+                0x7f0e062e, GboardAccessPointsMenuRuntime.selectKeyboardLayout(0x7f0e01aa, prefs));
         prefs.edit().putBoolean(GboardAccessPointsMenuSettings.PREF_KEY_ENABLED, false).commit();
         assertEquals(0x7f0b070c, GboardAccessPointsMenuRuntime.selectBody(0x7f0b070d, prefs));
         prefs.edit().putBoolean(GboardAccessPointsMenuSettings.PREF_KEY_ENABLED, true).commit();

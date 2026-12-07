@@ -1,0 +1,130 @@
+package app.morphe.patches.google.task
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.google.common.HookId
+import app.morphe.patches.google.common.VersionHookRegistry
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+
+val geminiTaskHistoryPatch = bytecodePatch(
+    name = "Restore Task conversations in Gemini history",
+    description = "Includes Task conversations from your Gemini account in the history drawer.",
+    default = true
+) {
+    compatibleWith(*VersionHookRegistry.compatibility("com.google.android.googlequicksearchbox", hook = HookId.GEMINI_TASK_HISTORY))
+    extendWith(java.util.function.Supplier {
+        checkNotNull(VersionHookRegistry::class.java.classLoader.getResourceAsStream("extensions/gemini-task-history.bin"))
+    })
+    execute {
+        val spec = VersionHookRegistry.target(HookId.GEMINI_TASK_HISTORY, packageMetadata)
+        val owner = mutableClassDefBy(classDefBy(requireNotNull(spec.className)))
+        val history = owner.methods.single { spec.matches(it) }
+        check(history.instructions.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(spec.anchorStrings.single()) == true
+        })
+        val caller = owner.methods.single { it.toString() == spec.methodSignatures.single() }
+        val sites = caller.instructions.withIndex().filter { (_, instruction) ->
+            val target = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode in setOf(Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_VIRTUAL) &&
+                target?.toString() == history.toString()
+        }
+        check(sites.size == spec.expectedMatches)
+        val types = history.parameterTypes.map(CharSequence::toString)
+        check(types.size in setOf(3, 5) && types.all { it.startsWith("L") } && history.returnType == "Ljava/lang/Object;")
+        val values = spec.values.filterKeys { !it.startsWith("older") }.mapValues { (_, value) ->
+            if (value.startsWith("L") && value.endsWith(';')) {
+                classDefBy(value)
+                value.removePrefix("L").removeSuffix(";").replace('/', '.')
+            } else value
+        }
+        spec.values["olderGoalsAdapter"]?.let { adapterOwner ->
+            val adapterClass = mutableClassDefBy(classDefBy(adapterOwner))
+            val native = adapterClass.methods.single { it.toString() == spec.value("olderGoalsMethod") }
+            val nativeCode = checkNotNull(native.implementation)
+            check(nativeCode.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "listRemyGoals"
+            })
+            val dispatch = nativeCode.instructions.single {
+                (it as? ReferenceInstruction)?.reference.toString() == spec.value("olderGoalsDispatch")
+            } as RegisterRangeInstruction
+            val nativeCall = (dispatch as ReferenceInstruction).reference as MethodReference
+            val continuation = types.last()
+            val continuationIndex = nativeCall.parameterTypes.indexOf(continuation)
+            check(continuationIndex >= 0 && native.parameterTypes.size == 6)
+            val load = nativeCode.instructions.filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction>()
+                .single { it.opcode == Opcode.MOVE_OBJECT && it.registerB == nativeCode.registerCount - 1 }
+            check(load.registerA == dispatch.startRegister + continuationIndex)
+            val bridge = ImmutableMethod(
+                adapterOwner, spec.value("goalsMethod"),
+                (native.parameterTypes.dropLast(1) + continuation).map {
+                    ImmutableMethodParameter(it.toString(), emptySet(), null)
+                }, native.returnType, AccessFlags.PUBLIC.value or AccessFlags.SYNTHETIC.value,
+                emptySet(), emptySet(), ImmutableMethodImplementation.of(nativeCode)
+            )
+            check(adapterClass.methods.none { it.name == bridge.name })
+            adapterClass.methods.add(MutableMethod(bridge))
+        }
+
+        val configuration = (values + mapOf(
+            "historyMethod" to history.name,
+            "historyParameters" to types.joinToString("|") { it.binaryClassName() },
+            "continuationClass" to types.last().binaryClassName()
+        )).entries.joinToString(",") { (key, value) -> "$key=$value" }
+        val name = "morpheLoadGeminiTaskHistory"
+        val parameters = listOf(owner.type) + types
+        check(owner.methods.none { it.name == name })
+        val helper = MutableMethod(ImmutableMethod(
+            owner.type, name, parameters.map { ImmutableMethodParameter(it, emptySet(), null) },
+            history.returnType, AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
+            emptySet(), emptySet(), ImmutableMethodImplementation(9, emptyList(), emptyList(), emptyList())
+        ))
+        helper.addInstructions(0, buildString {
+            appendLine("const/4 v0, ${types.size}")
+            appendLine("new-array v0, v0, [Ljava/lang/Object;")
+            for (i in types.indices) {
+                appendLine("const/4 v1, $i")
+                appendLine("aput-object p${i + 1}, v0, v1")
+            }
+            appendLine("const-string v1, \"$configuration\"")
+            appendLine("invoke-static {p0, v0, v1}, Lapp/geminipatch/extension/GeminiTaskHistory;->load(Ljava/lang/Object;[Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;")
+            appendLine("move-result-object v0")
+            appendLine("return-object v0")
+        })
+        owner.methods.add(helper)
+
+        val descriptor = "${owner.type}->$name(${parameters.joinToString("")})${history.returnType}"
+        for ((index, instruction) in sites) {
+            val call = when (instruction) {
+                is RegisterRangeInstruction -> {
+                    check(instruction.registerCount == parameters.size)
+                    val first = instruction.startRegister
+                    val last = first + instruction.registerCount - 1
+                    "invoke-static/range {v$first .. v$last}, $descriptor"
+                }
+                is FiveRegisterInstruction -> {
+                    check(instruction.registerCount == parameters.size)
+                    val args = listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+                        instruction.registerF, instruction.registerG).take(instruction.registerCount)
+                    "invoke-static {${args.joinToString { "v$it" }}}, $descriptor"
+                }
+                else -> error("Unknown Gemini history call form")
+            }
+            caller.replaceInstruction(index, call)
+        }
+        VersionHookRegistry.logHook(HookId.GEMINI_TASK_HISTORY, "profile", "native task history merge installed")
+    }
+}
+
+private fun String.binaryClassName() = removePrefix("L").removeSuffix(";").replace('/', '.')

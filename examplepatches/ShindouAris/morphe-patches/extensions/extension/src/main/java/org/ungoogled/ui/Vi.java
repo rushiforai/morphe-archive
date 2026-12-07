@@ -109,12 +109,16 @@ public final class Vi {
         p("Waze Mod source", "Nguồn Waze Mod");
         p("Alert source", "Nguồn cảnh báo");
         p("Manage alert access", "Quản lý quyền chia sẻ cảnh báo");
-        p("VIETMAP LIVE with Share Alerts is not installed", "Chưa cài VIETMAP LIVE có Share Alerts");
-        p("Lets Maps read speed, speed limit and alerts from VIETMAP LIVE",
-                "Cho Maps đọc tốc độ, giới hạn tốc độ và cảnh báo từ VIETMAP LIVE");
-        p("Allow Maps to read VIETMAP LIVE alerts", "Cho phép Maps đọc cảnh báo VIETMAP LIVE");
-        p("Tap to open VIETMAP LIVE's permission screen", "Chạm để mở màn hình cấp quyền của VIETMAP LIVE");
-        p("Open the phone to let Maps read VIETMAP LIVE alerts", "Mở điện thoại để cho phép Maps đọc cảnh báo VIETMAP LIVE");
+        p("VIETMAP LIVE widget", "Widget VIETMAP LIVE");
+        p("VIETMAP LIVE 3.4.3 with its stock widget is required", "Cần VIETMAP LIVE 3.4.3 có widget gốc");
+        p("Lets Maps read the VIETMAP LIVE 3.4.3 widget", "Cho Maps đọc widget VIETMAP LIVE 3.4.3");
+        p("The VIETMAP LIVE widget is connected.", "Đã kết nối widget VIETMAP LIVE.");
+        p("Disconnect widget", "Ngắt kết nối widget");
+        p("WYN with Share Alerts is not installed", "Chưa cài WYN có Share Alerts");
+        p("Lets Maps read speed, speed limit and alerts from WYN", "Cho Maps đọc tốc độ, giới hạn tốc độ và cảnh báo từ WYN");
+        p("Allow Maps to read WYN alerts", "Cho phép Maps đọc cảnh báo WYN");
+        p("Tap to open WYN's permission screen", "Chạm để mở màn hình cấp quyền của WYN");
+        p("Open the phone to let Maps read WYN alerts", "Mở điện thoại để cho phép Maps đọc cảnh báo WYN");
         p("Speed limit on phone", "Biển giới hạn trên điện thoại");
         p("Show on phone map", "Hiện trên bản đồ điện thoại");
         p("Upcoming alerts", "Cảnh báo phía trước");

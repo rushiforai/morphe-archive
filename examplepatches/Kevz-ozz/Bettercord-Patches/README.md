@@ -38,7 +38,7 @@ Built for **[Morphe](https://morphe.software)** (Morphe Manager & Morphe CLI) an
      ```text
      https://github.com/Kevz-ozz/Bettercord-Patches
      ```
-   - **Local `.mpp` File:** Grab `patches-0.0.10.mpp` from [Releases](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) and pick it under **Sources → + → Local**.
+   - **Local `.mpp` File:** Grab `patches-0.0.11.mpp` from [Releases](https://github.com/Kevz-ozz/Bettercord-Patches/releases/latest) and pick it under **Sources → + → Local**.
 3. Pick the unmodified **Discord `355.10 - Stable`** (`355010`) `.apkm` from APKMirror in Morphe Manager.
 4. *(Optional)* Enable **Custom branding** to install Bettercord side-by-side next to stock Discord as `com.discord.bettercord` with your own name, icon, fit mode, and notification color.
 5. Patch, install, and open **Discord Settings → Bettercord → Bettercord Hub** to turn on what you want. Every feature starts **off** by default.

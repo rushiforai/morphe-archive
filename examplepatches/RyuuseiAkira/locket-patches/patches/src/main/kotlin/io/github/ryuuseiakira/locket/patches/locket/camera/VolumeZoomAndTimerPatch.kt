@@ -32,17 +32,17 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
  * Attachment: `VolumeButtonModule.handleKeyEvent(KeyEvent)Z`, `HybridPreviewViewManager` overlay
  * attachment (shared idempotently with `CameraGridOverlayPatch`), and `useVolumeKeys` / `Home` /
  * `CaptureSendButton` volume & capture closures inside `assets/index.android.bundle` (HBC v96).
- * Mechanism: Repurposes Volume Up / Down while the camera is active into live zoom controls
- * (stepping through your custom zoom stops or smooth ±0.5x, with live switching back to stock
- * shutter or normal Android system volume), and adds a live 3/5/10 s camera self-timer for both
- * Photo capture and Video tap-to-record with a 60 fps countdown ring drawn on
+ * Mechanism: Makes Volume Up / Down while the camera is active configurable — defaulting to
+ * stock shutter with live switching to your custom zoom stops, smooth ±0.5x zoom, or normal
+ * Android system volume — and adds a live customizable 1–60 s camera self-timer for both Photo
+ * capture and Video tap-to-record with a 60 fps countdown ring drawn on
  * `PreviewView.getOverlay()` (re-tap shutter or switch mode to cancel; stopping video stays instant).
  * Constraint: Both volume mode and timer duration are 100% live in `Locket Patches` Settings.
  */
 @Suppress("unused")
 val volumeZoomAndTimerPatch = patch(
     name = "Volume zoom & self-timer",
-    description = "Repurposes volume keys on the camera screen to step zoom stops or zoom smoothly ±0.5x (or restore stock shutter / system volume), and adds a live customizable 1–60 s photo & video self-timer with viewfinder countdown HUD. [Toggle in Settings: Live]",
+    description = "Makes camera volume keys configurable (Stock shutter default, or switch live to zoom stops, smooth ±0.5x zoom, or system volume), and adds a live customizable 1–60 s photo & video self-timer with viewfinder countdown HUD. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -52,17 +52,17 @@ val volumeZoomAndTimerPatch = patch(
 
     val volumeKeyAction by stringOption(
         key = "volumeKeyAction",
-        default = "zoom_stops",
+        default = "shutter",
         values = mapOf(
+            "Stock shutter (Default)" to "shutter",
             "Zoom stops (custom)" to "zoom_stops",
             "Smooth zoom (±0.5x)" to "zoom_smooth",
-            "Stock shutter" to "shutter",
             "System volume" to "system",
         ),
         title = "Default volume rocker action",
         description = "Controls what Volume Up / Down do on the live camera screen (live customizable in settings).",
         required = false,
-    ) { value -> value != null && value in setOf("zoom_stops", "zoom_smooth", "shutter", "system") }
+    ) { value -> value == null || value in setOf("zoom_stops", "zoom_smooth", "shutter", "system") }
 
     val selfTimerSec by intOption(
         key = "selfTimerSec",
@@ -78,7 +78,7 @@ val volumeZoomAndTimerPatch = patch(
         title = "Default camera self-timer (seconds)",
         description = "Initial photo & video countdown duration in seconds (0 = Off, or 1–60 s; live customizable in settings).",
         required = false,
-    ) { value -> value != null && value in 0..60 }
+    ) { value -> value == null || value in 0..60 }
 
     val showTimerQuickToggle by booleanOption(
         key = "showTimerQuickToggle",
@@ -86,12 +86,12 @@ val volumeZoomAndTimerPatch = patch(
         title = "Show viewfinder timer button",
         description = "Displays a compact self-timer button inside the collapsible viewfinder drawer (tap to cycle presets & custom timer, hold to reset).",
         required = false,
-    )
+    ) { value -> value == null || value == true || value == false }
 
     execute {
-        val resolvedAction = (volumeKeyAction ?: "zoom_stops").takeIf {
+        val resolvedAction = (volumeKeyAction ?: "shutter").takeIf {
             it in setOf("zoom_stops", "zoom_smooth", "shutter", "system")
-        } ?: "zoom_stops"
+        } ?: "shutter"
         val resolvedTimer = (selfTimerSec ?: 0).coerceIn(0, 60)
         val resolvedTimerQuickToggle = showTimerQuickToggle ?: true
 
@@ -121,8 +121,25 @@ val volumeZoomAndTimerPatch = patch(
                 "$VOLUME_BUTTON_MODULE_CLASS->handleKeyEvent needs >= 2 local registers.",
             )
         }
-        handleKeyMethod.addInstructions(
-            0,
+        val handleKeySmali = if (handleKeyMethod.localRegisterCount() >= 3) {
+            """
+                move-object/from16 v0, p0
+                iget-boolean v2, v0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
+                move-object/from16 v1, p1
+                invoke-static {v0, v1, v2}, $LOCKET_BRIDGE_DISPATCHER_CLASS->handleVolumeKeyEvent(Ljava/lang/Object;Landroid/view/KeyEvent;Z)I
+                move-result v1
+                if-eqz v1, :cond_vk_stock
+                const/4 v0, 0x1
+                if-ne v1, v0, :cond_vk_consume
+                const/4 v0, 0x0
+                return v0
+                :cond_vk_consume
+                move-object/from16 v0, p0
+                iget-boolean v0, v0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
+                return v0
+                :cond_vk_stock
+            """.trimIndent()
+        } else {
             """
                 iget-boolean v0, p0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
                 invoke-static {p0, p1, v0}, $LOCKET_BRIDGE_DISPATCHER_CLASS->handleVolumeKeyEvent(Ljava/lang/Object;Landroid/view/KeyEvent;Z)I
@@ -136,13 +153,15 @@ val volumeZoomAndTimerPatch = patch(
                 iget-boolean v0, p0, $VOLUME_BUTTON_MODULE_CLASS->shouldConsumeEvent:Z
                 return v0
                 :cond_vk_stock
-            """.trimIndent(),
-        )
+            """.trimIndent()
+        }
+        handleKeyMethod.addInstructions(0, handleKeySmali)
 
-        // 3. Hermes bytecode rewrites for live Volume Zoom, timer config sync, and self-timer capture.
+        // 3. Hermes bytecode rewrites for live Volume Zoom, timer config sync, self-timer capture, and drawer stage sync.
         queueBundleMutations(
             "Volume zoom & self-timer",
             HermesMutation.VolumeZoomAndTimer(),
+            HermesMutation.ViewfinderDrawerStageSync,
         )
     }
 }

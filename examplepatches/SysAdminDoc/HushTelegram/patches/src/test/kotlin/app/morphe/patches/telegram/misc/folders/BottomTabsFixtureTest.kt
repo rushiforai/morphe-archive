@@ -112,10 +112,16 @@ class BottomTabsFixtureTest {
             assertEquals(name, Opcode.RETURN, padding[padded + 2].opcode)
             assertEquals(name, listOf(sum), padding[padded + 2].namedRegisters())
             assertResult(name, padding, padded + 1, sum)
-            assertEquals(name, Opcode.ADD_INT_2ADDR, padding[padded - 1].opcode)
-            assertEquals(name, refs.nav, padding[padded - 3].raw())
+            val add = padding[padded - 1]
+            assertEquals(name, Opcode.ADD_INT_2ADDR, add.opcode)
+            assertEquals(name, sum, add.namedRegisters().first())
+            // Since 13.4 the navigation bar is read before the method's test, and the room's read keeps clear of the chat list.
             assertEquals(name, refs.barRoom, padding[padded - 2].raw())
-            assertEquals(name, paddingSelf, padding[padded - 3].namedRegisters()[1])
+            assertEquals(name, listOf(add.namedRegisters()[1], paddingSelf), padding[padded - 2].namedRegisters())
+            assertTrue(name, add.namedRegisters()[1] !in setOf(sum, paddingSelf))
+            val navRead = padding.indexOfLast { it.raw() == refs.nav }
+            assertTrue(name, navRead in 0 until padded - 2)
+            assertEquals(name, listOf(sum, paddingSelf), padding[navRead].namedRegisters())
 
             // The compose button: the extra lift, right after it's read and right before it's taken off.
             val (compose, lifted) = site(BOTTOM_COMPOSE)
@@ -134,8 +140,14 @@ class BottomTabsFixtureTest {
             assertEquals(name, barTop, capture[captured].namedRegisters()[1])
             assertResult(name, capture, captured + 1, barTop)
 
+            // Past the hooks only the room's read and its sum change, and only their registers (checked above).
+            val moved = plan.edits.filter { it.replaces && BOTTOM_TABS !in it.code }
             for (method in edited) {
-                assertEquals("$name: Telegram's own code is unchanged around it", stock.getValue(method), withoutHooks(method.code()))
+                val kept = withoutHooks(method.code())
+                val rewritten = moved.filter { it.method === method }.map { it.index }.toSet()
+                assertEquals("$name: Telegram's own code is unchanged around it", stock.getValue(method).mapIndexed { at, shape ->
+                    if (at in rewritten) listOf(shape[0], kept[at][1], shape[2]) else shape
+                }, kept)
             }
 
             // The stubs read and call the chat list's own members.

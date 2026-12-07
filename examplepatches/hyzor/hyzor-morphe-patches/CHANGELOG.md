@@ -1,3 +1,113 @@
+## [1.19.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.19.0...v1.19.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** complete the local Game Review for 4.10.33 ([0c83626](https://github.com/hyzor/hyzor-morphe-patches/commit/0c8362609c268607a94719a44c4f54ba1da19531)), closes [#115](https://github.com/hyzor/hyzor-morphe-patches/issues/115)
+
+## [1.19.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.19.0...v1.19.1-dev.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** complete the local Game Review for 4.10.33 ([0c83626](https://github.com/hyzor/hyzor-morphe-patches/commit/0c8362609c268607a94719a44c4f54ba1da19531)), closes [#115](https://github.com/hyzor/hyzor-morphe-patches/issues/115)
+
+## [1.19.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-06)
+
+### ✨ New Features
+
+* **chesscom:** stockfish engine for armeabi-v7a ([cc8ada4](https://github.com/hyzor/hyzor-morphe-patches/commit/cc8ada4a7ab67aebf2d46108914a9f77f50cf170))
+
+## [1.19.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.18.0...v1.19.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* **chesscom:** stockfish engine for armeabi-v7a ([cc8ada4](https://github.com/hyzor/hyzor-morphe-patches/commit/cc8ada4a7ab67aebf2d46108914a9f77f50cf170))
+
+## [1.18.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-06)
+
+### ✨ New Features
+
+* **chesscom:** disable the stock board tiles while Board colors is on ([88660d8](https://github.com/hyzor/hyzor-morphe-patches/commit/88660d8c03c7e698ced418f76ea57e579fb1daa2))
+* **chesscom:** one switch for Board colors ([cefe346](https://github.com/hyzor/hyzor-morphe-patches/commit/cefe34695df741569c034b5ac3693a9f2974f7bb))
+
+## [1.18.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.17.0...v1.18.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* **chesscom:** disable the stock board tiles while Board colors is on ([88660d8](https://github.com/hyzor/hyzor-morphe-patches/commit/88660d8c03c7e698ced418f76ea57e579fb1daa2))
+* **chesscom:** one switch for Board colors ([cefe346](https://github.com/hyzor/hyzor-morphe-patches/commit/cefe34695df741569c034b5ac3693a9f2974f7bb))
+
+## [1.17.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-06)
+
+### ✨ New Features
+
+* **chesscom:** rebrand the in-app patch set as hyzor's Patches ([c12a0e7](https://github.com/hyzor/hyzor-morphe-patches/commit/c12a0e7cdb753388aaefed425c19ff19e20e07d4))
+
+### 🐛 Bug Fixes
+
+* **chesscom:** bound what the Stockfish archive reader will allocate ([49a84b9](https://github.com/hyzor/hyzor-morphe-patches/commit/49a84b9680546b7d8145b48c734d8473b141b008))
+* **chesscom:** declare minSdk 28 for the 4.10.27 target ([66d1b6f](https://github.com/hyzor/hyzor-morphe-patches/commit/66d1b6f40387ebbb5f100a1e1edb32bd92c6ce0b))
+* **chesscom:** fetch Stockfish on a patcher with an empty key store ([35f6541](https://github.com/hyzor/hyzor-morphe-patches/commit/35f65413f0909987a986f5addc8ed2085f00ea5a)), closes [#115](https://github.com/hyzor/hyzor-morphe-patches/issues/115) [#47](https://github.com/hyzor/hyzor-morphe-patches/issues/47)
+* **chesscom:** keep chess.com's Solve Puzzles entry on 4.10.33 ([bcd3ba7](https://github.com/hyzor/hyzor-morphe-patches/commit/bcd3ba74b40564deea164315a38dc8fe2ec21b64))
+* **chesscom:** name a patcher that cannot open an unchecked TLS connection ([63c188b](https://github.com/hyzor/hyzor-morphe-patches/commit/63c188bdc358b8432ac82a9bfa4f58431d623027))
+* **chesscom:** pin the path hook and drop the dead slider guard ([c684f51](https://github.com/hyzor/hyzor-morphe-patches/commit/c684f51fe6b03aa66081c0cf404517b1ed0484c3))
+* **chesscom:** run Stockfish on x86_64 with an engine per ABI ([b122da9](https://github.com/hyzor/hyzor-morphe-patches/commit/b122da95911d9739b51d4dce762c5fd141097509))
+
+### 🚀 Updated App Support
+
+* **chesscom:** support 4.10.33-googleplay ([31abb88](https://github.com/hyzor/hyzor-morphe-patches/commit/31abb8860c3f4a140fe4f8ff2c7c3627669aecf6))
+
+## [1.17.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.2-dev.3...v1.17.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* **chesscom:** rebrand the in-app patch set as hyzor's Patches ([c12a0e7](https://github.com/hyzor/hyzor-morphe-patches/commit/c12a0e7cdb753388aaefed425c19ff19e20e07d4))
+
+## [1.16.2-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.2-dev.2...v1.16.2-dev.3) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** keep chess.com's Solve Puzzles entry on 4.10.33 ([bcd3ba7](https://github.com/hyzor/hyzor-morphe-patches/commit/bcd3ba74b40564deea164315a38dc8fe2ec21b64))
+* **chesscom:** pin the path hook and drop the dead slider guard ([c684f51](https://github.com/hyzor/hyzor-morphe-patches/commit/c684f51fe6b03aa66081c0cf404517b1ed0484c3))
+
+### 🚀 Updated App Support
+
+* **chesscom:** support 4.10.33-googleplay ([31abb88](https://github.com/hyzor/hyzor-morphe-patches/commit/31abb8860c3f4a140fe4f8ff2c7c3627669aecf6))
+
+## [1.16.2-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.2-dev.1...v1.16.2-dev.2) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** bound what the Stockfish archive reader will allocate ([49a84b9](https://github.com/hyzor/hyzor-morphe-patches/commit/49a84b9680546b7d8145b48c734d8473b141b008))
+* **chesscom:** fetch Stockfish on a patcher with an empty key store ([35f6541](https://github.com/hyzor/hyzor-morphe-patches/commit/35f65413f0909987a986f5addc8ed2085f00ea5a)), closes [#115](https://github.com/hyzor/hyzor-morphe-patches/issues/115) [#47](https://github.com/hyzor/hyzor-morphe-patches/issues/47)
+* **chesscom:** name a patcher that cannot open an unchecked TLS connection ([63c188b](https://github.com/hyzor/hyzor-morphe-patches/commit/63c188bdc358b8432ac82a9bfa4f58431d623027))
+
+## [1.16.2-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.2-dev.1...v1.16.2-dev.2) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** bound what the Stockfish archive reader will allocate ([49a84b9](https://github.com/hyzor/hyzor-morphe-patches/commit/49a84b9680546b7d8145b48c734d8473b141b008))
+* **chesscom:** fetch Stockfish on a patcher with an empty key store ([35f6541](https://github.com/hyzor/hyzor-morphe-patches/commit/35f65413f0909987a986f5addc8ed2085f00ea5a)), closes [#115](https://github.com/hyzor/hyzor-morphe-patches/issues/115) [#47](https://github.com/hyzor/hyzor-morphe-patches/issues/47)
+* **chesscom:** name a patcher that cannot open an unchecked TLS connection ([63c188b](https://github.com/hyzor/hyzor-morphe-patches/commit/63c188bdc358b8432ac82a9bfa4f58431d623027))
+
+## [1.16.2-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.1...v1.16.2-dev.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **chesscom:** declare minSdk 28 for the 4.10.27 target ([66d1b6f](https://github.com/hyzor/hyzor-morphe-patches/commit/66d1b6f40387ebbb5f100a1e1edb32bd92c6ce0b))
+* **chesscom:** run Stockfish on x86_64 with an engine per ABI ([b122da9](https://github.com/hyzor/hyzor-morphe-patches/commit/b122da95911d9739b51d4dce762c5fd141097509))
+
+## [1.16.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-06)
+
+### 🚀 Updated App Support
+
+* **nova:** support 9.0.5 ([93ebc91](https://github.com/hyzor/hyzor-morphe-patches/commit/93ebc9128dfe8ff6fcf25bc9b64d71e2c5880c6f))
+
+## [1.16.1-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.0...v1.16.1-dev.1) (2026-12-06)
+
+### 🚀 Updated App Support
+
+* **nova:** support 9.0.5 ([93ebc91](https://github.com/hyzor/hyzor-morphe-patches/commit/93ebc9128dfe8ff6fcf25bc9b64d71e2c5880c6f))
+
 ## [1.16.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-02)
 
 ### ✨ New Features

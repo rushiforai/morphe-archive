@@ -1,3 +1,139 @@
+## [5.0.2-dev.4](https://github.com/havaem/Gboard-patches/compare/v5.0.2-dev.3...v5.0.2-dev.4) (2026-12-07)
+
+### ✨ New Features
+
+* **Gboard / Text Expander:** select text with accents and a **Remove accents** chip shows above the keyboard: `Nguyễn Văn Á` becomes `Nguyen Van A`. Turn it off with **Remove accents from selected text**.
+* **Gboard / Text Expander:** dates and times can be shifted and formatted: `{date+7d}`, `{date-1m}`, `{time+2h}`, `{date:dd/MM/yyyy}`, `{time:HH:mm}`, or both, like `{date+1d:EEEE dd/MM}`.
+* **Gboard / Text Expander:** a shortcut can be limited to some apps (**Every app / Only in** in its dialog). In those apps it wins over a shortcut with the same name for every app, so `;hi` can be formal in Gmail and casual elsewhere.
+
+### ↩️ Reverts
+
+* **Settings:** removed the separate **havaem's features** group. Custom Stickers is back in Keys, Layout & Symbols; Text Expander and Vietnamese Tone Style in Keyboard Tools & Shortcuts; Bug report in More settings. The **About → Support me** row stays.
+
+### ✨ Tính năng mới
+
+* **Gboard / Gõ tắt:** chọn một đoạn có dấu, phía trên bàn phím hiện nút **Bỏ dấu**: `Nguyễn Văn Á` thành `Nguyen Van A`. Tắt bằng **Bỏ dấu đoạn đã chọn**.
+* **Gboard / Gõ tắt:** ngày giờ có thể cộng trừ và chọn định dạng: `{date+7d}`, `{date-1m}`, `{time+2h}`, `{date:dd/MM/yyyy}`, `{time:HH:mm}`, hoặc kết hợp như `{date+1d:EEEE dd/MM}`.
+* **Gboard / Gõ tắt:** giới hạn phím tắt trong một số app (**Mọi app / Chỉ trong** trong hộp thoại). Trong các app đó nó được ưu tiên hơn phím tắt cùng tên dùng cho mọi app, nên `;chao` có thể trang trọng trong Gmail và thân mật ở chỗ khác.
+
+### ↩️ Hoàn tác
+
+* **Cài đặt:** bỏ nhóm riêng **Tính năng của havaem**. Sticker tùy chỉnh về lại Phím, Bố cục & Biểu tượng; Gõ tắt và Kiểu bỏ dấu tiếng Việt về lại Công cụ & Phím tắt bàn phím; Báo cáo lỗi về lại Cài đặt khác. Dòng **Giới thiệu → Hỗ trợ tôi** vẫn giữ.
+
+## [5.0.2-dev.3](https://github.com/havaem/Gboard-patches/compare/v5.0.2-dev.2...v5.0.2-dev.3) (2026-12-07)
+
+### ✨ New Features
+
+* **Settings:** my features now have their own group at the top of the Patches settings, **havaem's features**: Custom Stickers, Text Expander, Vietnamese Tone Style and Bug report. They are no longer mixed into Keyboard Tools & Shortcuts, Keys, Layout & Symbols and More settings.
+* **Settings:** new **About → Support me** row opens my Ko-fi page.
+
+### ✨ Tính năng mới
+
+* **Cài đặt:** các tính năng của tôi giờ có nhóm riêng ở đầu cài đặt Patches, **Tính năng của havaem**: Sticker tùy chỉnh, Gõ tắt, Kiểu bỏ dấu tiếng Việt và Báo cáo lỗi. Chúng không còn nằm lẫn trong Công cụ & Phím tắt bàn phím, Phím, Bố cục & Biểu tượng và Cài đặt khác.
+* **Cài đặt:** thêm dòng **Giới thiệu → Hỗ trợ tôi** mở trang Ko-fi của tôi.
+
+## [5.0.2-dev.2](https://github.com/havaem/Gboard-patches/compare/v5.0.2-dev.1...v5.0.2-dev.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **Gboard:** fix the `invalid register v21, must be between v0 and v15` warning while patching. Suggestions while typing (Text Expander shortcuts and tagged stickers above the keyboard) could not hook Gboard's keyboard start and did not show.
+
+### 🐛 Sửa lỗi
+
+* **Gboard:** sửa cảnh báo `invalid register v21, must be between v0 and v15` khi patch. Gợi ý khi gõ (phím tắt Gõ tắt và sticker có thẻ phía trên bàn phím) không gắn được vào lúc bàn phím mở nên không hiện.
+
+## [5.0.2-dev.1](https://github.com/havaem/Gboard-patches/compare/v5.0.1...v5.0.2-dev.1) (2026-12-07)
+
+### 🔧 Maintenance
+
+* Same patches as 5.0.1. This pre-release tests Morphe's **Pre-release patches** channel for this source.
+
+### 🔧 Bảo trì
+
+* Giống hệt 5.0.1. Bản pre-release này để thử kênh **Pre-release patches** của Morphe cho nguồn này.
+
+## [5.0.1](https://github.com/havaem/Gboard-patches/compare/v4.7.1...v5.0.1) (2026-12-07)
+
+### ✨ New Features
+
+* **Gboard:** new **Emoji Kitchen Browse** patch restores the Emoji Kitchen expand browse button, mix animation and share confirmation preview popup, and turns on search language support.
+* **Gboard / Advanced Voice Typing:** turns on Rambler's **Voice corrections** settings so new voice corrections are saved.
+* **Gboard / Text Expander:** new **Replace personal dictionary shortcuts** switch, off by default. Gboard only suggests the word for a personal dictionary shortcut; with this on, Space replaces the shortcut with its word. Text Expander's own shortcuts win when both use the same name. Reads both Gboard's own personal dictionary and Android's.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** removed three patches Gboard 18.8.3 no longer needs: **Change emoji size** (built in now), **Access Points menu style** and **Quick Insert** (both removed from Gboard).
+* **Gboard / Advanced Voice Typing:** Gboard restarts by itself when switching between **Rambler** and **Standard** voice typing.
+* **Gboard / Enable split keyboard:** **Auto** no longer switches phones in portrait to the split layout.
+
+### 🚀 Updated App Support
+
+* **Gboard:** supported Gboard version is now `18.8.3.1022711984-release-arm64-v8a`.
+* **Gboard:** **Custom Stickers**, **Text Expander**, suggestions while typing, **Vietnamese Tone Style**, clipboard **Search** and adding clipboard images as stickers now work on Gboard 18.8.3.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Emoji Kitchen Browse** khôi phục nút mở rộng duyệt Emoji Kitchen, hiệu ứng trộn và cửa sổ xem trước khi chia sẻ, đồng thời bật hỗ trợ ngôn ngữ tìm kiếm.
+* **Gboard / Nhập bằng giọng nói nâng cao:** bật cài đặt **Sửa lỗi giọng nói** của Rambler để các từ sửa mới được lưu.
+* **Gboard / Gõ tắt:** thêm công tắc **Thay phím tắt trong từ điển cá nhân**, mặc định tắt. Gboard chỉ gợi ý từ của phím tắt trong từ điển cá nhân; bật công tắc này thì bấm Space sẽ thay luôn phím tắt bằng từ đó. Nếu trùng tên, phím tắt của Gõ tắt được ưu tiên. Đọc cả từ điển cá nhân riêng của Gboard lần từ điển của Android.
+
+### 🐛 Sửa lỗi
+
+* **Gboard:** bỏ ba patch không còn cần trên Gboard 18.8.3: **Change emoji size** (đã có sẵn), **Access Points menu style** và **Quick Insert** (Gboard đã bỏ).
+* **Gboard / Nhập bằng giọng nói nâng cao:** Gboard tự khởi động lại khi chuyển giữa **Rambler** và **Tiêu chuẩn**.
+* **Gboard / Bật bàn phím tách đôi:** chế độ **Tự động** không còn tách bàn phím trên điện thoại dựng đứng.
+
+### 🚀 Cập nhật phiên bản hỗ trợ
+
+* **Gboard:** phiên bản Gboard được hỗ trợ là `18.8.3.1022711984-release-arm64-v8a`.
+* **Gboard:** **Sticker tùy chỉnh**, **Gõ tắt**, gợi ý khi gõ, **Kiểu bỏ dấu tiếng Việt**, **Tìm kiếm** trong bộ nhớ đệm và thêm ảnh từ bộ nhớ đệm làm sticker nay chạy trên Gboard 18.8.3.
+
+## [5.0.0-dev.2](https://github.com/havaem/Gboard-patches/compare/v5.0.0-dev.1...v5.0.0-dev.2) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **Gboard / Text Expander:** **Replace personal dictionary shortcuts** did nothing for words added in Gboard's settings. Gboard 18.8.3 keeps its personal dictionary in its own database, not only in Android's; both are now read, and changes are picked up within a second while you type.
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Gõ tắt:** **Thay phím tắt trong từ điển cá nhân** không có tác dụng với các từ thêm trong cài đặt Gboard. Gboard 18.8.3 lưu từ điển cá nhân trong cơ sở dữ liệu riêng, không chỉ trong từ điển của Android; nay đọc cả hai, và thay đổi được cập nhật trong vòng một giây khi đang gõ.
+
+## [5.0.0-dev.1](https://github.com/havaem/Gboard-patches/compare/v4.7.1...v5.0.0-dev.1) (2026-12-07)
+
+### ✨ New Features
+
+* **Gboard:** new **Emoji Kitchen Browse** patch restores the Emoji Kitchen expand browse button, mix animation and share confirmation preview popup, and turns on search language support.
+* **Gboard / Advanced Voice Typing:** turns on Rambler's **Voice corrections** settings so new voice corrections are saved.
+* **Gboard / Text Expander:** new **Replace personal dictionary shortcuts** switch, off by default. Gboard only suggests the word for a personal dictionary shortcut; with this on, Space replaces the shortcut with its word. Text Expander's own shortcuts win when both use the same name.
+
+### 🐛 Bug Fixes
+
+* **Gboard:** removed three patches Gboard 18.8.3 no longer needs: **Change emoji size** (built in now), **Access Points menu style** and **Quick Insert** (both removed from Gboard).
+* **Gboard / Advanced Voice Typing:** Gboard restarts by itself when switching between **Rambler** and **Standard** voice typing.
+* **Gboard / Enable split keyboard:** **Auto** no longer switches phones in portrait to the split layout.
+
+### 🚀 Updated App Support
+
+* **Gboard:** supported Gboard version is now `18.8.3.1022711984-release-arm64-v8a`.
+* **Gboard:** **Custom Stickers**, **Text Expander**, suggestions while typing, **Vietnamese Tone Style**, clipboard **Search** and adding clipboard images as stickers now work on Gboard 18.8.3.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Emoji Kitchen Browse** khôi phục nút mở rộng duyệt Emoji Kitchen, hiệu ứng trộn và cửa sổ xem trước khi chia sẻ, đồng thời bật hỗ trợ ngôn ngữ tìm kiếm.
+* **Gboard / Nhập bằng giọng nói nâng cao:** bật cài đặt **Sửa lỗi giọng nói** của Rambler để các từ sửa mới được lưu.
+* **Gboard / Gõ tắt:** thêm công tắc **Thay phím tắt trong từ điển cá nhân**, mặc định tắt. Gboard chỉ gợi ý từ của phím tắt trong từ điển cá nhân; bật công tắc này thì bấm Space sẽ thay luôn phím tắt bằng từ đó. Nếu trùng tên, phím tắt của Gõ tắt được ưu tiên.
+
+### 🐛 Sửa lỗi
+
+* **Gboard:** bỏ ba patch không còn cần trên Gboard 18.8.3: **Change emoji size** (đã có sẵn), **Access Points menu style** và **Quick Insert** (Gboard đã bỏ).
+* **Gboard / Nhập bằng giọng nói nâng cao:** Gboard tự khởi động lại khi chuyển giữa **Rambler** và **Tiêu chuẩn**.
+* **Gboard / Bật bàn phím tách đôi:** chế độ **Tự động** không còn tách bàn phím trên điện thoại dựng đứng.
+
+### 🚀 Cập nhật phiên bản hỗ trợ
+
+* **Gboard:** phiên bản Gboard được hỗ trợ là `18.8.3.1022711984-release-arm64-v8a`.
+* **Gboard:** **Sticker tùy chỉnh**, **Gõ tắt**, gợi ý khi gõ, **Kiểu bỏ dấu tiếng Việt**, **Tìm kiếm** trong bộ nhớ đệm và thêm ảnh từ bộ nhớ đệm làm sticker nay chạy trên Gboard 18.8.3.
+
 ## [4.7.1](https://github.com/havaem/Gboard-patches/compare/v4.7.0...v4.7.1) (2026-12-03)
 
 ### ✨ New Features

@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
-import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_CAMERA_MEDIA
+import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_CAPTIONS
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
@@ -31,7 +31,7 @@ val unlimitedCaptionsPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
-    category(CATEGORY_CAMERA_MEDIA)
+    category(CATEGORY_CAPTIONS)
 
     dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 
@@ -83,7 +83,7 @@ val unlimitedCaptionsPatch = patch(
         title = "Show full captions in History",
         description = "Uncaps the 4-line ellipsis truncation on History moment cards so long captions render in full.",
         required = false,
-    )
+    ) { value -> value == null || value == true || value == false }
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.UNLIMITED_CAPTIONS)

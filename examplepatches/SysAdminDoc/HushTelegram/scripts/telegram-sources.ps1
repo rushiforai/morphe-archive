@@ -696,9 +696,11 @@ function Test-SourceReleaseGate {
     <#
     .SYNOPSIS
         What a release is held to: a ledger that passes every rule, including a dated record of
-        whether each index lists HushTelegram, and a census from the last two weeks. An index that
-        doesn't list it yet is named in the summary rather than holding the release: submitting
-        is a request made in public on someone else's project, and a release can't wait on it.
+        whether each index lists HushTelegram. A census older than two weeks is named in the
+        summary rather than holding the release: the audit reads other people's projects, and a
+        fix users are waiting for can't wait on a third-party page answering. An index that
+        doesn't list it yet is named the same way: submitting is a request made in public on
+        someone else's project, and a release can't wait on it.
     #>
     param([Parameter(Mandatory = $true)][string]$Root, [string]$Today)
 
@@ -714,9 +716,14 @@ function Test-SourceReleaseGate {
             Reason = "the Telegram source ledger breaks its rules: $(($rules.Problems | Select-Object -First 5) -join ' ')" }
     }
     $census = Test-SourceCensus -Ledger $ledger -Today $Today
-    if (-not $census.Valid) {
+    $staleCensus = (-not $census.Valid) -and ($null -ne $census.AgeDays) -and ($census.AgeDays -gt 0)
+    if (-not $census.Valid -and -not $staleCensus) {
         return [pscustomobject]@{ Valid = $false; Summary = $null
             Reason = "$($census.Reason). Run scripts/audit-telegram-sources.ps1, settle what it reports, and commit the ledger it stamps." }
+    }
+    $censusText = "the Telegram source census is $($census.AgeDays) day(s) old ($($census.CheckedAt))"
+    if ($staleCensus) {
+        $censusText += ', past the two-week mark (run scripts/audit-telegram-sources.ps1, settle what it reports, and commit the ledger it stamps)'
     }
     $listings = Test-SourceListings -Ledger $ledger
     $entries = @(Get-SourceProperty $ledger 'entries' | Where-Object { $null -ne $_ })
@@ -726,6 +733,6 @@ function Test-SourceReleaseGate {
             ' yet and has no submission recorded there (submit it, then record the URL and date)'
     }
     return [pscustomobject]@{ Valid = $true; Reason = $null
-        Summary = ("the Telegram source census is $($census.AgeDays) day(s) old ($($census.CheckedAt)), " +
+        Summary = ("$censusText, " +
             "$($entries.Count) sources in $($lineages.Count) lineages, and $indexes") }
 }

@@ -6,7 +6,7 @@ FilmCraft is an independent, unofficial collection of eight photography and cust
 
 FilmCraft is a hobby project built through vibe coding (AI-assisted development) and tested on a real Android device.
 
-**FilmCraft v1.3.0 · NeoFilm 1.6.5 (build 52) · Android 8.0 or newer**
+**FilmCraft v1.4.0 · NeoFilm 1.6.5 (52), 1.6.6 (53) & 1.7.1 (55) · Android 8.0 or newer**
 
 ## Features
 
@@ -41,15 +41,16 @@ Illustration generated from FilmCraft's synthetic rendering test.
 
 | FilmCraft | NeoFilm | Android |
 |---|---|---|
+| 1.4.0 | 1.6.5 (52), 1.6.6 (53), 1.7.1 (55) | 8.0+ (API 26+) |
 | 1.3.0 | 1.6.5 (52) | 8.0+ (API 26+) |
 
-Only NeoFilm 1.6.5 is supported. Other versions are not supported.
+NeoFilm 1.6.5 (build 52), 1.6.6 (build 53) and 1.7.1 (build 55) are supported in FilmCraft 1.4.0. Other versions are not supported.
 
-The existing build 52 bundle includes a PairIP startup compatibility dependency adapted from Doom's project. In testing, the re-signed app stopped at a Google Play licensing prompt without that component. It is a required dependency of the current feature patches, not a user-configurable effect. A changed signing identity can affect Google Play licensing and purchases, including Restore Purchases. The photography features do not unlock NeoFilm Pro or VIP entitlements.
+FilmCraft includes an internal PairIP startup compatibility dependency adapted from Doom's project, applied automatically whenever any FilmCraft patch is enabled on NeoFilm rather than listed as a separate selectable patch. In testing, the re-signed app stopped at a Google Play licensing prompt without that component. A changed signing identity can affect Google Play licensing and purchases, including Restore Purchases. The photography features do not unlock NeoFilm Pro or VIP entitlements.
 
 ## Getting started
 
-**[FilmCraft releases](https://github.com/Idoatelunch/NeoFilm-patches/releases)** — v1.3.0.
+**[FilmCraft releases](https://github.com/Idoatelunch/NeoFilm-patches/releases)** — v1.4.0.
 
 - [Installation and data protection](docs/INSTALLATION.md)
 - [Feature guide](docs/USER_GUIDE.md)

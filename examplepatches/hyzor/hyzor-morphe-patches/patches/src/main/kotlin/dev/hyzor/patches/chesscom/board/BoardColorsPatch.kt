@@ -2,9 +2,12 @@ package dev.hyzor.patches.chesscom.board
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
 import dev.hyzor.patches.chesscom.shared.Constants
 import dev.hyzor.patches.chesscom.shared.markFeaturePatched
@@ -29,11 +32,39 @@ internal object DarkAndLightSquaresToStringFingerprint : Fingerprint(
     strings = listOf("DarkAndLightSquares(darkSquareColor="),
 )
 
+/**
+ * The app's own theme screen (More → Theme), where the boards this patch replaces are chosen.
+ * Its Compose screen cannot be told about the replacement, so the extension says it in a toast
+ * while the feature is on.
+ */
+internal object ThemeSettingsOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/chess/features/more/themes/settings/ThemeSettingsActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
+
+/**
+ * A board tile on that screen: the Compose click callback, which stores the choice in the screen's
+ * state and then saves it. It is the only method in the app that takes a board and returns void,
+ * and while Board colors replaces every board it must do nothing — a tile that still took the
+ * choice would leave the user with a selection that does not draw.
+ */
+internal object BoardThemeClickFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Lcom/chess/themes/c;"),
+    custom = { _, classDef ->
+        classDef.superclass == "Lkotlin/jvm/internal/FunctionReferenceImpl;" &&
+            classDef.type.startsWith("Lcom/chess/features/more/themes/settings/ThemeSettingsScreenKt$")
+    },
+)
+
 @Suppress("unused")
 val boardColorsPatch = patch(
     name = "Board colors",
     description = "Choose the board's square colours: your own, or one of chess.com's colour " +
-        "themes, on every board of the app. In Noam's Patches → Board colors.",
+        "themes, on every board of the app. Switch it off to use the app's own boards (More → " +
+        "Theme → Board). In hyzor's Patches → Board colors.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 
@@ -69,5 +100,30 @@ val boardColorsPatch = patch(
                 """,
             )
         }
+
+        // While the feature is on, the app's own theme screen draws these colours on every board
+        // it lists, so the extension says so when the screen opens...
+        val themeSettings = mutableClassDefBy(ThemeSettingsOnCreateFingerprint.originalClassDef)
+            .methods.single {
+                it.name == "onCreate" &&
+                    it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/os/Bundle;")
+            }
+        themeSettings.addInstructions(0, "invoke-static { }, $BOARD_COLORS->noticeStockThemes()V")
+
+        // ...and its board tiles do nothing, rather than taking a choice the board will not show.
+        val boardTile = mutableClassDefBy(BoardThemeClickFingerprint.originalClassDef).methods.single {
+            it.returnType == "V" &&
+                it.parameterTypes.map { type -> type.toString() } == listOf("Lcom/chess/themes/c;")
+        }
+        boardTile.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $BOARD_COLORS->blockStockBoardSelection(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :morphe_board_colors_replaces
+                return-void
+            """,
+            ExternalLabel("morphe_board_colors_replaces", boardTile.getInstruction(0)),
+        )
     }
 }

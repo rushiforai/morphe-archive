@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.layout.animations
@@ -122,5 +123,22 @@ internal fun pageAnimationTypeFingerprint(method: MethodReference) = Fingerprint
             location = MatchAfterImmediately()
         ),
         opcode(Opcode.RETURN),
+    )
+)
+
+/**
+ * Creates and shows the popup window of a floating menu, such as the menu of a feed video on a tablet.
+ * Matches 1 method on 20.05 and 2 methods on 21.13 - 21.45 (a newer version of the menu).
+ */
+internal object FloatingMenuPopupWindowShowFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(smali = "Landroid/widget/PopupWindow;-><init>(Landroid/content/Context;)V"),
+        methodCall(smali = "Landroid/widget/PopupWindow;->showAtLocation(Landroid/view/View;III)V"),
+        methodCall(
+            smali = "Landroid/widget/PopupWindow;->setOnDismissListener(" +
+                $$"Landroid/widget/PopupWindow$OnDismissListener;)V"
+        ),
     )
 )

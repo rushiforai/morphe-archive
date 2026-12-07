@@ -195,6 +195,11 @@ final class ProjectionHost implements ServiceConnection {
 
     void scale(float x, float y, float factor) {
         Rect area = area();
+        if (!Float.isFinite(x) || !Float.isFinite(y) || x < 0 || y < 0) {
+            Rect visibleArea = safe();
+            x = visibleArea.exactCenterX();
+            y = visibleArea.exactCenterY();
+        }
         touch.scale(x - area.left, y - area.top, factor);
     }
 
@@ -215,11 +220,6 @@ final class ProjectionHost implements ServiceConnection {
         } catch (RuntimeException e) {
             return java.util.Collections.emptyList();
         }
-    }
-
-    /** How far [rect] must move to clear Maps' cards; null: no room. Main thread. */
-    android.graphics.Point dodge(Rect rect, java.util.List<Rect> cards) {
-        return MapsViews.dodge(width, height, cards, rect, Math.round(8 * Math.max(1, dpi) / 160f));
     }
 
     void setKeyboard(Keyboard keyboard) {

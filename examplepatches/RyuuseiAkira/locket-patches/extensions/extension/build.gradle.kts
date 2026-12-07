@@ -11,13 +11,15 @@ android {
         buildConfig = true
     }
     defaultConfig {
+        minSdk = 26
         val bundleVersion = rootProject.version.toString()
             .replace("\\", "\\\\")
             .replace("\"", "\\\"")
         buildConfigField("String", "BUNDLE_VERSION", "\"$bundleVersion\"")
     }
     lint {
-        abortOnError = false
+        checkOnly += "NewApi"
+        abortOnError = true
         checkReleaseBuilds = false
     }
 }

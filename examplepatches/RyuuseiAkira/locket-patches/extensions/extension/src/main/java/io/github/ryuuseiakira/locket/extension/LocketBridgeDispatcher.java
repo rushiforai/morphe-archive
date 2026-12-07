@@ -15,7 +15,6 @@ import android.view.MotionEvent;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 
 /**
  * Routes tagged JS-to-Native commands arriving on {@code VolumeButtonModule.addListener(String)}
@@ -35,6 +34,15 @@ public final class LocketBridgeDispatcher {
     public static final String TAG_AVATAR = "locket:avatar:";
     public static final String TAG_TIMER = "locket:timer:";
     public static final String TAG_UNSEND = "locket:unsend:";
+    public static final String TAG_LOCK = "locket:lock:";
+    public static final String TAG_FLASH = "locket:flash:";
+    public static final String TAG_BRIGHTNESS = "locket:brightness:";
+    public static final String TAG_DELETED_MOMENT = "locket:Deleted:";
+    public static final String TAG_OPEN = "locket:open:";
+    public static final String TAG_FRIENDS = "locket:friends:";
+    public static final String TAG_MOMENTS = "locket:moments:";
+    public static final String TAG_CHAT = "locket:chat:";
+    public static final String TAG_CAMERA = "locket:camera:";
 
     public static final String VOLUME_MODE_ZOOM_STOPS = "zoom_stops";
     public static final String VOLUME_MODE_ZOOM_SMOOTH = "zoom_smooth";
@@ -54,6 +62,7 @@ public final class LocketBridgeDispatcher {
     private static volatile Handler mainHandler;
     private static volatile WeakReference<Object> volumeModuleRef = new WeakReference<>(null);
     private static volatile boolean cameraConsumingEvents;
+    private static volatile boolean frontFlashBrightnessBoostActive;
     private static Runnable pendingTimerFire;
     private static long timerDeadlineMs;
 
@@ -65,16 +74,6 @@ public final class LocketBridgeDispatcher {
     private static float touchDensity = 1f;
     private static Runnable pendingAvatarLongPress;
 
-    // Cached reflection handles for RN DeviceEventEmitter emission.
-    private static volatile boolean reflectionInitialized;
-    private static Method mCreateMap;
-    private static Method mPutString;
-    private static Method mPutDouble;
-    private static Method mGetReactAppCtx;
-    private static Method mGetJsModule;
-    private static Class<?> cDeviceEventEmitter;
-    private static Method mEmit;
-
     private LocketBridgeDispatcher() {
     }
 
@@ -85,6 +84,12 @@ public final class LocketBridgeDispatcher {
     public static void onAddListener(Object volumeModule, String eventName) {
         if (volumeModule != null) {
             volumeModuleRef = new WeakReference<>(volumeModule);
+            LocketJsChannel.attachModule(volumeModule);
+            if ("VolumeKeyEvent".equals(eventName)
+                    && LocketPatchesSettings.isApplied(LocketPatchFeature.VIDEO_PLAYBACK_CONTROL)
+                    && LocketPatchesSettings.isActive(LocketPatchFeature.VIDEO_PLAYBACK_CONTROL)) {
+                LocketNetworkMonitor.pushCurrentStateToJs();
+            }
         }
         dispatch(eventName);
     }
@@ -97,13 +102,31 @@ public final class LocketBridgeDispatcher {
     public static void onConsumeEvents(Object volumeModule, boolean consume) {
         if (volumeModule != null) {
             volumeModuleRef = new WeakReference<>(volumeModule);
+            LocketJsChannel.attachModule(volumeModule);
         }
         cameraConsumingEvents = consume;
         if (consume) {
             pushTimerConfigFromSettings();
         } else {
             cancelTimerCountdown();
+            LocketGridDrawable.collapseDrawerIfExpanded();
         }
+        LocketLifecycle.syncBrightnessForResumedActivity();
+    }
+
+    /** Returns {@code true} while the camera viewfinder is actively consuming hardware key events. */
+    public static boolean isCameraConsumingEvents() {
+        return cameraConsumingEvents;
+    }
+
+    /** Returns {@code true} while front-camera always-on flash brightness boost is latched ON. */
+    public static boolean isFrontBrightnessBoostActive() {
+        return frontFlashBrightnessBoostActive;
+    }
+
+    /** Clears the front-camera flash brightness boost latch (e.g. on pause, reset, or activity teardown). */
+    public static void clearFrontBrightnessBoost() {
+        frontFlashBrightnessBoostActive = false;
     }
 
     /**
@@ -114,6 +137,51 @@ public final class LocketBridgeDispatcher {
     public static boolean dispatch(String raw) {
         if (raw == null || !raw.startsWith(BRIDGE_PREFIX)) {
             return false;
+        }
+        if (raw.startsWith(TAG_CAMERA)) {
+            int stage = parseNonNegativeInt(raw.substring(TAG_CAMERA.length()).trim());
+            LocketGridDrawable.setCaptureStage(stage);
+            return true;
+        }
+        if (raw.startsWith(TAG_LOCK)) {
+            String target = raw.substring(TAG_LOCK.length()).trim();
+            if ("chat".equals(target)) {
+                LocketAppLock.onChatTabEntered();
+            } else if ("1".equals(target)) {
+                LocketAppLock.onChatThreadEntered();
+            } else if ("0".equals(target)) {
+                LocketAppLock.onChatThreadLeft();
+            } else if ("Home".equals(target)) {
+                LocketAppLock.onHomeTabEntered();
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_FLASH)) {
+            String state = raw.substring(TAG_FLASH.length()).trim();
+            if (LocketPatchesSettings.isPaused()) {
+                if ("0".equals(state)) {
+                    LocketScreenFlash.onFlashSignal(false);
+                }
+            } else {
+                LocketScreenFlash.onFlashSignal("1".equals(state));
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_BRIGHTNESS)) {
+            String state = raw.substring(TAG_BRIGHTNESS.length()).trim();
+            if ("0".equals(state)) {
+                frontFlashBrightnessBoostActive = false;
+                LocketLifecycle.syncBrightnessForResumedActivity();
+            } else if ("1".equals(state)) {
+                if (!LocketPatchesSettings.isPaused()
+                        && LocketPatchesSettings.isApplied(LocketPatchFeature.ALWAYS_ON_TORCH)
+                        && LocketPatchesSettings.isActive(LocketPatchFeature.ALWAYS_ON_TORCH)
+                        && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.TORCH_FRONT_BRIGHTNESS_BOOST)) {
+                    frontFlashBrightnessBoostActive = true;
+                    LocketLifecycle.syncBrightnessForResumedActivity();
+                }
+            }
+            return true;
         }
         if (LocketPatchesSettings.isPaused()) {
             return true;
@@ -165,6 +233,84 @@ public final class LocketBridgeDispatcher {
             }
             return true;
         }
+        if (raw.startsWith(TAG_FRIENDS)) {
+            String payload = raw.substring(TAG_FRIENDS.length());
+            if (!payload.isEmpty()) {
+                LocketFriendMuteStore.onFriendsSyncedFromJs(payload);
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_MOMENTS)) {
+            boolean bulkActive = LocketPatchesSettings.isApplied(LocketPatchFeature.BULK_SAVE_MOMENTS)
+                    && LocketPatchesSettings.isActive(LocketPatchFeature.BULK_SAVE_MOMENTS);
+            if (bulkActive) {
+                String payload = raw.substring(TAG_MOMENTS.length());
+                if (!payload.isEmpty()) {
+                    LocketBulkSaveManager.onMomentsChunkFromJs(payload);
+                }
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_DELETED_MOMENT)) {
+            if (LocketPatchesSettings.isApplied(LocketPatchFeature.ANTI_UNSEND)
+                    && LocketPatchesSettings.isActive(LocketPatchFeature.ANTI_UNSEND)
+                    && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.ANTI_UNSEND_KEEP_LOCKETS)) {
+                String uid = raw.substring(TAG_DELETED_MOMENT.length()).trim();
+                if (!uid.isEmpty()) {
+                    LocketDeletedMomentsStore.recordDeletedUid(uid);
+                }
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_OPEN)) {
+            String target = raw.substring(TAG_OPEN.length()).trim();
+            if ("caption".equals(target)) {
+                if (LocketPatchesSettings.isApplied(LocketPatchFeature.UNLOCK_OVERLAYS)
+                        && LocketPatchesSettings.isActive(LocketPatchFeature.UNLOCK_OVERLAYS)) {
+                    postMain(() -> {
+                        Activity act = LocketPatchesEntry.getCurrentActivity();
+                        if (act == null) {
+                            act = LocketLifecycle.getResumedActivity();
+                        }
+                        if (act != null) {
+                            final Activity targetAct = act;
+                            LocketCustomCaptionsDialog.show(targetAct, () -> {
+                                LocketPatchesSettings.markPendingRestart();
+                                Toast.makeText(
+                                        targetAct,
+                                        "Saved \u2014 restart Locket to see new custom captions",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            });
+                        }
+                    });
+                }
+            } else if ("weather".equals(target)) {
+                if (LocketPatchesSettings.isApplied(LocketPatchFeature.WEATHER_LOCATION_SPOOFER)
+                        && !LocketPatchesSettings.isPaused()) {
+                    postMain(() -> {
+                        Activity act = LocketPatchesEntry.getCurrentActivity();
+                        if (act == null) {
+                            act = LocketLifecycle.getResumedActivity();
+                        }
+                        if (act != null) {
+                            LocketOverlaySpooferDialog.show(act);
+                        }
+                    });
+                }
+            }
+            return true;
+        }
+        if (raw.startsWith(TAG_CHAT)) {
+            if (LocketPatchesSettings.isApplied(LocketPatchFeature.CHAT_EXPORT)
+                    && LocketPatchesSettings.isActive(LocketPatchFeature.CHAT_EXPORT)) {
+                String payload = raw.substring(TAG_CHAT.length());
+                if (!payload.isEmpty()) {
+                    LocketChatExporter.onDmChunkFromJs(payload);
+                }
+            }
+            return true;
+        }
         return true;
     }
 
@@ -179,6 +325,7 @@ public final class LocketBridgeDispatcher {
     public static int handleVolumeKeyEvent(Object volumeModule, KeyEvent event, boolean shouldConsume) {
         if (volumeModule != null) {
             volumeModuleRef = new WeakReference<>(volumeModule);
+            LocketJsChannel.attachModule(volumeModule);
         }
         if (event == null) {
             return KEY_RESULT_STOCK;
@@ -198,6 +345,9 @@ public final class LocketBridgeDispatcher {
         }
         if (VOLUME_MODE_SYSTEM.equals(mode)) {
             return KEY_RESULT_PASS_SYSTEM;
+        }
+        if (!VOLUME_MODE_ZOOM_STOPS.equals(mode) && !VOLUME_MODE_ZOOM_SMOOTH.equals(mode)) {
+            return KEY_RESULT_STOCK;
         }
 
         // Zoom modes only consume keys when Locket's camera viewfinder is active (shouldConsume == true).
@@ -458,100 +608,11 @@ public final class LocketBridgeDispatcher {
     }
 
     private static Context resolveAppContext() {
-        Object mod = volumeModuleRef.get();
-        if (mod == null) {
-            return null;
-        }
-        try {
-            ensureReflection(mod);
-            if (mGetReactAppCtx != null) {
-                Object ctx = mGetReactAppCtx.invoke(mod);
-                if (ctx instanceof Context) {
-                    return (Context) ctx;
-                }
-            }
-        } catch (Exception ignored) {
-            // Fall through.
-        }
-        return null;
+        return LocketJsChannel.resolveAppContext();
     }
 
     private static void emitVolumeKeyEvent(Object volumeModule, String type, String key, double value) {
-        if (volumeModule == null) {
-            return;
-        }
-        try {
-            ensureReflection(volumeModule);
-            if (mCreateMap == null || mPutString == null || mPutDouble == null
-                    || mGetReactAppCtx == null || mGetJsModule == null
-                    || cDeviceEventEmitter == null || mEmit == null) {
-                return;
-            }
-            Object reactCtx = mGetReactAppCtx.invoke(volumeModule);
-            if (reactCtx == null) {
-                return;
-            }
-            Object emitter = mGetJsModule.invoke(reactCtx, cDeviceEventEmitter);
-            if (emitter == null) {
-                return;
-            }
-            Object map = mCreateMap.invoke(null);
-            mPutString.invoke(map, "type", type);
-            mPutString.invoke(map, "key", key);
-            mPutDouble.invoke(map, "value", Double.valueOf(value));
-            mEmit.invoke(emitter, "VolumeKeyEvent", map);
-        } catch (Exception ex) {
-            LocketPatchesLogger.debug("Bridge", "emitVolumeKeyEvent skipped: " + ex.getMessage());
-        }
-    }
-
-    private static void ensureReflection(Object volumeModule) {
-        if (reflectionInitialized) {
-            return;
-        }
-        synchronized (LocketBridgeDispatcher.class) {
-            if (reflectionInitialized) {
-                return;
-            }
-            try {
-                ClassLoader cl = volumeModule.getClass().getClassLoader();
-                if (cl == null) {
-                    cl = LocketBridgeDispatcher.class.getClassLoader();
-                }
-                Class<?> cArgs = Class.forName("com.facebook.react.bridge.Arguments", false, cl);
-                Class<?> cWMap = Class.forName("com.facebook.react.bridge.WritableMap", false, cl);
-                Class<?> cReactCtx = Class.forName("com.facebook.react.bridge.ReactContext", false, cl);
-                cDeviceEventEmitter = Class.forName(
-                        "com.facebook.react.modules.core.DeviceEventManagerModule$RCTDeviceEventEmitter",
-                        false,
-                        cl
-                );
-                mCreateMap = cArgs.getMethod("createMap");
-                mPutString = cWMap.getMethod("putString", String.class, String.class);
-                mPutDouble = cWMap.getMethod("putDouble", String.class, double.class);
-                mGetReactAppCtx = findNoArgMethod(volumeModule.getClass(), "getReactApplicationContext");
-                mGetJsModule = cReactCtx.getMethod("getJSModule", Class.class);
-                mEmit = cDeviceEventEmitter.getMethod("emit", String.class, Object.class);
-            } catch (Exception ex) {
-                LocketPatchesLogger.warn("Bridge", "RN event emitter reflection unavailable: " + ex.getMessage());
-            } finally {
-                reflectionInitialized = true;
-            }
-        }
-    }
-
-    private static Method findNoArgMethod(Class<?> cls, String name) throws NoSuchMethodException {
-        Class<?> curr = cls;
-        while (curr != null) {
-            try {
-                Method m = curr.getDeclaredMethod(name);
-                m.setAccessible(true);
-                return m;
-            } catch (NoSuchMethodException ignored) {
-                curr = curr.getSuperclass();
-            }
-        }
-        throw new NoSuchMethodException(name);
+        LocketJsChannel.emit(volumeModule, type, key, value);
     }
 
     private static int parseNonNegativeInt(String raw) {

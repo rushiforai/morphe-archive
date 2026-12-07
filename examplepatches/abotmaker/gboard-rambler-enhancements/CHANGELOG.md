@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.10](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v1.3.9...v1.3.10) (2026-12-06)
+
+### ✨ Improvements
+
+* **Gboard - 18.8.3 Support:** Add verified support for `18.8.3.1022711984-release-arm64-v8a` alongside GboardWu `v5.0.0+` while keeping `18.5.4.993608717-release-arm64-v8a` (GboardWu `v4.7.x`) fully supported and preserving all existing user settings
+* **Gboard - Waveform Animation:** Add a subtle same-color outward sweep and upward lift when dictated text commits (preserves your chosen waveform color, honors Reduce Motion, stays quiet on cancel, and adds 0 ms delay)
+
+### 🐛 Bug Fixes
+
+* **Gboard - Rambler Settings Page:** Inject all Rambler Enhancements controls into `res/xml/setting_rambler_voice_typing.xml` in addition to `res/xml/setting_jetson_voice.xml` so entries stay visible when GboardWu `v5.0.0+` enables Gboard's Voice corrections layout
+* **Gboard - Personal Dictionary & Contacts (`MUSE_STATS`):** Resolve the active speech-biasing list (proto field `#3`, `d` on `18.8.x` / `b` on `18.5.4`) directly from Gboard's recognizer instead of the first repeated list field, tag added entries as `USER_ADDED` for proper capitalization, sync deletions across Gboard's native Voice corrections lists, and enable `MUSE_STATS` persistence flags idempotently for standalone `18.8.3` builds
+* **Gboard - Remember Corrected Words Sync:** Sync Rambler Enhancements' "Use dictionary words" toggle bidirectionally with Gboard's native "Remember corrected words" switch (`enable_user_contact_biasing`) so both controls stay in sync without reverting each other
+
 ## [1.3.9](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v1.3.8...v1.3.9) (2026-12-05)
 
 ### ✨ New Features

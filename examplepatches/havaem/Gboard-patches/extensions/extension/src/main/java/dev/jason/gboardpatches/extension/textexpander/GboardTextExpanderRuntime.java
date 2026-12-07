@@ -4,22 +4,32 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.ContentObserver;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.UserDictionary;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
+import java.io.File;
 import java.lang.reflect.Array;
 import java.text.DateFormat;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.shiftdelete.GboardShiftDeleteEventBinding;
 
@@ -36,11 +46,19 @@ public final class GboardTextExpanderRuntime {
     private static volatile Snapshot snapshot;
     private static volatile GboardShiftDeleteEventBinding binding;
     private static volatile Throwable failure;
+    /** Gboard's personal dictionary, shortcut to word; read off the input thread. */
+    private static volatile Map<String, String> dictionary = Collections.emptyMap();
+    private static final AtomicBoolean DICTIONARY_WATCHED = new AtomicBoolean();
+    private static final String GBOARD_DICTIONARY = "PersonalDictionary.db";
+    private static volatile long dictionaryCheckedAt = Long.MIN_VALUE / 2;
+    private static volatile long dictionaryStamp = Long.MIN_VALUE;
     private static final SharedPreferences.OnSharedPreferenceChangeListener REFRESH =
             (preferences, key) -> {
                 if (key == null || GboardTextExpanderSettings.ENABLED.equals(key)
                         || GboardTextExpanderSettings.SHORTCUTS.equals(key)
-                        || GboardTextExpanderSettings.SUGGESTIONS.equals(key)) {
+                        || GboardTextExpanderSettings.SUGGESTIONS.equals(key)
+                        || GboardTextExpanderSettings.PERSONAL_DICTIONARY.equals(key)
+                        || GboardTextExpanderSettings.STRIP_ACCENTS.equals(key)) {
                     snapshot = Snapshot.read(preferences);
                 }
             };
@@ -58,10 +76,15 @@ public final class GboardTextExpanderRuntime {
                 load(ime);
                 return false;
             }
-            if (!current.enabled || current.shortcuts.isEmpty() || !isSpacePress(event)) {
+            if (current.enabled && current.personalDictionary) watchDictionary(ime);
+            Map<String, String> words = current.personalDictionary ? dictionary
+                    : Collections.emptyMap();
+            if (!current.enabled || current.shortcuts.isEmpty() && words.isEmpty()
+                    || !isSpacePress(event)) {
                 return false;
             }
-            return expand(ime, current.shortcuts);
+            return expand(ime, GboardTextExpander.forApp(current.shortcuts, packageOf(ime)),
+                    words);
         } catch (Throwable error) {
             failure = error;
             report(error);
@@ -77,8 +100,56 @@ public final class GboardTextExpanderRuntime {
             load(ime);
             return Collections.emptyMap();
         }
-        return current.enabled && current.suggestions ? current.shortcuts
+        return current.enabled && current.suggestions
+                ? GboardTextExpander.forApp(current.shortcuts, packageOf(ime))
                 : Collections.emptyMap();
+    }
+
+    /** Whether to offer the accent-free copy of selected text above the keyboard. */
+    public static boolean stripAccentsOffered(InputMethodService ime) {
+        if (failure != null || ime == null) return false;
+        Snapshot current = snapshot;
+        if (current == null) {
+            load(ime);
+            return false;
+        }
+        return current.enabled && current.stripAccents;
+    }
+
+    /** Remembers the app being typed in, so a shortcut can be limited to it in settings. */
+    public static void noteApp(InputMethodService ime) {
+        try {
+            Snapshot current = snapshot;
+            String packageName = packageOf(ime);
+            if (current == null || !current.enabled || packageName == null
+                    || packageName.equals(ime.getPackageName())) {
+                return;
+            }
+            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(ime);
+            if (preferences == null) return;
+            Map<String, String> recent = GboardTextExpanderSettings.recentApps(preferences);
+            // Already the newest: nothing to write on every keyboard open in the same app.
+            if (packageName.equals(recent.keySet().stream().findFirst().orElse(null))) return;
+            String label = packageName;
+            try {
+                PackageManager packages = ime.getPackageManager();
+                label = String.valueOf(packages.getApplicationLabel(
+                        packages.getApplicationInfo(packageName, 0)));
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // Keep the package name as the label.
+            }
+            preferences.edit().putString(GboardTextExpanderSettings.RECENT_APPS,
+                    GboardManualIncognitoSettings.encodeApps(
+                            GboardManualIncognitoSettings.withRecent(recent, packageName, label)))
+                    .apply();
+        } catch (Throwable error) {
+            report(error);
+        }
+    }
+
+    private static String packageOf(InputMethodService ime) {
+        EditorInfo editor = ime == null ? null : ime.getCurrentInputEditorInfo();
+        return editor == null ? null : editor.packageName;
     }
 
     /** A tapped suggestion: replaces the word being typed when it still leads to the shortcut. */
@@ -86,7 +157,7 @@ public final class GboardTextExpanderRuntime {
         try {
             Snapshot current = snapshot;
             String template = current == null || !current.enabled ? null
-                    : current.shortcuts.get(shortcut);
+                    : GboardTextExpander.forApp(current.shortcuts, packageOf(ime)).get(shortcut);
             InputConnection input = ime == null ? null : ime.getCurrentInputConnection();
             if (template == null || input == null || isSecret(ime.getCurrentInputEditorInfo())
                     || !TextUtils.isEmpty(input.getSelectedText(0))) {
@@ -126,13 +197,16 @@ public final class GboardTextExpanderRuntime {
                 && "PRESS".equals(action.name());
     }
 
-    private static boolean expand(InputMethodService ime, Map<String, String> shortcuts) {
+    private static boolean expand(InputMethodService ime, Map<String, String> shortcuts,
+            Map<String, String> words) {
         InputConnection input = ime.getCurrentInputConnection();
         if (input == null || isSecret(ime.getCurrentInputEditorInfo())) return false;
         if (!TextUtils.isEmpty(input.getSelectedText(0))) return false;
         String token = GboardTextExpander.trailingToken(
                 input.getTextBeforeCursor(GboardTextExpander.MAX_SHORTCUT_LENGTH + 1, 0));
         String template = token == null ? null : shortcuts.get(token);
+        // Text Expander's own shortcuts win over the personal dictionary.
+        if (template == null && token != null) template = words.get(token);
         if (template == null) return false;
         replace(ime, input, token, template);
         return true;
@@ -198,6 +272,88 @@ public final class GboardTextExpanderRuntime {
         }, TAG).start();
     }
 
+    /**
+     * Reads the dictionary once, then again when it changes. Gboard keeps its own personal
+     * dictionary in PersonalDictionary.db, which has no change notification, so its files are
+     * checked at most once a second while typing; the Android dictionary has an observer.
+     */
+    private static void watchDictionary(Context context) {
+        Context app = context.getApplicationContext() != null
+                ? context.getApplicationContext() : context;
+        if (DICTIONARY_WATCHED.compareAndSet(false, true)) {
+            try {
+                app.getContentResolver().registerContentObserver(
+                        UserDictionary.Words.CONTENT_URI, true,
+                        new ContentObserver(new Handler(Looper.getMainLooper())) {
+                            @Override public void onChange(boolean selfChange) {
+                                readDictionary(app);
+                            }
+                        });
+            } catch (Throwable error) {
+                report(error);
+            }
+        }
+        long now = SystemClock.uptimeMillis();
+        if (now - dictionaryCheckedAt < 1000L) return;
+        dictionaryCheckedAt = now;
+        long stamp = 0;
+        for (File file : dictionaryFiles(app)) {
+            stamp = 31 * stamp + file.lastModified() + file.length();
+        }
+        if (stamp == dictionaryStamp) return;
+        dictionaryStamp = stamp;
+        readDictionary(app);
+    }
+
+    /** Gboard's database may live in credential or device-protected storage. */
+    private static File[] dictionaryFiles(Context app) {
+        File credential = app.getDatabasePath(GBOARD_DICTIONARY);
+        File device = app.createDeviceProtectedStorageContext().getDatabasePath(GBOARD_DICTIONARY);
+        return new File[] { credential, new File(credential.getPath() + "-wal"),
+                device, new File(device.getPath() + "-wal") };
+    }
+
+    private static void readDictionary(Context app) {
+        new Thread(() -> {
+            Map<String, String> words = new HashMap<>();
+            // Gboard's own dictionary first: it wins over the Android one on the same shortcut.
+            File[] files = dictionaryFiles(app);
+            for (File file : new File[] { files[0], files[2] }) {
+                if (!file.isFile()) continue;
+                try (SQLiteDatabase database = SQLiteDatabase.openDatabase(file.getPath(), null,
+                        SQLiteDatabase.OPEN_READONLY);
+                        Cursor cursor = database.query("entry",
+                                new String[] { "shortcut", "word" },
+                                // "rambler" rows are Gboard's own voice-typing entries.
+                                "shortcut IS NOT NULL AND shortcut != '' AND shortcut != 'rambler'",
+                                null, null, null, null)) {
+                    addWords(cursor, words);
+                } catch (Throwable error) {
+                    report(error);
+                }
+            }
+            try (Cursor cursor = app.getContentResolver().query(UserDictionary.Words.CONTENT_URI,
+                    new String[] { UserDictionary.Words.SHORTCUT, UserDictionary.Words.WORD },
+                    UserDictionary.Words.SHORTCUT + " IS NOT NULL AND "
+                            + UserDictionary.Words.SHORTCUT + " != ''", null, null)) {
+                addWords(cursor, words);
+            } catch (Throwable error) {
+                report(error);
+            }
+            dictionary = Collections.unmodifiableMap(words);
+        }, TAG).start();
+    }
+
+    private static void addWords(Cursor cursor, Map<String, String> words) {
+        while (cursor != null && cursor.moveToNext()) {
+            String shortcut = cursor.getString(0);
+            String word = cursor.getString(1);
+            if (!TextUtils.isEmpty(shortcut) && !TextUtils.isEmpty(word)) {
+                words.putIfAbsent(shortcut, word);
+            }
+        }
+    }
+
     private static void report(Throwable error) {
         try {
             Log.w(TAG, "Text expander unavailable", error);
@@ -207,35 +363,45 @@ public final class GboardTextExpanderRuntime {
     private static final class Snapshot {
         final boolean enabled;
         final boolean suggestions;
+        final boolean personalDictionary;
+        final boolean stripAccents;
         final Map<String, String> shortcuts;
 
-        Snapshot(boolean enabled, boolean suggestions, Map<String, String> shortcuts) {
+        Snapshot(boolean enabled, boolean suggestions, boolean personalDictionary,
+                boolean stripAccents, Map<String, String> shortcuts) {
             this.enabled = enabled;
             this.suggestions = suggestions;
+            this.personalDictionary = personalDictionary;
+            this.stripAccents = stripAccents;
             this.shortcuts = shortcuts;
         }
 
         static Snapshot read(SharedPreferences preferences) {
             return new Snapshot(GboardTextExpanderSettings.enabled(preferences),
                     GboardTextExpanderSettings.suggestions(preferences),
+                    GboardTextExpanderSettings.personalDictionary(preferences),
+                    GboardTextExpanderSettings.stripAccents(preferences),
                     Collections.unmodifiableMap(GboardTextExpanderSettings.shortcuts(preferences)));
         }
     }
 
     private static final class Variables implements GboardTextExpander.Variables {
         private final Context context;
-        private final Date now = new Date();
 
         Variables(Context context) {
             this.context = context;
         }
 
-        @Override public String date() {
-            return DateFormat.getDateInstance(DateFormat.SHORT).format(now);
+        @Override public Calendar now() {
+            return Calendar.getInstance();
         }
 
-        @Override public String time() {
-            return DateFormat.getTimeInstance(DateFormat.SHORT).format(now);
+        @Override public String date(Date when) {
+            return DateFormat.getDateInstance(DateFormat.SHORT).format(when);
+        }
+
+        @Override public String time(Date when) {
+            return DateFormat.getTimeInstance(DateFormat.SHORT).format(when);
         }
 
         @Override public String clipboard() {

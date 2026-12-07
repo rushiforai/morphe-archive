@@ -1,3 +1,16 @@
+## [1.3.0](https://github.com/fyfixCOM/vn-patches/compare/v1.2.1...v1.3.0) (2026-12-06)
+
+### ✨ New Features
+
+* **vn:** disable in-app update prompts ([bc98582](https://github.com/fyfixCOM/vn-patches/commit/bc985826df9f3654b681c837a1a8cfec0b90c551)), closes [#5](https://github.com/fyfixCOM/vn-patches/issues/5) [#5](https://github.com/fyfixCOM/vn-patches/issues/5)
+* **vn:** remove the Made with VN ending card ([da09d0d](https://github.com/fyfixCOM/vn-patches/commit/da09d0d5e945c7f2c2978b0152aee0b25c146a04)), closes [#4](https://github.com/fyfixCOM/vn-patches/issues/4) [#4](https://github.com/fyfixCOM/vn-patches/issues/4)
+
+## [1.2.1](https://github.com/fyfixCOM/vn-patches/compare/v1.2.0...v1.2.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **vn:** match premium gates structurally so 2.26.2 unlocks again ([191d1bc](https://github.com/fyfixCOM/vn-patches/commit/191d1bc445e915e777670fae93cb73e4e9916c8f)), closes [#2](https://github.com/fyfixCOM/vn-patches/issues/2) [#2](https://github.com/fyfixCOM/vn-patches/issues/2)
+
 ## [1.2.0](https://github.com/fyfixCOM/vn-patches/compare/v1.1.0...v1.2.0) (2026-12-04)
 
 ### ✨ New Features

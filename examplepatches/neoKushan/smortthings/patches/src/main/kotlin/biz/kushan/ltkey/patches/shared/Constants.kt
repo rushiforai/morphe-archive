@@ -27,6 +27,11 @@ object Constants {
      * Anchors re-verified unchanged on 1.8.54.23: EditDeviceActivity.onCreate, the sk.b→f4.X()
      * CryptoManager accessor, CryptoManager.a, mm.e.g, connectionsupport/util/a.e, the SA SDK
      * isStandAloneSaAppInstalled, and native psiDecrypt.
+     *
+     * 1.8.55.6: every patch fingerprint matches (verified by a full patch run), and the Samsung
+     * device gate is disassembly-identical after its obfuscated slot moved mm.e → om.e. It is
+     * NOT runtime-verified on that build — the reflective extraction chain (sk.b→f4.X(),
+     * CryptoManager.a, native psiDecrypt) is unconfirmed there.
      */
     val COMPATIBILITY_SMARTTHINGS = Compatibility(
         name = "SmartThings",
@@ -34,6 +39,8 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1C8CF5, // SmartThings blue
         targets = listOf(
+            // Fingerprints confirmed on this build; runtime not yet tested on a real device.
+            AppTarget(version = "1.8.55.6"),
             // Confirmed working — recommended / suggested by Morphe Manager.
             AppTarget(version = "1.8.54.23"),
             AppTarget(version = "1.8.52.23"),

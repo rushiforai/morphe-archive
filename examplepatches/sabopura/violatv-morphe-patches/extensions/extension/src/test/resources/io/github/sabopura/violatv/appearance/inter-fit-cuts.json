@@ -1,0 +1,1185 @@
+{
+ "cuts": [
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@following (pt)",
+   "line": 82,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "A seguir",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "A seguir": [
+     273.0,
+     7
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@unfollow (pt)",
+   "line": 41,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Deixar de seguir",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Deixar de seguir": [
+     267.9502,
+     15
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@unfollow (vi)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Hủy theo dõi",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Hủy theo dõi": [
+     270.0859,
+     11
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@following (hu)",
+   "line": 82,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Követés",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Követés": [
+     264.123,
+     6
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@following (fi)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Seurannassa",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Seurannassa": [
+     275.5918,
+     10
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@following (nl)",
+   "line": 82,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Volgend",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Volgend": [
+     271.082,
+     6
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@unfollow (cs)",
+   "line": 41,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Zrušit sledování",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Zrušit sledování": [
+     264.0869,
+     15
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "string/follow (el)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Ακολούθησε",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Ακολούθησε": [
+     273.334,
+     9
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@following (el)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Ακολούθηση",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Ακολούθηση": [
+     276.7637,
+     9
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "follow_text",
+   "kind": "maxWidth",
+   "label": "@following (ru)",
+   "line": 41,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Отслеживаемое",
+   "view": "layout/follow_button_compact#follow_text",
+   "widths": {
+    "Отслеживаемое": [
+     278.5391,
+     12
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "@private_callout_mod_view_open (es-rES)",
+   "line": 54,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Abrir",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Abrir": [
+     105.4297,
+     4
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "@private_callout_mod_view_open (fi)",
+   "line": 54,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Avaa",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Avaa": [
+     104.6484,
+     3
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "string/share (da)",
+   "line": 82,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Del",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Del": [
+     107.0,
+     2
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "@follow (default)",
+   "line": 41,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Follow",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Follow": [
+     107.3896,
+     5
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "string/share (fi)",
+   "line": 82,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Jaa",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Jaa": [
+     117.0,
+     2
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "string/share (tr)",
+   "line": 41,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Paylaş",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Paylaş": [
+     109.2363,
+     5
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "@follow (es-rES)",
+   "line": 41,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Seguir",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Seguir": [
+     106.0,
+     5
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "@follow (fr)",
+   "line": 41,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Suivre",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Suivre": [
+     104.2529,
+     5
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 95,
+   "id": "pc_cta_button_as_text",
+   "kind": "width",
+   "label": "@private_callout_claim_community_moment (sk)",
+   "line": 41,
+   "maxLines": 1,
+   "padding": [
+    32,
+    32
+   ],
+   "room": 104,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Využiť",
+   "view": "layout/callout_chat_item#pc_cta_button_as_text",
+   "width": 168,
+   "widths": {
+    "Využiť": [
+     108.0,
+     5
+    ]
+   }
+  },
+  {
+   "digits": {
+    "0": 35.0,
+    "1": 22.0,
+    "2": 33.0,
+    "3": 34.0,
+    "4": 35.0,
+    "5": 33.0,
+    "6": 34.0,
+    "7": 31.0,
+    "8": 34.0,
+    "9": 34.0
+   },
+   "height": 42,
+   "id": "sort_and_filter_badge",
+   "kind": "width",
+   "label": "#99 (default)",
+   "line": 64,
+   "maxLines": 0,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 42,
+   "scale": 2.0,
+   "size": 53.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "11",
+   "view": "layout/sort_and_filter_button_layout#sort_and_filter_badge",
+   "width": 42,
+   "widths": {
+    "00": [
+     70.0,
+     1
+    ],
+    "11": [
+     44.0,
+     1
+    ],
+    "22": [
+     66.0,
+     1
+    ],
+    "33": [
+     68.0,
+     1
+    ],
+    "44": [
+     70.0,
+     1
+    ],
+    "55": [
+     66.0,
+     1
+    ],
+    "66": [
+     68.0,
+     1
+    ],
+    "77": [
+     63.0352,
+     1
+    ],
+    "88": [
+     68.0,
+     1
+    ],
+    "99": [
+     68.0,
+     1
+    ]
+   }
+  },
+  {
+   "digits": {
+    "0": 45.0,
+    "1": 29.0,
+    "2": 42.0,
+    "3": 43.0,
+    "4": 45.0,
+    "5": 43.0,
+    "6": 43.0,
+    "7": 39.0,
+    "8": 44.0,
+    "9": 43.0
+   },
+   "ems": 4,
+   "height": 0,
+   "id": "stream_uptime_label",
+   "kind": "ems",
+   "label": "#99:99:99 (default)",
+   "line": 82,
+   "maxLines": 1,
+   "padding": [
+    37,
+    0
+   ],
+   "room": 291,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "22:22:22",
+   "view": "layout/bottom_player_overlay_controls#stream_uptime_label",
+   "widths": {
+    "00:00:00": [
+     314.0,
+     7
+    ],
+    "11:11:11": [
+     218.0,
+     7
+    ],
+    "22:22:22": [
+     296.0,
+     7
+    ],
+    "33:33:33": [
+     302.0,
+     7
+    ],
+    "44:44:44": [
+     314.0,
+     7
+    ],
+    "55:55:55": [
+     302.0,
+     7
+    ],
+    "66:66:66": [
+     302.0,
+     7
+    ],
+    "77:77:77": [
+     277.4023,
+     7
+    ],
+    "88:88:88": [
+     308.0,
+     7
+    ],
+    "99:99:99": [
+     302.0,
+     7
+    ]
+   }
+  },
+  {
+   "digits": {
+    "0": 45.0,
+    "1": 29.0,
+    "2": 42.0,
+    "3": 43.0,
+    "4": 45.0,
+    "5": 43.0,
+    "6": 43.0,
+    "7": 39.0,
+    "8": 44.0,
+    "9": 43.0
+   },
+   "ems": 4,
+   "height": 0,
+   "id": "stream_uptime_label",
+   "kind": "ems",
+   "label": "#99:99:99 (default)",
+   "line": 82,
+   "maxLines": 1,
+   "padding": [
+    37,
+    0
+   ],
+   "room": 291,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "33:33:33",
+   "view": "layout/bottom_player_overlay_controls#stream_uptime_label",
+   "widths": {
+    "00:00:00": [
+     314.0,
+     7
+    ],
+    "11:11:11": [
+     218.0,
+     7
+    ],
+    "22:22:22": [
+     296.0,
+     7
+    ],
+    "33:33:33": [
+     302.0,
+     7
+    ],
+    "44:44:44": [
+     314.0,
+     7
+    ],
+    "55:55:55": [
+     302.0,
+     7
+    ],
+    "66:66:66": [
+     302.0,
+     7
+    ],
+    "77:77:77": [
+     277.4023,
+     7
+    ],
+    "88:88:88": [
+     308.0,
+     7
+    ],
+    "99:99:99": [
+     302.0,
+     7
+    ]
+   }
+  },
+  {
+   "digits": {
+    "0": 22.0,
+    "1": 14.0,
+    "2": 21.0,
+    "3": 22.0,
+    "4": 23.0,
+    "5": 21.0,
+    "6": 22.0,
+    "7": 20.0,
+    "8": 22.0,
+    "9": 22.0
+   },
+   "ems": 4,
+   "height": 0,
+   "id": "stream_uptime_label",
+   "kind": "ems",
+   "label": "#9:99:99 (default)",
+   "line": 41,
+   "maxLines": 1,
+   "padding": [
+    37,
+    0
+   ],
+   "room": 127,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "3:33:33",
+   "view": "layout/bottom_player_overlay_controls#stream_uptime_label",
+   "widths": {
+    "0:00:00": [
+     132.0,
+     6
+    ],
+    "1:11:11": [
+     92.0,
+     6
+    ],
+    "2:22:22": [
+     127.0,
+     6
+    ],
+    "3:33:33": [
+     132.0,
+     6
+    ],
+    "4:44:44": [
+     137.0,
+     6
+    ],
+    "5:55:55": [
+     127.0,
+     6
+    ],
+    "6:66:66": [
+     132.0,
+     6
+    ],
+    "7:77:77": [
+     121.0371,
+     6
+    ],
+    "8:88:88": [
+     132.0,
+     6
+    ],
+    "9:99:99": [
+     132.0,
+     6
+    ]
+   }
+  },
+  {
+   "digits": {
+    "0": 22.0,
+    "1": 14.0,
+    "2": 21.0,
+    "3": 22.0,
+    "4": 23.0,
+    "5": 21.0,
+    "6": 22.0,
+    "7": 20.0,
+    "8": 22.0,
+    "9": 22.0
+   },
+   "ems": 4,
+   "height": 0,
+   "id": "stream_uptime_label",
+   "kind": "ems",
+   "label": "#3:35:55 (default)",
+   "line": 41,
+   "maxLines": 1,
+   "padding": [
+    37,
+    0
+   ],
+   "room": 127,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "3:35:55",
+   "view": "layout/bottom_player_overlay_controls#stream_uptime_label",
+   "widths": {
+    "0:00:00": [
+     132.0,
+     6
+    ],
+    "1:11:11": [
+     92.0,
+     6
+    ],
+    "2:22:22": [
+     127.0,
+     6
+    ],
+    "3:33:33": [
+     132.0,
+     6
+    ],
+    "3:35:55": [
+     129.0,
+     6
+    ],
+    "4:44:44": [
+     137.0,
+     6
+    ],
+    "5:55:55": [
+     127.0,
+     6
+    ],
+    "6:66:66": [
+     132.0,
+     6
+    ],
+    "7:77:77": [
+     121.0371,
+     6
+    ],
+    "8:88:88": [
+     132.0,
+     6
+    ],
+    "9:99:99": [
+     132.0,
+     6
+    ]
+   }
+  },
+  {
+   "digits": {
+    "0": 45.0,
+    "1": 29.0,
+    "2": 42.0,
+    "3": 43.0,
+    "4": 45.0,
+    "5": 43.0,
+    "6": 43.0,
+    "7": 39.0,
+    "8": 44.0,
+    "9": 43.0
+   },
+   "ems": 4,
+   "height": 0,
+   "id": "stream_uptime_label",
+   "kind": "ems",
+   "label": "#99:99:99 (default)",
+   "line": 82,
+   "maxLines": 1,
+   "padding": [
+    37,
+    0
+   ],
+   "room": 291,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "55:55:55",
+   "view": "layout/bottom_player_overlay_controls#stream_uptime_label",
+   "widths": {
+    "00:00:00": [
+     314.0,
+     7
+    ],
+    "11:11:11": [
+     218.0,
+     7
+    ],
+    "22:22:22": [
+     296.0,
+     7
+    ],
+    "33:33:33": [
+     302.0,
+     7
+    ],
+    "44:44:44": [
+     314.0,
+     7
+    ],
+    "55:55:55": [
+     302.0,
+     7
+    ],
+    "66:66:66": [
+     302.0,
+     7
+    ],
+    "77:77:77": [
+     277.4023,
+     7
+    ],
+    "88:88:88": [
+     308.0,
+     7
+    ],
+    "99:99:99": [
+     302.0,
+     7
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "string/subscribe (pt-rBR)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Inscrever-se",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Inscrever-se": [
+     266.7461,
+     11
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "@subscribed (cs)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Předplacené",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Předplacené": [
+     266.0332,
+     10
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "@gift_a_sub (es-rES)",
+   "line": 41,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Regalar una sub",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Regalar una sub": [
+     265.5684,
+     14
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "@subscribed (pl)",
+   "line": 41,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Subskrybowany",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Subskrybowany": [
+     266.4854,
+     12
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "@subscribed (es-rES)",
+   "line": 82,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 2.0,
+   "size": 68.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Suscrito",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Suscrito": [
+     273.0,
+     7
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "@gift_a_sub (vi)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Tặng gói sub",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Tặng gói sub": [
+     272.7773,
+     11
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "@gift_a_sub (bg)",
+   "line": 41,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.0,
+   "size": 34.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Подарете абон.",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Подарете абон.": [
+     268.2529,
+     13
+    ]
+   }
+  },
+  {
+   "digits": {},
+   "height": 0,
+   "id": "subscribe_text",
+   "kind": "maxWidth",
+   "label": "string/subscribe (uk)",
+   "line": 54,
+   "maxLines": 1,
+   "maxWidth": 263,
+   "padding": [
+    0,
+    0
+   ],
+   "room": 263,
+   "scale": 1.3,
+   "size": 44.0,
+   "spaceable": true,
+   "spacing": 0.0,
+   "text": "Підписатись",
+   "view": "layout/subscribe_button_view#subscribe_text",
+   "widths": {
+    "Підписатись": [
+     279.8594,
+     10
+    ]
+   }
+  }
+ ],
+ "versions": [
+  "32.3.0",
+  "32.2.0"
+ ]
+}

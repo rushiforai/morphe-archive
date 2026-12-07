@@ -2294,7 +2294,7 @@ That reel isn't on their profile. It might be a trial reel.	هذا الـ reel �
 That's a trial reel, so it isn't on their profile	إنه reel تجريبي، لذلك ليس في ملفهم الشخصي
 That's as far back as this chat goes.	هذا أقصى ما تصل إليه هذه المحادثة.
 Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	يخفي شريط إضافة تعليق أسفل كل reel، بما في ذلك الموجود في تبويب Reels. لا يزال زر التعليق يفتح التعليقات.
-Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	يخفي شريط إضافة تعليق أسفل reel تفتحه من عمليات إعادة النشر في ملف شخصي. لا يزال زر التعليق يفتح التعليقات.
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	يخفي شريط إضافة تعليق أسفل reel تفتحه من عمليات إعادة النشر في ملف شخصي. لا يزال زر التعليق يفتح التعليقات.
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	صفحات القصص من نوع Catch up with friends التي يضعها Instagram بين الـ reels. وتبقى القصص في أعلى الرئيسية.
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	زرّا Follow وSubscribe بجانب صاحب الـ reel. لا يزال ملفه الشخصي يحتوي عليهما.
 # context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
@@ -2412,7 +2412,7 @@ AMOLED black	أسود AMOLED
 The glass takes Instagram's own colors, dark or light with its theme.	يأخذ الزجاج ألوان Instagram نفسها، داكنًا أو فاتحًا حسب سمته.
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	زجاج أبيض مصنفر مهما كانت سمة Instagram، مع أيقونات تبويبات داكنة فوقه.
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	زجاج رمادي داكن مهما كانت سمة Instagram، مع أيقونات تبويبات بيضاء فوقه.
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	كبسولة سوداء بلا لمعان لشاشات AMOLED. خفّض شدة الصبغة ليظهر ما خلفها.
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	كبسولة سوداء بلا لمعان لشاشات AMOLED. في سمة Instagram الفاتحة تصبح زجاجًا أبيض مصنفرًا. خفّض شدة الصبغة ليظهر ما خلفها.
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	يأخذ الزجاج لون التمييز الذي يختاره Android من خلفية الشاشة. Android 12 والأحدث. تبقى الهواتف الأقدم بألوان Instagram.
 The glass takes the color you type under Custom tint color.	يأخذ الزجاج اللون الذي تكتبه في لون الصبغة المخصص.
 Custom tint color	لون الصبغة المخصص
@@ -3288,3 +3288,11 @@ Stopped there, that took too long	توقف هنا، استغرق الأمر وق
 Save chat photos and videos	حفظ صور وفيديوهات الدردشة
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	يضيف حفظ إلى القائمة التي تظهر عند الضغط المطوّل على صورة أو فيديو في محادثة. أما المرسل للمعاينة مرة واحدة أو لإعادة المشاهدة فلا يظهر له أبداً، حتى مع تشغيل أبقِ في الدردشة.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	أبقِ شريط التبويبات في Reels من البحث
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	الـ Reel الذي تفتحه من البحث أو الاستكشاف يُعرض وتحته شريط التبويبات، وشريط التقديم فوق الشريط.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	بلا قائمة عند الضغط المطوّل
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	الضغط المطوّل على ريل لم يعد يفتح قائمة Instagram. الضغط على حافته ما زال يشغّله بسرعة 2x، و«أزرار عائمة عند الضغط المطوّل» ما زالت تُظهر أزرارها عند تشغيلها.

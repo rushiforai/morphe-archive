@@ -475,5 +475,118 @@ val removeTelemetryAndPromotionsPatch = bytecodePatch(
             parameterTypes = emptyList(),
             returnType = "Z",
         ).returnConstantBoolean(false)
+
+        // 26. Disable background Samsung Account / AccountManager queries (prevents repeated Android "Access request" prompts)
+        val saUtilClass = "Lcom/sec/android/app/sbrowser/common/account/SamsungAccountUtil;"
+        findMethodOrThrow(
+            classType = saUtilClass,
+            methodName = "hasAccount",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = saUtilClass,
+            methodName = "isSALogin",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = saUtilClass,
+            methodName = "isSALoginCheckWithProvider",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = saUtilClass,
+            methodName = "checkSamsungAccountProfileSupportVersion",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = saUtilClass,
+            methodName = "getSamsungAccountId",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/lang/String;",
+        ).addInstructions(
+            0,
+            """
+                const-string v0, ""
+                return-object v0
+            """.trimIndent(),
+        )
+
+        val internetAccountMgrClass = "Lcom/sec/android/app/sbrowser/common/account/InternetAccountManager;"
+        findMethodOrThrow(
+            classType = internetAccountMgrClass,
+            methodName = "getSamsungAccount",
+            parameterTypes = emptyList(),
+            returnType = "Landroid/accounts/Account;",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                return-object v0
+            """.trimIndent(),
+        )
+        findMethodOrThrow(
+            classType = internetAccountMgrClass,
+            methodName = "getSamsungAccountName",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/lang/String;",
+        ).addInstructions(
+            0,
+            """
+                const-string v0, ""
+                return-object v0
+            """.trimIndent(),
+        )
+
+        val scloudSaUtilsClass = "Lcom/sec/android/app/sbrowser/scloud/account/SamsungAccountUtils;"
+        findMethodOrThrow(
+            classType = scloudSaUtilsClass,
+            methodName = "checkInternetAccountAndSave",
+            parameterTypes = listOf("Landroid/content/Context;"),
+            returnType = "V",
+        ).returnVoidEarly()
+        findMethodOrThrow(
+            classType = scloudSaUtilsClass,
+            methodName = "getSamsungAccountId",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/lang/String;",
+        ).addInstructions(
+            0,
+            """
+                const-string v0, ""
+                return-object v0
+            """.trimIndent(),
+        )
+
+        val saServiceClass = "Lcom/sec/android/app/sbrowser/common/account/SamsungAccountService;"
+        val saCallbackType = "Lcom/sec/android/app/sbrowser/common/account/SamsungAccountService\$SAAccessTokenCallback;"
+        findMethodOrThrow(
+            classType = saServiceClass,
+            methodName = "startService",
+            parameterTypes = listOf(saCallbackType),
+            returnType = "Z",
+        ).returnConstantBoolean(false)
+        findMethodOrThrow(
+            classType = saServiceClass,
+            methodName = "getAccessToken",
+            parameterTypes = listOf(saCallbackType, "Z"),
+            returnType = "V",
+        ).returnVoidEarly()
+        findMethodOrThrow(
+            classType = saServiceClass,
+            methodName = "getAccessToken",
+            parameterTypes = listOf(saCallbackType, "Z", "Ljava/lang/String;"),
+            returnType = "V",
+        ).returnVoidEarly()
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/SimStateChangedReceiver;",
+            methodName = "onReceive",
+            parameterTypes = listOf("Landroid/content/Context;", "Landroid/content/Intent;"),
+            returnType = "V",
+        ).returnVoidEarly()
     }
 }

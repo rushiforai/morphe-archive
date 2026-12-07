@@ -15,6 +15,7 @@ gradle.projectsEvaluated {
             p.layout.buildDirectory.file("libs/patches-${p.version}.mpp").get().asFile.absolutePath,
             System.getProperty('compat.out'),
             System.getProperty('compat.sdk'),
-            System.getProperty('compat.patches')
+            System.getProperty('compat.patches'),
+            System.getProperty('compat.options') ?: ''
     }
 }

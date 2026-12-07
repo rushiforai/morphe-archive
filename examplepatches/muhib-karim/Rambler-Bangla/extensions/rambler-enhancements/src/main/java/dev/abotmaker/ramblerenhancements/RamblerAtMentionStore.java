@@ -514,7 +514,8 @@ public final class RamblerAtMentionStore {
                 if (j > start + 1 && j < len && isSlashTerminatorChar(text.charAt(j))) {
                     int tokenEnd = trimTrailingStrip(text, start + 1, j);
                     String candidate = text.subSequence(start, tokenEnd).toString();
-                    if (isValidSlashCommand(candidate)) {
+                    if (isValidSlashCommand(candidate)
+                            && !RamblerStripMacroResolver.isBuiltInMacro(candidate)) {
                         out.add(candidate);
                     }
                 }
@@ -693,6 +694,10 @@ public final class RamblerAtMentionStore {
                 prevToken = token;
                 continue;
             }
+            if (RamblerStripMacroResolver.isBuiltInMacro(token)) {
+                prevToken = token;
+                continue;
+            }
             if (token.startsWith("@")) {
                 boolean fromEmail = prevToken != null
                         && isValidFullEmail(prevToken)
@@ -785,7 +790,10 @@ public final class RamblerAtMentionStore {
                 String rawSlash = textBeforeCursor.subSequence(slashPos, end).toString();
                 int trimmedSlashEnd = trimTrailingStrip(rawSlash, 1, rawSlash.length());
                 String slashCandidate = rawSlash.substring(0, trimmedSlashEnd);
-                return isValidSlashCommand(slashCandidate) ? slashCandidate : null;
+                return (isValidSlashCommand(slashCandidate)
+                        && !RamblerStripMacroResolver.isBuiltInMacro(slashCandidate))
+                        ? slashCandidate
+                        : null;
             }
             return null;
         }
@@ -837,6 +845,9 @@ public final class RamblerAtMentionStore {
             return 1;
         }
         if (trimmed.startsWith("/") && isValidSlashCommand(trimmed)) {
+            if (RamblerStripMacroResolver.isBuiltInMacro(trimmed)) {
+                return 0;
+            }
             recordToken(context, trimmed, EntryKind.SLASH_COMMAND);
             return 1;
         }
@@ -873,7 +884,8 @@ public final class RamblerAtMentionStore {
             return trimmed.length() >= 3 && isValidAtToken(trimmed, false);
         }
         if (trimmed.startsWith("/")) {
-            return isValidSlashCommand(trimmed);
+            return isValidSlashCommand(trimmed)
+                    && !RamblerStripMacroResolver.isBuiltInMacro(trimmed);
         }
         if (trimmed.startsWith("#")) {
             return isValidHashtag(trimmed);
@@ -1136,6 +1148,10 @@ public final class RamblerAtMentionStore {
         synchronized (LOCK) {
             ensureLoadedLocked(context);
             Entry existing = cachedEntries.get(key);
+            if (!manualAllow && RamblerStripMacroResolver.isBuiltInMacro(token)
+                    && (existing == null || !existing.isSlashSnippet())) {
+                return false;
+            }
             int nextCount = existing == null ? 1 : Math.min(existing.count + 1, 100000);
             boolean nextPinned = existing != null && existing.pinned;
             String nextExpansion = existing != null ? existing.expansion : null;

@@ -2332,7 +2332,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         heading.setTypeface(heading.getTypeface(), android.graphics.Typeface.BOLD);
         heading.setTextColor(colors.accent);
         heading.setPaddingRelative(0, Math.round(16 * density), 0, Math.round(4 * density));
-        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        heading.setAccessibilityHeading(true);
         list.addView(heading);
         int side = Math.round(48 * density);
         for (int i = 0; i < shown.size(); i++) {
@@ -7558,15 +7558,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     }
 
     /**
-     * The color the glass tab bar's pill is tinted (#875): Instagram's own, light, dark, AMOLED black, the phone's
-     * Material You accent, or a custom color typed in the row under it. Its values are the tints' own names.
+     * The color the glass tab bar's pill is tinted (#875): Instagram's own, light, dark, AMOLED black (frosted white in
+     * Instagram's light theme, #1001), the phone's Material You accent, or a custom color typed in the row under it.
+     * Its values are the tints' own names.
      */
     static GlassTintRow glassTintRow(Context context) {
         GlassTintRow row = new GlassTintRow(context, new String[] {
                 L10n.t("The glass takes Instagram's own colors, dark or light with its theme."),
                 L10n.t("Frosted white glass whatever Instagram's theme, with the tab icons dark on it."),
                 L10n.t("Dark gray glass whatever Instagram's theme, with the tab icons white on it."),
-                L10n.t("A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through."),
+                L10n.t("A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. "
+                        + "A lower Tint intensity lets what's behind it show through."),
                 L10n.t("The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. "
                         + "Older phones keep Instagram's colors."),
                 L10n.t("The glass takes the color you type under Custom tint color."),

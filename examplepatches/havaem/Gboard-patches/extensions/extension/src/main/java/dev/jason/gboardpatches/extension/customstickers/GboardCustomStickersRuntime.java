@@ -56,8 +56,8 @@ public final class GboardCustomStickersRuntime {
 
         Favorites(Object store) throws NoSuchMethodException {
             this.store = store;
-            list = store.getClass().getMethod("b");
-            update = store.getClass().getMethod("c", String.class, boolean.class, boolean.class);
+            list = store.getClass().getMethod("f");
+            update = store.getClass().getMethod("g", String.class, boolean.class, boolean.class);
         }
 
         boolean contains(String id) throws ReflectiveOperationException {
@@ -68,20 +68,20 @@ public final class GboardCustomStickersRuntime {
     private static volatile Favorites cachedFavorites;
 
     /**
-     * shortcut: obfuscated Gboard 18.5.4 path gzx.b(ctx).get().d.h = the in-memory favorites
-     * store (ikn over exp_sticker_prefs "favorites"); move to version bindings when porting.
-     * Settings and the keyboard share this process, and the store hangs off the gzx singleton,
+     * shortcut: obfuscated Gboard 18.8.3 path hat.b(ctx).get().e.h = the in-memory favorites
+     * store (imy over exp_sticker_prefs "favorites"); move to version bindings when porting.
+     * Settings and the keyboard share this process, and the store hangs off the hat singleton,
      * so one lookup is reused for the life of the process.
      */
     private static Favorites favorites(Context context) throws ReflectiveOperationException {
         Favorites favorites = cachedFavorites;
         if (favorites != null) return favorites;
         ClassLoader loader = GboardCustomStickersRuntime.class.getClassLoader();
-        Class<?> supplierType = Class.forName("gzx", false, loader);
+        Class<?> supplierType = Class.forName("hat", false, loader);
         Object supplier = supplierType.getMethod("b", Context.class)
                 .invoke(null, context.getApplicationContext());
         Object client = supplierType.getMethod("get").invoke(supplier);
-        Object stickerClient = client.getClass().getField("d").get(client);
+        Object stickerClient = client.getClass().getField("e").get(client);
         favorites = new Favorites(stickerClient.getClass().getField("h").get(stickerClient));
         cachedFavorites = favorites;
         return favorites;
@@ -131,8 +131,8 @@ public final class GboardCustomStickersRuntime {
     }
 
     /**
-     * shortcut: obfuscated Gboard 18.5.4 names (wns ImmutableList, han StickerPack, hai Sticker,
-     * qkg network feature, ham tab, xfr content type); move to version bindings when porting.
+     * shortcut: obfuscated Gboard 18.8.3 names (wyx ImmutableList, hbk StickerPack, hbe Sticker,
+     * qnz network feature, hbj tab, xri content type); move to version bindings when porting.
      */
     private static final class StickerTypes {
         private static volatile StickerTypes cached;
@@ -147,19 +147,19 @@ public final class GboardCustomStickersRuntime {
 
         private StickerTypes(ClassLoader loader) throws ReflectiveOperationException {
             this.loader = loader;
-            Class<?> listType = Class.forName("wns", false, loader);
-            Class<?> featureType = Class.forName("qkg", false, loader);
-            Class<?> tabType = Class.forName("ham", false, loader);
-            Class<?> contentType = Class.forName("xfr", false, loader);
-            copyOf = listType.getDeclaredMethod("o", Collection.class);
-            stickerConstructor = Class.forName("hai", false, loader).getDeclaredConstructor(
+            Class<?> listType = Class.forName("wyx", false, loader);
+            Class<?> featureType = Class.forName("qnz", false, loader);
+            Class<?> tabType = Class.forName("hbj", false, loader);
+            Class<?> contentType = Class.forName("xri", false, loader);
+            copyOf = listType.getDeclaredMethod("n", Collection.class);
+            stickerConstructor = Class.forName("hbe", false, loader).getDeclaredConstructor(
                     String.class, Uri.class, String.class, featureType, String.class,
                     contentType, listType);
-            packConstructor = Class.forName("han", false, loader).getDeclaredConstructor(
+            packConstructor = Class.forName("hbk", false, loader).getDeclaredConstructor(
                     String.class, Uri.class, String.class, featureType, tabType, String.class,
                     listType, String.class);
             // "Local" network feature: these images never go through the sticker image fetcher.
-            localFeature = featureType.getDeclaredField("d").get(null);
+            localFeature = featureType.getDeclaredField("c").get(null);
             stickerTab = enumConstant(tabType, "STICKER");
             stickerContentType = enumConstant(contentType, "EXPRESSION_STICKER");
         }

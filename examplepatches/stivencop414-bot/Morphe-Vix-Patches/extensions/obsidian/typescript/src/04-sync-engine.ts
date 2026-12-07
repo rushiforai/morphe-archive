@@ -7,6 +7,12 @@ namespace PatchLab.Sync {
     id?: string;
   }
 
+  export interface RemoteFolderItem {
+    id: string;
+    name: string;
+    path?: string;
+  }
+
   export interface SyncConflict {
     path: string;
     localContent: string;
@@ -32,28 +38,138 @@ namespace PatchLab.Sync {
     try { localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(st)); } catch {}
   }
 
-  // 1. Google Drive Sync Provider (OAuth2 Bearer + Drive API v3, explicit folder ID — never defaults to project backup folder)
+  // 1. Google Drive Sync Provider (OAuth2 PKCE + auto-refresh + interactive folder browser/creator + recursive subfolder sync)
   export class GoogleDriveProvider implements SyncProvider {
     id = "gdrive";
     name = "Google Drive";
+    private folderCache = new Map<string, string>();
     private folderId(): string { return PatchLab.getPref("sync_gdrive_folder_id", ""); }
 
-    async listRemote(): Promise<RemoteFileMeta[]> {
-      const fid = this.folderId();
-      if (!fid) throw new Error("Configure a dedicated Google Drive vault Folder ID first");
-      const q = encodeURIComponent(`'${fid}' in parents and trashed=false`);
+    private async ensureAuth(): Promise<void> {
+      const r = await PatchLab.ensureFreshOAuthToken("gdrive");
+      if (!r.ok) throw new Error(r.error || "Google Drive authentication required");
+    }
+
+    async getAccountInfo(): Promise<{ email: string; displayName: string }> {
+      await this.ensureAuth();
       const r = await PatchLab.nativeHttp({
-        url: `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,md5Checksum,modifiedTime)&pageSize=1000`,
+        url: "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)",
         headers: { Authorization: "Bearer {{SECRET:sync_gdrive_token}}" }
       });
-      if (!r.ok) throw new Error(`Google Drive list failed (${r.status}): ${r.error || r.body}`);
+      if (!r.ok) throw new Error(`Google Drive auth check failed (${r.status}): ${r.error || r.body}`);
+      const j = JSON.parse(r.body || "{}");
+      return {
+        email: j.user?.emailAddress || "",
+        displayName: j.user?.displayName || ""
+      };
+    }
+
+    async listFolders(parentId: string = "root"): Promise<RemoteFolderItem[]> {
+      await this.ensureAuth();
+      const safeParent = parentId.replace(/'/g, "\\'");
+      const q = encodeURIComponent(`'${safeParent}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+      const r = await PatchLab.nativeHttp({
+        url: `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&orderBy=name&pageSize=200`,
+        headers: { Authorization: "Bearer {{SECRET:sync_gdrive_token}}" }
+      });
+      if (!r.ok) throw new Error(`Google Drive folder list failed (${r.status}): ${r.error || r.body}`);
       const json = JSON.parse(r.body || "{}");
-      return (json.files || []).map((f: any) => ({
-        id: f.id, path: f.name, hash: f.md5Checksum, mtime: Date.parse(f.modifiedTime || "") || 0
-      }));
+      return (json.files || []).map((f: any) => ({ id: f.id, name: f.name }));
+    }
+
+    async createFolder(name: string, parentId: string = "root"): Promise<RemoteFolderItem> {
+      await this.ensureAuth();
+      const cleanName = name.trim();
+      if (!cleanName) throw new Error("Folder name cannot be empty");
+      const r = await PatchLab.nativeHttp({
+        url: "https://www.googleapis.com/drive/v3/files?fields=id,name",
+        method: "POST",
+        headers: {
+          Authorization: "Bearer {{SECRET:sync_gdrive_token}}",
+          "Content-Type": "application/json; charset=UTF-8"
+        },
+        body: JSON.stringify({
+          name: cleanName,
+          mimeType: "application/vnd.google-apps.folder",
+          parents: [parentId || "root"]
+        })
+      });
+      if (!r.ok) throw new Error(`Google Drive create folder failed (${r.status}): ${r.error || r.body}`);
+      const j = JSON.parse(r.body || "{}");
+      return { id: j.id, name: j.name || cleanName };
+    }
+
+    private async listFolderChildrenRecursive(folderId: string, prefix: string, out: RemoteFileMeta[], depth: number = 0): Promise<void> {
+      if (depth > 8) return;
+      const safeId = folderId.replace(/'/g, "\\'");
+      let pageToken = "";
+      do {
+        const q = encodeURIComponent(`'${safeId}' in parents and trashed=false`);
+        const pt = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+        const r = await PatchLab.nativeHttp({
+          url: `https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,mimeType,md5Checksum,modifiedTime)&pageSize=500${pt}`,
+          headers: { Authorization: "Bearer {{SECRET:sync_gdrive_token}}" }
+        });
+        if (!r.ok) throw new Error(`Google Drive list failed (${r.status}): ${r.error || r.body}`);
+        const json = JSON.parse(r.body || "{}");
+        for (const f of json.files || []) {
+          const relPath = prefix ? `${prefix}/${f.name}` : f.name;
+          if (f.mimeType === "application/vnd.google-apps.folder") {
+            this.folderCache.set(relPath, f.id);
+            await this.listFolderChildrenRecursive(f.id, relPath, out, depth + 1);
+          } else if (f.name && f.name.endsWith(".md")) {
+            out.push({
+              id: f.id,
+              path: relPath,
+              hash: f.md5Checksum,
+              mtime: Date.parse(f.modifiedTime || "") || 0
+            });
+          }
+        }
+        pageToken = json.nextPageToken || "";
+      } while (pageToken);
+    }
+
+    private async ensureRemoteSubfolder(relDir: string): Promise<string> {
+      const rootId = this.folderId();
+      if (!relDir) return rootId;
+      const cached = this.folderCache.get(relDir);
+      if (cached) return cached;
+
+      const segs = relDir.split("/").filter(Boolean);
+      let currentId = rootId;
+      let currentPath = "";
+      for (const seg of segs) {
+        currentPath = currentPath ? `${currentPath}/${seg}` : seg;
+        const hit = this.folderCache.get(currentPath);
+        if (hit) {
+          currentId = hit;
+          continue;
+        }
+        const existing = (await this.listFolders(currentId)).find((f) => f.name === seg);
+        if (existing) {
+          currentId = existing.id;
+        } else {
+          const created = await this.createFolder(seg, currentId);
+          currentId = created.id;
+        }
+        this.folderCache.set(currentPath, currentId);
+      }
+      return currentId;
+    }
+
+    async listRemote(): Promise<RemoteFileMeta[]> {
+      await this.ensureAuth();
+      const fid = this.folderId();
+      if (!fid) throw new Error("Select or create a Google Drive vault folder first in PatchLab Settings -> Sincronización");
+      this.folderCache.clear();
+      const out: RemoteFileMeta[] = [];
+      await this.listFolderChildrenRecursive(fid, "", out, 0);
+      return out;
     }
 
     async download(meta: RemoteFileMeta): Promise<string> {
+      await this.ensureAuth();
       const r = await PatchLab.nativeHttp({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(meta.id || "")}?alt=media`,
         headers: { Authorization: "Bearer {{SECRET:sync_gdrive_token}}" }
@@ -63,6 +179,7 @@ namespace PatchLab.Sync {
     }
 
     async upload(path: string, content: string, prev?: RemoteFileMeta): Promise<void> {
+      await this.ensureAuth();
       if (prev && prev.id) {
         const r = await PatchLab.nativeHttp({
           url: `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(prev.id)}?uploadType=media`,
@@ -72,8 +189,14 @@ namespace PatchLab.Sync {
         });
         if (!r.ok) throw new Error(`Google Drive update failed (${r.status})`);
       } else {
+        const clean = PatchLab.sanitizePath(path);
+        const lastSlash = clean.lastIndexOf("/");
+        const relDir = lastSlash >= 0 ? clean.slice(0, lastSlash) : "";
+        const fileName = lastSlash >= 0 ? clean.slice(lastSlash + 1) : clean;
+        const parentId = await this.ensureRemoteSubfolder(relDir);
+
         const boundary = "patchlab_drv_boundary";
-        const metaPart = JSON.stringify({ name: path, parents: [this.folderId()] });
+        const metaPart = JSON.stringify({ name: fileName, parents: [parentId] });
         const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metaPart}\r\n--${boundary}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n${content}\r\n--${boundary}--`;
         const r = await PatchLab.nativeHttp({
           url: "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
@@ -86,6 +209,7 @@ namespace PatchLab.Sync {
     }
 
     async remove(meta: RemoteFileMeta): Promise<void> {
+      await this.ensureAuth();
       if (!meta.id) return;
       await PatchLab.nativeHttp({
         url: `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(meta.id)}`,
@@ -95,25 +219,83 @@ namespace PatchLab.Sync {
     }
   }
 
-  // 2. OneDrive Sync Provider (Microsoft Graph API)
+  // 2. OneDrive Sync Provider (OAuth2 PKCE + Microsoft Graph API + folder browser/creator + recursive sync)
   export class OneDriveProvider implements SyncProvider {
     id = "onedrive";
     name = "OneDrive (Microsoft Graph)";
     private rootPath(): string { return PatchLab.getPref("sync_onedrive_path", "ObsidianVault").replace(/^\/+|\/+$/g, ""); }
 
-    async listRemote(): Promise<RemoteFileMeta[]> {
+    private async ensureAuth(): Promise<void> {
+      const r = await PatchLab.ensureFreshOAuthToken("onedrive");
+      if (!r.ok) throw new Error(r.error || "OneDrive authentication required");
+    }
+
+    async listFolders(relPath: string = ""): Promise<RemoteFolderItem[]> {
+      await this.ensureAuth();
+      const clean = relPath.replace(/^\/+|\/+$/g, "");
+      const url = clean
+        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(clean)}:/children`
+        : "https://graph.microsoft.com/v1.0/me/drive/root/children";
       const r = await PatchLab.nativeHttp({
-        url: `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURIComponent(this.rootPath())}:/children`,
+        url,
+        headers: { Authorization: "Bearer {{SECRET:sync_onedrive_token}}" }
+      });
+      if (!r.ok) throw new Error(`OneDrive folder list failed (${r.status})`);
+      const json = JSON.parse(r.body || "{}");
+      return (json.value || [])
+        .filter((x: any) => !!x.folder)
+        .map((x: any) => ({ id: x.id, name: x.name, path: clean ? `${clean}/${x.name}` : x.name }));
+    }
+
+    async createFolder(name: string, parentPath: string = ""): Promise<RemoteFolderItem> {
+      await this.ensureAuth();
+      const cleanParent = parentPath.replace(/^\/+|\/+$/g, "");
+      const cleanName = name.trim();
+      if (!cleanName) throw new Error("Folder name cannot be empty");
+      const url = cleanParent
+        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(cleanParent)}:/children`
+        : "https://graph.microsoft.com/v1.0/me/drive/root/children";
+      const r = await PatchLab.nativeHttp({
+        url,
+        method: "POST",
+        headers: { Authorization: "Bearer {{SECRET:sync_onedrive_token}}", "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName, folder: {}, "@microsoft.graph.conflictBehavior": "fail" })
+      });
+      if (!r.ok) throw new Error(`OneDrive create folder failed (${r.status})`);
+      const x = JSON.parse(r.body || "{}");
+      return { id: x.id, name: x.name || cleanName, path: cleanParent ? `${cleanParent}/${x.name || cleanName}` : (x.name || cleanName) };
+    }
+
+    private async walkOneDrive(remoteDir: string, prefix: string, out: RemoteFileMeta[], depth: number = 0): Promise<void> {
+      if (depth > 8) return;
+      const url = remoteDir
+        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(remoteDir)}:/children`
+        : "https://graph.microsoft.com/v1.0/me/drive/root/children";
+      const r = await PatchLab.nativeHttp({
+        url,
         headers: { Authorization: "Bearer {{SECRET:sync_onedrive_token}}" }
       });
       if (!r.ok) throw new Error(`OneDrive list failed (${r.status})`);
       const json = JSON.parse(r.body || "{}");
-      return (json.value || []).filter((x: any) => x.file).map((x: any) => ({
-        id: x.id, path: x.name, etag: x.eTag, mtime: Date.parse(x.lastModifiedDateTime || "") || 0
-      }));
+      for (const x of json.value || []) {
+        const rel = prefix ? `${prefix}/${x.name}` : x.name;
+        if (x.folder) {
+          await this.walkOneDrive(remoteDir ? `${remoteDir}/${x.name}` : x.name, rel, out, depth + 1);
+        } else if (x.file && x.name?.endsWith(".md")) {
+          out.push({ id: x.id, path: rel, etag: x.eTag, mtime: Date.parse(x.lastModifiedDateTime || "") || 0 });
+        }
+      }
+    }
+
+    async listRemote(): Promise<RemoteFileMeta[]> {
+      await this.ensureAuth();
+      const out: RemoteFileMeta[] = [];
+      await this.walkOneDrive(this.rootPath(), "", out, 0);
+      return out;
     }
 
     async download(meta: RemoteFileMeta): Promise<string> {
+      await this.ensureAuth();
       const r = await PatchLab.nativeHttp({
         url: `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(meta.id || "")}/content`,
         headers: { Authorization: "Bearer {{SECRET:sync_onedrive_token}}" }
@@ -123,8 +305,10 @@ namespace PatchLab.Sync {
     }
 
     async upload(path: string, content: string): Promise<void> {
+      await this.ensureAuth();
+      const fullRemote = `${this.rootPath()}/${PatchLab.sanitizePath(path)}`;
       const r = await PatchLab.nativeHttp({
-        url: `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURIComponent(this.rootPath() + "/" + path)}:/content`,
+        url: `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(fullRemote)}:/content`,
         method: "PUT",
         headers: { Authorization: "Bearer {{SECRET:sync_onedrive_token}}", "Content-Type": "text/plain; charset=utf-8" },
         body: content
@@ -133,6 +317,7 @@ namespace PatchLab.Sync {
     }
 
     async remove(meta: RemoteFileMeta): Promise<void> {
+      await this.ensureAuth();
       if (!meta.id) return;
       await PatchLab.nativeHttp({
         url: `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(meta.id)}`,
@@ -193,7 +378,7 @@ namespace PatchLab.Sync {
     }
   }
 
-  // 4. GitHub Vault Sync Provider (GitHub REST Contents API)
+  // 4. GitHub Vault Sync Provider (GitHub REST Contents API + Repo Browser/Creator)
   export class GitHubSyncProvider implements SyncProvider {
     id = "github";
     name = "GitHub Repository";
@@ -205,6 +390,34 @@ namespace PatchLab.Sync {
         Accept: "application/vnd.github+json",
         "User-Agent": "PatchLab-Obsidian"
       };
+    }
+
+    async listRepos(): Promise<Array<{ fullName: string; defaultBranch: string; isPrivate: boolean }>> {
+      const r = await PatchLab.nativeHttp({
+        url: "https://api.github.com/user/repos?sort=updated&per_page=100",
+        headers: this.headers()
+      });
+      if (!r.ok) throw new Error(`GitHub repos list failed (${r.status}): ${r.error || r.body}`);
+      const arr = JSON.parse(r.body || "[]");
+      return (Array.isArray(arr) ? arr : []).map((x: any) => ({
+        fullName: x.full_name,
+        defaultBranch: x.default_branch || "main",
+        isPrivate: !!x.private
+      }));
+    }
+
+    async createRepo(name: string, isPrivate: boolean = true): Promise<{ fullName: string; defaultBranch: string; isPrivate: boolean }> {
+      const clean = name.trim();
+      if (!clean) throw new Error("Repository name cannot be empty");
+      const r = await PatchLab.nativeHttp({
+        url: "https://api.github.com/user/repos",
+        method: "POST",
+        headers: { ...this.headers(), "Content-Type": "application/json" },
+        body: JSON.stringify({ name: clean, private: isPrivate, auto_init: true, description: "Obsidian Vault synced via PatchLab" })
+      });
+      if (!r.ok) throw new Error(`GitHub create repo failed (${r.status}): ${r.error || r.body}`);
+      const x = JSON.parse(r.body || "{}");
+      return { fullName: x.full_name, defaultBranch: x.default_branch || "main", isPrivate: !!x.private };
     }
 
     async listRemote(): Promise<RemoteFileMeta[]> {
@@ -297,7 +510,7 @@ namespace PatchLab.Sync {
   }
 
   export function getActiveProvider(): SyncProvider {
-    const id = PatchLab.getPref("sync_provider", "webdav");
+    const id = PatchLab.getPref("sync_provider", "gdrive");
     switch (id) {
       case "gdrive": return new GoogleDriveProvider();
       case "onedrive": return new OneDriveProvider();
@@ -307,6 +520,231 @@ namespace PatchLab.Sync {
       case "selfhosted": return new SelfHostedProvider("selfhosted", "Self-Hosted Sync", "sync_selfhosted");
       default: return new WebDavProvider();
     }
+  }
+
+  export async function testSyncConnection(): Promise<{ ok: boolean; detail: string }> {
+    try {
+      const p = getActiveProvider();
+      if (p instanceof GoogleDriveProvider) {
+        const acct = await p.getAccountInfo();
+        const folders = await p.listFolders("root");
+        return { ok: true, detail: `Connected as ${acct.email || acct.displayName || "Google user"} (${folders.length} root folders visible)` };
+      }
+      const files = await p.listRemote();
+      return { ok: true, detail: `${p.name} connected (${files.length} remote .md files found)` };
+    } catch (e: any) {
+      return { ok: false, detail: PatchLab.redact(String(e)) };
+    }
+  }
+
+  // Interactive Remote Folder Browser & Creator Modal for Google Drive & OneDrive
+  export function openRemoteFolderPickerModal(providerId: "gdrive" | "onedrive", onSelected?: () => void): void {
+    document.querySelector(".pl-folder-picker-backdrop")?.remove();
+    const isGdrive = providerId === "gdrive";
+    const gdrive = new GoogleDriveProvider();
+    const onedrive = new OneDriveProvider();
+
+    const stack: Array<{ id: string; name: string }> = [
+      { id: isGdrive ? "root" : "", name: isGdrive ? "My Drive" : "OneDrive Root" }
+    ];
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "pl-modal-backdrop pl-folder-picker-backdrop";
+    backdrop.style.zIndex = "10010";
+    backdrop.innerHTML = `<div class="pl-modal" style="max-width:600px">
+      <div class="pl-modal-header">
+        <h2>${isGdrive ? "Google Drive" : "OneDrive"} — Seleccionar o Crear Carpeta</h2>
+        <button class="pl-btn-sec" id="pl-fp-close">Cerrar</button>
+      </div>
+      <div class="pl-content">
+        <div class="pl-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <div style="font-size:12px;color:#c4b5fd" id="pl-fp-crumb"></div>
+            <div style="display:flex;gap:6px">
+              <button class="pl-btn-sec" id="pl-fp-up">⬆ Subir</button>
+              <button class="pl-btn-sec" id="pl-fp-refresh">↻ Recargar</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <input class="pl-input" id="pl-fp-new-name" placeholder="Nombre de nueva carpeta (ej. ObsidianVault)"/>
+            <button class="pl-btn" id="pl-fp-create" style="white-space:nowrap">+ Crear</button>
+          </div>
+          <div id="pl-fp-list" style="max-height:42vh;overflow-y:auto;border:1px solid #1e1e2e;border-radius:8px;padding:6px;background:#07070c"></div>
+          <div id="pl-fp-status" class="pl-desc" style="margin-top:8px"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
+            <button class="pl-btn" id="pl-fp-use-cur">Usar esta carpeta actual</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+    document.body.appendChild(backdrop);
+
+    const crumbEl = backdrop.querySelector("#pl-fp-crumb") as HTMLElement;
+    const listEl = backdrop.querySelector("#pl-fp-list") as HTMLElement;
+    const statusEl = backdrop.querySelector("#pl-fp-status") as HTMLElement;
+    const newNameEl = backdrop.querySelector("#pl-fp-new-name") as HTMLInputElement;
+
+    const currentNode = () => stack[stack.length - 1];
+    const currentPathLabel = () => stack.map((s) => s.name).join(" / ");
+
+    const selectTarget = (id: string, displayPath: string) => {
+      if (isGdrive) {
+        PatchLab.setPref("sync_gdrive_folder_id", id);
+        PatchLab.setPref("sync_gdrive_folder_name", displayPath);
+      } else {
+        PatchLab.setPref("sync_onedrive_path", id || "ObsidianVault");
+      }
+      PatchLab.notify(`Carpeta seleccionada: ${displayPath}`);
+      backdrop.remove();
+      if (onSelected) onSelected();
+    };
+
+    const loadCurrent = async () => {
+      const cur = currentNode();
+      crumbEl.textContent = currentPathLabel();
+      listEl.innerHTML = `<div class="pl-desc" style="padding:12px">Cargando carpetas...</div>`;
+      statusEl.textContent = "";
+      try {
+        const folders = isGdrive
+          ? await gdrive.listFolders(cur.id)
+          : await onedrive.listFolders(cur.id);
+        if (folders.length === 0) {
+          listEl.innerHTML = `<div class="pl-desc" style="padding:12px">No hay subcarpetas aquí. Puedes crear una arriba o usar esta carpeta.</div>`;
+        } else {
+          listEl.innerHTML = folders.map((f) => {
+            const targetId = isGdrive ? f.id : (f.path || f.name);
+            return `<div class="pl-row" style="padding:6px 8px">
+              <button class="pl-cat-btn pl-fp-open" data-id="${escapeHtml(targetId)}" data-name="${escapeHtml(f.name)}" style="margin:0;flex:1">📁 ${escapeHtml(f.name)}</button>
+              <button class="pl-btn-sec pl-fp-pick" data-id="${escapeHtml(targetId)}" data-name="${escapeHtml(f.name)}">Seleccionar</button>
+            </div>`;
+          }).join("");
+          listEl.querySelectorAll(".pl-fp-open").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const el = btn as HTMLElement;
+              stack.push({ id: el.dataset.id!, name: el.dataset.name! });
+              loadCurrent();
+            });
+          });
+          listEl.querySelectorAll(".pl-fp-pick").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const el = btn as HTMLElement;
+              selectTarget(el.dataset.id!, `${currentPathLabel()} / ${el.dataset.name!}`);
+            });
+          });
+        }
+      } catch (e: any) {
+        listEl.innerHTML = `<div class="pl-desc" style="padding:12px;color:#f87171">${escapeHtml(PatchLab.redact(String(e)))}</div>`;
+      }
+    };
+
+    backdrop.querySelector("#pl-fp-close")!.addEventListener("click", () => backdrop.remove());
+    backdrop.querySelector("#pl-fp-refresh")!.addEventListener("click", () => loadCurrent());
+    backdrop.querySelector("#pl-fp-up")!.addEventListener("click", () => {
+      if (stack.length > 1) { stack.pop(); loadCurrent(); }
+    });
+    backdrop.querySelector("#pl-fp-use-cur")!.addEventListener("click", () => {
+      const cur = currentNode();
+      if (isGdrive && cur.id === "root") {
+        statusEl.textContent = "Crea o entra en una carpeta dedicada (recomendado no sincronizar la raíz completa de My Drive).";
+        return;
+      }
+      selectTarget(cur.id, currentPathLabel());
+    });
+    backdrop.querySelector("#pl-fp-create")!.addEventListener("click", async () => {
+      const name = newNameEl.value.trim();
+      if (!name) return;
+      statusEl.textContent = `Creando carpeta '${name}'...`;
+      try {
+        const cur = currentNode();
+        const created = isGdrive
+          ? await gdrive.createFolder(name, cur.id)
+          : await onedrive.createFolder(name, cur.id);
+        newNameEl.value = "";
+        const nextId = isGdrive ? created.id : (created.path || created.name);
+        stack.push({ id: nextId, name: created.name });
+        statusEl.textContent = `Carpeta '${created.name}' creada.`;
+        await loadCurrent();
+      } catch (e: any) {
+        statusEl.textContent = "Error: " + PatchLab.redact(String(e));
+      }
+    });
+
+    loadCurrent();
+  }
+
+  // Interactive GitHub Repository Browser & Creator Modal
+  export function openGitHubRepoPickerModal(onSelected?: () => void): void {
+    document.querySelector(".pl-folder-picker-backdrop")?.remove();
+    const gh = new GitHubSyncProvider();
+    const backdrop = document.createElement("div");
+    backdrop.className = "pl-modal-backdrop pl-folder-picker-backdrop";
+    backdrop.style.zIndex = "10010";
+    backdrop.innerHTML = `<div class="pl-modal" style="max-width:600px">
+      <div class="pl-modal-header">
+        <h2>GitHub — Seleccionar o Crear Repositorio</h2>
+        <button class="pl-btn-sec" id="pl-gh-close">Cerrar</button>
+      </div>
+      <div class="pl-content">
+        <div class="pl-card">
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <input class="pl-input" id="pl-gh-new-repo" placeholder="Nuevo repositorio privado (ej. obsidian-vault)"/>
+            <button class="pl-btn" id="pl-gh-create" style="white-space:nowrap">+ Crear privado</button>
+          </div>
+          <div id="pl-gh-list" style="max-height:44vh;overflow-y:auto;border:1px solid #1e1e2e;border-radius:8px;padding:6px;background:#07070c"></div>
+          <div id="pl-gh-status" class="pl-desc" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>`;
+    document.body.appendChild(backdrop);
+
+    const listEl = backdrop.querySelector("#pl-gh-list") as HTMLElement;
+    const statusEl = backdrop.querySelector("#pl-gh-status") as HTMLElement;
+    const newRepoEl = backdrop.querySelector("#pl-gh-new-repo") as HTMLInputElement;
+
+    const pickRepo = (fullName: string, branch: string) => {
+      PatchLab.setPref("sync_github_repo", fullName);
+      PatchLab.setPref("sync_github_branch", branch || "main");
+      PatchLab.notify(`Repositorio seleccionado: ${fullName} (${branch})`);
+      backdrop.remove();
+      if (onSelected) onSelected();
+    };
+
+    const load = async () => {
+      listEl.innerHTML = `<div class="pl-desc" style="padding:12px">Cargando repositorios de GitHub...</div>`;
+      try {
+        const repos = await gh.listRepos();
+        if (repos.length === 0) {
+          listEl.innerHTML = `<div class="pl-desc" style="padding:12px">No se encontraron repositorios. Puedes crear uno privado arriba.</div>`;
+          return;
+        }
+        listEl.innerHTML = repos.map((r) => `<div class="pl-row" style="padding:6px 8px">
+          <div><label>${r.isPrivate ? "🔒" : "🌐"} ${escapeHtml(r.fullName)}</label><div class="pl-desc">Rama: ${escapeHtml(r.defaultBranch)}</div></div>
+          <button class="pl-btn-sec pl-gh-pick" data-repo="${escapeHtml(r.fullName)}" data-branch="${escapeHtml(r.defaultBranch)}">Seleccionar</button>
+        </div>`).join("");
+        listEl.querySelectorAll(".pl-gh-pick").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const el = btn as HTMLElement;
+            pickRepo(el.dataset.repo!, el.dataset.branch!);
+          });
+        });
+      } catch (e: any) {
+        listEl.innerHTML = `<div class="pl-desc" style="padding:12px;color:#f87171">${escapeHtml(PatchLab.redact(String(e)))}</div>`;
+      }
+    };
+
+    backdrop.querySelector("#pl-gh-close")!.addEventListener("click", () => backdrop.remove());
+    backdrop.querySelector("#pl-gh-create")!.addEventListener("click", async () => {
+      const name = newRepoEl.value.trim();
+      if (!name) return;
+      statusEl.textContent = `Creando repositorio privado '${name}'...`;
+      try {
+        const created = await gh.createRepo(name, true);
+        pickRepo(created.fullName, created.defaultBranch);
+      } catch (e: any) {
+        statusEl.textContent = "Error: " + PatchLab.redact(String(e));
+      }
+    });
+    load();
   }
 
   export async function runSync(): Promise<{ uploaded: number; downloaded: number; conflicts: SyncConflict[]; error?: string }> {
@@ -355,7 +793,6 @@ namespace PatchLab.Sync {
           const remoteContent = await provider.download(rem);
           const remHash = PatchLab.Storage.simpleHash(remoteContent);
           if (prev && remHash !== prev.hash && remHash !== h) {
-            // Concurrent edit -> Smart Conflict Resolution!
             conflicts.push({ path: f.path, localContent: content, remoteContent, baseContent: prev.baseContent || "" });
           } else if (remHash !== h) {
             await provider.upload(f.path, content, rem);

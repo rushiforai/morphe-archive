@@ -5,6 +5,8 @@ on:
     branches:
       - dev
       - main
+      - 'dev/**'
+      - 'feat/**'
       - 'codex/**'
   pull_request:
     branches:
@@ -37,44 +39,91 @@ jobs:
           scripts/test-color-lab.sh
           scripts/test-analog.sh
 
-      - name: Build patches & run AnimalSniffer API 26 check
+      - name: Build stable patches, check API 26, and generate catalog
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew buildAndroid checkAndroidApi --no-daemon
+        run: ./gradlew buildAndroid checkAndroidApi :patches:generatePatchesList --no-daemon
 
-      - name: Verify generated patch catalog (review only)
+      - name: Build multi-target candidate, check API 26, and generate catalog
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList -PneoFilmCandidate=true --no-daemon
+
+      - name: Verify isolated bundles and generated catalogs (review only)
         run: |
-          ./gradlew :patches:generatePatchesList --no-daemon
           python3 - <<'PY'
+          import hashlib
           import json
           import pathlib
           import re
+          import zipfile
+
           properties = pathlib.Path("gradle.properties").read_text()
           expected = re.search(r"^version\s*=\s*(\S+)\s*$", properties, re.M).group(1)
-          catalog = json.loads(pathlib.Path("patches-list.json").read_text())
-          assert catalog["version"] == expected, "Catalog version differs from Gradle version"
-          patches = catalog["patches"]
-          assert patches, "Catalog is empty"
-          assert all(p["name"] and p["description"] for p in patches), "Missing patch name or description"
-          assert len({p["name"] for p in patches}) == len(patches), "Duplicate patch name"
-          print(f"Validated catalog version {expected}; {len(patches)} entries")
+          delivery = pathlib.Path("delivery") / expected
+
+          stable_mpp = delivery / f"filmcraft-{expected}-stable.mpp"
+          candidate_mpp = delivery / f"filmcraft-{expected}-candidate.mpp"
+          assert stable_mpp.is_file(), f"Missing {stable_mpp}"
+          assert candidate_mpp.is_file(), f"Missing {candidate_mpp}"
+          assert not any(
+              "sources" in p.name or "javadoc" in p.name for p in delivery.glob("*.mpp")
+          ), "Unexpected sources/javadoc .mpp in delivery/"
+
+          stable_sha = hashlib.sha256(stable_mpp.read_bytes()).hexdigest()
+          candidate_sha = hashlib.sha256(candidate_mpp.read_bytes()).hexdigest()
+          assert stable_sha != candidate_sha, "Stable and candidate bundles must differ"
+
+          for path, expected_name in [
+              (stable_mpp, "FilmCraft Custom Patches"),
+              (candidate_mpp, "FilmCraft Custom Patches (NeoFilm 1.6.5/1.6.6/1.7.1 Testing)"),
+          ]:
+              with zipfile.ZipFile(path) as zf:
+                  names = set(zf.namelist())
+                  assert "classes.dex" in names, f"{path} missing classes.dex"
+                  assert "extensions/neofilm.mpe" in names, f"{path} missing extension"
+                  assert "dev/filmcraft/patches/neofilm/shared/PairIpCompatibilityPatchKt.class" in names, (
+                      f"{path} missing internal PairIpCompatibilityPatch"
+                  )
+                  manifest = zf.read("META-INF/MANIFEST.MF").decode("utf-8")
+                  assert f"Name: {expected_name}" in manifest, f"Wrong manifest Name in {path}: {manifest}"
+
+          stable_cat = json.loads(pathlib.Path("patches-list.json").read_text())
+          cand_cat = json.loads((delivery / "patches-list-candidate.json").read_text())
+          assert stable_cat["version"] == expected
+          assert cand_cat["version"] == expected
+          assert len(stable_cat["patches"]) == 8
+          assert len(cand_cat["patches"]) == 8
+          assert all("[REQUIRED]" not in p["name"] for p in stable_cat["patches"] + cand_cat["patches"]), (
+              "Internal PairIP compatibility patch must not be exposed as a user-visible patch"
+          )
+          for p in stable_cat["patches"] + cand_cat["patches"]:
+              targets = {(t["version"], next(iter(t["versionCodes"].values()))) for c in p["compatiblePackages"] for t in c["targets"]}
+              assert ("1.6.5", 52) in targets and ("1.6.6", 53) in targets and ("1.7.1", 55) in targets, (
+                  f"{p['name']} missing expected targets: {targets}"
+              )
+          print(f"Verified isolated bundles for {expected}: stable={stable_sha[:12]}, candidate={candidate_sha[:12]}")
           PY
 
-      - name: Upload catalog for review
+      - name: Upload stable catalog and bundle for review
         uses: actions/upload-artifact@v4
         with:
-          name: filmcraft-catalog-review
-          path: patches-list.json
+          name: filmcraft-stable-bundle
+          path: |
+            patches-list.json
+            delivery/*/filmcraft-*-stable.mpp
+            delivery/*/patches-list-stable.json
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload compiled .mpp artifact
+      - name: Upload candidate catalog and bundle for review
         uses: actions/upload-artifact@v4
         with:
-          name: filmcraft-patches-mpp
-          path: patches/build/libs/patches-*.mpp
+          name: filmcraft-candidate-bundle
+          path: |
+            delivery/*/filmcraft-*-candidate.mpp
+            delivery/*/patches-list-candidate.json
+          if-no-files-found: error
           retention-days: 14

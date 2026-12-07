@@ -38,7 +38,7 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.10.1](https://github.com/rimixyz/morphe-patches/releases/tag/v1.10.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
+> **[v1.11.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;54 patches total
 <details>
 <summary>📦 HabitNow&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -255,6 +255,45 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 </details>
 
 <details>
+<summary>📦 YourLife Simulator&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<br>
+
+**Package name:** `com.holandastudios.yourlife`
+
+**🎯 Supported versions:**
+
+| 1.1.3 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Free store](#free-store) | Makes every store item free: Play purchases are granted locally without a real purchase, and diamond-priced items skip the balance check and server confirmation. Do not combine with Remove paid content — choose one profile. |  |
+| [Remove login](#remove-login) | Skips the account sign-in gate so the game opens without a Firebase account (intro and character creation entry are bypassed too; cloud save by account will not resolve). |  |
+| [Remove paid content](#remove-paid-content) | Raw game: empties the store, disables Play and diamond purchases, and stops rewarded ads. Paid content stays locked instead of being granted. Do not combine with Unlock premium or Free store. |  |
+| [Unlock all trips](#unlock-all-trips) | Counts every trip as owned, raising the passport stamps and the shop prestige travel score. Do not combine with Remove paid content. |  |
+| [Unlock premium](#unlock-premium) | Unlocks the paid states the app checks locally: ad-free and rewarded ads (no-ads product and forever pass), double speed forever, and owned fin packs. Do not combine with Remove paid content — choose one profile. |  |
+
+</details>
+
+<details>
+<summary>📦 The Couple (Days in Love)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.ibillstudio.thedaycouple`
+
+**🎯 Supported versions:**
+
+| v4.0.11 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Hide trial dialog](#hide-trial-dialog) | Hides the subscription free-trial dialog shown when entering the app. |  |
+| [Unlock premium](#unlock-premium) | Unlocks the Premium and Premium Plus states the app checks locally, including legacy feature gates and the digital album quota. |  |
+
+</details>
+
+<details>
 <summary>📦 Wrestling Revolution&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -273,6 +312,24 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 </details>
 
 <details>
+<summary>📦 The Day Before&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.aboutjsp.thedaybefore`
+
+**🎯 Supported versions:**
+
+| v5.3.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Remove ads](#remove-ads) | Removes ads by forcing the local remove-ads state that the app checks (sold separately as a one-time purchase). |  |
+| [Unlock premium](#unlock-premium) | Unlocks the premium subscription state (basic entitlement) the app checks through RevenueCat. |  |
+
+</details>
+
+<details>
 <summary>📦 Libra Weight Manager&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -286,6 +343,23 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Pro](#unlock-pro) | Grants the Pro entitlement locally (including ad-free) by marking the RevenueCat entitlements as active. |  |
+
+</details>
+
+<details>
+<summary>📦 Daylio&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `net.daylio`
+
+**🎯 Supported versions:**
+
+| 1.72.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock premium](#unlock-premium) | Unlocks all premium features in Daylio by forcing the local premium state the app checks. |  |
 
 </details>
 

@@ -27,7 +27,7 @@ private fun org.w3c.dom.Document.elements(tag: String): List<Element> {
 
 @Suppress("unused")
 val removeAdPermissionsPatch = patch(
-    name = "Clean AndroidManifest",
+    name = "08 Clean AndroidManifest",
     description = "Удаляет рекламные разрешения (AD_ID, ACCESS_ADSERVICES_*), библиотеку " +
             "android.ext.adservices и заменяет API-ключ Google в манифесте. Автор: Айфона нет (4PDA).",
     default = true

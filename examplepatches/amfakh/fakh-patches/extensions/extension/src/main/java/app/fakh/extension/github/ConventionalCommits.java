@@ -6,10 +6,12 @@
 package app.fakh.extension.github;
 
 import android.app.Application;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -300,9 +302,26 @@ public final class ConventionalCommits {
         Application app = AppRuntime.application();
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize(IMAGE_TEXT);
-        paint.setTypeface(app.getResources().getFont(
-                app.getResources().getIdentifier("inter_medium", "font", app.getPackageName())));
+        int fontId = app.getResources().getIdentifier("inter_medium", "font", app.getPackageName());
+        // Prefer the app's own font funnel, which font patches hook, and fall back to
+        // the bundled resource if the patch could not install the bridge.
+        Typeface typeface = appTypeface(app, fontId);
+        if (typeface == null) {
+            typeface = app.getResources().getFont(fontId);
+        }
+        paint.setTypeface(typeface);
         return paint;
+    }
+
+    /**
+     * Returns the app's own typeface for {@code resourceId}. The patch replaces this
+     * body with a call to the app's ResourcesCompat.getFont, so font patches that hook
+     * that method also reach the pill image. Returns null when the patch could not
+     * install the bridge.
+     */
+    @SuppressWarnings("unused")
+    private static Typeface appTypeface(Context context, int resourceId) {
+        return null;
     }
 
     /** An ARGB color as a Compose color value. */

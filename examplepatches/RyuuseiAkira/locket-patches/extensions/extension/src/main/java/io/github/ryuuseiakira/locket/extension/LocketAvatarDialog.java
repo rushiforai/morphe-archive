@@ -36,14 +36,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.util.Locale;
 
 /**
  * Displays a dark Locket-themed modal showing a user's profile picture in full resolution with
@@ -57,12 +55,14 @@ public final class LocketAvatarDialog extends Dialog {
 
     private static WeakReference<LocketAvatarDialog> activeDialog = new WeakReference<>(null);
 
+    private final Activity hostActivity;
     private final LocketTheme theme;
     private final String avatarUrl;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile byte[] downloadedBytes;
     private volatile String contentType = "image/jpeg";
     private volatile boolean cancelled;
+    private Bitmap loadedBitmap;
 
     private ImageView previewImage;
     private ProgressBar loadingSpinner;
@@ -75,7 +75,11 @@ public final class LocketAvatarDialog extends Dialog {
         }
         String sanitized = sanitizeAvatarUrl(rawUrl);
         if (sanitized == null) {
-            Toast.makeText(activity, "Invalid avatar URL", Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                    activity,
+                    "Invalid avatar URL",
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
         LocketAvatarDialog existing = activeDialog.get();
@@ -86,25 +90,21 @@ public final class LocketAvatarDialog extends Dialog {
         activeDialog = new WeakReference<>(dialog);
         dialog.setOnDismissListener(ignored -> {
             dialog.cancelled = true;
+            dialog.releasePreviewBitmap();
             if (activeDialog.get() == dialog) {
                 activeDialog.clear();
             }
         });
-        try {
-            dialog.show();
-        } catch (RuntimeException ex) {
-            LocketPatchesLogger.warn("Avatar", "Failed to show LocketAvatarDialog: " + ex.getMessage());
-            activeDialog.clear();
-        }
+        dialog.show();
     }
 
-    /** Validates and strips common thumbnail width query parameters if present. */
+    /** Validates HTTPS avatar URLs on allowlisted Locket/Google CDN hosts before fetching. */
     public static String sanitizeAvatarUrl(String rawUrl) {
         if (rawUrl == null) {
             return null;
         }
         String trimmed = rawUrl.trim();
-        if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
+        if (!trimmed.startsWith("https://") || !LocketVipStore.isAllowedMediaUrl(trimmed)) {
             return null;
         }
         return trimmed;
@@ -112,6 +112,7 @@ public final class LocketAvatarDialog extends Dialog {
 
     private LocketAvatarDialog(Activity activity, String avatarUrl) {
         super(activity);
+        this.hostActivity = activity;
         this.theme = new LocketTheme(activity);
         this.avatarUrl = avatarUrl;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -120,6 +121,48 @@ public final class LocketAvatarDialog extends Dialog {
         setContentView(buildContent());
         configureWindow();
         startFetch();
+    }
+
+    @Override
+    public void show() {
+        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            return;
+        }
+        try {
+            super.show();
+            LocketLifecycle.registerDialog(this);
+        } catch (RuntimeException ex) {
+            LocketLifecycle.unregisterDialog(this);
+            LocketPatchesLogger.warn("Avatar", "Failed to show LocketAvatarDialog: " + ex.getMessage());
+            if (activeDialog.get() == this) {
+                activeDialog.clear();
+            }
+        }
+    }
+
+    @Override
+    public void dismiss() {
+        cancelled = true;
+        releasePreviewBitmap();
+        LocketLifecycle.unregisterDialog(this);
+        try {
+            if (isShowing()) {
+                super.dismiss();
+            }
+        } catch (RuntimeException ignored) {
+            // Host window already detached.
+        }
+    }
+
+    private void releasePreviewBitmap() {
+        if (previewImage != null) {
+            previewImage.setImageDrawable(null);
+        }
+        Bitmap bmp = loadedBitmap;
+        loadedBitmap = null;
+        if (bmp != null && !bmp.isRecycled()) {
+            bmp.recycle();
+        }
     }
 
     private void configureWindow() {
@@ -252,45 +295,11 @@ public final class LocketAvatarDialog extends Dialog {
 
     private void startFetch() {
         Thread worker = new Thread(() -> {
-            HttpURLConnection conn = null;
-            InputStream in = null;
             try {
-                URL url = new URL(avatarUrl);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                conn.setReadTimeout(READ_TIMEOUT_MS);
-                conn.setInstanceFollowRedirects(true);
-                conn.setRequestProperty("User-Agent", "LocketAndroid");
-                int code = conn.getResponseCode();
-                if (code < 200 || code >= 300) {
-                    postError("HTTP " + code);
+                final byte[] bytes = downloadBytes(avatarUrl);
+                if (bytes == null) {
                     return;
                 }
-                String ct = conn.getContentType();
-                if (ct != null && ct.toLowerCase().contains("png")) {
-                    contentType = "image/png";
-                } else if (ct != null && ct.toLowerCase().contains("webp")) {
-                    contentType = "image/webp";
-                } else {
-                    contentType = "image/jpeg";
-                }
-                in = conn.getInputStream();
-                ByteArrayOutputStream bos = new ByteArrayOutputStream(32768);
-                byte[] buf = new byte[8192];
-                int total = 0;
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    if (cancelled) {
-                        return;
-                    }
-                    total += n;
-                    if (total > MAX_AVATAR_BYTES) {
-                        postError("Image too large");
-                        return;
-                    }
-                    bos.write(buf, 0, n);
-                }
-                final byte[] bytes = bos.toByteArray();
                 final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                 if (bitmap == null) {
                     postError("Unsupported image format");
@@ -305,8 +314,13 @@ public final class LocketAvatarDialog extends Dialog {
                         bitmap.recycle();
                         return;
                     }
+                    Bitmap previous = loadedBitmap;
+                    loadedBitmap = bitmap;
                     loadingSpinner.setVisibility(View.GONE);
                     previewImage.setImageBitmap(bitmap);
+                    if (previous != null && previous != bitmap && !previous.isRecycled()) {
+                        previous.recycle();
+                    }
                     metaLabel.setText(w + " × " + h + " · " + kb + " KB");
                     saveButton.setEnabled(true);
                     saveButton.setAlpha(1f);
@@ -314,21 +328,67 @@ public final class LocketAvatarDialog extends Dialog {
             } catch (Exception ex) {
                 postError("Failed to load avatar");
                 LocketPatchesLogger.warn("Avatar", "Avatar fetch failed: " + ex.getMessage());
-            } finally {
-                if (in != null) {
-                    try {
-                        in.close();
-                    } catch (IOException ignored) {
-                        // Best-effort close.
-                    }
-                }
-                if (conn != null) {
-                    conn.disconnect();
-                }
             }
         }, "LocketAvatarFetch");
         worker.setDaemon(true);
         worker.start();
+    }
+
+    private byte[] downloadBytes(String urlStr) throws IOException {
+        HttpURLConnection conn = null;
+        InputStream in = null;
+        try {
+            conn = LocketBulkSaveManager.openValidatedMediaConnection(
+                    urlStr, CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+            if (conn == null) {
+                if (!cancelled) {
+                    postError("Failed to load avatar");
+                }
+                return null;
+            }
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) {
+                postError("HTTP " + code);
+                return null;
+            }
+            String ct = conn.getContentType();
+            String lowerCt = ct != null ? ct.toLowerCase(Locale.US) : "";
+            if (lowerCt.contains("png")) {
+                contentType = "image/png";
+            } else if (lowerCt.contains("webp")) {
+                contentType = "image/webp";
+            } else {
+                contentType = "image/jpeg";
+            }
+            in = conn.getInputStream();
+            ByteArrayOutputStream bos = new ByteArrayOutputStream(32768);
+            byte[] buf = new byte[8192];
+            int total = 0;
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                if (cancelled) {
+                    return null;
+                }
+                total += n;
+                if (total > MAX_AVATAR_BYTES) {
+                    postError("Image too large");
+                    return null;
+                }
+                bos.write(buf, 0, n);
+            }
+            return bos.toByteArray();
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (IOException ignored) {
+                    // Best-effort close.
+                }
+            }
+            if (conn != null) {
+                conn.disconnect();
+            }
+        }
     }
 
     private void postError(String message) {
@@ -346,7 +406,11 @@ public final class LocketAvatarDialog extends Dialog {
             ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("Avatar URL", avatarUrl));
-                Toast.makeText(getContext(), "Copied avatar URL", Toast.LENGTH_SHORT).show();
+                Toast.makeText(
+                        getContext(),
+                        "Copied avatar URL",
+                        Toast.LENGTH_SHORT
+                ).show();
             }
         } catch (RuntimeException ex) {
             LocketPatchesLogger.warn("Avatar", "Clipboard copy failed: " + ex.getMessage());
@@ -370,7 +434,9 @@ public final class LocketAvatarDialog extends Dialog {
             mainHandler.post(() -> {
                 Toast.makeText(
                         appCtx,
-                        saved ? "Saved avatar to Pictures/Locket" : "Could not save avatar",
+                        saved
+                                ? "Saved avatar to Pictures/Locket"
+                                : "Could not save avatar",
                         Toast.LENGTH_SHORT
                 ).show();
                 if (isShowing()) {
@@ -385,21 +451,22 @@ public final class LocketAvatarDialog extends Dialog {
 
     private static boolean writeBytesToGallery(Context ctx, byte[] data, String mime, String fileName) {
         OutputStream out = null;
+        Uri pendingUri = null;
+        boolean committed = false;
+        ContentResolver resolver = ctx.getContentResolver();
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContentResolver resolver = ctx.getContentResolver();
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.Images.Media.DISPLAY_NAME, fileName);
                 values.put(MediaStore.Images.Media.MIME_TYPE, mime);
                 values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Locket");
                 values.put(MediaStore.Images.Media.IS_PENDING, 1);
-                Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-                if (uri == null) {
+                pendingUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                if (pendingUri == null) {
                     return false;
                 }
-                out = resolver.openOutputStream(uri);
+                out = resolver.openOutputStream(pendingUri);
                 if (out == null) {
-                    resolver.delete(uri, null, null);
                     return false;
                 }
                 out.write(data);
@@ -409,18 +476,13 @@ public final class LocketAvatarDialog extends Dialog {
 
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.Images.Media.IS_PENDING, 0);
-                resolver.update(uri, done, null, null);
+                resolver.update(pendingUri, done, null, null);
+                committed = true;
                 return true;
             }
-            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Locket");
-            if (!dir.exists() && !dir.mkdirs()) {
-                return false;
-            }
-            File target = new File(dir, fileName);
-            out = new FileOutputStream(target);
-            out.write(data);
-            out.flush();
-            return true;
+            String savedPath = LocketBulkSaveManager.saveBytesToPublicGalleryLegacy(
+                    ctx, data, fileName, mime, "Locket");
+            return savedPath != null && !savedPath.isEmpty();
         } catch (Exception ex) {
             LocketPatchesLogger.warn("Avatar", "Failed saving avatar: " + ex.getMessage());
             return false;
@@ -430,6 +492,13 @@ public final class LocketAvatarDialog extends Dialog {
                     out.close();
                 } catch (IOException ignored) {
                     // Best-effort close.
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && pendingUri != null && !committed) {
+                try {
+                    resolver.delete(pendingUri, null, null);
+                } catch (RuntimeException ignored) {
+                    // Best-effort orphan MediaStore cleanup.
                 }
             }
         }

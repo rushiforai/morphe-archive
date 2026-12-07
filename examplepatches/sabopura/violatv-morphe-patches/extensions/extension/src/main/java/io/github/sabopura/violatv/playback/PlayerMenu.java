@@ -3,6 +3,7 @@ package io.github.sabopura.violatv.playback;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -13,6 +14,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import io.github.sabopura.violatv.core.Features;
@@ -20,8 +22,9 @@ import io.github.sabopura.violatv.core.Guard;
 
 /**
  * Rows ViolaTV adds to the player's settings (the gear's sheet), under Twitch's own rows (Background audio,
- * Picture in picture), drawn like them: each feature that is in and switched on adds its rows. A row's text is
- * read again each time the sheet shows, so it tells the current state (the speed, the sleep timer's time left).
+ * Picture in picture), drawn like them: each feature that is in and switched on adds its rows. A row's text, and
+ * whether it shows, are read again each time the sheet shows, so it tells the current state (the speed, the
+ * sleep timer's time left) and a row whose player has nothing to act on is hidden.
  */
 final class PlayerMenu {
     private static final int FEATURE = Features.CORE_PLAYER_HOOKS;
@@ -30,16 +33,22 @@ final class PlayerMenu {
     /** Marks the rows ViolaTV added, so a sheet built again gets them once. */
     static final String MARK = "violatv.player_menu";
 
-    /** One row: its text now, and what a tap does (given the sheet's root, to close it). */
+    /** One row: its text now, what a tap does, whether the tap closes the sheet, and whether it shows now. */
     static final class Row {
         final Supplier<String> text;
         final Runnable tap;
         final boolean closes;
+        final BooleanSupplier shown;
 
         Row(Supplier<String> text, Runnable tap, boolean closes) {
+            this(text, tap, closes, () -> true);
+        }
+
+        Row(Supplier<String> text, Runnable tap, boolean closes, BooleanSupplier shown) {
             this.text = text;
             this.tap = tap;
             this.closes = closes;
+            this.shown = shown;
         }
     }
 
@@ -64,14 +73,15 @@ final class PlayerMenu {
     static List<Row> rows() {
         List<Row> rows = new ArrayList<>();
         if (PlayerEvents.applied(Features.PLAYBACK_RELOAD) && Reload.on()) {
-            rows.add(new Row(() -> Notice.text("Reload the stream", "配信を読み込み直す"), Reload::fromMenu, true));
+            rows.add(new Row(() -> Notice.text("Reload the stream", "配信を読み込み直す"), Reload::fromMenu, true, Reload::shown));
         }
         if (PlayerEvents.applied(Features.PLAYBACK_SPEED) && Speed.on()) rows.add(new Row(Speed::label, Speed::choose, true));
         if (PlayerEvents.applied(Features.PLAYBACK_VOD_CHAPTERS) && VodChapters.shown()) rows.add(new Row(VodChapters::label, VodChapters::choose, true));
         if (PlayerEvents.applied(Features.PLAYBACK_SLEEP_TIMER) && Sleep.on()) rows.add(new Row(Sleep::label, Sleep::choose, true));
         if (PlayerEvents.applied(Features.PLAYBACK_MUTE_LOCK) && TouchLock.on()) {
-            rows.add(new Row(TouchLock::muteLabel, TouchLock::toggleMute, false));
-            rows.add(new Row(() -> Notice.text("Lock the screen", "画面をロックする"), TouchLock::lock, true));
+            // Mute shows only while the player on screen has Twitch's button, which comes and goes with its controls.
+            rows.add(new Row(TouchLock::muteLabel, TouchLock::toggleMute, false, TouchLock::muteShown));
+            rows.add(new Row(() -> Notice.text("Lock the screen", "画面をロックする"), TouchLock::lock, true, TouchLock::on));
         }
         return rows;
     }
@@ -114,9 +124,11 @@ final class PlayerMenu {
             }
         }
         text.setSingleLine(true);
+        // A long label (a chapter's title, or any at a large font) ends in an ellipsis, as Twitch's own rows do, not cut off.
+        text.setEllipsize(TextUtils.TruncateAt.END);
         text.setTag(row);
-        text.setText(row.text.get());
         frame.addView(text, place);
+        show(frame, text, row);
         frame.setClickable(true);
         frame.setOnClickListener(v -> {
             try {
@@ -130,7 +142,11 @@ final class PlayerMenu {
         frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View view) {
-                text.setText(row.text.get());
+                try {
+                    show(frame, text, row);
+                } catch (Throwable error) {
+                    Guard.failed(FEATURE, error);
+                }
             }
 
             @Override
@@ -138,6 +154,13 @@ final class PlayerMenu {
             }
         });
         return frame;
+    }
+
+    /** Reads [row] again into its [frame] and [text]: shown or hidden, and its text while shown. */
+    static void show(View frame, TextView text, Row row) {
+        boolean shown = row.shown.getAsBoolean();
+        frame.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (shown) text.setText(row.text.get());
     }
 
     /**
@@ -154,15 +177,19 @@ final class PlayerMenu {
         if (activity != null) activity.onBackPressed();
     }
 
-    /** Reads every row's text again (after a choice in a row's list). */
+    /** Reads every row again (after a choice in a row's list, from that list's own listener). */
     static void refresh() {
-        ViewGroup shown = list.get();
-        if (shown == null) return;
-        for (int i = 0; i < shown.getChildCount(); i++) {
-            View child = shown.getChildAt(i);
-            if (!MARK.equals(child.getTag()) || !(child instanceof ViewGroup) || ((ViewGroup) child).getChildCount() == 0) continue;
-            View text = ((ViewGroup) child).getChildAt(0);
-            if (text instanceof TextView && text.getTag() instanceof Row) ((TextView) text).setText(((Row) text.getTag()).text.get());
+        try {
+            ViewGroup shown = list.get();
+            if (shown == null) return;
+            for (int i = 0; i < shown.getChildCount(); i++) {
+                View child = shown.getChildAt(i);
+                if (!MARK.equals(child.getTag()) || !(child instanceof ViewGroup) || ((ViewGroup) child).getChildCount() == 0) continue;
+                View text = ((ViewGroup) child).getChildAt(0);
+                if (text instanceof TextView && text.getTag() instanceof Row) show(child, (TextView) text, (Row) text.getTag());
+            }
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
         }
     }
 }

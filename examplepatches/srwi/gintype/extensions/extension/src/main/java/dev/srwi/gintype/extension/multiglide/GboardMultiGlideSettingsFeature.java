@@ -65,6 +65,8 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
     private final String tapToMultiGlideDelaySummary;
     private final String smartTapSwipeSplitEnabledTitle;
     private final String smartTapSwipeSplitEnabledSummary;
+    private final String smartContinuationSplitEnabledTitle;
+    private final String smartContinuationSplitEnabledSummary;
     private final String spacebarTimerIndicatorTitle;
     private final String spacebarTimerIndicatorSummary;
     private final String wordReadyVibrationTitle;
@@ -121,6 +123,10 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
                 text(context, R.string.gboard_patches_multiglide_smart_tap_swipe_split_enabled_title);
         smartTapSwipeSplitEnabledSummary =
                 text(context, R.string.gboard_patches_multiglide_smart_tap_swipe_split_enabled_summary);
+        smartContinuationSplitEnabledTitle =
+                text(context, R.string.gboard_patches_multiglide_smart_continuation_split_enabled_title);
+        smartContinuationSplitEnabledSummary =
+                text(context, R.string.gboard_patches_multiglide_smart_continuation_split_enabled_summary);
         spacebarTimerIndicatorTitle =
                 text(context, R.string.gboard_patches_multiglide_spacebar_timer_indicator_title);
         spacebarTimerIndicatorSummary =
@@ -196,6 +202,8 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
                     GboardMultiGlideSettings.readTapToMultiGlideDelayMs(preferences);
             boolean smartTapSwipeSplitEnabled =
                     GboardMultiGlideSettings.readSmartTapSwipeSplitEnabled(preferences);
+            boolean smartContinuationSplitEnabled =
+                    GboardMultiGlideSettings.readSmartContinuationSplitEnabled(preferences);
             boolean spacebarTimerIndicatorEnabled =
                     GboardMultiGlideSettings.readSpacebarTimerIndicatorEnabled(preferences);
             boolean wordReadyVibrationEnabled =
@@ -258,6 +266,12 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
                     smartTapSwipeSplitEnabledSummary,
                     smartTapSwipeSplitEnabled,
                     value -> GboardMultiGlideSettings.writeSmartTapSwipeSplitEnabled(
+                            preferences, value),
+                    smartContinuationSplitEnabledTitle,
+                    smartContinuationSplitEnabledSummary,
+                    autoSpaceEnabled,
+                    smartContinuationSplitEnabled,
+                    value -> GboardMultiGlideSettings.writeSmartContinuationSplitEnabled(
                             preferences, value),
                     backspaceModeTitle,
                     backspaceModeSummary,
@@ -608,7 +622,77 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
             String backspaceModeSummary,
             String backspaceModeValueLabel,
             Runnable onSelectBackspaceMode) {
-        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>(7);
+        return buildGestureRows(
+                enabledTitle,
+                enabledSummary,
+                enabled,
+                onToggleEnabled,
+                combineEnabledTitle,
+                combineEnabledSummary,
+                combineEnabled,
+                onToggleCombineEnabled,
+                combineDelayTitle,
+                combineDelaySummary,
+                combineValueLabel,
+                onSelectCombineDelay,
+                tapToMultiGlideEnabledTitle,
+                tapToMultiGlideEnabledSummary,
+                tapToMultiGlideEnabled,
+                onToggleTapToMultiGlideEnabled,
+                tapToMultiGlideDelayTitle,
+                tapToMultiGlideDelaySummary,
+                tapToMultiGlideValueLabel,
+                onSelectTapToMultiGlideDelay,
+                smartTapSwipeSplitEnabledTitle,
+                smartTapSwipeSplitEnabledSummary,
+                smartTapSwipeSplitEnabled,
+                onToggleSmartTapSwipeSplitEnabled,
+                "",
+                "",
+                false,
+                GboardMultiGlideSettings.DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED,
+                value -> {},
+                backspaceModeTitle,
+                backspaceModeSummary,
+                backspaceModeValueLabel,
+                onSelectBackspaceMode);
+    }
+
+    static List<GboardPatchesSettingsContract.Row> buildGestureRows(
+            String enabledTitle,
+            String enabledSummary,
+            boolean enabled,
+            GboardPatchesSettingsContract.ToggleAction onToggleEnabled,
+            String combineEnabledTitle,
+            String combineEnabledSummary,
+            boolean combineEnabled,
+            GboardPatchesSettingsContract.ToggleAction onToggleCombineEnabled,
+            String combineDelayTitle,
+            String combineDelaySummary,
+            String combineValueLabel,
+            Runnable onSelectCombineDelay,
+            String tapToMultiGlideEnabledTitle,
+            String tapToMultiGlideEnabledSummary,
+            boolean tapToMultiGlideEnabled,
+            GboardPatchesSettingsContract.ToggleAction onToggleTapToMultiGlideEnabled,
+            String tapToMultiGlideDelayTitle,
+            String tapToMultiGlideDelaySummary,
+            String tapToMultiGlideValueLabel,
+            Runnable onSelectTapToMultiGlideDelay,
+            String smartTapSwipeSplitEnabledTitle,
+            String smartTapSwipeSplitEnabledSummary,
+            boolean smartTapSwipeSplitEnabled,
+            GboardPatchesSettingsContract.ToggleAction onToggleSmartTapSwipeSplitEnabled,
+            String smartContinuationSplitEnabledTitle,
+            String smartContinuationSplitEnabledSummary,
+            boolean autoSpaceEnabled,
+            boolean smartContinuationSplitEnabled,
+            GboardPatchesSettingsContract.ToggleAction onToggleSmartContinuationSplitEnabled,
+            String backspaceModeTitle,
+            String backspaceModeSummary,
+            String backspaceModeValueLabel,
+            Runnable onSelectBackspaceMode) {
+        List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>(8);
         rows.add(new GboardPatchesSettingsContract.ToggleRow(
                 enabledTitle,
                 enabledSummary,
@@ -645,6 +729,14 @@ public final class GboardMultiGlideSettingsFeature implements GboardPatchesSetti
                 enabled && tapToMultiGlideEnabled,
                 smartTapSwipeSplitEnabled,
                 onToggleSmartTapSwipeSplitEnabled));
+        if (!smartContinuationSplitEnabledTitle.isEmpty()) {
+            rows.add(new GboardPatchesSettingsContract.ToggleRow(
+                    smartContinuationSplitEnabledTitle,
+                    smartContinuationSplitEnabledSummary,
+                    enabled && autoSpaceEnabled,
+                    smartContinuationSplitEnabled,
+                    onToggleSmartContinuationSplitEnabled));
+        }
         rows.add(new GboardPatchesSettingsContract.SelectorRow(
                 backspaceModeTitle,
                 backspaceModeSummary,

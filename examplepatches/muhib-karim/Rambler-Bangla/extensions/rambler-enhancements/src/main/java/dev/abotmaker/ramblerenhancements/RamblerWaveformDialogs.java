@@ -168,7 +168,7 @@ final class RamblerWaveformDialogs {
         root.setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 4));
 
         RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
-        RamblerWaveformSettings.SettingsSnapshot previewBase = initial.isStock()
+        RamblerWaveformSettings.SettingsSnapshot previewBase = initial.isGboardDefault()
                 ? initial.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE)
                 : initial;
         preview.setPreviewState(previewBase, HexDotScopeSimulation.Stage.RECORDING);
@@ -340,8 +340,12 @@ final class RamblerWaveformDialogs {
         root.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
 
         RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
+        RamblerWaveformSettings.SettingsSnapshot previewSnapshot =
+                currentSnapshot != null && currentSnapshot.isGboardDefault()
+                        ? currentSnapshot.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE)
+                        : currentSnapshot;
         preview.setPreviewState(
-                currentSnapshot,
+                previewSnapshot,
                 isProcessingSlot
                         ? HexDotScopeSimulation.Stage.PROCESSING
                         : HexDotScopeSimulation.Stage.RECORDING);
@@ -564,14 +568,14 @@ final class RamblerWaveformDialogs {
         return String.format(Locale.US, "%s: %.1fx", title, value);
     }
 
-    private static RamblerWaveformSettings.SettingsSnapshot snapshotForAnimationChoice(
+    static RamblerWaveformSettings.SettingsSnapshot snapshotForAnimationChoice(
             RamblerWaveformSettings.SettingsSnapshot base,
             String value,
             boolean isProcessingPicker) {
         RamblerWaveformSettings.SettingsSnapshot resolved =
                 base == null ? RamblerWaveformSettings.defaultSnapshot() : base;
         if (isProcessingPicker) {
-            if (resolved.isStock()) {
+            if (resolved.isGboardDefault()) {
                 resolved = resolved.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE);
             }
             return resolved.withProcessingStyle(value);
@@ -579,13 +583,13 @@ final class RamblerWaveformDialogs {
         return resolved.withListeningStyle(value);
     }
 
-    private static RamblerWaveformSettings.SettingsSnapshot snapshotWithColor(
+    static RamblerWaveformSettings.SettingsSnapshot snapshotWithColor(
             RamblerWaveformSettings.SettingsSnapshot base,
             String colorHex,
             boolean isProcessingSlot) {
         RamblerWaveformSettings.SettingsSnapshot resolved =
                 base == null ? RamblerWaveformSettings.defaultSnapshot() : base;
-        if (resolved.isStock()) {
+        if (resolved.isGboardDefault()) {
             resolved = resolved.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE);
         }
         return resolved.withColor(colorHex, isProcessingSlot);

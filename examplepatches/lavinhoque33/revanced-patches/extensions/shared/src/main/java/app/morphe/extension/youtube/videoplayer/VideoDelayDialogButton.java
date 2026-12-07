@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3867
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.videoplayer;
@@ -134,11 +134,11 @@ public class VideoDelayDialogButton {
         Settings.VIDEO_DELAY.save(delayMs);
     }
 
-    private static int progressToDelay(SliderConfig config, int progress) {
+    static int progressToDelay(SliderConfig config, int progress) {
         return (int) (config.min() + progress * config.step());
     }
 
-    private static int delayToProgress(SliderConfig config, int delayMs) {
+    static int delayToProgress(SliderConfig config, int delayMs) {
         return (int) Math.round((delayMs - config.min()) / config.step());
     }
 
@@ -146,8 +146,24 @@ public class VideoDelayDialogButton {
         return SeekBarPreference.clampToRange(Settings.VIDEO_DELAY);
     }
 
-    private static int clampToConfig(SliderConfig config, int delayMs) {
+    static int clampToConfig(SliderConfig config, int delayMs) {
         return (int) Math.max(config.min(), Math.min(config.max(), delayMs));
+    }
+
+    /**
+     * The number field accepts a minus sign, as the delay is negative to advance the video.
+     */
+    static int inputType() {
+        return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED;
+    }
+
+    /**
+     * The longest text of the number field, which is the longer of both ends of the range
+     * as the minus sign of the lower end takes a character.
+     */
+    static int maxInputLength(SliderConfig config) {
+        return Math.max(String.valueOf((int) config.min()).length(),
+                String.valueOf((int) config.max()).length());
     }
 
     private static TextView createTitleView(Context context, int foregroundColor) {
@@ -198,10 +214,10 @@ public class VideoDelayDialogButton {
     private static EditText createInputField(Context context, SliderConfig config, int foregroundColor) {
         EditText inputField = new EditText(context);
         inputField.setHint(str("morphe_video_delay_dialog_input_hint"));
-        inputField.setInputType(InputType.TYPE_CLASS_NUMBER);
+        inputField.setInputType(inputType());
         inputField.setImeOptions(EditorInfo.IME_ACTION_DONE);
         inputField.setFilters(new InputFilter[]{
-                new InputFilter.LengthFilter(String.valueOf((int) config.max()).length())
+                new InputFilter.LengthFilter(maxInputLength(config))
         });
         inputField.setTextColor(foregroundColor);
         inputField.setHintTextColor(Color.GRAY);

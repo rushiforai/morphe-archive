@@ -74,6 +74,10 @@ public final class RamblerTextPipeline {
     private static List<SnippetRule> cachedSnippets = Collections.emptyList();
     private static String cachedReplaceRulesRaw;
     private static List<ReplaceRule> cachedReplaceRules = Collections.emptyList();
+    private static String cachedSendTriggersRaw;
+    private static List<String> cachedSendTriggers = Collections.emptyList();
+    private static String cachedSearchTriggersRaw;
+    private static List<String> cachedSearchTriggers = Collections.emptyList();
 
     private static final Object PATTERN_CACHE_LOCK = new Object();
     private static final LinkedHashMap<String, Pattern> PATTERN_CACHE =
@@ -249,11 +253,25 @@ public final class RamblerTextPipeline {
     private static volatile EditorInfo activeEditorInfo;
     private static volatile Class<?> cachedExtClass;
     private static volatile Field cachedExtContextField;
+    private static volatile Class<?> cachedImeEntryOwnerClass;
+    private static volatile Field cachedImeEntryField;
+    private static volatile boolean imeEntryFieldChecked;
     private static volatile Class<?> cachedPcnClass;
     private static volatile Method cachedPcnEditorInfoMethod;
     private static volatile Method cachedPcnPerformActionMethod;
     private static volatile ActionDispatcher actionDispatcherOverrideForTesting;
-    private static final AtomicBoolean PUNCT_PRELOAD_STARTED = new AtomicBoolean(false);
+    private static final long IDLE_BANGLA_PRELOAD_DELAY_MS = 1500L;
+    private static final Object IDLE_PRELOAD_LOCK = new Object();
+    private static Handler idlePreloadHandler;
+    private static final Runnable IDLE_BANGLA_PRELOAD_RUNNABLE = new Runnable() {
+        @Override
+        public void run() {
+            if (!shouldPreloadBanglaForCurrentKeyboard(null)) {
+                return;
+            }
+            preloadBanglaEnginesAsync();
+        }
+    };
 
     private RamblerTextPipeline() {
     }
@@ -295,6 +313,9 @@ public final class RamblerTextPipeline {
         activeEditorInfo = null;
         cachedExtClass = null;
         cachedExtContextField = null;
+        cachedImeEntryOwnerClass = null;
+        cachedImeEntryField = null;
+        imeEntryFieldChecked = false;
         cachedPcnClass = null;
         cachedPcnEditorInfoMethod = null;
         cachedPcnPerformActionMethod = null;
@@ -304,6 +325,10 @@ public final class RamblerTextPipeline {
             cachedSnippets = Collections.emptyList();
             cachedReplaceRulesRaw = null;
             cachedReplaceRules = Collections.emptyList();
+            cachedSendTriggersRaw = null;
+            cachedSendTriggers = Collections.emptyList();
+            cachedSearchTriggersRaw = null;
+            cachedSearchTriggers = Collections.emptyList();
         }
         synchronized (PATTERN_CACHE_LOCK) {
             PATTERN_CACHE.clear();
@@ -469,38 +494,61 @@ public final class RamblerTextPipeline {
     }
 
     /**
-     * Eagerly preloads offline Bangla accuracy engines (Lexicon, LM, LoanSpell, English dict)
-     * in background daemon threads when keyboard view opens, eliminating cold-start misses.
+     * Returns true when offline Bangla engines should be warmed for the current keyboard layout.
+     * Strictly returns {@code false} on English / Latin layouts so opening or typing on the
+     * English keyboard incurs zero Bangla CPU or GC overhead.
      */
-    public static void preloadBanglaEnginesAsync() {
+    public static boolean shouldPreloadBanglaForCurrentKeyboard(Context context) {
         if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
                 && !RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT) {
+            return false;
+        }
+        if (GboardRamblerScriptFix.areAllBanglaEnginesLoaded()) {
+            return false;
+        }
+        try {
+            if (context != null && !GboardRamblerScriptFixSettings.isEnabled(context)) {
+                return false;
+            }
+            return GboardRamblerScriptFix.currentLayout3() != 3;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Schedules a single debounced, post-animation Bangla engine warm-up on Bangla/Mixed
+     * keyboards only. No-op on English keyboards or once engines are already loaded.
+     */
+    public static void scheduleIdleBanglaPreload(Context context) {
+        if (!shouldPreloadBanglaForCurrentKeyboard(context)) {
+            cancelPendingBanglaPreload();
             return;
         }
         try {
-            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLexicon.preload();
-            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.preload();
-            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLM.preload();
-            GboardRamblerScriptFix.preloadDictionary();
-            if (!GboardRamblerPunctuation.isLoaded() && PUNCT_PRELOAD_STARTED.compareAndSet(false, true)) {
-                Thread t = new Thread(() -> {
-                    try {
-                        GboardRamblerPunctuation.preload();
-                    } catch (Throwable ignored) {
-                        if (!GboardRamblerPunctuation.isLoaded()) {
-                            PUNCT_PRELOAD_STARTED.set(false);
-                        }
-                    } finally {
-                        if (!GboardRamblerPunctuation.isLoaded()) {
-                            PUNCT_PRELOAD_STARTED.set(false);
-                        }
-                    }
-                }, "rambler-punct-preload");
-                t.setDaemon(true);
-                try {
-                    t.start();
-                } catch (Throwable startErr) {
-                    PUNCT_PRELOAD_STARTED.set(false);
+            Looper mainLooper = Looper.getMainLooper();
+            if (mainLooper == null) {
+                preloadBanglaEnginesAsync();
+                return;
+            }
+            synchronized (IDLE_PRELOAD_LOCK) {
+                if (idlePreloadHandler == null) {
+                    idlePreloadHandler = new Handler(mainLooper);
+                }
+                idlePreloadHandler.removeCallbacks(IDLE_BANGLA_PRELOAD_RUNNABLE);
+                idlePreloadHandler.postDelayed(
+                        IDLE_BANGLA_PRELOAD_RUNNABLE, IDLE_BANGLA_PRELOAD_DELAY_MS);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Cancels any pending deferred Bangla warm-up (e.g. keyboard closed or switched to English). */
+    public static void cancelPendingBanglaPreload() {
+        try {
+            synchronized (IDLE_PRELOAD_LOCK) {
+                if (idlePreloadHandler != null) {
+                    idlePreloadHandler.removeCallbacks(IDLE_BANGLA_PRELOAD_RUNNABLE);
                 }
             }
         } catch (Throwable ignored) {
@@ -508,10 +556,24 @@ public final class RamblerTextPipeline {
     }
 
     /**
+     * Warms offline Bangla accuracy engines sequentially on a single lowest-priority background
+     * daemon thread (zero UI/RenderThread contention).
+     */
+    public static void preloadBanglaEnginesAsync() {
+        if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
+                && !RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT) {
+            return;
+        }
+        try {
+            GboardRamblerScriptFix.preloadAllEnginesQuietAsync();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
      * Refreshes the active Gboard keyboard locale + layout descriptor ({@code বাংলা},
-     * {@code abc -> বাংলা}, or {@code English (US)}) and warms the lightweight Bengali lexicon
-     * asynchronously so voice commits incur 0 ms latency. Called on extension activation,
-     * Rambler+ bundle build, and voice start.
+     * {@code abc -> বাংলা}, or {@code English (US)}) and warms the Bangla engines asynchronously
+     * ONLY when a Bangla or Mixed layout is active (never on English/Latin keyboards).
      */
     static void syncActiveGboardKeyboard(Object agenticExtension) {
         if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
@@ -524,7 +586,11 @@ public final class RamblerTextPipeline {
             if (localeTag != null || layoutDescriptor != null) {
                 GboardRamblerScriptFix.setActiveGboardKeyboard(localeTag, layoutDescriptor);
             }
-            preloadBanglaEnginesAsync();
+            if (GboardRamblerScriptFix.currentLayout3() == 3) {
+                cancelPendingBanglaPreload();
+            } else {
+                preloadBanglaEnginesAsync();
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -604,14 +670,30 @@ public final class RamblerTextPipeline {
     }
 
     private static Object findActiveInputMethodEntry(Object agenticExtension) {
-        Class<?> cls = agenticExtension.getClass();
-        while (cls != null && cls != Object.class) {
+        Class<?> ownerCls = agenticExtension.getClass();
+        if (ownerCls == cachedImeEntryOwnerClass && imeEntryFieldChecked) {
+            Field cachedField = cachedImeEntryField;
+            if (cachedField == null) {
+                return null;
+            }
+            try {
+                return cachedField.get(agenticExtension);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        Field foundField = null;
+        Object foundVal = null;
+        Class<?> cls = ownerCls;
+        while (cls != null && cls != Object.class && foundField == null) {
             try {
                 Field kField = cls.getDeclaredField("K");
                 kField.setAccessible(true);
                 Object val = kField.get(agenticExtension);
                 if (val != null && hasMethod(val.getClass(), "g") && hasMethod(val.getClass(), "p")) {
-                    return val;
+                    foundField = kField;
+                    foundVal = val;
+                    break;
                 }
             } catch (Throwable ignored) {
             }
@@ -627,14 +709,21 @@ public final class RamblerTextPipeline {
                     field.setAccessible(true);
                     Object val = field.get(agenticExtension);
                     if (val != null && hasImeDefGetter(val.getClass())) {
-                        return val;
+                        foundField = field;
+                        foundVal = val;
+                        break;
                     }
                 } catch (Throwable ignored) {
                 }
             }
             cls = cls.getSuperclass();
         }
-        return null;
+        if (foundField != null) {
+            cachedImeEntryField = foundField;
+            cachedImeEntryOwnerClass = ownerCls;
+            imeEntryFieldChecked = true;
+        }
+        return foundVal;
     }
 
     private static boolean hasMethod(Class<?> cls, String name) {
@@ -661,6 +750,19 @@ public final class RamblerTextPipeline {
      * Always returns a non-null {@link String} (or the original string if unchanged/disabled).
      */
     public static String processCommitText(Object pcn, String rawText) {
+        return processCommitTextInternal(pcn, null, rawText);
+    }
+
+    /**
+     * Package-private entry point for Tier 4 Direct ASR that supplies the validated live
+     * {@link EditorInfo} directly without mutating global {@code activeEditorInfo}.
+     */
+    static String processCommitTextWithEditorInfo(EditorInfo explicitEditorInfo, String rawText) {
+        return processCommitTextInternal(null, explicitEditorInfo, rawText);
+    }
+
+    private static String processCommitTextInternal(
+            Object pcn, EditorInfo explicitEditorInfo, String rawText) {
         boolean productivityOn = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
         boolean banglaOn = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
         if (rawText == null || (!productivityOn && !banglaOn)) {
@@ -668,11 +770,11 @@ public final class RamblerTextPipeline {
         }
         try {
             Context ctx = RamblerFlagRuntime.resolveContext();
-            EditorInfo editorInfo = resolveEditorInfo(pcn);
+            EditorInfo editorInfo = explicitEditorInfo != null ? explicitEditorInfo : resolveEditorInfo(pcn);
             // Pure-JVM unit tests invoke processCommitText(null, text) with jvmLayoutKind != 0
             // and no Android Context/pcn; on Android/Robolectric, null EditorInfo always fails closed.
-            boolean headlessJvmLayoutTest = (pcn == null && ctx == null && editorInfo == null
-                    && GboardRamblerScriptFix.jvmLayoutKind != 0);
+            boolean headlessJvmLayoutTest = (pcn == null && explicitEditorInfo == null && ctx == null
+                    && editorInfo == null && GboardRamblerScriptFix.jvmLayoutKind != 0);
             boolean sensitiveField = headlessJvmLayoutTest
                     ? isManualIncognitoActive()
                     : isSensitiveOrIncognitoField(editorInfo);
@@ -704,7 +806,7 @@ public final class RamblerTextPipeline {
                     : GboardRamblerScriptFixSettings.isEnabled(ctx);
             if (banglaOn && banglaEnabled && !text.isEmpty()) {
                 try {
-                    String converted = GboardRamblerScriptFix.processVoice(text);
+                    String converted = GboardRamblerScriptFix.processVoice(ctx, text);
                     if (converted != null) {
                         text = converted;
                     }
@@ -714,11 +816,19 @@ public final class RamblerTextPipeline {
             }
 
             if (!productivityOn || ctx == null) {
-                if (banglaOn && banglaEnabled && !text.isEmpty()
-                        && preMatchedAction == 0
-                        && !isSearchBarField(editorInfo)
-                        && GboardRamblerScriptFix.currentLayout3() != 3) {
-                    text = applyAutoPunctuationSafely(ctx, text);
+                if (banglaOn && banglaEnabled && !text.isEmpty()) {
+                    boolean spokenOn = ctx == null || readSpokenEditCommandsEnabled(ctx);
+                    if (spokenOn) {
+                        boolean bnAliases = ctx == null || readSpokenEditBanglaAliasesEnabled(ctx);
+                        text = GboardRamblerSpokenCommands.apply(
+                                text, bnAliases, allowSpokenLineBreaks(editorInfo));
+                    }
+                    if (!text.isEmpty()
+                            && preMatchedAction == 0
+                            && !isSearchBarField(editorInfo)
+                            && GboardRamblerScriptFix.currentLayout3() != 3) {
+                        text = applyAutoPunctuationSafely(ctx, text);
+                    }
                 }
                 return text;
             }
@@ -753,6 +863,22 @@ public final class RamblerTextPipeline {
 
             if (result.imeActionToTrigger != 0 && pcn != null) {
                 dispatchImeAction(pcn, result.imeActionToTrigger);
+            } else if (pcn != null
+                    && result.imeActionToTrigger == 0
+                    && RamblerEnhancementsSettings.readByokCleanupEnabled(ctx)
+                    && result.text != null
+                    && result.text.length() >= 6) {
+                android.inputmethodservice.InputMethodService liveIms =
+                        RamblerVoiceOrbRuntime.getActiveInputMethodService();
+                if (liveIms != null) {
+                    RamblerByokCleanupEngine.schedulePostCommitRefine(
+                            ctx,
+                            liveIms,
+                            editorInfo,
+                            result.text,
+                            GboardRamblerScriptFix.currentLayout3(),
+                            RamblerEnhancementsSettings.buildByokCleanupConfig(ctx));
+                }
             }
             return result.text;
         } catch (Throwable throwable) {
@@ -839,7 +965,10 @@ public final class RamblerTextPipeline {
 
         // 1.5. Precision-guarded Spoken Formatting & Inline Edit Commands (opt-in / pref-gated).
         if (!text.isEmpty() && readSpokenEditCommandsEnabled(context)) {
-            text = GboardRamblerSpokenCommands.apply(text, readSpokenEditBanglaAliasesEnabled(context));
+            text = GboardRamblerSpokenCommands.apply(
+                    text,
+                    readSpokenEditBanglaAliasesEnabled(context),
+                    allowSpokenLineBreaks(editorInfo));
         }
 
         // 1.75. On-device Bangla Auto-Punctuation runs AFTER post-voice Voice Send/Search suffix
@@ -916,8 +1045,9 @@ public final class RamblerTextPipeline {
         int supportedAction = supportedDirectAction(editorInfo);
         if (supportedAction == EditorInfo.IME_ACTION_SEND
                 && RamblerEnhancementsSettings.readVoiceSendEnabled(context)) {
-            List<String> triggers = mergeTriggersWithDefaults(
-                    parseTriggerPhrases(RamblerEnhancementsSettings.readVoiceSendTriggers(context)),
+            List<String> triggers = getCachedMergedTriggers(
+                    RamblerEnhancementsSettings.readVoiceSendTriggers(context),
+                    true,
                     DEFAULT_BANGLA_SEND_TRIGGERS);
             String stripped = stripMatchingSuffix(text, triggers);
             if (stripped != null) {
@@ -925,8 +1055,9 @@ public final class RamblerTextPipeline {
             }
         } else if (supportedAction == EditorInfo.IME_ACTION_SEARCH
                 && RamblerEnhancementsSettings.readVoiceSearchEnabled(context)) {
-            List<String> triggers = mergeTriggersWithDefaults(
-                    parseTriggerPhrases(RamblerEnhancementsSettings.readVoiceSearchTriggers(context)),
+            List<String> triggers = getCachedMergedTriggers(
+                    RamblerEnhancementsSettings.readVoiceSearchTriggers(context),
+                    false,
                     DEFAULT_BANGLA_SEARCH_TRIGGERS);
             String stripped = stripMatchingSuffix(text, triggers);
             if (stripped != null) {
@@ -934,6 +1065,31 @@ public final class RamblerTextPipeline {
             }
         }
         return new ProcessedCommit(text, 0);
+    }
+
+    private static List<String> getCachedMergedTriggers(
+            String raw, boolean isSend, List<String> builtinDefaults) {
+        String key = raw == null ? "" : raw;
+        synchronized (RULES_CACHE_LOCK) {
+            if (isSend && key.equals(cachedSendTriggersRaw)) {
+                return cachedSendTriggers;
+            }
+            if (!isSend && key.equals(cachedSearchTriggersRaw)) {
+                return cachedSearchTriggers;
+            }
+        }
+        List<String> merged = Collections.unmodifiableList(
+                mergeTriggersWithDefaults(parseTriggerPhrases(key), builtinDefaults));
+        synchronized (RULES_CACHE_LOCK) {
+            if (isSend) {
+                cachedSendTriggersRaw = key;
+                cachedSendTriggers = merged;
+            } else {
+                cachedSearchTriggersRaw = key;
+                cachedSearchTriggers = merged;
+            }
+        }
+        return merged;
     }
 
     private static List<String> mergeTriggersWithDefaults(
@@ -987,9 +1143,14 @@ public final class RamblerTextPipeline {
         String pkg = (mockPkg == null || mockPkg.trim().isEmpty()) ? null : mockPkg.trim();
         List<StageStep> steps = new ArrayList<StageStep>();
 
+        boolean productivityOn = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
+        boolean banglaOn = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
+
         EditorInfo mockEditor = new EditorInfo();
         mockEditor.packageName = pkg;
-        mockEditor.inputType = InputType.TYPE_CLASS_TEXT;
+        mockEditor.inputType = mockSearchField
+                ? InputType.TYPE_CLASS_TEXT
+                : (InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         mockEditor.imeOptions = mockSearchField
                 ? EditorInfo.IME_ACTION_SEARCH
                 : EditorInfo.IME_ACTION_SEND;
@@ -999,7 +1160,7 @@ public final class RamblerTextPipeline {
         int matchedAction = 0;
 
         // 1. Pre-voice Voice Send / Search suffix detection
-        if (ctx != null && !curr.isEmpty()) {
+        if (productivityOn && ctx != null && !curr.isEmpty()) {
             long t0 = System.nanoTime();
             String before = curr;
             ProcessedCommit preDirect = detectAndStripDirectActionSuffix(ctx, curr, mockEditor);
@@ -1025,7 +1186,7 @@ public final class RamblerTextPipeline {
         int effectiveLayout = (forcedLayout3 >= 1 && forcedLayout3 <= 3)
                 ? forcedLayout3
                 : GboardRamblerScriptFix.currentLayout3();
-        if (banglaEnabled && !curr.isEmpty()) {
+        if (banglaOn && banglaEnabled && !curr.isEmpty()) {
             boolean itnEnabled = ctx == null
                     ? GboardRamblerScriptFixSettings.isBanglaItnEnabled()
                     : readBanglaItnEnabled(ctx);
@@ -1045,7 +1206,7 @@ public final class RamblerTextPipeline {
         }
 
         // 2.5. Post-voice Bengali suffix fallback (e.g. Romanized "pathiye dao" -> "পাঠিয়ে দাও")
-        if (ctx != null && matchedAction == 0 && !curr.isEmpty()) {
+        if (productivityOn && ctx != null && matchedAction == 0 && !curr.isEmpty()) {
             long t0 = System.nanoTime();
             String before = curr;
             ProcessedCommit postDirect = detectAndStripDirectActionSuffix(ctx, curr, mockEditor);
@@ -1062,26 +1223,32 @@ public final class RamblerTextPipeline {
             }
         }
 
-        // 3. Spoken Edit Commands
-        if (ctx != null && !curr.isEmpty()) {
+        // 3. Spoken Edit Commands (aligned with processCommitText & single-line/search-bar guard)
+        if ((productivityOn || (banglaOn && banglaEnabled)) && !curr.isEmpty()) {
             long t0 = System.nanoTime();
             String before = curr;
-            boolean spokenOn = readSpokenEditCommandsEnabled(ctx);
-            boolean bnAliases = readSpokenEditBanglaAliasesEnabled(ctx);
+            boolean spokenOn = ctx == null || readSpokenEditCommandsEnabled(ctx);
+            boolean bnAliases = ctx == null || readSpokenEditBanglaAliasesEnabled(ctx);
+            boolean allowBreaks = allowSpokenLineBreaks(mockEditor);
             if (spokenOn) {
-                curr = GboardRamblerSpokenCommands.apply(curr, bnAliases);
+                curr = GboardRamblerSpokenCommands.apply(curr, bnAliases, allowBreaks);
             }
+            String spokenNote = !spokenOn
+                    ? "Disabled"
+                    : (!curr.equals(before)
+                            ? "Applied spoken command"
+                            : (allowBreaks ? "No command matched" : "No command matched (line breaks off)"));
             steps.add(new StageStep(
                     "Spoken Edit Commands",
                     before,
                     curr,
-                    !spokenOn ? "Disabled" : (curr.equals(before) ? "No command matched" : "Applied spoken command"),
+                    spokenNote,
                     !curr.equals(before),
                     (System.nanoTime() - t0) / 1000L));
         }
 
         // 3.5. On-device Bangla Auto-Punctuation (after post-voice Voice Send/Search & Spoken Edit Commands)
-        if (banglaEnabled && !curr.isEmpty() && effectiveLayout != 3) {
+        if (banglaOn && banglaEnabled && !curr.isEmpty() && effectiveLayout != 3) {
             long tPunct = System.nanoTime();
             String beforePunct = curr;
             boolean autoPunctSetting = ctx == null
@@ -1123,7 +1290,7 @@ public final class RamblerTextPipeline {
                     (System.nanoTime() - tPunct) / 1000L));
         }
 
-        if (ctx != null) {
+        if (productivityOn && ctx != null) {
             // 4. Snippets
             if (!curr.isEmpty()) {
                 long t0 = System.nanoTime();
@@ -1233,9 +1400,9 @@ public final class RamblerTextPipeline {
                     ? forcedLayout3
                     : GboardRamblerScriptFix.currentLayout3();
             String banglaInstr = null;
-            boolean banglaEnabled = ctx == null
+            boolean banglaEnabled = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC && (ctx == null
                     ? GboardRamblerScriptFixSettings.isEnabled()
-                    : GboardRamblerScriptFixSettings.isEnabled(ctx);
+                    : GboardRamblerScriptFixSettings.isEnabled(ctx));
             if (banglaEnabled) {
                 if (layout == 1) {
                     banglaInstr = banglaDigits
@@ -1335,6 +1502,28 @@ public final class RamblerTextPipeline {
             return true;
         }
         return action == EditorInfo.IME_ACTION_GO && isBrowserUriSearchBar(editorInfo);
+    }
+
+    /**
+     * Returns {@code true} when {@code editorInfo} is explicitly a single-line text field
+     * ({@link InputType#TYPE_CLASS_TEXT} without {@link InputType#TYPE_TEXT_FLAG_MULTI_LINE}
+     * or {@link InputType#TYPE_TEXT_FLAG_IME_MULTI_LINE}). Returns {@code false} when
+     * {@code editorInfo} is {@code null}.
+     */
+    public static boolean isSingleLineField(EditorInfo editorInfo) {
+        if (editorInfo == null) {
+            return false;
+        }
+        int inputType = editorInfo.inputType;
+        if ((inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) {
+            return false;
+        }
+        return (inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0
+                && (inputType & InputType.TYPE_TEXT_FLAG_IME_MULTI_LINE) == 0;
+    }
+
+    private static boolean allowSpokenLineBreaks(EditorInfo editorInfo) {
+        return !isSearchBarField(editorInfo) && !isSingleLineField(editorInfo);
     }
 
     private static boolean isBrowserUriSearchBar(EditorInfo editorInfo) {

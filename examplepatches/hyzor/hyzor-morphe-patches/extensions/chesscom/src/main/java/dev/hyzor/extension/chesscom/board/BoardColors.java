@@ -2,6 +2,8 @@ package dev.hyzor.extension.chesscom.board;
 
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.SystemClock;
+import android.widget.Toast;
 
 import dev.hyzor.extension.chesscom.Features;
 import dev.hyzor.extension.chesscom.Utils;
@@ -37,10 +39,18 @@ public final class BoardColors {
 
     private static final String DARK = "board_dark";
     private static final String LIGHT = "board_light";
-    private static final String APP_THEME = "board_app_theme";
+
+    /** A toast shows two lines of it, and the tiles have to say both what is off and where the switch is. */
+    private static final String STOCK_THEMES_NOTICE =
+        "These boards are disabled. Turn Board colors off in hyzor's Patches.";
+
+    /** A tap this soon after the screen's own notice would repeat a toast the user just read. */
+    private static final long NOTICE_QUIET_MS = 5000L;
 
     private static Object background;
     private static int backgroundDark, backgroundLight;
+    private static boolean noticed;
+    private static long noticedAt;
 
     private BoardColors() {}
 
@@ -48,20 +58,29 @@ public final class BoardColors {
         return Features.boardColorsPatched() && Features.isEnabled(Features.BOARD_COLORS);
     }
 
-    /** True when the board from More -> Theme -> Board is used instead of our colours. */
-    public static boolean appTheme() {
-        SharedPreferences preferences = Features.preferences();
-        return preferences != null && preferences.getBoolean(APP_THEME, false);
+    /**
+     * The app's own theme screen, opened: its board tiles do nothing while this feature draws every
+     * board, and Compose cannot grey them out, so say it once per app run instead of on every visit.
+     */
+    public static void noticeStockThemes() {
+        if (!enabled() || noticed) return;
+        notice();
     }
 
-    public static void setAppTheme(boolean useAppTheme) {
-        SharedPreferences preferences = Features.preferences();
-        if (preferences != null) preferences.edit().putBoolean(APP_THEME, useAppTheme).apply();
+    /**
+     * A board tile on the app's own theme screen was tapped. True means the app must ignore it: the
+     * tile would otherwise select that board and save it, and the board would not change.
+     */
+    public static boolean blockStockBoardSelection(Object board) {
+        if (!enabled()) return false;
+        if (SystemClock.elapsedRealtime() - noticedAt > NOTICE_QUIET_MS) notice();
+        return true;
     }
 
-    /** The feature is on and follows our colours, so the app's theme is replaced. */
-    private static boolean overriding() {
-        return enabled() && !appTheme();
+    private static void notice() {
+        noticed = true;
+        noticedAt = SystemClock.elapsedRealtime();
+        Utils.toast(STOCK_THEMES_NOTICE, Toast.LENGTH_LONG);
     }
 
     public static int dark() {
@@ -86,7 +105,7 @@ public final class BoardColors {
 
     /** The theme's board background: the chosen colours instead. */
     public static Object background(Object original) {
-        if (!overriding()) return original;
+        if (!enabled()) return original;
         int dark = dark(), light = light();
         if (background == null || dark != backgroundDark || light != backgroundLight) {
             try {
@@ -106,11 +125,11 @@ public final class BoardColors {
      * writes on the light squares. It takes the dark square colour...
      */
     public static int darkSquareCoordinates(int original) {
-        return overriding() ? dark() : original;
+        return enabled() ? dark() : original;
     }
 
     /** ...and lightSquareCoordinateColor is the light shade, written on the dark squares. */
     public static int lightSquareCoordinates(int original) {
-        return overriding() ? light() : original;
+        return enabled() ? light() : original;
     }
 }

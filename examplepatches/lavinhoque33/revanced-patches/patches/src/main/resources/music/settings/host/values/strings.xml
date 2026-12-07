@@ -1639,6 +1639,8 @@ Side effect (Block request):
     <string name="morphe_music_navigation_bar_glass_hide_indicator_summary">Hides the rounded highlight behind the selected button of the glass navigation bar</string>
     <string name="morphe_music_miniplayer_glass_title">Enable glass miniplayer</string>
     <string name="morphe_music_miniplayer_glass_summary">Shows the floating miniplayer as a rounded, translucent glass card</string>
+    <string name="morphe_music_miniplayer_glass_merge_navigation_bar_title">Merge glass miniplayer and navigation bar</string>
+    <string name="morphe_music_miniplayer_glass_merge_navigation_bar_summary">Draws the glass miniplayer and the glass navigation bar as one card while the miniplayer rests on the bar. The card has the glass miniplayer style (corner radius, opacity, rim and light glass), the larger blur of the two styles and the album art tint if either has it, and the bar is as wide as the miniplayer. Needs the glass navigation bar. Everywhere else the two stay separate</string>
     <string name="morphe_music_miniplayer_glass_style_title">Glass miniplayer style</string>
     <string name="morphe_music_miniplayer_glass_style_summary">Adjust the corner radius, the artwork padding, the rim brightness and the opacity of the glass miniplayer, with a preview</string>
     <string name="morphe_music_miniplayer_glass_corner_radius_title">Corner radius</string>

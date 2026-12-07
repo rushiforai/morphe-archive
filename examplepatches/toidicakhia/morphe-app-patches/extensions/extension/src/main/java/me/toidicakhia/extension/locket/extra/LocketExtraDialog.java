@@ -1,6 +1,7 @@
 package me.toidicakhia.extension.locket.extra;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -161,11 +162,26 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Gold", gold);
         }
 
+        if (LocketSettings.isCustomFontPatchApplied()) {
+            LinearLayout appearance = rows.card();
+            rows.actionRow(appearance, android.R.drawable.ic_menu_edit, "Font",
+                    fontDescription(LocketSettings.getCustomFont()), this::showFontDialog);
+            addSection(column, "Appearance", appearance);
+        }
+
         if (LocketSettings.isFastCameraPatchApplied()
                 || LocketSettings.isBackCameraPatchApplied()
                 || LocketSettings.isRecordVideoPatchApplied()
-                || LocketSettings.isPhotoQualityPatchApplied()) {
+                || LocketSettings.isPhotoQualityPatchApplied()
+                || LocketSettings.isMirrorFrontPatchApplied()) {
             LinearLayout camera = rows.card();
+            if (LocketSettings.isMirrorFrontPatchApplied()) {
+                rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Mirror front camera",
+                        "Mirrors the front preview and photo. Turn off to keep the camera "
+                                + "unmirrored. Applies after restart.",
+                        LocketSettings.isMirrorFrontEnabled(),
+                        enabled -> LocketSettings.setMirrorFrontEnabled(activity, enabled));
+            }
             if (LocketSettings.isBackCameraPatchApplied()) {
                 rows.switchRow(camera, android.R.drawable.ic_menu_camera,
                         "Default to back camera",
@@ -201,13 +217,22 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Camera", camera);
         }
 
-        if (LocketSettings.isUnsendMessagePatchApplied()) {
+        if (LocketSettings.isUnsendMessagePatchApplied()
+                || LocketSettings.isDefaultReactionPatchApplied()) {
             LinearLayout chat = rows.card();
-            rows.switchRow(chat, android.R.drawable.ic_menu_send, "Unsend message",
-                    "Shows Undo Send for your own chat messages within 24 hours. "
-                            + "Turn off to hide it. Applies after restart.",
-                    LocketSettings.isUnsendMessageEnabled(),
-                    enabled -> LocketSettings.setUnsendMessageEnabled(activity, enabled));
+            if (LocketSettings.isUnsendMessagePatchApplied()) {
+                rows.switchRow(chat, android.R.drawable.ic_menu_send, "Unsend message",
+                        "Shows Undo Send for your own chat messages within 24 hours. "
+                                + "Turn off to hide it. Applies after restart.",
+                        LocketSettings.isUnsendMessageEnabled(),
+                        enabled -> LocketSettings.setUnsendMessageEnabled(activity, enabled));
+            }
+            if (LocketSettings.isDefaultReactionPatchApplied()) {
+                String emoji = LocketSettings.getDefaultReaction();
+                rows.actionRow(chat, android.R.drawable.ic_menu_send, "Default reaction",
+                        emoji == null || emoji.isEmpty() ? "Locket's order" : emoji,
+                        this::showDefaultReactionDialog);
+            }
             addSection(column, "Chat", chat);
         }
 
@@ -332,6 +357,57 @@ public final class LocketExtraDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
+    }
+
+    private void showDefaultReactionDialog() {
+        String[] emojis = {"💛", "🔥", "😂", "👍", "💀", "😍", "💝", "❤️", "🥰", "😮", "😢", "👏"};
+        new AlertDialog.Builder(activity)
+                .setTitle("Default reaction")
+                .setItems(emojis, (dialog, which) -> {
+                    LocketSettings.setDefaultReaction(activity, emojis[which]);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Reaction applies after restart", Toast.LENGTH_SHORT)
+                            .show();
+                    refreshContent();
+                })
+                .show();
+    }
+
+    private String fontDescription(String family) {
+        return family == null || family.isEmpty() ? "System" : family;
+    }
+
+    private void showFontDialog() {
+        String[] labels = {
+                "System",
+                "Sans serif",
+                "Serif",
+                "Monospace",
+                "Condensed",
+                "Light",
+                "Medium",
+                "Cursive"
+        };
+        String[] families = {
+                "",
+                "sans-serif",
+                "serif",
+                "monospace",
+                "sans-serif-condensed",
+                "sans-serif-light",
+                "sans-serif-medium",
+                "cursive"
+        };
+        new AlertDialog.Builder(activity)
+                .setTitle("Font")
+                .setItems(labels, (dialog, which) -> {
+                    LocketSettings.setCustomFont(activity, families[which]);
+                    LocketSettings.flush(activity);
+                    Toast.makeText(activity, "Font applies after restart", Toast.LENGTH_SHORT)
+                            .show();
+                    refreshContent();
+                })
+                .show();
     }
 
     private void showCelebFinder() {

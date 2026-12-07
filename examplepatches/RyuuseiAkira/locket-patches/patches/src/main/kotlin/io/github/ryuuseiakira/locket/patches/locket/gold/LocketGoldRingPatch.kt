@@ -6,7 +6,7 @@ package io.github.ryuuseiakira.locket.patches.locket.gold
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
-import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_GOLD_APPEARANCE
+import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_APPEARANCE
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
@@ -24,7 +24,7 @@ val locketGoldRingPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
-    category(CATEGORY_GOLD_APPEARANCE)
+    category(CATEGORY_APPEARANCE)
 
     dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 

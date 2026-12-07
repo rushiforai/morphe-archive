@@ -168,7 +168,7 @@ public final class GboardCalculatorRuntime {
 
                                 @Override
                                 public void copy() {
-                                    copySuggestion(display.service(), display.candidate());
+                                    copySuggestion(display);
                                 }
                             });
             boolean accepted;
@@ -197,7 +197,9 @@ public final class GboardCalculatorRuntime {
             InputMethodService service;
             boolean stale;
             synchronized (LOCK) {
-                stale = shown == null || !SESSION_STATE.canAccept(shown.sessionGeneration());
+                stale = shown == null
+                        || !enabledForInputView
+                        || !SESSION_STATE.canAccept(shown.sessionGeneration());
                 service = stale ? null : activeService.get();
                 inputView = activeInputView.get();
             }
@@ -238,17 +240,48 @@ public final class GboardCalculatorRuntime {
         }
     }
 
-    private static void copySuggestion(Context context,
-            GboardCalculatorSuggestion.Candidate candidate) {
+    private static void copySuggestion(GboardCalculatorDisplaySnapshot shown) {
+        View inputView = null;
         try {
-            ClipboardManager clipboard = context != null
-                    ? (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE) : null;
-            if (clipboard == null || candidate == null) {
+            InputMethodService service;
+            boolean stale;
+            synchronized (LOCK) {
+                stale = shown == null
+                        || !enabledForInputView
+                        || !SESSION_STATE.canAccept(shown.sessionGeneration());
+                service = stale ? null : activeService.get();
+                inputView = activeInputView.get();
+            }
+            if (stale) {
+                hideSuggestionNow(inputView);
+                return;
+            }
+            if (GboardCalculatorSafety.isSensitiveEditor(service)) {
+                hideSuggestionNow(inputView);
+                return;
+            }
+            InputConnection connection = service != null
+                    ? service.getCurrentInputConnection() : null;
+            if (!shown.matchesCurrent(
+                    service, inputView, connection, shown.sessionGeneration())) {
+                hideSuggestionNow(inputView);
+                return;
+            }
+            CharSequence beforeCursor = connection.getTextBeforeCursor(TEXT_LOOKBACK, 0);
+            GboardCalculatorSuggestion.Candidate current =
+                    GboardCalculatorSuggestion.fromTextBeforeCursor(beforeCursor);
+            if (!shown.matchesCandidate(current)) {
+                refreshSuggestion(service, inputView);
+                return;
+            }
+            ClipboardManager clipboard =
+                    (ClipboardManager) service.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) {
                 return;
             }
             clipboard.setPrimaryClip(ClipData.newPlainText(
-                    "Calculator result", candidate.getResult()));
-            Toast.makeText(context, GboardCalculatorText.localized(
+                    "Calculator result", current.getResult()));
+            Toast.makeText(service, GboardCalculatorText.localized(
                     "已複製計算結果",
                     "গণনার ফলাফল কপি করা হয়েছে",
                     "Calculator result copied"),

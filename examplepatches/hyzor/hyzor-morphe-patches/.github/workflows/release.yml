@@ -2,11 +2,20 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      attest_tag:
+        description: 'Repair only: attest this existing release tag and publish its patches-bundle.json, without releasing'
+        required: false
+      branch:
+        description: 'Repair only: branch that carries patches-bundle.json'
+        required: false
+        default: dev
   push:
 
 jobs:
   release:
     name: Release
+    if: ${{ !inputs.attest_tag }}
     permissions:
       contents: write
       packages: write
@@ -49,6 +58,25 @@ jobs:
           subject-name: 'Hyzor Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
+      # The second commit — patches-bundle.json — is pushed from semantic-release's success
+      # command (see .releaserc), where a failure used to abort the job after the release was
+      # already public and skip the attestation above. It is allowed to fail there; this step
+      # is what makes a missing patches-bundle.json red, and it names the repair.
+      - name: Verify patches-bundle.json
+        if: steps.release.outputs.new_release_published == 'true'
+        env:
+          VERSION: ${{ steps.release.outputs.new_release_version }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git fetch --quiet origin "${BRANCH}"
+          published="$(git show "FETCH_HEAD:patches-bundle.json" 2>/dev/null | jq -r '.version // "none"')"
+          if [ "$published" = "$VERSION" ]; then
+            echo "patches-bundle.json on ${BRANCH} is ${VERSION}"
+            exit 0
+          fi
+          echo "::error::patches-bundle.json on ${BRANCH} is '${published}', not '${VERSION}'; run the Repair release workflow for v${VERSION}"
+          exit 1
+
       # Always verify compilation when semantic-release did not publish a release.
       # This covers non-main/dev branches, chore commits, docs commits, etc.
       - name: Verify project compiles
@@ -56,3 +84,95 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+  # Finishes a release that was published but not completed: attests the asset when the run
+  # died before the Attest step above, and publishes patches-bundle.json when the metadata
+  # push did not reach the branch. Dispatch it with attest_tag=…; it attests only a digest
+  # that has no attestation and commits only a file that differs, so it is safe on a whole
+  # release too.
+  repair:
+    name: Repair
+    if: ${{ inputs.attest_tag }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The scripts come from the ref this was dispatched on, which is not necessarily the
+      # branch the bundle JSON is published to; keep them out of the tree before switching.
+      - name: Stage the scripts
+        run: cp -r .github/scripts "$RUNNER_TEMP/scripts"
+
+      - name: Download the release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.attest_tag }}
+        run: |
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.mpp' --dir dist
+          assets="$(ls dist/*.mpp | wc -l)"
+          if [ "$assets" -ne 1 ]; then
+            echo "::error::expected one .mpp asset on ${TAG}, found ${assets}"
+            exit 1
+          fi
+          ls -l dist
+
+      - name: Check for an attestation
+        env:
+          TAG: ${{ inputs.attest_tag }}
+        run: |
+          digest="$(sha256sum dist/*.mpp | cut -d' ' -f1)"
+          echo "digest=${digest}" >> "$GITHUB_ENV"
+          if curl -fsS -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/attestations/sha256:${digest}" > /dev/null; then
+            echo "already attested: sha256:${digest}"
+            echo "needs_attestation=false" >> "$GITHUB_ENV"
+          else
+            echo "no attestation for sha256:${digest}"
+            echo "needs_attestation=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Attest
+        if: env.needs_attestation == 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: 'Hyzor Patches ${{ inputs.attest_tag }}'
+          subject-path: 'dist/patches-*.mpp'
+
+      - name: Publish patches-bundle.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.attest_tag }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          version="${TAG#v}"
+          git config user.name "semantic-release-bot"
+          git config user.email "semantic-release-bot@martynus.net"
+          git switch -c "repair-${version}" "origin/${BRANCH}"
+          if ! jq -e --arg version "$version" '.version == $version' patches-bundle.json > /dev/null 2>&1; then
+            # The branch does not carry this release yet: rebuild the file from the release,
+            # in the shape @MorpheApp/changelog writes.
+            gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release.json
+            jq --arg version "$version" '{
+              created_at: (.created_at | sub("Z$"; "")),
+              description: (.body // ""),
+              download_url: ([.assets[] | select(.name | endswith(".mpp")) | .browser_download_url] | first),
+              signature_download_url: "",
+              version: $version
+            }' release.json > patches-bundle.json
+            rm release.json
+          fi
+          bash "$RUNNER_TEMP/scripts/publish_bundle_json.sh" "$BRANCH" "$version"
+          git fetch --quiet origin "${BRANCH}"
+          published="$(git show "FETCH_HEAD:patches-bundle.json" | jq -r '.version // "none"')"
+          if [ "$published" != "$version" ]; then
+            echo "::error::patches-bundle.json on ${BRANCH} is '${published}', not '${version}'"
+            exit 1
+          fi
+          echo "patches-bundle.json on ${BRANCH} is ${version}"

@@ -82,6 +82,21 @@ public final class RamblerFlagRuntime {
             "jetson_max_session_duration_seconds";
     public static final String TIMEOUT_WARNING_FLAG = "jetson_timeout_warning_seconds";
 
+    // Native Voice Toolbar & Direct-to-Dictation flags (Voice Orb v37.3.0)
+    public static final String CONFIG_GLOBAL_DIRECT_TO_DICTATION_FLAG =
+            "config_global_direct_to_dictation";
+    public static final String SHOW_DIRECT_TO_DICTATION_ACCESS_POINT_FLAG =
+            "show_direct_to_dictation_access_point";
+    public static final String ENABLE_VOICE_WIDGET_FLAG = "enable_voice_widget";
+    public static final String ENABLE_ACTION_KEY_ON_VOICE_TOOLBAR_FLAG =
+            "enable_action_key_on_voice_toolbar";
+    public static final String GRADIENT_ANIMATION_ON_COLLAPSE_BUTTON_FLAG =
+            "gradient_animation_on_collapse_button";
+    public static final String AUTO_COLLAPSE_KEYBOARD_ON_MIC_FLAG =
+            "auto_collapse_keyboard_on_first_mic_tap";
+    public static final String ENABLE_GLOBAL_DIRECT_TO_VOICE_TOOLBAR_FLAG =
+            "enable_global_direct_to_voice_toolbar";
+
     private static final Object FLAG_CACHE_LOCK = new Object();
     private static final WeakHashMap<Object, String> LIVE_TOGGLE_FLAGS =
             new WeakHashMap<Object, String>();
@@ -100,6 +115,9 @@ public final class RamblerFlagRuntime {
     private static volatile Boolean appContextOverrideForTesting;
     private static volatile Boolean autoParallelRetryOverrideForTesting;
     private static volatile Integer maxSessionSecondsOverrideForTesting;
+    private static volatile Boolean nativeVoiceToolbarOverrideForTesting;
+    private static volatile Boolean autoCollapseOnMicOverrideForTesting;
+    private static volatile Boolean directToVoiceToolbarOverrideForTesting;
 
     private RamblerFlagRuntime() {
     }
@@ -206,6 +224,18 @@ public final class RamblerFlagRuntime {
         maxSessionSecondsOverrideForTesting = seconds;
     }
 
+    static void setNativeVoiceToolbarOverrideForTesting(Boolean enabled) {
+        nativeVoiceToolbarOverrideForTesting = enabled;
+    }
+
+    static void setAutoCollapseOnMicOverrideForTesting(Boolean enabled) {
+        autoCollapseOnMicOverrideForTesting = enabled;
+    }
+
+    static void setDirectToVoiceToolbarOverrideForTesting(Boolean enabled) {
+        directToVoiceToolbarOverrideForTesting = enabled;
+    }
+
     static void clearForTesting() {
         useDictionaryWordsOverrideForTesting = null;
         appendOnlyOverrideForTesting = null;
@@ -214,6 +244,9 @@ public final class RamblerFlagRuntime {
         appContextOverrideForTesting = null;
         autoParallelRetryOverrideForTesting = null;
         maxSessionSecondsOverrideForTesting = null;
+        nativeVoiceToolbarOverrideForTesting = null;
+        autoCollapseOnMicOverrideForTesting = null;
+        directToVoiceToolbarOverrideForTesting = null;
         activePackageName = null;
         applicationContext = null;
         cachedHandles = null;
@@ -349,6 +382,32 @@ public final class RamblerFlagRuntime {
         return RamblerEnhancementsSettings.readMaxSessionSeconds(resolveContext());
     }
 
+    public static boolean isNativeVoiceToolbarEnabled() {
+        Boolean override = nativeVoiceToolbarOverrideForTesting;
+        if (override != null) {
+            return override.booleanValue();
+        }
+        return RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(resolveContext());
+    }
+
+    public static boolean isAutoCollapseOnMicEnabled() {
+        Boolean override = autoCollapseOnMicOverrideForTesting;
+        if (override != null) {
+            return isNativeVoiceToolbarEnabled() && override.booleanValue();
+        }
+        return isNativeVoiceToolbarEnabled()
+                && RamblerEnhancementsSettings.readAutoCollapseOnMic(resolveContext());
+    }
+
+    public static boolean isDirectToVoiceToolbarEnabled() {
+        Boolean override = directToVoiceToolbarOverrideForTesting;
+        if (override != null) {
+            return isNativeVoiceToolbarEnabled() && override.booleanValue();
+        }
+        return isNativeVoiceToolbarEnabled()
+                && RamblerEnhancementsSettings.readDirectToVoiceToolbar(resolveContext());
+    }
+
     /**
      * Hook called inside Gboard's internal flag recompute method ({@code oki.x()}) right after
      * layer resolution and before equality comparison / snapshot assignment.
@@ -382,7 +441,8 @@ public final class RamblerFlagRuntime {
                         || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
                         || RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
                         || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
-                        || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS)
+                        || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
+                        || RamblerDynamicConfig.FEATURE_VOICE_ORB)
                         ? enableBoolean(rawValue)
                         : rawValue;
 
@@ -392,7 +452,8 @@ public final class RamblerFlagRuntime {
                         && !RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
                         && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
                         && !RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
-                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
+                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS
+                        && !RamblerDynamicConfig.FEATURE_VOICE_ORB) {
                     return rawValue;
                 }
                 rememberLiveFlag(flagInstance, flagName);
@@ -408,8 +469,49 @@ public final class RamblerFlagRuntime {
                                 || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
                                 || RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
                                 || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
-                                || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS)) {
+                                || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
+                                || RamblerDynamicConfig.FEATURE_VOICE_ORB)) {
                     return Long.valueOf(2L);
+                }
+                return rawValue;
+
+            case CONFIG_GLOBAL_DIRECT_TO_DICTATION_FLAG:
+            case SHOW_DIRECT_TO_DICTATION_ACCESS_POINT_FLAG:
+            case ENABLE_VOICE_WIDGET_FLAG:
+            case ENABLE_ACTION_KEY_ON_VOICE_TOOLBAR_FLAG:
+            case GRADIENT_ANIMATION_ON_COLLAPSE_BUTTON_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_VOICE_ORB
+                        && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isNativeVoiceToolbarEnabled());
+                }
+                return rawValue;
+
+            case AUTO_COLLAPSE_KEYBOARD_ON_MIC_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_VOICE_ORB
+                        && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isAutoCollapseOnMicEnabled());
+                }
+                return rawValue;
+
+            case ENABLE_GLOBAL_DIRECT_TO_VOICE_TOOLBAR_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_VOICE_ORB
+                        && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(isDirectToVoiceToolbarEnabled());
                 }
                 return rawValue;
 
@@ -441,7 +543,8 @@ public final class RamblerFlagRuntime {
                 return rawValue;
 
             case CUSTOM_INSTRUCTION_FLAG:
-                return RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                return (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                        || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC)
                         ? enableBoolean(rawValue)
                         : rawValue;
 

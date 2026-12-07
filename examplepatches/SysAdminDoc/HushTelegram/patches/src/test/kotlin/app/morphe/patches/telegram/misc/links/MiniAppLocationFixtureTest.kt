@@ -19,6 +19,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.telegram.misc.localcontrols.APP_GLOBAL_CONFIG
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_STRING_SET
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -54,9 +56,12 @@ class MiniAppLocationFixtureTest {
             val plan = context.resolveMiniAppLocation()
             assertNull("$name: ${plan.missing}", plan.missing)
             assertEquals(LocationGate.values().toSet(), plan.gates.keys)
-            // Plus Messenger's ad library has its own web view prompt, which gets Telegram's prompt gate.
-            assertEquals("$name: other web views' prompts", if (name.startsWith("plus-")) listOf(AD_LIBRARY) else emptyList(),
-                plan.pages.map { it.definingClass.substringBeforeLast('/') })
+            // Plus Messenger's ad library has its own web view prompt, which gets Telegram's prompt gate. Since 13.4.3
+            // R8 merges that chrome client out of the library's package, so it's told apart by answering the page itself.
+            assertEquals("$name: other web views' prompts", if (name.startsWith("plus-")) 1 else 0, plan.pages.size)
+            assertTrue("$name: other web views' prompts answer the page", plan.pages.all { page ->
+                !page.definingClass.startsWith("Lorg/telegram/") && page.calls(GEO_INVOKE)
+            })
             val gated = plan.gates.entries.map { it.key to it.value } + plan.pages.map { LocationGate.PROMPT to it }
             val original = gated.map { ImmutableMethod.of(it.second) }
             assertEquals("$name: no warning", emptyList<String>(), PatchLogCapture.warnings { openExternalLinksPatch.execute(context) })
@@ -273,8 +278,10 @@ class MiniAppLocationFixtureTest {
                     method.instructions().any { it.ref() == "android.intent.action.SEND" }) ||
                 isLocationHost(method) || isLaterFixListener(method)
         }
-        val kept = FixtureDex.classes(build, setOf(MC, UC))
-        assertEquals("account protection definitions", setOf(MC, UC), kept.keys)
+        // 13.4 keeps the sign-in lists in AppGlobalConfig's string-set holders.
+        val definitions = setOf(MC, UC, APP_GLOBAL_CONFIG, CONFIG_STRING_SET)
+        val kept = FixtureDex.classes(build, definitions)
+        assertEquals("account protection definitions", definitions, kept.keys)
         // Plus Messenger's ad library brings a fourth: its own web view prompt.
         assertEquals("${build.name}: the manager, the prompt and its dialog", if (build.name.startsWith("plus-")) 4 else 3,
             hosts.count { cls -> cls.methods.any(::isLocationHost) })
@@ -351,7 +358,6 @@ class MiniAppLocationFixtureTest {
         const val MC = "Lorg/telegram/messenger/MessagesController;"
         const val UC = "Lorg/telegram/messenger/UserConfig;"
         const val LISTENER = "Landroid/location/LocationListener;"
-        const val AD_LIBRARY = "Lcom/google/android/gms/internal/ads"
         const val CLIENT = "Lhush/WebClient;"
         const val CLIENT_DIALOG = "Lhush/WebClientDialog;"
         const val PARENT = "Lhush/ListenerParent;"

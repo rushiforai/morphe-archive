@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches-ignore:
       - main
@@ -21,7 +22,10 @@ concurrency:
 jobs:
   verify:
     name: Test & Verify Android Compatibility
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.pull_request.base.ref == 'main' || github.event.pull_request.head.repo.full_name != github.repository
+    permissions:
+      contents: read
+      packages: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -34,7 +38,22 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
+      # Pre-warm Gradle plugins from GitHub Packages with retry so transient registry
+      # 5xx/429 blips do not fail CI before tests run.
+      - name: Pre-warm Gradle plugins
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew help --no-daemon && exit 0
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle plugin resolution failed (attempt $attempt/3), retrying in 10s..."
+            sleep 10
+          done
+
       - name: Run unit tests, Android API check, and extension build
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:test :patches:checkAndroidApi :extensions:extension:assembleRelease --no-daemon

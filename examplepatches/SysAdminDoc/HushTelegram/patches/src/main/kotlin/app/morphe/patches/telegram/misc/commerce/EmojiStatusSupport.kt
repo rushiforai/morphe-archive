@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.telegram.misc.commerce
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels as rawAddInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions as rawAddInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction as rawReplaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -174,7 +174,7 @@ private fun BytecodePatchContext.swap(
         null, null, getter.implementation))
     val wrapper = ImmutableMethod(owner.type, getter.name, getter.parameters, getter.returnType, getter.accessFlags,
         getter.annotations, getter.hiddenApiRestrictions, MutableMethodImplementation(registers))
-        .toMutable().apply { rawAddInstructionsWithLabels(0, smali) }
+        .toMutable().apply { rawAddInstructions(0, smali) }
     val refusals = refusedByVerifier(wrapper, { tgClassDefByOrNull(it)?.superclass },
         { tgClassDefByOrNull(it)?.let { found -> AccessFlags.INTERFACE.isSet(found.accessFlags) } })
     if (refusals.isNotEmpty()) throw PatchException("$getter would fail Android's verifier: ${refusals.joinToString("; ")}")

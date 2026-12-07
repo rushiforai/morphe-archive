@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.1** (`main`) · **38 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.0** (`main`) · **39 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -14,7 +14,7 @@
 | **Account sheet cleanup** | Removes the "More from this app" label from the account sheet, and keeps the sheet open when you come back from Settings or Customization or tap "Your profile", instead of dropping back to the map. |
 | **Add microG-RE support** | Builds microG Maps, a separate app that signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support. |
 | **Add original microG support** | Signs in through original microG on ROMs with signature spoofing. Keeps Maps' own package name; allow signature spoofing for it. |
-| **Android Auto Car App Library** | Adds a Car App Library service so Android Auto lists Maps as a navigation app and shows Maps' own car UI on it, with Waze Mod and xADAS overlays. Off by default. |
+| **Android Auto Car App Library** | Adds a Car App Library service so Android Auto lists Maps as a navigation app and shows Maps' own car UI on it. Sends directions to supported vehicle displays. Adds speed and alert overlays from Waze Mod, the stock VIETMAP LIVE 3.4.3 widget, or WYN, plus xADAS distance on Android Auto. Off by default. |
 | **Any media app** | Navigation's Default media app (Settings &gt; Navigation) offers every music and podcast app that works with Android Auto, such as Poweramp, also where Google switches media controls off. YouTube Music and Spotify only connect to Google's own Maps. |
 | **Better offline maps** | Reworks the offline area picker: zooming out really selects more instead of being shrunk to Google's size cap, the box can be resized by dragging its edges and corners, a large area is split into several downloads whose true total size is shown, and areas already downloaded are drawn on the map. Can be turned off on the Customization screen. |
 | **Black theme** | AMOLED-black theme. Pins Maps' own dark mode and its separate navigation colour scheme, and remaps colour resources, drawable fills and draw-time paints so no surface is left grey. |
@@ -44,19 +44,6 @@
 
 ---
 
-## VIETMAP LIVE (vn.vietmap.live)
-
-**Supported versions:** `3.4.5`
-
-| Patch | Details |
-|---|---|
-| **VIETMAP LIVE Cache Floating Alert Icons** | Reuses decoded alert icons across updates and layouts of the phone's floating window. Vietmap Live Pro or Plus account required. |
-| **VIETMAP LIVE Hide Floating Promotions** | Hides the floating product promotion buttons on VIETMAP LIVE's phone screen. Vietmap Live Pro or Plus account required. |
-| **VIETMAP LIVE Reduce Telemetry** | Deactivates Firebase Analytics, turns off automatic Crashlytics reports and Meta App Events by default, removes advertising ID permissions, and drops AppsFlyer in-app event logging. Vietmap Live Pro or Plus account required. |
-| **VIETMAP LIVE Share Alerts** | Shares the phone's driving alerts with Maps Mod after the user accepts the notice and grants access. Vietmap Live Pro or Plus account required. |
-
----
-
 ## Waze (com.waze)
 
 **Supported versions:** `5.27.90.900`
@@ -66,5 +53,19 @@
 | **Add microG-RE support for Waze** | Signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore) instead of Google Play services. Not for root installs; for original microG, use Add original microG support for Waze. |
 | **Add original microG support for Waze** | Signs in through original microG on ROMs with signature spoofing. Keeps Waze's own package name; allow signature spoofing for it. |
 | **Waze Mod** | Adds the Waze Mod to Waze: its alert lists, speed signs, HUD link, settings and more. |
+
+---
+
+## WYN (com.wynauto.wyn)
+
+**Supported versions:** `2.3.0`
+
+| Patch | Details |
+|---|---|
+| **Add microG-RE support for WYN** | Uses official MicroG-RE for Google sign-in, location and Firebase push. Requires MicroG-RE 7.4.0 or newer signed by Morphe. |
+| **Add original microG support for WYN** | Uses system microG on ROMs that permit signature spoofing for WYN. Keeps the com.wynauto.wyn package name. |
+| **WYN Allow Mock GPS** | Lets WYN process Android mock GPS fixes for route and alert testing. |
+| **WYN No Ads** | Stops Google Mobile Ads and AppLovin ad requests. Rewarded ads are unavailable. |
+| **WYN Share Alerts** | Shares WYN's speed, speed limit and road alerts from its floating window or Android Auto with Maps Mod after permission is granted. |
 
 ---

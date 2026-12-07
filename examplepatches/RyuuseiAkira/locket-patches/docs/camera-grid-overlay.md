@@ -14,8 +14,9 @@ Guarded live behind `LocketPatchesSettings.isActive("camera_grid_overlay")`:
 2. **Collapsible `^` Viewfinder Drawer (`MainActivity.dispatchTouchEvent`):** Renders a compact `34dp × 34dp` `^` drawer pill in the bottom-right corner (`right: 24dp, bottom: 17dp`, aligned with the Photo/Video bar and below the Zoom pill) with a gold indicator dot when Grid or Timer is active. Tapping `^` expands a frosted vertical capsule upward listing every enabled custom viewfinder icon (Grid, Timer, etc.); tapping `v` or anywhere outside collapses it without consuming viewfinder taps:
    - **Grid tap:** toggles grid lines ON/OFF live without triggering tap-to-focus or double-tap camera flip.
    - **Grid hold (`450 ms`):** cycles grid style (`3×3 → 4×4 → Golden → Crosshair`) live.
-3. **Safe Lifecycle Reverse (`HybridPreviewViewManager.onDropViewInstance`):** Detaches the overlay drawable and removes the layout listener when React Native drops the camera view.
-4. **Zero Photo Contamination:** Drawing inside `ViewOverlay` survives CameraX `removeAllViews()` re-initialization and is excluded from captured photos, `getBitmap()`, and `PixelCopy`.
+3. **Automatic Capture-Stage Hiding (`Home` `captureStage` `useEffect` → `LocketBridgeDispatcher` `locket:camera:0|1|2`):** Automatically collapses and hides the `^` arrow drawer whenever an image or video is captured, picked from the gallery, processing, previewing, sending, or actively recording (keeping composition grid lines visible during video recording and hiding both drawer and grid over any selected/captured photo or video).
+4. **Safe Lifecycle Reverse (`HybridPreviewViewManager.onDropViewInstance`):** Detaches the overlay drawable, removes the layout listener, and resets capture-stage state when React Native drops the camera view.
+5. **Zero Photo Contamination:** Drawing inside `ViewOverlay` survives CameraX `removeAllViews()` re-initialization and is excluded from captured photos, `getBitmap()`, and `PixelCopy`.
 
 ## Options
 

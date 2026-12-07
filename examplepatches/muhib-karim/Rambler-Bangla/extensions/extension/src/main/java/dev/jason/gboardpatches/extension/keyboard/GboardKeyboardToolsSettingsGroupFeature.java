@@ -42,6 +42,7 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
                         new GboardTopRowSwipeSettingsFeature(context),
+                        new GboardRowSwipeUndoSettingsFeature(context),
                         new GboardManualIncognitoSettingsFeature(context),
                         new GboardLongPressQuickActionsSettingsFeature(context),
                         new GboardEditingAccessPointsSettingsFeature(context),

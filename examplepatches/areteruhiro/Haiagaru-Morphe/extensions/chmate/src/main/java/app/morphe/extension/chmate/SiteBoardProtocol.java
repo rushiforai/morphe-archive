@@ -115,11 +115,14 @@ final class SiteBoardProtocol {
     private static final Safelist SAFE=new Safelist().addTags("a","br","b","strong","i","em","s","del","blockquote","p","span")
             .addAttributes("a","href").addProtocols("a","href","http","https");
     static List<Topic> topics(Board board,String html)throws IOException{
-        ArrayList<Topic> out=new ArrayList<>();
         if(board.kind.equals("animanch")){
+            ArrayList<Topic> out=new ArrayList<>();
             for(AnimanchProtocol.Topic t:AnimanchProtocol.catalogue(html))out.add(new Topic(t.id,t.title,t.replies));return out;
         }
-        Document doc=Jsoup.parse(html,board.indexUrl());LinkedHashMap<String,Topic> unique=new LinkedHashMap<>();
+        return topics(board,Jsoup.parse(html,board.indexUrl()));
+    }
+    static List<Topic> topics(Board board,Document doc)throws IOException{
+        LinkedHashMap<String,Topic> unique=new LinkedHashMap<>();
         if(board.kind.equals("futaba")){
             for(Element cell:doc.select("#cattable td")){
                 Element link=cell.selectFirst("a[href]");if(link==null)continue;
@@ -152,12 +155,14 @@ final class SiteBoardProtocol {
             }
             throw new IOException("対応するスレ一覧がありません（認証・一覧形式を確認してください）");
         }
-        out.addAll(unique.values());return out;
+        return new ArrayList<>(unique.values());
     }
     private static final Pattern OFFER_COUNT=Pattern.compile("^(?:(?:(?:[0-9]{4}/)?[0-9]{1,2}/[0-9]{1,2}\\s+[0-9]{1,2}:[0-9]{2}|[0-9]{1,4}(?:秒|分|時間|日)前|たった今)\\s*)?[（(]\\s*([0-9]{1,6}|[0-9]{1,3}(?:,[0-9]{3}){1,2})\\s*件\\s*[）)]$");
     static String webDestination(Board board,String html){
-        if(!board.kind.equals("bakusai"))return null;
-        Element listing=Jsoup.parse(html,board.url).selectFirst(".thr_list #thr_list3");
+        return board.kind.equals("bakusai")?webDestination(board,Jsoup.parse(html,board.url)):null;
+    }
+    static String webDestination(Board board,Document doc){
+        Element listing=doc.selectFirst(".thr_list #thr_list3");
         if(listing==null)return null;
         boolean warning=false;
         for(Element link:listing.select("a[href]")){

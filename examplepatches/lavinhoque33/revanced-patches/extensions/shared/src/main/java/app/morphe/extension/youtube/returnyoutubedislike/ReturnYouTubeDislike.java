@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -148,6 +149,12 @@ public class ReturnYouTubeDislike {
      */
     @GuardedBy("ReturnYouTubeDislike.class")
     private static NumberFormat dislikePercentageFormatter;
+
+    /**
+     * For formatting dislikes as a full count with grouping.
+     */
+    @GuardedBy("ReturnYouTubeDislike.class")
+    private static NumberFormat fullCountFormatter;
 
     // Used for segmented dislike spans in Litho regular player.
     public static final Rect leftSeparatorBounds;
@@ -380,6 +387,51 @@ public class ReturnYouTubeDislike {
     }
 
     /**
+     * @return The full dislike count with grouping (such as 12,345), or the percentage if dislikes are shown
+     *         as a percentage. Null if the fetch has not completed or it failed, so no count is made up.
+     */
+    @Nullable
+    public String getFormattedDislikesFullCount() {
+        RYDVoteData voteData = fetchedVotes;
+        if (voteData == null) {
+            return null;
+        }
+
+        return Settings.RYD_DISLIKE_PERCENTAGE.get()
+                ? formatDislikePercentage(voteData.getDislikePercentage())
+                : formatFullCount(voteData.getDislikeCount());
+    }
+
+    private static String formatFullCount(long count) {
+        if (isSDKAbove(24)) {
+            synchronized (ReturnYouTubeDislike.class) { // Number formatter is not thread safe.
+                if (fullCountFormatter == null) {
+                    Locale locale = Locale.getDefault();
+                    fullCountFormatter = NumberFormat.getIntegerInstance(locale);
+                    useEnglishDigits(fullCountFormatter, locale);
+                }
+                return fullCountFormatter.format(count);
+            }
+        }
+
+        // Will never be reached, as the oldest supported YouTube app requires Android N or greater.
+        return String.valueOf(count);
+    }
+
+    /**
+     * YouTube disregards locale specific number characters and instead shows English number characters
+     * everywhere. To use the same behavior, override the digit characters to use English
+     * so languages such as Arabic will show "1.234" instead of the native "۱,۲۳٤".
+     */
+    private static void useEnglishDigits(NumberFormat formatter, Locale locale) {
+        if (isSDKAbove(28) && formatter instanceof DecimalFormat decimalFormat) {
+            DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
+            symbols.setDigitStrings(DecimalFormatSymbols.getInstance(Locale.ENGLISH).getDigitStrings());
+            decimalFormat.setDecimalFormatSymbols(symbols);
+        }
+    }
+
+    /**
      * Formats a raw number count to a localized short string (e.g. 5.5M or 5,5 млн.).
      * <p>
      * Sets the rounding mode of the formatter to {@link android.icu.math.BigDecimal#ROUND_HALF_UP}
@@ -399,15 +451,7 @@ public class ReturnYouTubeDislike {
                      dislikeCountFormatter = CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT);
                      dislikeCountFormatter.setRoundingMode(android.icu.math.BigDecimal.ROUND_HALF_UP);
 
-                    // YouTube disregards locale specific number characters
-                    // and instead shows English number characters everywhere.
-                    // To use the same behavior, override the digit characters to use English
-                    // so languages such as Arabic will show "1.234" instead of the native "۱,۲۳٤"
-                    if (isSDKAbove(28)) {
-                        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
-                        symbols.setDigitStrings(DecimalFormatSymbols.getInstance(Locale.ENGLISH).getDigitStrings());
-                        dislikeCountFormatter.setDecimalFormatSymbols(symbols);
-                    }
+                    useEnglishDigits(dislikeCountFormatter, locale);
                 }
                 return dislikeCountFormatter.format(dislikeCount);
             }
@@ -461,12 +505,7 @@ public class ReturnYouTubeDislike {
                     Locale locale = Locale.getDefault();
                     dislikePercentageFormatter = NumberFormat.getPercentInstance(locale);
 
-                    // Want to set the digit strings, and the simplest way is to cast to the implementation NumberFormat returns.
-                    if (isSDKAbove(28) && dislikePercentageFormatter instanceof DecimalFormat decimalFormat) {
-                        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
-                        symbols.setDigitStrings(DecimalFormatSymbols.getInstance(Locale.ENGLISH).getDigitStrings());
-                        decimalFormat.setDecimalFormatSymbols(symbols);
-                    }
+                    useEnglishDigits(dislikePercentageFormatter, locale);
                 }
                 if (dislikePercentage >= 0.01) { // at least 1%
                     dislikePercentageFormatter.setMaximumFractionDigits(0); // show only whole percentage points

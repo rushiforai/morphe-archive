@@ -1,0 +1,92 @@
+// patches/src/test/kotlin/app/zaxor/patches/maps/MapsExtensionSyncTest.kt
+// Kotlin / kotlin.test + JUnit 5 (JVM 11) / Contract sync, non-root & bridge verification for Google Maps patch suite
+
+package app.zaxor.patches.maps
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class MapsExtensionSyncTest {
+
+    @Test
+    fun `Maps extension and patches are strictly non-root and free of shell exec or DRM bypasses`() {
+        val repoRoot = checkNotNull(locateRepoRoot()) {
+            "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
+        }
+        val extRoot = File(repoRoot, "extensions/maps/src/main/java")
+        val patchesRoot = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
+
+        val forbiddenTokens = listOf(
+            "su -c",
+            "/system/bin/su",
+            "Runtime.getRuntime().exec",
+            "ProcessBuilder(\"su\"",
+            "libmagisk",
+            "XposedBridge",
+        )
+
+        val javaFiles = extRoot.walkTopDown().filter { it.isFile && it.extension == "java" }.toList()
+        val ktFiles = patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        assertTrue(javaFiles.size >= 45, "Expected >= 45 Maps Java extension files, found ${javaFiles.size}")
+        assertTrue(ktFiles.size >= 90, "Expected >= 90 Maps Kotlin patch files, found ${ktFiles.size}")
+
+        for (file in javaFiles + ktFiles) {
+            val content = file.readText()
+            for (token in forbiddenTokens) {
+                assertFalse(
+                    content.contains(token),
+                    "Forbidden root/exec token '$token' found in ${file.name}",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `every Wave C and core DEX bridge method exists in Maps Java extension`() {
+        val repoRoot = checkNotNull(locateRepoRoot())
+        val extRoot = File(repoRoot, "extensions/maps/src/main/java/app/zaxor/extension/maps")
+        val uiRoot = File(repoRoot, "extensions/maps/src/main/java/org/ungoogled/ui")
+
+        val expectedMapsBridges = mapOf(
+            "ZaxorMapsPrefs.java" to listOf(
+                "compassRadarPatched()",
+                "cockpitNightVisionPatched()",
+                "gpxWaypointImporterPatched()",
+                "drivingProfilesPatched()",
+                "appLockPatched()",
+                "installerSpoofPatched()",
+            ),
+            "MapsAppLock.java" to listOf("onResume(Activity", "onActivityResult(Activity", "BiometricPrompt"),
+            "MapsVirtualLocation.java" to listOf("getLastKnownLocation(LocationManager", "transform(Location", "TRANSFORMED_FIXES"),
+            "MapsInstallerSpoof.java" to listOf("getInstallerPackageName(PackageManager", "getInstallSourceInfo(PackageManager"),
+            "MapsScreenComfort.java" to listOf("dimmerColorForMode(int", "evaluateTunnelDark(float", "apply(Activity"),
+            "MapsCompassRadar.java" to listOf("cardinalLabel(float", "bearingDegrees(double", "distanceMeters(double", "showDialog("),
+            "MapsGpxImporter.java" to listOf("parseWaypoints(String", "showImportDialog("),
+        )
+        for ((rel, sigs) in expectedMapsBridges) {
+            val f = File(extRoot, rel)
+            assertTrue(f.isFile, "Missing Maps extension file: $rel")
+            val text = f.readText()
+            for (s in sigs) {
+                assertTrue(text.contains(s), "Missing '$s' in $rel")
+            }
+        }
+
+        val resText = File(uiRoot, "Res.java").readText()
+        assertTrue(resText.contains("resolve(Context"), "Res.java missing dynamic resolve helper")
+        assertTrue(resText.contains("applySystemBarAppearance(Activity"), "Res.java missing light/dark system bar helper")
+    }
+
+    private fun locateRepoRoot(): File? {
+        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        while (dir != null) {
+            if (File(dir, "settings.gradle.kts").isFile && File(dir, "extensions/maps").isDirectory) {
+                return dir
+            }
+            dir = dir.parentFile
+        }
+        return null
+    }
+}

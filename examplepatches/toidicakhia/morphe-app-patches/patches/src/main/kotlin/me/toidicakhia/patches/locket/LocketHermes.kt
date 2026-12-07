@@ -249,6 +249,7 @@ internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopyAtHeader(
     highestReadCacheIndex: Int,
     label: String,
     frameSize: Int? = null,
+    environmentSize: Int? = null,
     clearOriginal: Boolean = true
 ): ByteArray {
     if (replacement.size > 0x7FFF) {
@@ -286,6 +287,14 @@ internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopyAtHeader(
             headerOffset + 8,
             (frameWord and 0x01FFFFFF) or (frameSize shl 25)
         )
+    }
+
+    // Byte 12 of a Hermes 96 function header is the environment size.
+    if (environmentSize != null) {
+        if (environmentSize !in 0..0xFF) {
+            throw PatchException("Environment size $environmentSize for $label is invalid.")
+        }
+        patched[headerOffset + 12] = environmentSize.toByte()
     }
 
     // Byte 13 of a Hermes 96 function header is highestReadCacheIndex.

@@ -128,7 +128,7 @@ public final class OpenById {
     private static final class TelegramTables implements Tables {
         @Override public void post(int account, Runnable work) throws ReflectiveOperationException {
             Object storage = storage(account);
-            Object queue = HostNames.method(storage.getClass(), "getStorageQueue").invoke(storage);
+            Object queue = HostNames.getterOrField(storage, "getStorageQueue", "storageQueue");
             if (queue == null) throw new IllegalStateException("no storage queue");
             Object accepted = HostNames.method(queue.getClass(), "postRunnable", Runnable.class).invoke(queue, work);
             if (Boolean.FALSE.equals(accepted)) throw new IllegalStateException("the storage queue took no work");

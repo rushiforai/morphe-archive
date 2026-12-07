@@ -8,6 +8,7 @@ import android.widget.Toast;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -18,6 +19,9 @@ public final class NotificationEntry {
     private static final String RECEIPT = "org.classicbudget.patch.RECEIPT_ID";
     private static final String BUDGET = "org.classicbudget.patch.RECEIPT_BUDGET";
     private static final int SUGGEST_DIRECTION_FROM_CATEGORY = 0x400;
+    /** Native "payee not chosen yet" bit: while set, a nearby payee place replaces the payee and the save stores the
+     *  phone's location as the payee's place (TxnEntryActivity.f, a(Location)). */
+    private static final int SUGGEST_PAYEE_FROM_PLACE = 0x200;
     private static final Set<String> saving = new HashSet<>();
 
     private NotificationEntry() { }
@@ -31,12 +35,76 @@ public final class NotificationEntry {
                 message(activity, tr("This transaction is already in this budget.", "Ta operacja została już dodana do tego budżetu."));
                 return;
             }
-            Intent editor = new Intent().setClassName(activity.getPackageName(), EDITOR)
-                .putExtra(RECEIPT, entry.id).putExtra(BUDGET, store.key);
-            activity.startActivity(editor);
+            Due due = schedule(store, entry);
+            if (due != null) {
+                offerSchedule(activity, store, entry, due);
+                return;
+            }
+            openEditor(activity, store, entry);
         } catch (Exception failure) {
             message(activity, error(failure));
         }
+    }
+
+    private static void openEditor(Activity activity, BankImportStore store, MerchantNames.Seen entry) {
+        Intent editor = new Intent().setClassName(activity.getPackageName(), EDITOR)
+            .putExtra(RECEIPT, entry.id).putExtra(BUDGET, store.key);
+        activity.startActivity(editor);
+    }
+
+    /**
+     * A notification about a payment the budget already has as a scheduled transaction (rent, a subscription, a
+     * loan) would become a second entry next to the one the scheduler adds on its date. Only one candidate on the
+     * mapped account is offered; with none or several the editor opens as before.
+     */
+    private static final class Due {
+        final BankImportCore.Scheduled schedule;
+        final long accountId;
+        Due(BankImportCore.Scheduled schedule, long accountId) { this.schedule = schedule; this.accountId = accountId; }
+    }
+
+    private static Due schedule(BankImportStore store, MerchantNames.Seen entry) {
+        try {
+            BankImportStore.Account account = NotificationRules.account(store, entry);
+            if (account == null) return null;
+            long units = store.units(entry.amount, entry.currency);
+            List<BankImportCore.Scheduled> found = BankImportCore.alertSchedules(store.scheduled(account.id),
+                entry.inflow ? units : -units, entry.date);
+            if (found.size() != 1) return null;
+            return new Due(found.get(0), account.id);
+        } catch (Exception unreadable) {
+            // The schedule is only a hint: without it the notification opens in the editor as before.
+            return null;
+        }
+    }
+
+    private static void offerSchedule(Activity activity, BankImportStore store, MerchantNames.Seen entry, Due due) {
+        BankImportCore.Scheduled s = due.schedule;
+        String name = s.payee == null || s.payee.isEmpty() ? tr("(no payee)", "(bez płatnika)") : s.payee;
+        String text = tr("The budget has a scheduled transaction with this amount: ", "W budżecie jest zaplanowana transakcja na tę kwotę: ")
+            + name + " · " + NotificationReviewActivity.amount(entry) + " · " + s.date + "\n\n"
+            + tr("Enter it now with the date of the notification. The scheduler will not add it again; the next one stays scheduled.",
+                "Wprowadź ją teraz z datą powiadomienia. Harmonogram nie doda jej drugi raz; kolejna zostaje zaplanowana.");
+        new AlertDialog.Builder(activity)
+            .setTitle(tr("Scheduled transaction", "Transakcja zaplanowana"))
+            .setMessage(text)
+            .setPositiveButton(tr("Enter scheduled", "Wprowadź zaplanowaną"), (d, w) -> {
+                try {
+                    // The budget may have changed while the question was open: write only to the same one.
+                    BankImportStore now = BankImportStore.open(activity);
+                    if (!now.key.equals(store.key)) throw new EnableBankingCore.BankException(tr("Another budget is open now. Open the transaction again.", "Otwarty jest już inny budżet. Otwórz transakcję ponownie."));
+                    if (alreadySaved(now, entry.id)) throw new EnableBankingCore.BankException(tr("This transaction is already in this budget.", "Ta operacja została już dodana do tego budżetu."));
+                    now.enterScheduledFromAlert(s, due.accountId, entry.date, marker(entry.id));
+                    MerchantStore.markReviewed(activity, entry.id);
+                    Toast.makeText(activity, tr("Entered from the schedule.", "Wprowadzono z harmonogramu."), Toast.LENGTH_LONG).show();
+                } catch (Exception failure) {
+                    android.util.Log.w("ClassicBudgetPlus", "enter scheduled from a notification", failure);
+                    message(activity, error(failure));
+                }
+            })
+            .setNeutralButton(tr("Add as new", "Dodaj jako nową"), (d, w) -> openEditor(activity, store, entry))
+            .setNegativeButton(tr("Cancel", "Anuluj"), null)
+            .show();
     }
 
     /** Called after the original editor binds the budget and before it creates the entry view. */
@@ -68,6 +136,16 @@ public final class NotificationEntry {
             PayeeRules.Rule rule = PayeeRules.find(entry.name, RuleDialog.load(activity));
             String payee = BankImportCore.safePayee(rule == null ? entry.name : rule.payee);
             BankImportStore.call(state, "b", new Class<?>[] {String.class}, payee);
+            // The notification names the payee, as if the person had chosen it: a payee place near the phone must not
+            // replace it (check28: a shop saved here earlier took over a notification from another shop).
+            Field payeeSuggestible = activity.getClass().getDeclaredField("x");
+            payeeSuggestible.setAccessible(true);
+            payeeSuggestible.setInt(activity, payeeSuggestible.getInt(activity) & ~SUGGEST_PAYEE_FROM_PLACE);
+            // Without the bit the editor keeps no location either, so the save does not store where the phone is now
+            // as the shop's place (the notification may be an online payment reviewed at home).
+            Field location = activity.getClass().getDeclaredField("r");
+            location.setAccessible(true);
+            location.set(activity, null);
             BankImportStore.call(state, "a", new Class<?>[] {int.class}, 0);
             BankImportStore.Account account = NotificationRules.account(store, entry);
             // The native setter keeps the explicitly mapped account or leaves the field for manual selection.

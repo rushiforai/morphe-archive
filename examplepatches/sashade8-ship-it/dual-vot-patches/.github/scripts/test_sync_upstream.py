@@ -99,15 +99,84 @@ class SyncUpstreamTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
                 sync_upstream.merge_streaming_data_request_dev2508(invalid)
 
-    def test_stable240_resolvers_reject_unknown_blob_at_each_stage(self):
+    def test_dev2602_playback_counter_excludes_direct_audio_and_downloads(self):
+        source = (
+            "        if (!isDownload) playbackFetchesInProgress.incrementAndGet();\n"
+            "        this.future = Utils.submitOnBackgroundThread(() -> {\n"
+            "<<<<<<< HEAD\n"
+            "            if (!isDownload && !directStreamsOnly) passFetchGate(videoId);\n"
+            "            return fetch(resolveVideoIdToFetch(videoId), playerHeaders,\n"
+            "                    includeVideoDetails, clientOrder, isDownload, directStreamsOnly);\n"
+            "=======\n"
+            "            try {\n"
+            "                if (!isDownload) passFetchGate(videoId);\n"
+            "                return fetch(resolveVideoIdToFetch(videoId), playerHeaders, includeVideoDetails,\n"
+            "                        clientOrder, isDownload);\n"
+            "            } finally {\n"
+            "                if (!isDownload) playbackFetchesInProgress.decrementAndGet();\n"
+            "            }\n"
+            ">>>>>>> v2.6.0-dev.2\n"
+            "        });\n"
+        )
+        merge = sync_upstream.merge_streaming_data_request_dev2602
+        self.assertEqual(
+            merge(source),
+            "        final boolean isPlaybackFetch = !isDownload && !directStreamsOnly;\n"
+            "        if (isPlaybackFetch) playbackFetchesInProgress.incrementAndGet();\n"
+            "        this.future = Utils.submitOnBackgroundThread(() -> {\n"
+            "            try {\n"
+            "                if (isPlaybackFetch) passFetchGate(videoId);\n"
+            "                return fetch(resolveVideoIdToFetch(videoId), playerHeaders, includeVideoDetails,\n"
+            "                        clientOrder, isDownload, directStreamsOnly);\n"
+            "            } finally {\n"
+            "                if (isPlaybackFetch) playbackFetchesInProgress.decrementAndGet();\n"
+            "            }\n"
+            "        });\n",
+        )
+        for invalid in (
+            source.replace("incrementAndGet", "getAndIncrement"),
+            source.replace("decrementAndGet", "getAndDecrement"),
+            source.replace("directStreamsOnly);", "false);"),
+            source + source,
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                merge(invalid)
+
+    def test_dev2602_patch_build_keeps_both_imports_and_metadata(self):
+        dual_import = "import java.util.Properties\n"
+        zopfli_imports = (
+            "import com.googlecode.pngtastic.core.processing.zopfli.Options as ZopfliOptions\n"
+            "import com.googlecode.pngtastic.core.processing.zopfli.Zopfli\n"
+        )
+        conflict = "<<<<<<< HEAD\n" + dual_import + "=======\n" + zopfli_imports + ">>>>>>> v2.6.0-dev.2\n"
+        after = (
+            'val dualVoTIdentity = providers.fileContents(layout.projectDirectory.file("dual-vot.properties"))\n'
+            'val zopfliIterations = providers.gradleProperty("zopfliIterations").map(String::toInt)\n'
+        )
+        merge = sync_upstream.merge_dev2602_patch_build
+        self.assertEqual(merge(conflict + after), dual_import + zopfli_imports + after)
+        for invalid in (
+            conflict.replace("java.util.Properties", "java.util.Map"),
+            conflict.replace("ZopfliOptions", "OtherOptions"),
+            conflict + conflict,
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                merge(invalid)
+
+    def test_reviewed_resolvers_reject_unknown_blob_at_each_stage(self):
         for path, expected, resolve in (
             (sync_upstream.STREAMING_DATA_REQUEST_PATH,
              sync_upstream.STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS,
              sync_upstream.resolve_streaming_data_request_conflict),
+            (sync_upstream.STREAMING_DATA_REQUEST_PATH,
+             sync_upstream.STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
+             sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.STABLE240_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.resolve_dev2411_settings_conflict),
             (sync_upstream.DEV247_PATCH_BUILD_PATH, sync_upstream.STABLE240_PATCH_BUILD_CONFLICT_BLOBS,
-             sync_upstream.resolve_dev247_patch_build_conflict),
+             sync_upstream.resolve_patch_build_conflict),
+            (sync_upstream.DEV247_PATCH_BUILD_PATH, sync_upstream.DEV2602_PATCH_BUILD_CONFLICT_BLOBS,
+             sync_upstream.resolve_patch_build_conflict),
             (sync_upstream.DUAL_YANDEX_ARRAYS_PATH, sync_upstream.STABLE240_ARRAYS_CONFLICT_BLOBS,
              sync_upstream.resolve_dual_yandex_arrays_conflict),
         ):
@@ -841,7 +910,7 @@ class SyncUpstreamTests(unittest.TestCase):
                 mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
                 mock.patch.object(sync_upstream, "run") as run,
             ):
-                sync_upstream.resolve_dev247_patch_build_conflict()
+                sync_upstream.resolve_patch_build_conflict()
                 run.assert_not_called()
 
     def test_dev210_test_dependencies_keep_alias_and_test_only_kotlin(self):

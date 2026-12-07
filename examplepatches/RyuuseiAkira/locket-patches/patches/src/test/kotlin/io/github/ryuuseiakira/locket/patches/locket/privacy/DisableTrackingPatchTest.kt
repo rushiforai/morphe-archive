@@ -5,7 +5,9 @@ package io.github.ryuuseiakira.locket.patches.locket.privacy
 
 import app.morphe.patcher.xml.XmlElement
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
+import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.setOrAppendMetaData
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -19,8 +21,10 @@ class DisableTrackingPatchTest {
         assertEquals(1, disableTrackingPatch.compatibility?.size)
         val compat = disableTrackingPatch.compatibility?.single()
         assertEquals("com.locket.Locket", compat?.packageName)
+        assertTrue(compat?.targets?.any { it.version == "1.247.1" } == true)
         assertTrue(compat?.targets?.any { it.version == "1.247.3" } == true)
         assertTrue(spoofSignaturePatch in disableTrackingPatch.dependencies)
+        assertTrue(locketSettingsMenuPatch in disableTrackingPatch.dependencies)
     }
 
     @Test
@@ -94,6 +98,45 @@ class DisableTrackingPatchTest {
             assertEquals(expectedValue, metaByName[name])
         }
         assertEquals(1, application.children("meta-data").count { it.attribute("android:name") == "firebase_analytics_collection_enabled" })
+    }
+
+    @Test
+    fun `native analytics helper guards init with isActive and null-checks SDK fields on void virtual methods`() {
+        val repoRoot = checkNotNull(locateRepoRoot()) {
+            "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
+        }
+        val patchSource = File(
+            repoRoot,
+            "patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/locket/privacy/DisableTrackingPatch.kt",
+        ).readText()
+
+        assertTrue(
+            patchSource.contains("->isActive(Ljava/lang/String;)Z") &&
+                patchSource.contains(":cond_allow_tracking_init"),
+            "helperInitMethod must guard early return behind isActive(DISABLE_TRACKING) to avoid Master Pause cold-start NPE.",
+        )
+        assertTrue(
+            patchSource.contains("if-nez v0, :cond_sdk_ready_") &&
+                patchSource.contains("localRegisterCount() in 1..15"),
+            "helperClassDef void virtual methods must null-check reference SDK fields before guardVoidEarly.",
+        )
+    }
+
+    private fun locateRepoRoot(): File? {
+        var dir: File? = File(System.getProperty("user.dir")).canonicalFile
+        repeat(4) {
+            if (dir != null) {
+                if (File(dir, "patches/src/main/kotlin").isDirectory) {
+                    return dir
+                }
+                val nested = File(dir, "locket-patches")
+                if (File(nested, "patches/src/main/kotlin").isDirectory) {
+                    return nested
+                }
+            }
+            dir = dir?.parentFile
+        }
+        return null
     }
 
     private class TestXmlElement(

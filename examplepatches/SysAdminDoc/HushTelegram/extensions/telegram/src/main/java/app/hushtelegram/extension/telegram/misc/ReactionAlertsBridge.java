@@ -105,14 +105,14 @@ final class ReactionAlertsBridge implements ReactionAlerts.Source {
     }
 
     @Override public void post(Runnable work) throws Exception {
-        Object queue = call(storage, "getStorageQueue");
+        Object queue = HostNames.getterOrField(storage, "getStorageQueue", "storageQueue");
         Object accepted = method(queue.getClass(), "postRunnable", Runnable.class).invoke(queue, work);
         if (Boolean.FALSE.equals(accepted)) throw new IllegalStateException("the storage queue took no work");
     }
 
     @Override public ReactionAlerts.Stored stored(long dialog, int id) throws Exception {
         String sql = "SELECT out, data FROM messages_v2 WHERE mid = " + id + " AND uid = " + dialog;
-        Object database = call(storage, "getDatabase");
+        Object database = HostNames.getterOrField(storage, "getDatabase", "database");
         Object cursor = method(database.getClass(), "queryFinalized", String.class, Object[].class).invoke(database, sql, new Object[0]);
         try {
             Class<?> type = cursor.getClass();

@@ -1,0 +1,218 @@
+package dev.mozkey.bridge;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Mozkey's settings: what the settings screen shows and how each one reaches its target.
+ *
+ * An engine setting is keyed by its Mozc config field name (dots reach into sub-messages); the
+ * native bridge sets it on the engine's config by reflection. Only settings the user changed are
+ * sent, so the rest keep the engine's defaults. Keys starting with "strip." are the strip's own.
+ */
+final class Settings {
+    static final String PREFS = "mozkey_settings";
+    static final String STRIP_HIDE_CANDIDATES = "strip.hide_candidates_until_focus";
+    static final String STRIP_AUTO_SHOW_USER_DICT = "strip.auto_show_user_dict";
+    static final String STRIP_MAX_LINES = "strip.max_lines";
+    /** Not a Mozc config field: the bridge reads it (mozcjni.cc, BracketCursorOn). */
+    static final String BRACKET_CURSOR = "bridge.bracket_cursor";
+    static final String HALFWIDTH_ALNUM = "bridge.halfwidth_alnum";
+    static final String COMMIT_CONVERTED = "bridge.commit_converted";
+
+    enum Kind { BOOL, CHOICE, FLAGS }
+
+    static final class Item {
+        final String key, title, summary;
+        final Kind kind;
+        final String def;          // default, as stored text
+        final String[] values;     // CHOICE: stored values; FLAGS: bit values
+        final String[] labels;
+        String dependsOn;          // shown disabled while this BOOL setting is off
+
+        Item(String key, String title, String summary, Kind kind, String def, String[] values, String[] labels) {
+            this.key = key;
+            this.title = title;
+            this.summary = summary;
+            this.kind = kind;
+            this.def = def;
+            this.values = values;
+            this.labels = labels;
+        }
+    }
+
+    static final class Section {
+        final String title;
+        final List<Item> items = new ArrayList<>();
+
+        Section(String title) {
+            this.title = title;
+        }
+    }
+
+    static final List<Section> SECTIONS = new ArrayList<>();
+
+    private static Section section(String title) {
+        Section s = new Section(title);
+        SECTIONS.add(s);
+        return s;
+    }
+
+    private static Item bool(Section s, String key, String title, String summary, boolean def) {
+        Item i = new Item(key, title, summary, Kind.BOOL, Boolean.toString(def), null, null);
+        s.items.add(i);
+        return i;
+    }
+
+    private static Item choice(Section s, String key, String title, String def, String[] values, String[] labels) {
+        Item i = new Item(key, title, null, Kind.CHOICE, def, values, labels);
+        s.items.add(i);
+        return i;
+    }
+
+    private static Item flags(Section s, String key, String title, String summary, String def, String[] bits, String[] labels) {
+        Item i = new Item(key, title, summary, Kind.FLAGS, def, bits, labels);
+        s.items.add(i);
+        return i;
+    }
+
+    private static String[] a(String... v) {
+        return v;
+    }
+
+    static {
+        Section strip = section("上段（文節の欄）");
+        bool(strip, STRIP_HIDE_CANDIDATES, "文節を選ぶまで下の候補欄を隠す",
+            "オフにすると、下の候補欄を常に表示します", true);
+        bool(strip, STRIP_AUTO_SHOW_USER_DICT, "短縮よみ・単語リスト一致時に候補欄を自動表示",
+            "登録した短縮よみや単語リストに一致したときだけ下の候補欄をせり上げます", true)
+            .dependsOn = STRIP_HIDE_CANDIDATES;
+        choice(strip, STRIP_MAX_LINES, "上段の最大行数", "1",
+            a("1", "2", "3", "4"), a("1行", "2行まで", "3行まで", "4行まで"));
+
+        Section conv = section("変換");
+        choice(conv, "live_conversion_min_key_length", "ライブ変換を始める文字数", "2",
+            a("1", "2", "3", "4"), a("1文字から", "2文字から", "3文字から", "4文字から"));
+        choice(conv, "live_conversion_delay_msec", "ライブ変換の遅延", "0",
+            a("0", "100", "200", "300", "500", "750", "1000", "1500", "2000", "3000"),
+            a("なし（すぐ変換）", "0.1秒", "0.2秒", "0.3秒", "0.5秒", "0.75秒", "1秒", "1.5秒", "2秒", "3秒"));
+        bool(conv, COMMIT_CONVERTED, "確定するときは変換してから",
+            "遅延の途中でエンターや✓を押しても、ひらがなのままではなく変換した文字で確定します", true);
+        choice(conv, "punctuation_method", "句読点", "TOUTEN_KUTEN",
+            a("TOUTEN_KUTEN", "COMMA_PERIOD", "TOUTEN_PERIOD", "COMMA_KUTEN"),
+            a("、。", "，．", "、．", "，。"));
+        choice(conv, "symbol_method", "記号", "CORNER_BRACKET_MIDDLE_DOT",
+            a("CORNER_BRACKET_MIDDLE_DOT", "SQUARE_BRACKET_SLASH", "CORNER_BRACKET_SLASH", "SQUARE_BRACKET_MIDDLE_DOT"),
+            a("「」・", "［］／", "「」／", "［］・"));
+        choice(conv, "shift_key_mode_switch", "Shift キーでの切り替え", "ASCII_INPUT_MODE",
+            a("ASCII_INPUT_MODE", "KATAKANA_INPUT_MODE", "OFF"), a("英字", "カタカナ", "切り替えない"));
+        bool(conv, "auto_switch_composition_mode", "入力モードの自動切り替え",
+            "特定の英単語を打ったときに英字入力に切り替えます", true);
+        bool(conv, "use_auto_conversion", "句読点などで自動変換", null, false);
+        flags(conv, "auto_conversion_key", "自動変換する文字", null, "13",
+            a("1", "2", "4", "8"), a("。", "、", "？", "！")).dependsOn = "use_auto_conversion";
+        bool(conv, BRACKET_CURSOR, "括弧の中にカーソルを置く",
+            "（）や【】に変換したとき、カーソルを括弧の間に移します", true);
+        bool(conv, HALFWIDTH_ALNUM, "英数字を半角にする",
+            "文の途中の英字や数字も半角で入力します。オフにすると Mozc 標準（入力中は全角）になります", true);
+        bool(conv, "use_direct_commit", "句読点などで直接確定", null, false);
+        flags(conv, "direct_commit_key", "直接確定する文字", null, "0",
+            a("1", "2", "4", "8", "16", "32", "64", "128", "256"),
+            a("。", "、", "？", "！", "（", "）", "「", "」", "・")).dependsOn = "use_direct_commit";
+
+        Section learn = section("学習");
+        choice(learn, "history_learning_level", "学習", "DEFAULT_HISTORY",
+            a("DEFAULT_HISTORY", "READ_ONLY", "NO_HISTORY"),
+            a("学習する", "これまでの学習だけ使う", "学習しない"));
+        bool(learn, "preserve_learning_on_commit_undo", "確定を取り消しても学習を残す",
+            "オフなら、確定直後の取り消しでその学習も消します", false);
+
+        Section suggest = section("予測");
+        bool(suggest, "use_history_suggest", "入力履歴から予測", null, true);
+        bool(suggest, "use_dictionary_suggest", "システム辞書から予測", null, true);
+        bool(suggest, "use_realtime_conversion", "リアルタイム変換の候補", null, true);
+        bool(suggest, "information_list_config.use_local_usage_dictionary", "用例辞書を使う", null, true);
+
+        Section special = section("特殊変換");
+        bool(special, "use_single_kanji_conversion", "単漢字", null, true);
+        bool(special, "use_symbol_conversion", "記号", null, true);
+        bool(special, "use_emoticon_conversion", "顔文字", null, true);
+        bool(special, "use_emoji_conversion", "絵文字", null, false);
+        bool(special, "use_t13n_conversion", "カタカナ英語→英語", null, true);
+        bool(special, "use_zip_code_conversion", "郵便番号", null, true);
+        bool(special, "use_spelling_correction", "スペル修正", null, true);
+        bool(special, "use_calculator", "計算", null, true);
+        bool(special, "use_number_conversion", "数字", null, true);
+        bool(special, "use_date_conversion", "日付", null, true);
+
+        Section zenz = section("Zenz（AI による変換補正）");
+        final String zenzOn = "use_zenz_live_correction";
+        bool(zenz, "use_zenz_live_correction", "Zenz で変換を補正する",
+            "入力が止まると、文全体を言語モデルで変換し直します（端末内で動作）", false);
+        Item[] deps = {
+            choice(zenz, "zenz_live_correction_delay_msec", "補正を始めるまでの待ち時間", "700",
+                a("300", "500", "700", "1000"), a("0.3秒", "0.5秒", "0.7秒", "1秒")),
+            choice(zenz, "zenz_live_correction_min_key_length", "補正する最小の文字数", "2",
+                a("2", "3", "4", "6"), a("2文字から", "3文字から", "4文字から", "6文字から")),
+            bool(zenz, "defer_live_conversion_display_until_zenz_result", "補正の結果を待ってから表示",
+                "途中の変換結果を見せず、補正後の結果だけを表示します", false),
+            bool(zenz, "use_zenz_synthetic_candidate", "Mozc にない候補も採用", null, true),
+            bool(zenz, "use_zenz_strict_reading_preservation", "読みを厳密に守る", null, false),
+            bool(zenz, "allow_zenz_emoji_changes", "絵文字への補正を許す", null, false),
+            bool(zenz, "use_zenz_feedback_learning", "補正の取り消しを学習する", null, false),
+        };
+        for (Item i : deps) i.dependsOn = zenzOn;
+    }
+
+    static SharedPreferences prefs(Context ctx) {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    static String get(SharedPreferences p, Item item) {
+        Object v = p.getAll().get(item.key);
+        return v == null ? item.def : v.toString();
+    }
+
+    static boolean bool(Context ctx, String key, boolean def) {
+        Object v = prefs(ctx).getAll().get(key);
+        return v == null ? def : Boolean.parseBoolean(v.toString());
+    }
+
+    static int integer(Context ctx, String key, int def) {
+        Object v = prefs(ctx).getAll().get(key);
+        try {
+            return v == null ? def : Integer.parseInt(v.toString());
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    /** "field=value" lines for the engine: the settings the user changed, strip's own excluded. */
+    static String engineText(Context ctx) {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, ?> e : prefs(ctx).getAll().entrySet()) {
+            if (e.getKey().startsWith("strip.") || e.getValue() == null) continue;
+            b.append(e.getKey()).append('=').append(e.getValue()).append('\n');
+        }
+        return b.toString();
+    }
+
+    private static SharedPreferences.OnSharedPreferenceChangeListener listener;
+
+    /** Sends the settings to the engine now and whenever they change (in this process). */
+    static void attach(Context ctx) {
+        Context app = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        MozkeyBridge.setSettings(engineText(app));
+        if (listener != null) return;
+        listener = (p, key) -> {
+            if (key == null || !key.startsWith("strip.")) MozkeyBridge.setSettings(engineText(app));
+            SegmentStrip.onSettingsChanged();
+        };
+        prefs(app).registerOnSharedPreferenceChangeListener(listener);
+    }
+
+    private Settings() {}
+}

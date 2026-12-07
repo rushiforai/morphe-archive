@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -81,7 +82,7 @@ class OutsideTranslateFixtureTest {
             m.origParameterTypes == listOf("Lorg/telegram/messenger/MessageObject;", list, list, list) && m.controlBody().any { it.controlRef() == "Lorg/telegram/messenger/R\$string;->Forward:I" } ||
                 params == listOf("I") && m.origReturnType == "V" && m.controlBody().any { it.controlRef() == "Lorg/telegram/messenger/TranslateController;->toggleTranslatingDialog(JZ)Z" } ||
                 params.size == 3 && params[0] == "I" && params[1] == "I" && params[2] in setOf("Ljava/lang/String;", "Ljava/lang/CharSequence;") &&
-                m.origReturnType.startsWith("Lorg/telegram/ui/ActionBar/") ||
+                m.origReturnType.inTelegramPackage("Lorg/telegram/ui/ActionBar/") ||
                 neighbours && (AccessFlags.STATIC.isSet(m.accessFlags) && params == listOf("I", "I", list, list) && m.origReturnType == "V" ||
                     AccessFlags.STATIC.isSet(m.accessFlags) && params == listOf("I", list, "I", list, "I") && m.origReturnType == "Ljava/lang/Integer;" ||
                     m.origName == "getParentActivity" && params.isEmpty() || m.isSelectionCanCopy() ||
@@ -93,16 +94,16 @@ class OutsideTranslateFixtureTest {
         }
         val items = found.flatMap { it.methods }.filter { m ->
             m.parameterTypes.map(CharSequence::toString) in listOf(listOf("I", "I", "Ljava/lang/String;"), listOf("I", "I", "Ljava/lang/CharSequence;")) &&
-                m.origReturnType.startsWith("Lorg/telegram/ui/ActionBar/")
+                m.origReturnType.inTelegramPackage("Lorg/telegram/ui/ActionBar/")
         }.map { it.returnType }.toSet()
         val types = (if (neighbours) fixed + menuFixed else fixed) + items
         // The screens' base classes, where the chat screen's account getter is declared.
         val bases = mutableListOf<ClassDef>()
-        var next = found.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet()
+        var next = found.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
         while (next.isNotEmpty()) {
             val loaded = FixtureDex.classes(build, next).values
             bases += loaded
-            next = loaded.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet() - bases.map { it.type }.toSet()
+            next = loaded.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet() - bases.map { it.type }.toSet()
         }
         val base = (FixtureDex.classes(build, types).values + found + bases).distinctBy { it.type }.map(ImmutableClassDef::of)
         // The message menu reads its tools' classes too, so the neighbours take its whole slice.
@@ -114,12 +115,12 @@ class OutsideTranslateFixtureTest {
             val name = build.name
             val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
             val site = context.resolveOutsideTranslate()
-            // 13.1's R8 gave both builds v0, x0 and u. 13.3.1's gives telegram.org's o0, q0 and A and Google Play's
-            // q0, s0 and A, and Plus Messenger's are s0, u0 and C.
+            // 13.1's R8 gave both builds v0, x0 and u. 13.4.4's moves them to the root package: telegram.org's n7, p7
+            // and A, Google Play's m7, o7 and A, and Plus Messenger's u8, w8 and C.
             val (itemType, menuType, adder) = when {
-                name.contains("-73469") -> Triple("Lorg/telegram/ui/ActionBar/o0;", "Lorg/telegram/ui/ActionBar/q0;", "A")
-                name.contains("-73461") -> Triple("Lorg/telegram/ui/ActionBar/q0;", "Lorg/telegram/ui/ActionBar/s0;", "A")
-                name.startsWith("plus-") -> Triple("Lorg/telegram/ui/ActionBar/s0;", "Lorg/telegram/ui/ActionBar/u0;", "C")
+                name.contains("-74079") -> Triple("Ln7;", "Lp7;", "A")
+                name.contains("-74071") -> Triple("Lm7;", "Lo7;", "A")
+                name.startsWith("plus-") -> Triple("Lu8;", "Lw8;", "C")
                 else -> Triple("Lorg/telegram/ui/ActionBar/v0;", "Lorg/telegram/ui/ActionBar/x0;", "u")
             }
             assertEquals("$name: the stock lazy item adder", "$menuType->$adder(IILjava/lang/String;)$itemType", site.lazyAdd.toString())
@@ -208,7 +209,7 @@ class OutsideTranslateFixtureTest {
             assertEquals("$name: Telegram's translate bar language", listOf("Lorg/telegram/messenger/MessageObject;",
                 "Lorg/telegram/messenger/MessageObject;->currentAccount:I",
                 "Lorg/telegram/messenger/MessagesController;->getInstance(I)Lorg/telegram/messenger/MessagesController;",
-                "Lorg/telegram/messenger/MessagesController;->getTranslateController()Lorg/telegram/messenger/TranslateController;",
+                "Lorg/telegram/messenger/MessagesController;->translateController:Lorg/telegram/messenger/TranslateController;",
                 "Lorg/telegram/messenger/MessageObject;->getDialogId()J",
                 "Lorg/telegram/messenger/TranslateController;->getDialogTranslateTo(J)Ljava/lang/String;"),
                 stub("dialogTarget").mapNotNull { it.controlRef() })

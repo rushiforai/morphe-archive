@@ -81,6 +81,20 @@ login path passes), so the patch loads that instance instead of the supplied
 parameter inside the constructor. That covers the builder, the shared-login lambda
 and the Kotlinx serializer. Every other Duolingo patch depends on it.
 
+## First-run onboarding
+
+A fresh install opens Duolingo's intro flow (welcome/personalisation pages) and then requires
+an account. The email-login path is the one the port depends on: **Disable login integrity**
+exists because a re-signed sideload fails Play attestation and the stock email login is
+rejected, so signing in with username + password through this build is itself a check.
+
+Once signed in, cold start goes to the learning tree/home screen, which is where the Super
+Dashboard and profile badge are checked.
+
+FILL: the intro pages and the login screens were walked during verification but not recorded by
+title on 6.104.5; the next clean install should list them, including which page offers
+"Log in" versus "Get started", and note that the flow needs a throwaway account.
+
 ## Verification
 
 Static, on the supplied 6.104.5 APKM with the built bundle:

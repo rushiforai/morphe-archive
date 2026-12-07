@@ -73,7 +73,7 @@ public class BackupTest {
                 .put("choices", new JSONObject().put(Features.CHOICE_KEYS[Features.CHOICE_DANMAKU_CHAT_SPEED], "slow")
                         .put(Features.CHOICE_KEYS[Features.CHOICE_DANMAKU_CHAT_SIZE], "huge"))
                 .put("checks", new JSONObject().put(Features.CHECK_KEYS[Features.CHECK_PLAYBACK_HIDE_BUTTONS_CLIP], false))
-                .put("lists", new JSONObject().put(Features.LIST_KEYS[Features.LIST_CHAT_FILTERS_HIDDEN_WORDS], new org.json.JSONArray().put(" a ").put("a").put("b"))
+                .put("lists", new JSONObject().put(Features.LIST_KEYS[Features.LIST_CHAT_FILTERS_HIDDEN_WORDS], new org.json.JSONArray().put(" a ").put("a").put(JSONObject.NULL).put("b"))
                         .put(Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS], new org.json.JSONArray().put("https://x/")));
         // One switch, one offered choice, one check and one list: a value of another type or one not offered stays out.
         assertEquals(4, Backup.restore(context, backup.toString()));
@@ -107,6 +107,71 @@ public class BackupTest {
             throw new AssertionError(missing);
         }
         assertEquals("", Backup.current(context));
+        // Saved to a file, it is empty the same way.
+        ByteArrayOutputStream written = new ByteArrayOutputStream();
+        try {
+            when(resolver.openOutputStream(file)).thenReturn(written);
+        } catch (java.io.FileNotFoundException impossible) {
+            throw new AssertionError(impossible);
+        }
+        assertTrue(Backup.save(context, file));
+        assertEquals(0, written.size());
+    }
+
+    @Test
+    public void undoAfterAResetBringsBackTheProxyAddressButNoFileCarriesIt() throws Exception {
+        String proxy = Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS];
+        stored.values.put(proxy, "https://proxy.example/{url}?token=secret");
+        stored.values.put(Features.KEYS[Features.DANMAKU_CHAT], true);
+        String before = Backup.current(context);
+        assertFalse(before.contains("secret"));
+        Settings.reset(context);
+        assertTrue(stored.values.isEmpty());
+        // Undo: the snapshot of a moment ago comes back whole.
+        Backup.restore(context, before);
+        assertEquals("https://proxy.example/{url}?token=secret", stored.values.get(proxy));
+        assertTrue(Settings.switched(Features.DANMAKU_CHAT));
+        // A file saved holds neither it nor the mark; one read from a file (another phone's mark) brings back nothing.
+        ByteArrayOutputStream written = new ByteArrayOutputStream();
+        when(resolver.openOutputStream(file)).thenReturn(written);
+        assertTrue(Backup.save(context, file));
+        String saved = written.toString("UTF-8");
+        assertFalse(saved.contains("secret"));
+        assertFalse(saved.contains(Backup.MARK));
+        stored.values.clear();
+        assertTrue(Backup.restore(context, new JSONObject(saved).put(Backup.MARK, "elsewhere").toString()) > 0);
+        assertFalse(stored.values.containsKey(proxy));
+        // Only the last few snapshots are kept.
+        for (int i = 0; i <= Backup.UNDOS; i++) Backup.current(context);
+        assertEquals(Backup.UNDOS, Backup.SECRETS.size());
+    }
+
+    @Test
+    public void theKeptProxyGoesOnceUndoIsUsedTheSettingsCloseOrAMinuteWentBy() throws Exception {
+        // It stayed in memory until the app ended, after "Reset everything" was meant to wipe it (QA 1.1.0, Q13b).
+        java.util.List<Runnable> later = new java.util.ArrayList<>();
+        java.util.function.BiConsumer<Runnable, Long> was = Backup.later;
+        Backup.later = (work, millis) -> {
+            assertEquals(Backup.UNDO_MILLIS, (long) millis);
+            later.add(work);
+        };
+        try {
+            Backup.SECRETS.clear();
+            String proxy = Features.LIST_KEYS[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS];
+            stored.values.put(proxy, "https://proxy.example/{url}?token=secret");
+            String before = Backup.current(context);
+            Backup.restore(context, before);
+            assertTrue("Undo used: gone", Backup.SECRETS.isEmpty());
+            Backup.current(context);
+            assertEquals(1, Backup.SECRETS.size());
+            later.get(1).run();
+            assertTrue("a minute went by: gone", Backup.SECRETS.isEmpty());
+            Backup.current(context);
+            Backup.forgetUndos();
+            assertTrue("the settings closed: gone", Backup.SECRETS.isEmpty());
+        } finally {
+            Backup.later = was;
+        }
     }
 
     @Test
@@ -126,6 +191,14 @@ public class BackupTest {
         when(resolver.openInputStream(file)).thenReturn(new ByteArrayInputStream(written.toByteArray()));
         assertTrue(Backup.load(context, file) > 0);
         assertTrue(Settings.switched(Features.DANMAKU_CHAT));
+        // A file past MOST is not read on: the same backup with a long tail (QA 1.1.0, R3-7).
+        byte[] tail = new byte[Backup.MOST + 1];
+        java.util.Arrays.fill(tail, (byte) ' ');
+        ByteArrayOutputStream large = new ByteArrayOutputStream();
+        large.write(written.toByteArray());
+        large.write(tail);
+        when(resolver.openInputStream(file)).thenReturn(new ByteArrayInputStream(large.toByteArray()));
+        assertEquals(-1, Backup.load(context, file));
         when(resolver.openOutputStream(any(Uri.class))).thenThrow(new java.io.FileNotFoundException("full"));
         assertFalse(Backup.save(context, file));
         when(resolver.openInputStream(any(Uri.class))).thenReturn(new ByteArrayInputStream("{}".getBytes(StandardCharsets.UTF_8)));

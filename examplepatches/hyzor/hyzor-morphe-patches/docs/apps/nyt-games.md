@@ -132,6 +132,20 @@ The Fides consent blocker (`tcf_blocker_*` strings, `TCFViewModel`) is **not** p
 still appears on first launch and records the user's choice, but the SDKs above stay silent
 whichever choice is made.
 
+## First-run onboarding
+
+Cold start opens the onboarding/consent screens (captured in
+`screenshots/6.51.0__stock_*.png`) and ends on the Games home; no account is needed for the
+home, the puzzle screens, or the Me page, which renders anonymously ("Ready to unveil your
+stats and badges?").
+
+Sign-in is only needed for the stats and archive checks, and it is started from **Me** — the
+patched build does not sign in on the user's behalf. Cold start with a session already
+established goes straight to the home screen.
+
+FILL: the onboarding screens' titles and the consent dialog's buttons were captured as
+screenshots but not written down; the next clean install should transcribe them here.
+
 ## On-device verification
 
 ### 6.51.0

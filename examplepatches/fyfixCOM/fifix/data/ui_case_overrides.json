@@ -1,0 +1,172 @@
+{
+  "by_id": {
+    "13164": {
+      "to": 14646,
+      "why": "composer attach button area"
+    },
+    "13169": {
+      "to": 14650,
+      "why": "composer apps/activities button"
+    },
+    "13173": {
+      "to": 14654,
+      "why": "composer gift button"
+    },
+    "13181": {
+      "to": 14663,
+      "why": "VoiceMessageButton.tsx"
+    },
+    "13180": {
+      "to": 14664,
+      "why": "composer voice button"
+    },
+    "14041": {
+      "to": 6890,
+      "why": "DM list spot (PrivateChannel)"
+    },
+    "14472": {
+      "to": 7961,
+      "why": "UserProfileCard.tsx"
+    },
+    "17491": {
+      "to": 14901,
+      "why": "chat message list"
+    },
+    "11191": {
+      "to": 15480,
+      "why": "UserProfileAboutMeCard.tsx"
+    },
+    "7313": {
+      "to": 7940,
+      "why": "UserProfileRolesCard.tsx"
+    },
+    "11885": {
+      "to": 15870,
+      "why": "UserProfileTabPages.tsx"
+    },
+    "11886": {
+      "to": 13265,
+      "why": "TabItem.native.tsx"
+    },
+    "14465": {
+      "to": 14932,
+      "why": "UserProfileMutualGuildsActionSheet.tsx"
+    },
+    "14449": {
+      "to": 15693,
+      "why": "profile overflow/connections items"
+    },
+    "14369": {
+      "to": 15480,
+      "why": "profile About Me note"
+    },
+    "9550": {
+      "to": 16452,
+      "why": "YouTabLottie.tsx"
+    },
+    "15853": {
+      "to": 13717,
+      "why": "app shell with the hide bar"
+    },
+    "14283": {
+      "to": 8558,
+      "why": "UserProfileActionSheet.tsx"
+    },
+    "16015": {
+      "to": 17218,
+      "why": "SettingRenderer.tsx"
+    },
+    "16016": {
+      "to": 17216,
+      "why": "SettingListRenderer.tsx"
+    },
+    "10459": {
+      "to": 14650,
+      "why": "composer attach menu"
+    },
+    "15313": {
+      "to": 16445,
+      "why": "MenuItem.tsx"
+    },
+    "8933": {
+      "to": 7983,
+      "why": "SegmentedControlState.native.tsx"
+    },
+    "9179": {
+      "to": 11252,
+      "why": "SegmentedControlItem.native.tsx"
+    },
+    "11110": {
+      "to": 10064,
+      "why": "UsernameWithEffects.tsx"
+    },
+    "13214": {
+      "to": 18855,
+      "why": "RedesignGuildHeader.tsx"
+    },
+    "15253": {
+      "to": 18855,
+      "why": "RedesignGuildHeader.tsx"
+    },
+    "15259": {
+      "to": 18856,
+      "why": "guild header tabs"
+    },
+    "15192": {
+      "to": 7720,
+      "why": "GuildIcon.tsx"
+    },
+    "15263": {
+      "to": 20517,
+      "why": "GuildSettingsEmojiStore.tsx"
+    },
+    "13421": {
+      "to": 14901,
+      "why": "ChatBeginningRow.tsx"
+    },
+    "12201": {
+      "to": 11243,
+      "why": "emoji picker"
+    },
+    "11090": {
+      "to": 9531,
+      "why": "UserProfileCustomStatusBubble.tsx"
+    },
+    "18292": {
+      "to": 16452,
+      "why": "You tab"
+    },
+    "17103": {
+      "to": 16452,
+      "why": "You tab orbs"
+    },
+    "17599": {
+      "to": 12023,
+      "why": "ChatViewStickyHeader.tsx"
+    },
+    "18224": {
+      "to": 19460,
+      "why": "chat details bar"
+    },
+    "18212": {
+      "to": 7983,
+      "why": "search segmented control state"
+    },
+    "11319": {
+      "to": 12429,
+      "why": "member list action"
+    },
+    "14020": {
+      "to": 12633,
+      "why": "quick reactions on the message menu"
+    },
+    "16471": {
+      "to": 10131,
+      "why": "QuestHooks.tsx"
+    },
+    "16558": {
+      "to": 10141,
+      "why": "quest bar"
+    }
+  }
+}

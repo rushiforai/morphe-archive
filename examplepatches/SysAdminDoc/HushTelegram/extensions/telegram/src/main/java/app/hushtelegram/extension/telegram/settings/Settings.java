@@ -194,6 +194,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LOCAL_NAMES =
             new BooleanSetting("hushtelegram_local_names", FALSE);
 
+    /**
+     * A group's or channel's profile menu also gets Administrators, the chat's admins with their
+     * titles and rights as Telegram reports them, for members who aren't admins too (#143; {@link
+     * app.hushtelegram.extension.telegram.misc.AdminList}).
+     */
+    public static final BooleanSetting ADMIN_LIST =
+            new BooleanSetting("hushtelegram_admin_list", FALSE);
+
     /** The names Rename on this phone gave, one "dialog id, tab, name" line each, the same on every account. */
     public static final StringSetting LOCAL_NAME_LIST =
             new StringSetting("hushtelegram_local_name_list", "");
@@ -700,6 +708,17 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_BLOCKED_IN_GROUPS =
             new BooleanSetting("hushtelegram_hide_blocked_in_groups", FALSE);
+
+    /**
+     * People on this phone's ignore list are left out of groups the same way, and a person's
+     * profile menu gets Ignore in groups ({@link app.hushtelegram.extension.telegram.misc.IgnoredUsers}, #127).
+     */
+    public static final BooleanSetting IGNORE_LIST =
+            new BooleanSetting("hushtelegram_ignore_list", FALSE);
+
+    /** The ignore list's user IDs, comma separated, in the order they were added, the same on every account. */
+    public static final StringSetting IGNORED_USERS =
+            new StringSetting("hushtelegram_ignored_users", "");
 
     /**
      * Messages that match one of your filters are left out of the groups and channels you open
@@ -1239,6 +1258,22 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LINK_PREVIEW_PHOTO =
             new BooleanSetting("hushtelegram_link_preview_photo", FALSE);
 
+    /** View JSON in the message menu and a profile's menu (#144): the TL object behind it as JSON ({@link app.hushtelegram.extension.telegram.misc.ViewJson}). */
+    public static final BooleanSetting VIEW_JSON =
+            new BooleanSetting("hushtelegram_view_json", FALSE);
+
+    /**
+     * Hide this sticker, Hide this sticker pack and Hide forwards from this source in a group's or
+     * channel's message menu (#128): what you pick is left out of every group and channel on this
+     * phone ({@link app.hushtelegram.extension.telegram.misc.PickedFilters}).
+     */
+    public static final BooleanSetting HIDE_PICKED =
+            new BooleanSetting("hushtelegram_hide_picked", FALSE);
+
+    /** What Hide this sticker and the items beside it picked, one "kind, ID, label" line each, newest last. */
+    public static final StringSetting PICKED_FILTERS =
+            new StringSetting("hushtelegram_picked_filters", "");
+
     /** Also delete for, checked from the start in Telegram's delete messages dialog (#83) ({@link app.hushtelegram.extension.telegram.misc.MessageMenu#alsoDeleteChecked}). */
     public static final BooleanSetting ALSO_DELETE_CHECKED =
             new BooleanSetting("hushtelegram_also_delete_checked", FALSE);
@@ -1503,6 +1538,24 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting STRIP_LINK_COPY_PASTE =
             new BooleanSetting("hushtelegram_strip_link_copy_paste", FALSE);
+
+    /**
+     * Links in a message you send lose their tracking tags before it leaves (#142): its text, its
+     * hidden links and a picked preview's address. Formatting keeps its place.
+     */
+    public static final BooleanSetting CLEAN_SENT_LINKS =
+            new BooleanSetting("hushtelegram_clean_sent_links", FALSE);
+
+    /**
+     * Wherever links are cleaned, the ClearURLs rule list the build carries decides which tags go
+     * (#142), and a link keeps every tag it doesn't name. Off, only the short built-in list is used.
+     */
+    public static final BooleanSetting CLEARURLS_RULES =
+            new BooleanSetting("hushtelegram_clearurls_rules", FALSE);
+
+    /** Wherever links are cleaned, a link that only redirects becomes the link it leads to (#142). */
+    public static final BooleanSetting UNWRAP_REDIRECTS =
+            new BooleanSetting("hushtelegram_unwrap_redirects", FALSE);
 
     /**
      * telegram.org's build stops checking for its own updates, which can't install over a re-signed

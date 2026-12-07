@@ -241,11 +241,10 @@ public final class FreeOnlyModeHook {
      */
     public static List<?> filterAvailableMoods(Object companion, List<?> moods) {
         List<?> stocks = LAST_MOOD_STOCKS.get();
-        LAST_MOOD_STOCKS.remove();
-        if (companion == null || stocks == null || moods == null || moods.isEmpty() || !shouldHideLockedPresets()) {
-            return moods;
-        }
         try {
+            if (companion == null || stocks == null || moods == null || moods.isEmpty() || !shouldHideLockedPresets()) {
+                return moods;
+            }
             Method filterMethod = null;
             for (Method m : companion.getClass().getMethods()) {
                 if ("filterStocks".equals(m.getName()) && m.getParameterTypes().length == 2) {
@@ -273,6 +272,8 @@ public final class FreeOnlyModeHook {
             return nonEmpty.isEmpty() ? moods : nonEmpty;
         } catch (Exception ignored) {
             return moods;
+        } finally {
+            LAST_MOOD_STOCKS.remove();
         }
     }
 

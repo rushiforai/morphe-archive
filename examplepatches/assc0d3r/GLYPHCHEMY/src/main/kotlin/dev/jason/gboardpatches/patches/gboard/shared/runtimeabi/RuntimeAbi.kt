@@ -38,6 +38,8 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     SECOND_TOOLBAR_START("Ldev/jason/gboardpatches/extension/secondtoolbar/GboardSecondToolbarLifecycleRuntime;->start(Ljava/lang/Object;)V"),
     SECOND_TOOLBAR_END("Ldev/jason/gboardpatches/extension/secondtoolbar/GboardSecondToolbarLifecycleRuntime;->end()V"),
     KEY_EFFECTS_RUNTIME_ON_INPUT_SESSION_STARTED("Ldev/jason/gboardpatches/extension/keyeffects/GboardKeyEffectsRuntime;->onInputSessionStarted(Ljava/lang/Object;)V"),
+    KEY_SOUNDS_RUNTIME_IS_CUSTOM_SOUND_ENABLED("Ldev/jason/gboardpatches/extension/keyeffects/GboardKeyEffectsSettings;->isCustomSoundEnabled(Landroid/content/Context;)Z"),
+    KEY_SOUNDS_RUNTIME_PLAY("Ldev/jason/gboardpatches/extension/keyeffects/GboardKeySoundsEngine;->play(Landroid/content/Context;I)V"),
 
     SHIFT_DELETE_RUNTIME_REMAP_INPUT("Ldev/jason/gboardpatches/extension/shiftdelete/GboardShiftDeleteRuntime;->remapInput(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     SHIFT_DELETE_RUNTIME_ON_TOUCH_EVENT("Ldev/jason/gboardpatches/extension/shiftdelete/GboardShiftDeleteRuntime;->onTouchEvent(Landroid/view/MotionEvent;)V"),

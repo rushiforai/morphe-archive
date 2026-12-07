@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-10-24.
@@ -71,6 +72,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
 import app.morphe.patches.shared.misc.portableexport.portableExportResources
+import app.morphe.patches.youtube.utils.auth.authHookPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.Constants.GENERAL_PATH
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
@@ -188,7 +190,7 @@ val downloadActionsPatch = bytecodePatch(
         portableExportResources,
         sharedResourceIdPatch,
         versionCheckPatch,
-        // modified by lavinhoque33, 2026-10-10: Downloads button in the You tab.
+        // Downloads button in the You tab.
         fixProtoLibraryPatch,
         toolBarHookPatch,
         videoFlyoutMenuHookPatch,
@@ -196,6 +198,8 @@ val downloadActionsPatch = bytecodePatch(
         // state; this also brings the PlayerType and VideoState hooks.
         videoInformationPatch,
         offlinePlayerExtension,
+        // "Mark downloads as watched" signs its watch-history request with the account headers of this hook.
+        authHookPatch,
     )
 
     execute {

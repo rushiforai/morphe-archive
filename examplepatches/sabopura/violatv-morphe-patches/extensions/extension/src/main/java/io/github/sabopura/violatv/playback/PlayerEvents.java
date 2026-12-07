@@ -1,11 +1,14 @@
 package io.github.sabopura.violatv.playback;
 
+import android.os.Looper;
+import android.util.Log;
 import android.view.View;
 
 import io.github.sabopura.violatv.ads.StreamAds;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Patched;
+import io.github.sabopura.violatv.core.Trace;
 
 /**
  * The player's shared hooks (the core feature "player hooks"): several features need the same places of
@@ -13,7 +16,7 @@ import io.github.sabopura.violatv.core.Patched;
  * the patch put in. Each feature reads its own switch. A feature that fails is turned off alone.
  *
  * The bridges below reach Twitch's player for those features: the presenter's own calls (retry, speed,
- * pause) and the IVS player's public API (state, length, delay, speed, mute).
+ * pause) and the IVS player's public API (state, length, place, delay, speed, volume).
  */
 public final class PlayerEvents {
     private static final int FEATURE = Features.CORE_PLAYER_HOOKS;
@@ -25,15 +28,30 @@ public final class PlayerEvents {
     /** Hook (SkipIf at the entry of the native player's load, which never skips): a stream or video is about to load. */
     public static boolean loading(Object player) {
         try {
+            if (Looper.myLooper() != Looper.getMainLooper()) offMain();
             if (applied(Features.ADS_COVER)) StreamAds.loading(player);
             if (applied(Features.PLAYBACK_NORMAL_LATENCY)) NormalLatency.loading(player);
-            if (applied(Features.PLAYBACK_MUTE_LOCK)) TouchLock.loading(player);
             if (applied(Features.PLAYBACK_KEEP_LATENCY)) KeepLatency.loading(player);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
         return false;
     }
+
+    /**
+     * A load came on another thread than the main one: the features that see loads keep their state for the main
+     * thread's ticks, unguarded (QA 1.1.0, Q6-R1-34: every load seen came on the main thread). Told once, in Android's
+     * log and in the detailed log, so a report shows it.
+     */
+    static void offMain() {
+        String thread = Thread.currentThread().getName();
+        Trace.note(FEATURE, "a native player loads off the main thread: " + thread);
+        if (toldOffMain) return;
+        toldOffMain = true;
+        Log.w(Guard.TAG, "a native player loads off the main thread: " + thread);
+    }
+
+    private static boolean toldOffMain;
 
     /** Hook (SkipIf at the entry of a player presenter's attach to its view, which never skips): a player is on screen. */
     public static boolean attached(Object presenter, Object viewDelegate) {
@@ -48,16 +66,19 @@ public final class PlayerEvents {
 
     /** Hook (ReplaceCalls of the live controls' view lookup in their constructor): the view, after the features saw it. */
     public static View liveControl(int id, View root) {
+        // Twitch's lookup runs once, as without ViolaTV, and its error goes on to Twitch; an error of ViolaTV's part
+        // stops the hooks and leaves the view as Twitch found it.
         View found = null;
         boolean looked = false;
         try {
             found = find(id, root);
             looked = true;
-            if (found != null && applied(Features.PLAYBACK_LATENCY) && id == id(root, "stream_stats_text")) found = Latency.stats(found);
+            if (found != null && applied(Features.PLAYBACK_LATENCY) && id == id(root, "stream_stats_text")) return Latency.stats(found);
         } catch (Throwable error) {
+            if (!looked) throw error;
             Guard.failed(FEATURE, error);
         }
-        return looked ? found : find(id, root);
+        return found;
     }
 
     /** Hook (ReplaceCalls of findViewById in the player settings sheet's constructor): the view, after the menu saw it. */
@@ -69,9 +90,10 @@ public final class PlayerEvents {
             looked = true;
             if (found != null && id == id(root, PlayerMenu.ANCHOR)) PlayerMenu.found(found);
         } catch (Throwable error) {
+            if (!looked) throw error;
             Guard.failed(FEATURE, error);
         }
-        return looked ? found : root.findViewById(id);
+        return found;
     }
 
     /** Whether the patch put [feature] in (read from the ledger once). */
@@ -128,6 +150,20 @@ public final class PlayerEvents {
         return 0;
     }
 
+    /** A bridge: the patch fills this with the IVS player's getPosition(), in milliseconds. */
+    static long positionOf(Object media) {
+        return 0;
+    }
+
+    /** A bridge: the patch fills this with the IVS player's getVolume() (0 to 1). */
+    static float volumeOf(Object media) {
+        return 0;
+    }
+
+    /** A bridge: the patch fills this with the IVS player's setVolume(float). */
+    static void setVolume(Object media, float volume) {
+    }
+
     /** A bridge: the patch fills this with the IVS player's getLiveLatency(), in milliseconds. */
     static long latencyOf(Object media) {
         return 0;
@@ -135,15 +171,6 @@ public final class PlayerEvents {
 
     /** A bridge: the patch fills this with the IVS player's setPlaybackRate(float). */
     static void setSpeed(Object media, float rate) {
-    }
-
-    /** A bridge: the patch fills this with the IVS player's setMuted(boolean). */
-    static void setMuted(Object media, boolean muted) {
-    }
-
-    /** A bridge: the patch fills this with the IVS player's isMuted(). */
-    static boolean mutedOf(Object media) {
-        return false;
     }
 
     /** A bridge: the patch fills this with the IVS player's setLiveLowLatencyEnabled(boolean). */

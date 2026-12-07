@@ -289,6 +289,11 @@ public class SettingsNavigationTest {
         assertEquals(position(Settings.HIDE_PINNED_BAR.key) + 1, position(Settings.ALWAYS_SHOW_TRANSLATE_BAR.key));
         assertEquals(position(Settings.ALWAYS_SHOW_TRANSLATE_BAR.key) + 1, position(Settings.OUTSIDE_TRANSLATE.key));
         assertEquals(position(Settings.MESSAGE_MENU_EDIT_COPY.key) + 1, position(Settings.LINK_PREVIEW_PHOTO.key));
+        assertEquals(position(Settings.LINK_PREVIEW_PHOTO.key) + 1, position(Settings.VIEW_JSON.key));
+        assertEquals(position(HushTelegramPreferenceFragment.SHOW_HIDDEN) + 1, position(Settings.HIDE_PICKED.key));
+        assertEquals(position(Settings.HIDE_PICKED.key) + 1, position(HushTelegramPreferenceFragment.PICKED_FILTERS_ROW));
+        assertEquals(position(Settings.HIDE_BLOCKED_IN_GROUPS.key) + 1, position(Settings.IGNORE_LIST.key));
+        assertEquals(position(Settings.IGNORE_LIST.key) + 1, position(HushTelegramPreferenceFragment.IGNORED_USERS_ROW));
         assertEquals(position(Settings.HIDE_BY_KEYWORD.key) + 1, position(FilterEditor.GROUPS));
         assertEquals(position(FilterEditor.GROUPS) + 1, position(FilterEditor.CHANNELS));
         assertEquals(position(Settings.KEEP_DELETED_MESSAGES.key) + 1, position(Settings.RED_DELETED_LABEL.key));
@@ -314,6 +319,7 @@ public class SettingsNavigationTest {
         assertEquals(-1, position(Settings.LIST_BACKGROUND.key));
         assertEquals(-1, position(HushTelegramPreferenceFragment.LIST_BACKGROUND_ROW));
         assertEquals(position(Settings.USE_SYSTEM_FONT.key) + 1, position(HushTelegramPreferenceFragment.FONT_FILE_ROW));
+        assertEquals(position(Settings.COPY_PROFILE_NAME.key) + 1, position(Settings.ADMIN_LIST.key));
         assertTrue(page.navigation.open(page.findPreference(Settings.HIDE_TRANSLATE_BAR.key)));
         layout(dialog.getView());
         assertEquals("Translation", String.valueOf(((Preference) list().getItemAtPosition(list().getFirstVisiblePosition())).getTitle()));

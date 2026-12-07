@@ -146,6 +146,8 @@ public class DuressWipeTest {
         Settings.KEPT_REMOVED_CHATS.resetToDefault();
         for (String key : OLD_PIN_KEYS) prefs(Setting.PREFERENCES_NAME).edit().remove(key).commit();
         Settings.LOCAL_NAME_LIST.resetToDefault();
+        Settings.IGNORED_USERS.resetToDefault();
+        Settings.PICKED_FILTERS.resetToDefault();
         Settings.AUTO_FORWARDING_RULES.resetToDefault();
         Settings.RECEIVE_ONLY_ACCOUNTS.resetToDefault();
         Settings.POWERED_OFF_ACCOUNTS.resetToDefault();
@@ -251,6 +253,8 @@ public class DuressWipeTest {
         assertEquals("", Settings.KEPT_REMOVED_CHATS.savedValue());
         for (String key : OLD_PIN_KEYS) assertFalse(key + " is cleared", prefs(Setting.PREFERENCES_NAME).contains(key));
         assertEquals("", Settings.LOCAL_NAME_LIST.savedValue());
+        assertEquals("", Settings.IGNORED_USERS.savedValue());
+        assertEquals("", Settings.PICKED_FILTERS.savedValue());
         assertEquals("", Settings.AUTO_FORWARDING_RULES.savedValue());
         assertEquals("", Settings.RECEIVE_ONLY_ACCOUNTS.savedValue());
         assertEquals("", Settings.POWERED_OFF_ACCOUNTS.savedValue());
@@ -409,6 +413,8 @@ public class DuressWipeTest {
         assertEquals(Collections.singleton(42L), GhostChats.chats());
         for (String key : OLD_PIN_KEYS) assertEquals(key + " stays", "42", prefs(Setting.PREFERENCES_NAME).getString(key, ""));
         assertEquals("42\tAnn", Settings.LOCAL_NAME_LIST.savedValue());
+        assertEquals("42", Settings.IGNORED_USERS.savedValue());
+        assertEquals("s\t42\t", Settings.PICKED_FILTERS.savedValue());
         assertEquals("1 2 3", Settings.AUTO_FORWARDING_RULES.savedValue());
         assertEquals("0", Settings.RECEIVE_ONLY_ACCOUNTS.savedValue());
         assertEquals("the open account was powered off and isn't now", "", Settings.POWERED_OFF_ACCOUNTS.savedValue());
@@ -445,6 +451,8 @@ public class DuressWipeTest {
         // Pin chats on this phone is gone, but a phone that used it still holds its two lists.
         for (String key : OLD_PIN_KEYS) prefs(Setting.PREFERENCES_NAME).edit().putString(key, "42").commit();
         Settings.LOCAL_NAME_LIST.save("42\tAnn");
+        Settings.IGNORED_USERS.save("42");
+        Settings.PICKED_FILTERS.save("s\t42\t");
         Settings.AUTO_FORWARDING_RULES.save("1 2 3");
         Settings.RECEIVE_ONLY_ACCOUNTS.save("0");
         Settings.POWERED_OFF_ACCOUNTS.save("2");

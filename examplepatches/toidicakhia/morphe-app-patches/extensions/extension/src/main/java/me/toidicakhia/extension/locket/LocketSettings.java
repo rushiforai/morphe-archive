@@ -26,6 +26,9 @@ public final class LocketSettings {
     public static final String KEY_USERNAME_UNDER_NAME = "locket_extra_username_under_name";
     public static final String KEY_QR_SCANNER = "locket_extra_qr_scanner";
     public static final String KEY_UPLOAD_DEBUG = "locket_extra_upload_debug";
+    public static final String KEY_CUSTOM_FONT = "locket_extra_custom_font";
+    public static final String KEY_DEFAULT_REACTION = "locket_extra_default_reaction";
+    public static final String KEY_MIRROR_FRONT = "locket_extra_mirror_front";
     public static final String KEY_PAUSED = "locket_extra_paused";
 
     public static final int MIN_PHOTO_QUALITY = 50;
@@ -53,6 +56,9 @@ public final class LocketSettings {
     private static volatile boolean usernameUnderNamePatchApplied;
     private static volatile boolean qrScannerPatchApplied;
     private static volatile boolean uploadDebugPatchApplied;
+    private static volatile boolean customFontPatchApplied;
+    private static volatile boolean defaultReactionPatchApplied;
+    private static volatile boolean mirrorFrontPatchApplied;
 
     private LocketSettings() {
     }
@@ -215,6 +221,89 @@ public final class LocketSettings {
     /** Whether the upload-size debug hook exists in this APK. */
     public static boolean isUploadDebugPatchApplied() {
         return uploadDebugPatchApplied;
+    }
+
+    /** Called only by the Mirror front camera patch. */
+    public static void markMirrorFrontPatchApplied() {
+        mirrorFrontPatchApplied = true;
+    }
+
+    /** Whether the mirror hook exists in this APK. */
+    public static boolean isMirrorFrontPatchApplied() {
+        return mirrorFrontPatchApplied;
+    }
+
+    /** Whether the front camera preview and photo should be mirrored. */
+    public static boolean isMirrorFrontEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_MIRROR_FRONT, true);
+    }
+
+    public static void setMirrorFrontEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_MIRROR_FRONT, enabled);
+    }
+
+    /** True when the front lens should be mirrored. */
+    public static boolean isMirrorFrontActive() {
+        return mirrorFrontPatchApplied && !isPaused() && isMirrorFrontEnabled();
+    }
+
+    /** Called only by the Default quick reaction patch. */
+    public static void markDefaultReactionPatchApplied() {
+        defaultReactionPatchApplied = true;
+    }
+
+    /** Whether the quick-reaction hook exists in this APK. */
+    public static boolean isDefaultReactionPatchApplied() {
+        return defaultReactionPatchApplied;
+    }
+
+    /** Emoji placed first in the quick-reaction row; empty keeps Locket's order. */
+    public static String getDefaultReaction() {
+        SharedPreferences preferences = preferences();
+        return preferences == null ? "" : preferences.getString(KEY_DEFAULT_REACTION, "");
+    }
+
+    public static void setDefaultReaction(Context context, String emoji) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putString(KEY_DEFAULT_REACTION, emoji).apply();
+        }
+    }
+
+    /** True when the quick-reaction config should use the chosen emoji. */
+    public static boolean isDefaultReactionActive() {
+        return defaultReactionPatchApplied && !isPaused() && !getDefaultReaction().isEmpty();
+    }
+
+    /** Called only by the Custom font patch. */
+    public static void markCustomFontPatchApplied() {
+        customFontPatchApplied = true;
+    }
+
+    /** Whether the font hooks exist in this APK. */
+    public static boolean isCustomFontPatchApplied() {
+        return customFontPatchApplied;
+    }
+
+    /** Font family chosen in Locket Extra; empty keeps Locket's own fonts. */
+    public static String getCustomFont() {
+        SharedPreferences preferences = preferences();
+        return preferences == null ? "" : preferences.getString(KEY_CUSTOM_FONT, "");
+    }
+
+    public static void setCustomFont(Context context, String family) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putString(KEY_CUSTOM_FONT, family).apply();
+        }
+    }
+
+    /** True when Locket's text should use the chosen system font. */
+    public static boolean isCustomFontActive() {
+        return customFontPatchApplied && !isPaused() && !getCustomFont().isEmpty();
     }
 
     public static boolean isPaused(Context context) {

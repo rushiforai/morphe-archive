@@ -149,9 +149,7 @@ class PremiumAppLogFixtureTest {
             val save = stateSave(saved)
             assertTrue("a skipped camera report still saves the camera's own state", save > 0)
             assertEquals(listOf(Opcode.RETURN_VOID), saved.drop(save).map { it.opcode })
-            assertEquals("the camera report only runs when the server asks for device stats",
-                "Lorg/telegram/messenger/MessagesController;->collectDeviceStats:Z", camera.method.instructions().first {
-                    it.opcode == Opcode.IGET_BOOLEAN }.reference())
+            assertDeviceStatsGate(build, camera.method.instructions())
             for (method in stock) assertEquals("${build.name}: operational path stays stock", method.instructions().map(::operation),
                 context.tgMutableClassDefBy(method.definingClass).methods.single { it.sameSignature(method) }.instructions().map(::operation))
             assertFlags(context, AppLogEvent.entries.toSet())
@@ -455,6 +453,26 @@ class PremiumAppLogFixtureTest {
         else -> 0
     }
     private fun Method.strings() = instructions().mapNotNull { it.string() }
+    /**
+     * The camera report's first flag is the server's device stats switch: MessagesController's own
+     * collectDeviceStats on 13.3, the global config's boolean built from android_collect_device_stats on 13.4.
+     */
+    private fun assertDeviceStatsGate(build: File, body: List<Instruction>) {
+        val what = "${build.name}: the camera report only runs when the server asks for device stats"
+        val flag = body.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN }
+        if (body[flag].reference() == "Lorg/telegram/messenger/MessagesController;->collectDeviceStats:Z") return
+        assertEquals(what, "Lorg/telegram/messenger/AppGlobalConfig\$ConfigBoolean;->value:Z", body[flag].reference())
+        val held = body[flag - 1].reference().orEmpty()
+        assertTrue("$what: $held", body[flag - 1].opcode == Opcode.IGET_OBJECT && held.startsWith("Lorg/telegram/messenger/AppGlobalConfig;->"))
+        assertEquals(what, "Lorg/telegram/messenger/MessagesController;->config:Lorg/telegram/messenger/AppGlobalConfig;", body[flag - 2].reference())
+        val config = FixtureDex.classes(build, setOf("Lorg/telegram/messenger/AppGlobalConfig;")).values.single()
+        val built = config.methods.filter { it.origName == "<init>" }.flatMap { it.instructions() }
+        val put = built.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT && it.reference() == held }
+        assertTrue("$what: the config builds $held", put > 0)
+        val key = built.subList(0, put).last { it.opcode == Opcode.CONST_STRING }
+        assertEquals(what, "android_collect_device_stats", ((key as ReferenceInstruction).reference as StringReference).string)
+    }
+
     private fun Instruction.reference() = origRef()
     private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
     private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference

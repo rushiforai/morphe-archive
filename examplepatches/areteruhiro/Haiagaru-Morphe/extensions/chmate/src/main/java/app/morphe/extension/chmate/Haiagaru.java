@@ -494,8 +494,15 @@ public final class Haiagaru {
             }
         }
         EmojiFontFallback.register(application);
-        ThreadWatch.schedule(application);
+        LocalAutoBackup.initialize(application);
+        MediaCacheMaintenance.install(application);
         HaiagaruMegaSync.maybeBackupOnStartup(application);
+        if (startupJobsQueued.compareAndSet(false, true)) {
+            new Thread(() -> {
+                try { ThreadWatch.schedule(application); }
+                catch (RuntimeException error) { Log.w(LOG_TAG, "Unable to schedule thread monitoring", error); }
+            }, "Haiagaru-startup-jobs").start();
+        }
     }
 
     /** Adds the archive action to ChMate's own home-toolbar customization model. */
@@ -990,6 +997,8 @@ public final class Haiagaru {
 
     // Accessed only under initializeApplicationContext's lock.
     private static Context migratedPackagePreferencesContext;
+    private static final java.util.concurrent.atomic.AtomicBoolean startupJobsQueued =
+            new java.util.concurrent.atomic.AtomicBoolean();
 
     private static synchronized void initializeApplicationContext(Context context) {
         Context resolvedContext = context.getApplicationContext();
@@ -1019,8 +1028,6 @@ public final class Haiagaru {
             migratedPackagePreferencesContext = appContext;
         }
         BackgroundPostingUi.migrateSetting(startupPreferences);
-        LocalAutoBackup.initialize(appContext);
-        MediaCacheMaintenance.schedule(appContext);
         HistoryLimits.initialize(appContext);
         ImgurWebUpload.init(appContext);
         MediaUploadHosts.init(appContext);
@@ -3853,6 +3860,7 @@ public final class Haiagaru {
         Switch historyRefreshTargets=addSwitch(lists,activity,
                 text("履歴ポップアップに「更新対象」タブを表示", "Show refresh targets in the history popup"),
                 preferences.getBoolean(RefreshTargetHistory.VISIBLE_KEY,false));
+        HistoryPopupOptions.addSettings(lists,activity);
         Switch compactFilters = null;
         if (QuickFilterToolbar.supported(activity)) {
             compactFilters = addSwitch(filters, activity,
@@ -3899,11 +3907,11 @@ public final class Haiagaru {
         Switch edgeReporterBoardList=addSwitch(search,activity,
                 text(EdgeReporterOptions.BOARD_LABEL,"Edge reporter IDs: board thread list"),EdgeReporterOptions.board());
         Switch reporterSearchEnabled = addSwitch(search, activity,
-                "記者ID・スレ名の期間指定検索を有効にする", ReporterSearchUi.enabled());
+                ReporterSearchUi.ACTION + "を有効にする", ReporterSearchUi.enabled());
         new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(edgeReporterId, EdgeReporterOptions.MENU);
         new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(edgeReporterBoardList, EdgeReporterOptions.BOARD);
         Button reporterSearch = new Button(activity);
-        reporterSearch.setText("記者ID・スレ名から過去スレを検索");
+        reporterSearch.setText(ReporterSearchUi.ACTION);
         reporterSearch.setOnClickListener(v -> ReporterSearchUi.show(activity, null));
         search.addView(reporterSearch);
         Runnable updateReporterSearch = () -> reporterSearch.setVisibility(
@@ -3913,6 +3921,11 @@ public final class Haiagaru {
                 .toggle(reporterSearchEnabled, ReporterSearchUi.ENABLED);
         TextView reporterHelp=new TextView(activity);
         reporterHelp.setText("長押し・NG追加・Threadsと、板を開いたスレ一覧への表示を別々に設定できます。既存の設定は両方へ引き継ぎます。表示を変えた後は一覧を開き直してください。未取得の記者IDは板を更新すると反映されます。");search.addView(reporterHelp);
+
+        TextView reporterIdParts = new TextView(activity);
+        reporterIdParts.setText("上4桁：ASN/Tinker Level/UA + 週次seed　毎週木曜9時更新\n"
+                + "下4桁：author_id_seed/板/Reduced IP + 日次seed　毎日0時更新");
+        search.addView(reporterIdParts);
 
         PosterHighlight.addSettingsButton(appearance, activity);
         if (StringReplacement.supported(activity)) {

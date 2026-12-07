@@ -705,14 +705,25 @@
 
     var lastAppliedVid = null;
     var lastAppliedTarget = null;
+    var lastLoadedQualityVid = null;
+    var currentVideoOverrideQuality = null;
     var lastCaptionVid = null;
     var lastCaptionLang = null;
     var lastAudioVid = null;
 
     function enforceQuality(player, isShort, vid, forceNow) {
-        var desired = getStringSetting(isShort ? SHORTS_QUALITY_KEY : VIDEO_QUALITY_KEY, "auto");
+        if (vid && vid !== lastLoadedQualityVid) {
+            lastLoadedQualityVid = vid;
+            currentVideoOverrideQuality = null; // New video resets to user's default quality
+        }
+        if (forceNow) {
+            currentVideoOverrideQuality = null;
+        }
+        var desired = currentVideoOverrideQuality !== null
+            ? currentVideoOverrideQuality
+            : getStringSetting(isShort ? SHORTS_QUALITY_KEY : VIDEO_QUALITY_KEY, "auto");
         if (!desired || desired === "auto") {
-            if (lastAppliedTarget !== null || forceNow) {
+            if (lastAppliedTarget !== null || forceNow || currentVideoOverrideQuality === "auto") {
                 try {
                     if (typeof player.setPlaybackQualityRange === "function") {
                         player.setPlaybackQualityRange("tiny", "highres");
@@ -749,13 +760,15 @@
             if (typeof player.setPlaybackQuality === "function") {
                 player.setPlaybackQuality(target);
             }
-            localStorage.setItem("yt-player-quality", JSON.stringify({
-                data: JSON.stringify({ quality: target, previousQuality: target }),
-                expiration: Date.now() + 30 * 24 * 60 * 60 * 1000,
-                creation: Date.now()
-            }));
+            if (currentVideoOverrideQuality === null) {
+                localStorage.setItem("yt-player-quality", JSON.stringify({
+                    data: JSON.stringify({ quality: target, previousQuality: target }),
+                    expiration: Date.now() + 30 * 24 * 60 * 60 * 1000,
+                    creation: Date.now()
+                }));
+            }
             if (lastAppliedVid !== vid || lastAppliedTarget !== target) {
-                youtv.report("quality: locked " + (isShort ? "shorts" : "video") + " to " + target);
+                youtv.report("quality: " + (currentVideoOverrideQuality !== null ? "override " : "locked ") + (isShort ? "shorts" : "video") + " to " + target);
             }
             lastAppliedVid = vid;
             lastAppliedTarget = target;
@@ -1169,7 +1182,8 @@
                 // Strictly match dialog title "Video speed", NEVER "Playback speed"
                 if (/^(Video speed|سرعة التشغيل|Velocidad de reproducción)$/i.test(ht)) {
                     var r = head.getBoundingClientRect();
-                    if (r && r.height > 0) return head;
+                    var vw = window.innerWidth || 1920;
+                    if (r && r.width > 20 && r.height > 0 && r.right > 20 && r.left < vw - 20) return head;
                 }
             }
         }
@@ -1190,13 +1204,18 @@
         return svg;
     }
 
-    function closeCustomSpeedDrawer() {
+    var speedDrawerCloseTimer = null;
+    var speedDrawerClosedAt = 0;
+
+    function closeCustomSpeedDrawer(immediate) {
+        speedDrawerClosedAt = Date.now();
+        if (speedDrawerCloseTimer) {
+            clearTimeout(speedDrawerCloseTimer);
+            speedDrawerCloseTimer = null;
+        }
         var drawer = document.getElementById("birdy-custom-speed-drawer");
         var backdrop = document.getElementById("birdy-speed-backdrop");
         if (!drawer && !backdrop) return;
-
-        if (drawer) drawer.classList.add("closing");
-        if (backdrop) backdrop.classList.add("closing");
 
         // Restore visibility of any native dialogs
         var nativeDialogs = document.querySelectorAll("ytlr-dialog-renderer, [role='dialog']:not([data-birdy-drawer]), .ytlr-dialog-renderer");
@@ -1204,13 +1223,22 @@
             if (nativeDialogs[nd] !== drawer) {
                 nativeDialogs[nd].style.removeProperty("opacity");
                 nativeDialogs[nd].style.removeProperty("pointer-events");
+                nativeDialogs[nd].style.removeProperty("display");
             }
         }
 
-        setTimeout(function () {
+        if (immediate) {
             if (drawer && drawer.parentNode) drawer.parentNode.removeChild(drawer);
             if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
-        }, 230);
+        } else {
+            if (drawer) drawer.classList.add("closing");
+            if (backdrop) backdrop.classList.add("closing");
+            speedDrawerCloseTimer = setTimeout(function () {
+                speedDrawerCloseTimer = null;
+                if (drawer && drawer.parentNode) drawer.parentNode.removeChild(drawer);
+                if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+            }, 220);
+        }
 
         var old = document.getElementById("birdy-speed-container");
         if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -1218,26 +1246,25 @@
 
     function updateSettingsMenuSubtitle(rate) {
         if (typeof document === "undefined") return;
-        var containers = document.querySelectorAll("ytlr-overlay-panel, ytlr-dialog-renderer, [role='dialog']:not([data-birdy-drawer])");
-        if (!containers.length) return;
-        var r = (rate !== undefined && rate !== null) ? rate : (currentVideoOverrideRate !== null ? currentVideoOverrideRate : (parseFloat(getStringSetting(VIDEO_SPEED_KEY, "1")) || 1));
+        var player = findPlayer();
+        var isShort = isCurrentShort(player);
+        var defaultRate = parseFloat(getStringSetting(isShort ? SHORTS_SPEED_KEY : VIDEO_SPEED_KEY, "1")) || 1;
+        var r = (rate !== undefined && rate !== null) ? rate : (currentVideoOverrideRate !== null ? currentVideoOverrideRate : defaultRate);
         var label = (Math.abs(r - 1) < 0.01 ? "Normal" : (r + "x"));
-        for (var c = 0; c < containers.length; c++) {
-            var box = containers[c];
-            if (!box || box.id === "birdy-custom-speed-drawer" || (box.closest && box.closest("#birdy-custom-speed-drawer, .birdy-speed-drawer, #birdytv-settings-hub"))) continue;
-            var items = box.querySelectorAll("ytlr-menu-item-renderer, [role='menuitem'], [role='button'], .ytlr-menu-item-renderer");
-            for (var i = 0; i < items.length; i++) {
-                var it = items[i];
-                var text = (it.textContent || "").trim();
-                if (/Speed|سرعة|Velocidad/i.test(text) && !/Video speed/i.test(text)) {
-                    var subs = it.querySelectorAll("ytlr-formatted-string, span, div, p");
-                    for (var s = 0; s < subs.length; s++) {
-                        var el = subs[s];
-                        if (el.children && el.children.length > 0) continue;
-                        var st = (el.textContent || "").trim();
-                        if (/^(Normal|عادي|\d+(\.\d+)?x)$/i.test(st) || /^[\•\·\s]*(Normal|عادي|\d+(\.\d+)?x)$/i.test(st)) {
-                            if (el.textContent !== label) el.textContent = label;
-                        }
+        var items = document.querySelectorAll("ytlr-button, ytlr-button-renderer, ytlr-menu-item-renderer, [role='menuitem'], [role='button']");
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            if (!it || (it.closest && it.closest("#birdy-custom-speed-drawer, .birdy-speed-drawer, #birdytv-settings-hub, #birdy-dim-drawer, ytlr-transport-controls"))) continue;
+            var text = (it.textContent || "").trim();
+            if (!text || text.length > 60) continue;
+            if (/(Speed|Vitesse|سرعة|Velocidad)/i.test(text) && !/Video speed/i.test(text)) {
+                var subs = it.querySelectorAll("ytlr-formatted-string, yt-formatted-string, span, div, p");
+                for (var s = 0; s < subs.length; s++) {
+                    var el = subs[s];
+                    if (el.children && el.children.length > 0) continue;
+                    var st = (el.textContent || "").trim();
+                    if (/^[\•\·\s]*(Normal|Normale|عادي|\d+(\.\d+)?x)$/i.test(st)) {
+                        if (el.textContent !== label) el.textContent = label;
                     }
                 }
             }
@@ -1268,7 +1295,13 @@
 
         var existing = document.getElementById("birdy-custom-speed-drawer");
         if (existing) {
+            if (speedDrawerCloseTimer) {
+                clearTimeout(speedDrawerCloseTimer);
+                speedDrawerCloseTimer = null;
+            }
             existing.classList.remove("closing");
+            var existingBackdrop = document.getElementById("birdy-speed-backdrop");
+            if (existingBackdrop) existingBackdrop.classList.remove("closing");
             var existingItems = existing.querySelectorAll(".birdy-speed-item");
             for (var ei = 0; ei < existingItems.length; ei++) {
                 var eRate = parseFloat(existingItems[ei].getAttribute("data-rate"));
@@ -1491,9 +1524,12 @@
     function checkSpeedMenuState() {
         if (typeof document === "undefined") return;
 
-        // If settings hub is open, make sure speed drawer is completely absent
-        if (isSettingsHubActive()) {
-            closeCustomSpeedDrawer();
+        // If settings hub is open or we left watch/shorts, make sure speed drawer is completely closed
+        var curHash = "";
+        try { curHash = String(location.hash || "").toLowerCase(); } catch (eH) {}
+        var inVideoScreen = !curHash || curHash.indexOf("watch") !== -1 || curHash.indexOf("shorts") !== -1;
+        if (isSettingsHubActive() || !inVideoScreen || document.getElementById("birdy-browse-overlay-backdrop")) {
+            closeCustomSpeedDrawer(true);
             return;
         }
 
@@ -1502,6 +1538,9 @@
         var player = findPlayer();
         var isShort = isCurrentShort(player);
         if (!getBoolSetting(isShort ? SHORTS_CUSTOM_SPEED_KEY : VIDEO_CUSTOM_SPEED_KEY, true)) return;
+
+        // Avoid auto-reopening right after user just closed the custom speed drawer
+        if (Date.now() - speedDrawerClosedAt < 750) return;
 
         // Check if YouTube TV opened its native speed dialog
         var head = findSpeedHeading();
@@ -1623,13 +1662,81 @@
         } catch (e) {}
     }
 
-    // Intercept clicks and Enter keys on the "Speed" item and Auto-translate language items
+    var lastQualityMenuOpenAt = 0;
+    var QUALITY_MENU_RE = /^(Quality|Calidad|Qualit[eé]|الجودة)/i;
+
+    function isQualityDialogOpen() {
+        if (Date.now() - lastQualityMenuOpenAt < 60000) return true;
+        try {
+            var headings = document.querySelectorAll("ytlr-overlay-panel [idomkey='title'], ytlr-dialog-renderer [idomkey='title'], [role='dialog'] h1, [role='dialog'] h2");
+            for (var i = 0; i < headings.length; i++) {
+                var txt = (headings[i].textContent || "").trim();
+                if (txt && QUALITY_MENU_RE.test(txt)) return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function parseQualityOptionText(text) {
+        if (!text) return null;
+        var t = text.trim();
+        if (!t || QUALITY_MENU_RE.test(t)) return null;
+        if (/^(Auto|Autom[aá]tic|Automatique|تلقائي)/i.test(t)) return "auto";
+        var m = t.match(/\b(2160|1440|1080|720|480|360|240|144)p/i);
+        if (!m) {
+            if (/\b4K\b/i.test(t)) return "hd2160";
+            return null;
+        }
+        var res = m[1];
+        if (res === "2160") return "hd2160";
+        if (res === "1440") return "hd1440";
+        if (res === "1080") return "hd1080";
+        if (res === "720") return "hd720";
+        if (res === "480") return "large";
+        if (res === "360") return "medium";
+        if (res === "240") return "small";
+        if (res === "144") return "tiny";
+        return null;
+    }
+
+    function applyManualQuality(pickedQuality) {
+        if (!pickedQuality) return;
+        var p = findPlayer();
+        if (!p) return;
+        var vid = getVideoId(p);
+        lastLoadedQualityVid = vid;
+        currentVideoOverrideQuality = pickedQuality;
+        try {
+            if (pickedQuality === "auto") {
+                if (typeof p.setPlaybackQualityRange === "function") p.setPlaybackQualityRange("tiny", "highres");
+                if (typeof p.setPlaybackQuality === "function") p.setPlaybackQuality("auto");
+                localStorage.removeItem("yt-player-quality");
+                lastAppliedTarget = null;
+                lastAppliedVid = vid;
+                youtv.report("quality: manual per-video override -> auto");
+                return;
+            }
+            var avail = typeof p.getAvailableQualityLevels === "function" ? p.getAvailableQualityLevels() : [];
+            var target = pickBestQuality(pickedQuality, avail) || pickedQuality;
+            if (typeof p.setPlaybackQualityRange === "function") p.setPlaybackQualityRange(target, target);
+            if (typeof p.setPlaybackQuality === "function") p.setPlaybackQuality(target);
+            lastAppliedTarget = target;
+            lastAppliedVid = vid;
+            youtv.report("quality: manual per-video override -> " + target);
+        } catch (e) {}
+    }
+
+    // Intercept clicks and Enter keys on the "Speed", "Quality", and Auto-translate language items
     if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
         window.addEventListener("keydown", function (e) {
             if (isSettingsHubActive()) return;
             var code = e.keyCode || e.which;
             if (code === 27 || code === 8 || code === 4) {
                 lastAutoTranslateOpenAt = 0;
+                lastQualityMenuOpenAt = 0;
+                if (document.getElementById("birdy-custom-speed-drawer")) {
+                    closeCustomSpeedDrawer();
+                }
                 return;
             }
             if (code === 13 || code === 23 || code === 66) {
@@ -1645,6 +1752,16 @@
                     var itemTxt = (targetEl.textContent || "").trim();
                     if (itemTxt && itemTxt.length < 80) {
                         youtv.report("captions: keyOK tag=" + targetEl.tagName + " txt=" + itemTxt);
+                        if (QUALITY_MENU_RE.test(itemTxt)) {
+                            lastQualityMenuOpenAt = Date.now();
+                        } else if (isQualityDialogOpen()) {
+                            var pickedQ = parseQualityOptionText(itemTxt);
+                            if (pickedQ) {
+                                lastQualityMenuOpenAt = 0;
+                                applyManualQuality(pickedQ);
+                                setTimeout(function () { applyManualQuality(pickedQ); }, 180);
+                            }
+                        }
                         if (AUTO_TRANSLATE_MENU_RE.test(itemTxt)) {
                             lastAutoTranslateOpenAt = Date.now();
                         } else if (isAutoTranslateDialogOpen()) {
@@ -1718,6 +1835,12 @@
                 speedObserver.observe(targetRoot, { childList: true, subtree: true });
             }
         } catch (e) {}
+    }
+
+    if (typeof window !== "undefined") {
+        window.birdyIsCurrentShort = function () {
+            return isCurrentShort(findPlayer());
+        };
     }
 
     if (typeof setInterval === "function") {

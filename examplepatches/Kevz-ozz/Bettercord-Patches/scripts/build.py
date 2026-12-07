@@ -792,6 +792,7 @@ def build():
     media_dex = build_extension("media", stubs)
     diag_dex = build_extension("diag", stubs)
     compress_dex = build_extension("compress", stubs)
+    anim_dex = build_extension("anim", stubs)
     check_languages()
     classes = BUILD / "classes.jar"
     app_sources = sorted((ROOT / "patches/src/main/kotlin/app").rglob("*.kt"))
@@ -856,6 +857,7 @@ def build():
         add("extensions/media.mpe", (media_dex / "classes.dex").read_bytes())
         add("extensions/diag.mpe", (diag_dex / "classes.dex").read_bytes())
         add("extensions/compress.mpe", (compress_dex / "classes.dex").read_bytes())
+        add("extensions/anim.mpe", (anim_dex / "classes.dex").read_bytes())
         for path in sorted(dex.glob("classes*.dex")):
             add(path.name, path.read_bytes())
     check_mpp_dex_linkage(bundle)

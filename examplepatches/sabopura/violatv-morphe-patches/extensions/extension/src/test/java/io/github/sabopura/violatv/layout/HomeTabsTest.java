@@ -105,11 +105,20 @@ public class HomeTabsTest {
 
     @Test
     public void signedOutHomeKeepsAPage() {
+        // Q3-3: signed out, Home has only Live and Clips; with both hidden, Live stays and Clips still goes.
         hideLive();
         Switches.set(Features.INTERFACE_HIDE_CLIPS, true);
         List<Object> made = Arrays.asList(live, clips);
-        assertSame(made, HomeTabs.pages(signedOut, made));
+        assertEquals(Arrays.asList(live), HomeTabs.pages(signedOut, made));
         assertEquals(0, HomeTabs.firstPage(signedOut, 0));
+        assertEquals(0, HomeTabs.firstPage(signedOut, 1));
+        // Opened on Clips, Clips stays and Live goes, as signed in.
+        HomeTabs.opening(clips);
+        assertEquals(Arrays.asList(clips), HomeTabs.pages(signedOut, made));
+        // Home without Live, all hidden: Twitch's list stays.
+        HomeTabs.opening(following);
+        List<Object> clipsOnly = Arrays.asList(clips);
+        assertSame(clipsOnly, HomeTabs.pages(signedOut, clipsOnly));
     }
 
     @Test

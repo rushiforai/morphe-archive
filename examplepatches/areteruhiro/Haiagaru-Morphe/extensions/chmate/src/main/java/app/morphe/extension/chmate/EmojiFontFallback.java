@@ -81,15 +81,16 @@ final class EmojiFontFallback {
         enabled = context.getSharedPreferences(WacchoiSearchOptions.PREFS, 0).getBoolean(ENABLED, true);
         if (!enabled) return;
         Context resolved = context.getApplicationContext();
-        applicationContext = resolved == null ? context : resolved;
-        loadConfiguration(applicationContext);
+        Context app = resolved == null ? context : resolved;
+        if (applicationContext != app) {
+            loadConfiguration(app);
+            applicationContext = app;
+        }
     }
 
     static synchronized void register(Application application) {
         initialize(application);
-        if (!enabled) return;
-        if (lifecycleRegistered) return;
-        initialize(application);
+        if (!enabled || lifecycleRegistered) return;
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle state) {

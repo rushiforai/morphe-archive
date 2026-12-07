@@ -116,6 +116,42 @@ internal class HermesBytecodeBuilder {
         int(value)
     }
 
+    fun loadConstUInt8(register: Int, value: Int) {
+        opcode(0x6E)
+        byte(register)
+        byte(value)
+    }
+
+    fun loadConstDouble(register: Int, value: Double) {
+        opcode(0x70)
+        byte(register)
+        val bits = java.lang.Double.doubleToLongBits(value)
+        for (index in 0 until 8) {
+            byte(((bits ushr (index * 8)) and 0xFFL).toInt())
+        }
+    }
+
+    fun storeToEnvironment(environment: Int, slot: Int, value: Int) {
+        opcode(0x2A)
+        byte(environment)
+        byte(slot)
+        byte(value)
+    }
+
+    fun add(dst: Int, left: Int, right: Int) {
+        opcode(0x16)
+        byte(dst)
+        byte(left)
+        byte(right)
+    }
+
+    fun sub(dst: Int, left: Int, right: Int) {
+        opcode(0x1D)
+        byte(dst)
+        byte(left)
+        byte(right)
+    }
+
     fun newObject(register: Int) {
         opcode(0x03)
         byte(register)
@@ -278,6 +314,13 @@ internal class HermesBytecodeBuilder {
 
     fun neq(dst: Int, left: Int, right: Int) {
         opcode(0x10)
+        byte(dst)
+        byte(left)
+        byte(right)
+    }
+
+    fun greaterThan(dst: Int, left: Int, right: Int) {
+        opcode(0x14)
         byte(dst)
         byte(left)
         byte(right)

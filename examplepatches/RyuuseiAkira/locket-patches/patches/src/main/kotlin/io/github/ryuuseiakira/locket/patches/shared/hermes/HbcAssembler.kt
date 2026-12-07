@@ -65,7 +65,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_TYPEOF
  */
 internal class HbcAssembler(
     private val doc: HbcDocument,
-    initialReadCacheIndex: Int = 0,
+    initialReadCacheIndex: Int = 1,
     initialCapacity: Int = 256,
 ) {
     class Label(val name: String = "") {
@@ -75,8 +75,8 @@ internal class HbcAssembler(
 
     private val buf = ByteArrayList(initialCapacity)
     private val labels = ArrayList<Label>(8)
-    private var nextCache: Int = initialReadCacheIndex
-    private var maxCacheUsed: Int = initialReadCacheIndex - 1
+    private var nextCache: Int = initialReadCacheIndex.coerceAtLeast(1)
+    private var maxCacheUsed: Int = (initialReadCacheIndex - 1).coerceIn(0, 0xff)
 
     val pc: Int
         get() = buf.size
@@ -318,9 +318,15 @@ internal class HbcAssembler(
         require(doc.isIdentifier(stringId)) {
             "Refusing to emit GetById for non-identifier stringId=$stringId; use getByVal/getProp instead."
         }
-        val cacheIdx = explicitCacheIdx ?: nextCache++
-        require(cacheIdx in 0..0xff) {
-            "Read cache index $cacheIdx exceeded 8-bit HBC limit."
+        val cacheIdx = if (explicitCacheIdx != null) {
+            require(explicitCacheIdx in 0..0xff) {
+                "Read cache index $explicitCacheIdx exceeded 8-bit HBC limit."
+            }
+            explicitCacheIdx
+        } else if (nextCache <= 0xff) {
+            nextCache++
+        } else {
+            0 // hbc::PROPERTY_CACHING_DISABLED
         }
         if (cacheIdx > maxCacheUsed) maxCacheUsed = cacheIdx
 
@@ -581,7 +587,11 @@ internal class HbcAssembler(
     fun finish(): ByteArray {
         for (label in labels) {
             require(label.fixupInstrOffsets.isEmpty()) {
-                "Unbound label '${label.name}' has unresolved jump fixup(s) at ${label.fixupInstrOffsets}."
+                val details = label.fixupInstrOffsets.joinToString(", ") { insnPc ->
+                    val opHex = (buf.byteAt(insnPc).toInt() and 0xff).toString(16).padStart(2, '0')
+                    "+$insnPc(op=0x$opHex)"
+                }
+                "Unbound label '${label.name}' has unresolved jump fixup(s) at [$details]."
             }
         }
         return buf.toByteArray()

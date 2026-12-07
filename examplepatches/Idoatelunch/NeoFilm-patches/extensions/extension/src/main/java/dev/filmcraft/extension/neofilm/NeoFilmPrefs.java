@@ -96,7 +96,21 @@ public final class NeoFilmPrefs {
         get(ctx).edit().putString(PROFILE_KEY, value.name()).apply();
     }
 
+    private static final String REMIND_ONCE = "fc_remind_once";
+
+    static boolean remindOnce() {
+        return readBoolean(get(appContext), REMIND_ONCE, false);
+    }
+
+    static void setRemindOnce(Context ctx, boolean enabled) {
+        SharedPreferences prefs = get(ctx);
+        if (prefs != null) {
+            prefs.edit().putBoolean(REMIND_ONCE, enabled).apply();
+        }
+    }
+
     private static final String[] ALL_SETTING_KEYS = new String[] {
+        REMIND_ONCE,
         KEY_COLOR_LAB_VISIBLE,
         KEY_COLOR_LAB_ENABLED,
         KEY_COLOR_LAB,

@@ -20,7 +20,11 @@ public final class FirstMessage {
     private FirstMessage() {
     }
 
-    /** Hook (ReplaceCalls of the rows' shared bind in the regular row's bind): binds, then paints a first message. */
+    /**
+     * Hook (ReplaceCalls of the rows' shared bind in the regular row's bind): binds, once, then paints a first
+     * message. An error of Twitch's bind goes on to Twitch as it would without ViolaTV; one of the paint stops the
+     * feature.
+     */
     public static void bind(Object holder, Object item, boolean selected) {
         boolean bound = false;
         try {
@@ -29,9 +33,9 @@ public final class FirstMessage {
             View row = itemView(holder);
             if (row != null) RowPaint.first(row, on() && first(item));
         } catch (Throwable error) {
+            if (!bound) throw error;
             Guard.failed(FEATURE, error);
         }
-        if (!bound) rowBind(holder, item, selected);
     }
 
     /** Whether the live message behind a row [item] is its sender's first in the channel. */

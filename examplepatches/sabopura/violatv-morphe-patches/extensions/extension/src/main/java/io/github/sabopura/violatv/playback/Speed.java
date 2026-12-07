@@ -1,8 +1,8 @@
 package io.github.sabopura.violatv.playback;
 
-import android.app.AlertDialog;
 import android.view.View;
 
+import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 import io.github.sabopura.violatv.core.Features;
@@ -19,6 +19,8 @@ final class Speed {
     private static final int FEATURE = Features.PLAYBACK_SPEED;
     static final float[] RATES = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f};
     static final long EDGE_MILLIS = 2_000;
+    /** The presenter this row last set a speed other than 1x on (see tick). */
+    private static WeakReference<Object> sped = new WeakReference<>(null);
 
     private Speed() {
     }
@@ -39,7 +41,7 @@ final class Speed {
         return Notice.text("Playback speed: ", "再生速度：") + format(current());
     }
 
-    /** The row's tap: a list of speeds, the current one checked. */
+    /** The row's tap: the speeds in a sheet from the bottom (PickSheet), as the sleep timer's, the current one ticked. */
     static void choose() {
         Object player = OnScreen.presenter();
         View shown = OnScreen.view();
@@ -51,28 +53,37 @@ final class Speed {
             labels[i] = format(RATES[i]);
             if (Math.abs(RATES[i] - now) < 0.01f) checked = i;
         }
-        new AlertDialog.Builder(shown.getContext())
-                .setTitle(Notice.text("Playback speed", "再生速度"))
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    set(player, RATES[which]);
-                    PlayerMenu.refresh();
-                })
-                .show();
+        PickSheet.show(shown.getContext(), FEATURE, Notice.text("Playback speed", "再生速度"), labels, checked, which -> {
+            set(player, RATES[which]);
+            PlayerMenu.refresh();
+        });
     }
 
     static void set(Object player, float rate) {
         try {
             PlayerEvents.setRate(player, rate);
+            sped = new WeakReference<>(rate == 1f ? null : player);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
     }
 
-    /** Each tick of the player on screen: a live stream faster than 1x goes back to 1x at the broadcaster's edge. */
+    /**
+     * Each tick of the player on screen: a live stream faster than 1x goes back to 1x at the broadcaster's edge. Switched
+     * off (or ViolaTV paused) while a live stream plays at a speed set here, it goes back to 1x: Twitch has no speed for
+     * live streams, and nothing would bring it back at the edge (G6, QA 1.1.0, Q6-V3); while IVS restarts (no IVS player
+     * yet, so whether it is live is not known) it is asked again at the next tick (Q6-W7). A video keeps its speed, as
+     * Twitch's own speed rows set it too.
+     */
     static void tick(Object player, View shown) {
         try {
-            if (!on()) return;
+            if (!on()) {
+                if (sped.get() != player || OnScreen.media(player) == null) return;
+                sped = new WeakReference<>(null);
+                Float rate = PlayerEvents.rateOf(player);
+                if (rate != null && rate != 1f && OnScreen.live(player)) PlayerEvents.setRate(player, 1f);
+                return;
+            }
             Float rate = PlayerEvents.rateOf(player);
             if (rate == null || rate <= 1f || !OnScreen.live(player)) return;
             long latency = PlayerEvents.latencyOf(OnScreen.media(player));

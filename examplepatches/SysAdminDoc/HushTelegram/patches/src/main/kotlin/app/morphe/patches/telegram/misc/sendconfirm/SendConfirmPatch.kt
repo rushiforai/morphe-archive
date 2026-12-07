@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.sendconfirm
 import app.morphe.util.names.origString
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -733,7 +734,7 @@ internal fun videoTapSites(method: Method, entry: String): List<Int> {
 
 /** Telegram's join of a voice chat: the chat, its invite hash, whether it starts one, a join-as flag, the window, the screen and the account. */
 private fun joinShape(params: List<String>) = params.size == 7 && params[0] == CHAT && params[1] == STRING &&
-    params[2] == "Z" && params[3] == BOOLEAN && params[4] == ACTIVITY && params[5].startsWith(FRAGMENT_PACKAGE) &&
+    params[2] == "Z" && params[3] == BOOLEAN && params[4] == ACTIVITY && params[5].inTelegramPackage(FRAGMENT_PACKAGE) &&
     params[6] == ACCOUNT_INSTANCE
 
 /**
@@ -764,7 +765,7 @@ private fun lengthCheck(instruction: Instruction): Boolean {
     val call = instruction.call() ?: return false
     val params = call.origParameterTypes
     return call.origDefiningClass == ENTER_VIEW && call.origReturnType == "Z" && params.size == 4 && params[0] == "I" &&
-        params[1] == "J" && params[2].startsWith(FRAGMENT_PACKAGE) && params[3] == CHAR_SEQUENCE
+        params[1] == "J" && params[2].inTelegramPackage(FRAGMENT_PACKAGE) && params[3] == CHAR_SEQUENCE
 }
 
 /**

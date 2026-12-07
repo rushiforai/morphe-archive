@@ -27,10 +27,23 @@ Add this repo URL to Morphe Manager: https://github.com/ShindouAris/morphe-patch
 ### Android Auto
 
 The **Android Auto Car App Library** patch makes Android Auto list Google Maps as a navigation app and
-show Maps' own car UI, with Waze Mod and xADAS overlays. It is off by default.
+show Maps' own car UI. It also adds a speed and alerts overlay to the phone map. The patch is off by default.
 
-For the Waze overlay you need the Waze Mod app installed on your phone:
-**[Download Waze Mod](https://wazemod.io.vn/en)**.
+In Maps, open **Customization** and select **WYN** under **Alert source** after installing WYN **2.3.0**
+with **WYN Share Alerts**. Open **Manage alert access** and grant permission in WYN. The overlay uses
+WYN's driving data while its floating window or Android Auto screen is supplying it.
+
+For WYN's Google services, use **Add microG-RE support for WYN** with official
+[MicroG-RE](https://github.com/MorpheApp/MicroG-RE), or **Add original microG support for WYN**
+with system [microG](https://github.com/microg/GmsCore/wiki/Prerequisites) on a ROM that supports
+signature spoofing for WYN. Select one of these optional patches.
+
+Maps supports **[Waze Mod](https://wazemod.io.vn/en)** through its Data API. xADAS Pro can add a distance
+indicator on Android Auto.
+
+For **VIETMAP LIVE 3.4.3**, select **VIETMAP LIVE widget** under **Alert source**, then open
+**Manage alert access** and confirm Android's widget prompt. Keep VIETMAP LIVE running so its stock
+widget can supply speed, speed limits and upcoming alerts to the Maps overlay.
 
 ## Waze Mod
 
@@ -56,13 +69,13 @@ and Brazilian Portuguese.
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.1](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.6.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**38 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.8.0](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**39 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 31 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
-| 2 | [**VIETMAP LIVE**](PATCHES.md#vietmap-live-vnvietmaplive) | 4 | `3.4.5` | [`vn.vietmap.live`](https://play.google.com/store/apps/details?id=vn.vietmap.live) |
-| 3 | [**Waze**](PATCHES.md#waze-comwaze) | 3 | `5.27.90.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
+| 2 | [**Waze**](PATCHES.md#waze-comwaze) | 3 | `5.27.90.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
+| 3 | [**WYN**](PATCHES.md#wyn-comwynautowyn) | 5 | `2.3.0` | [`com.wynauto.wyn`](https://play.google.com/store/apps/details?id=com.wynauto.wyn) |
 <!-- PATCHES_END -->
 
 &nbsp;

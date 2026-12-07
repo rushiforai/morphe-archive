@@ -1,0 +1,74 @@
+{
+  "about": "What each hiding feature (gates/tour_check.hide_kind) must keep off Twitch's screens while it is on, for the tour (gates/tour.py). A rule names Twitch's resource ids, Twitch's string resources (looked up in the app, English and Japanese) and literal texts; a node matches by id, or by its whole text or description. 'when' limits a rule to one of the feature's checks, 'screens' to the tour's screens (patterns). A feature with nothing the tour can see says why in 'skip'. gates/tests/test_tour.py checks every hiding feature of the registry is here.",
+  "features": {
+    "interface.upsells": {
+      "rules": [
+        {"name": "subscribe-beside-follow", "screens": ["stream.*", "channel.*"],
+         "ids": ["subscribe_button", "subscribe_button_container", "follow_subscribe_button", "extended_subscribe_button_container",
+                 "gift_a_sub_button", "theatre_overlay_subscribe_button_container", "theatre_full_screen_subscribe_cta", "subscribe_cta_button"],
+         "strings": ["chat_gift_a_sub", "gift_a_sub", "gift_a_subscription", "subscribe_to_channel"]},
+        {"name": "turbo-offer",
+         "ids": ["following_tab_turbo_button", "own_profile_turbo_button", "turbo_upsell_button", "turbo_upsell_container",
+                 "toolbar_upsell_button", "turbo_signup_upsell_container", "viewer_account_turbo_upsell"],
+         "strings": ["turbo_trial_ingress_button_text", "turbo_ingress_button_text", "turbo_upsell_banner_button_text",
+                     "turbo_upsell_banner_body", "turbo_signup_upsell_headline_ad_free", "turbo_app_start_upsell_cta",
+                     "turbo_app_start_upsell_cta_one_month", "viewer_account_menu_turbo_upsell"]},
+        {"name": "offer-banners", "ids": ["promo_banner_container", "social_gift_subs_banner_compose"]}
+      ]
+    },
+    "interface.hide_paid_promotion": {
+      "rules": [
+        {"name": "paid-promotion", "screens": ["stream.*", "vod*"], "ids": ["sponsored_streams_container"], "strings": ["sponsored_content_cta"]}
+      ]
+    },
+    "interface.mature_warning": {
+      "rules": [
+        {"name": "content-label", "screens": ["stream.*"], "ids": ["mature_disclosure", "label_text"], "strings": ["ccl_disclosure_label", "ccl_disclosure_label_error"]}
+      ]
+    },
+    "interface.hide_bits": {
+      "rules": [
+        {"name": "bits", "screens": ["stream.*", "vod*", "channel.*"],
+         "ids": ["bit_picker", "bits_button", "bits_picker", "buy_bits_button", "promo_bits_button", "chat_bits_container",
+                 "bits_spending_container", "one_chat_bits_spending_view_container", "bits_spend_progress", "one_chat_bits_spend_progress"],
+         "strings": ["get_bits_title", "extension_bits_buy_action", "one_tap_info_page_buy_bits", "quick_cheering_info_page_buy_bits_button",
+                     "bits_user_education_title", "add_bits_title"]}
+      ]
+    },
+    "chat.hide_highlights": {
+      "rules": [
+        {"name": "leaderboard", "screens": ["stream.*"],
+         "ids": ["leaderboards_container", "leaderboards_condensed_view", "leaderboards_flat_view", "contribution_suggestion", "top_contributor_badge"],
+         "strings": ["leaderboard_top_contribution_gift_sub_suggestion_text"]}
+      ]
+    },
+    "playback.hide_buttons": {
+      "rules": [
+        {"name": "clip", "when": "playback.hide_buttons.clip", "screens": ["stream.*", "vod*"], "ids": ["create_clip_text_button", "create_clip_button_compose_view"]},
+        {"name": "cast", "when": "playback.hide_buttons.cast", "screens": ["stream.*", "vod*"], "ids": ["cast_button", "media_route_button"]},
+        {"name": "share", "when": "playback.hide_buttons.share", "screens": ["stream.*controls", "vod.controls"], "ids": ["share_button"]},
+        {"name": "bits", "when": "playback.hide_buttons.bits", "screens": ["stream.landscape*"], "ids": ["bits_button"]},
+        {"name": "points", "when": "playback.hide_buttons.points", "screens": ["stream.landscape*"], "ids": ["channel_points_button"]},
+        {"name": "follow", "when": "playback.hide_buttons.follow", "screens": ["stream.landscape*"], "ids": ["one_chat_follow_sub_button_container"]}
+      ]
+    },
+    "interface.hide_clips": {
+      "rules": [
+        {"name": "clips-tab", "screens": ["channel.home"], "texts": ["Clips", "クリップ"]}
+      ]
+    },
+    "interface.hide_home_sections": {
+      "rules": [
+        {"name": "stories", "when": "interface.hide_home_sections.extras", "screens": ["home*"], "ids": ["stories_button_xml"]}
+      ]
+    },
+    "chat.hide_badges": {"skip": "Badges are pictures inside a chat line's text: uiautomator sees the line, not the pictures in it."},
+    "privacy.cookie_notice": {"skip": "Twitch asks for cookie consent only in some countries and once; the emulator's Twitch never shows it."},
+    "ads.ad_notice": {"skip": "The line shows only during an ad break, which the tour does not wait for (gates/ads_probe.py and the ad watch tools do)."},
+    "ads.cover": {"skip": "It covers an ad in the stream, which the tour does not wait for (gates/ads_probe.py and the ad watch tools do)."},
+    "interface.hide_recommended": {"skip": "It hides only the channels and categories the viewer lists; the list starts empty."},
+    "chat.filters": {"skip": "It hides only messages that match the viewer's own words; the list starts empty."},
+    "privacy.surveys": {"skip": "Twitch shows a survey only when its server picks the viewer."},
+    "interface.mature_warning": {"skip": "The content label shows only over a stream marked for mature audiences, which the tour doesn't pick; the warning before it is a question, not something to keep off a screen."}
+  }
+}

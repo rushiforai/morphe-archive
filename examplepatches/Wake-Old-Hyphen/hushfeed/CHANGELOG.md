@@ -4,6 +4,31 @@ Every Hushfeed release, newest first.
 
 ## Unreleased
 
+### Features
+
+* `Show the LIVE itself, not its highlight` has a LIVE in the feed play what's on the stream right now. Some LIVEs play a highlight TikTok picked from earlier in the stream instead, with a label over it, until you open them. The switch starts off and sits under `Hide the summary on LIVE previews` in Hushfeed settings > Playback, with `LIVE controls` patched. Pausing Hushfeed brings the highlights back (#625).
+
+### Changes
+
+* Searching the Hushfeed settings for "TikTok can see" now lists every switch with the red `TikTok can see this.` line under it, so you can find them all in one place. It works with the translated line too (#635).
+* TikTok Lite gets `Double tap` in Hushfeed settings > Feed screen. Set it to Do nothing and a stray double tap won't like the video anymore (#631).
+* TikTok Lite keeps Clear display on as you swipe to the next video, like TikTok does with `Keep Clear display across videos`. Turn that switch off in Hushfeed settings > Feed screen if you'd rather each video start with its buttons showing (#630).
+
+### Bug Fixes
+
+* With `Watch LIVEs unseen` on, a LIVE you open from the LIVE row at the top of the Inbox could stay blank. The Inbox sometimes hands the room a player it started itself, and a room you're hidden in didn't take it. Now the Inbox opens a hidden LIVE the way a profile does, so it plays and the eye is there to tap. You're still kept off the viewer list (#620).
+* `Play SDR instead of HDR` no longer turns some videos green and pink or blocky. 0.87.0 started asking the phone's video decoder for an SDR picture, and some phones (a Galaxy S23 Ultra, a vivo on Android 17) drew it wrong. The decoder is left alone again. HDR posts still play their normal version, and on Android 15 and later the screen still stays at normal brightness for them (#624, #633).
+* Offline videos TikTok slips into For You play again with `Best quality for Offline videos` on. The feed asked for the lighter quality TikTok would have saved, which wasn't on the phone, so it showed only the cover. They worked from the Offline videos page all along (#627).
+* With `Dark LIVE panels in dark mode` on, the prompt that offers to block keywords after you block someone in a LIVE is readable now. Its title, text, keyword chips and the line at the bottom were dark gray on the dark sheet (#362).
+* `Share any comment` brings back the share button under comments on accounts where TikTok leaves it out, along with the send to chat row of a comment's long-press menu. Before, the switch only lifted the block on single comments, so those accounts had nothing to share with (#632).
+* With `Floating bottom bar` on, your own profile no longer gets a band across the bar. The profile already runs on under the bar by itself, and the strip meant for pages that stop at the bar was painted over its grid anyway (#582).
+* Turning `Pages under the bar` off in the settings and going back to TikTok puts the pages back right away. Before, a page stayed under the bar until something on screen moved (#582).
+* With `Bottom bar height` on Short or Shorter and `Hide the bottom tab names` on, each tab icon now sits in the middle of the bar. It stayed at the top, so the room the names had left an empty gap along the bar's bottom (#614).
+
+### Build
+
+* The release walk opens each settings page from the settings home, scrolls it to its end and comes back, the way the new settings look works. It also finds TikTok 48.1.3's search button, which has no label, and gets past TikTok's precise location prompt at launch through Open settings, so nothing on the account gets turned on.
+
 ## 0.87.0 (2026-12-05)
 
 ### Changes

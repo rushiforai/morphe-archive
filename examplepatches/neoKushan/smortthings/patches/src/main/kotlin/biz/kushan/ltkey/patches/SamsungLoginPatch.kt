@@ -8,7 +8,8 @@ import biz.kushan.ltkey.patches.shared.Constants.COMPATIBILITY_SMARTTHINGS
  * Opt-in fix for signing in to the patched app on Samsung phones. Takes two bytecode nudges, both
  * on un-ambiguous targets that fail closed on other builds:
  *
- * 1. `mm.e.g()` ("is this a Samsung device") → false. SmartThings picks its login flow from this:
+ * 1. The "is this a Samsung device" gate (`mm.e.g()` in ≤1.8.54.23, `om.e.g()` in 1.8.55.6 — the
+ *    obfuscated slot moves between builds) → false. SmartThings picks its login flow from this:
  *    true routes to the on-device Samsung Account (which validates the APK signing certificate and so
  *    rejects a Morphe-resigned app), false routes to the "Ged" web flow at account.samsung.com that
  *    authenticates the *user*, not the signature. Forcing false makes a Samsung phone take the web
@@ -42,8 +43,13 @@ val samsungLoginPatch = patch(
     compatibleWith(COMPATIBILITY_SMARTTHINGS)
 
     execute {
-        // (1) mm.e.g() ("is Samsung device") → false, so sign-in takes the Ged web path, not native.
-        IsSamsungDeviceFingerprint.method.addInstructions(
+        // (1) "is this a Samsung device" gate → false, so sign-in takes the Ged web path instead of native.
+        // The obfuscated slot holding it moves between builds; try each known slot in order and
+        // fail closed if none match.
+        val isSamsungGate = IsSamsungDeviceFingerprintMm.methodOrNull
+            ?: IsSamsungDeviceFingerprintOm.methodOrNull
+            ?: throw IsSamsungDeviceFingerprintOm.patchException()
+        isSamsungGate.addInstructions(
             0,
             """
                 const/4 v0, 0x0

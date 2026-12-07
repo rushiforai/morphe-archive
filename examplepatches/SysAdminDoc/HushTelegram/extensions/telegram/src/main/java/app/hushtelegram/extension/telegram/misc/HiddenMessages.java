@@ -61,10 +61,16 @@ public final class HiddenMessages {
      *
      * @param message the message being tested
      * @param type the message's own type
-     * @return the same type, or {@link #HIDDEN} for a message hidden on this phone
+     * @return the same type, or {@link #HIDDEN} for a message hidden on this phone or carrying a sticker,
+     *     file or forward source picked to hide ({@link PickedFilters})
      */
     public static int type(Object message, int type) {
-        if (type < 0 || message == null || !MessageMenu.on(Settings.MESSAGE_MENU_HIDE)) return type;
+        if (type < 0 || message == null) return type;
+        if (PickedFilters.hides(message)) {
+            HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "picked sticker or source left out");
+            return HIDDEN;
+        }
+        if (!MessageMenu.on(Settings.MESSAGE_MENU_HIDE)) return type;
         try {
             Map<Long, Set<String>> all = all();
             if (all.isEmpty()) return type;

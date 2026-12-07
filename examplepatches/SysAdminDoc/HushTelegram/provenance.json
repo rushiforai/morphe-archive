@@ -76,7 +76,16 @@
     },
     {
       "paths": [
-        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslations.java"
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslations.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsBg.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsDe.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsEs.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsIn.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsIt.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsPt_rBR.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsRu.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsTr.java",
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10nTranslationsZh_Hans.java"
       ],
       "origin": "ported",
       "upstream": "https://github.com/SysAdminDoc/HushThreads",
@@ -424,6 +433,12 @@
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/PhotoEditSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/LinkPreviewPhoto.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/LinkPreviewPhotoSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/TlJson.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ViewJson.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/JsonViewer.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/ViewJsonSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/AdminList.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/ids/AdminListSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/AppPasscode.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/AdminChats.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/folders/AdminChatsSupport.kt",
@@ -457,6 +472,8 @@
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/settings/SettingsRoutes.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SpecialContacts.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/SpecialContactsStore.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/IgnoredUsers.java",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/PickedFilters.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/MediaQuality.java",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/CropGuard.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/crop/**",
@@ -567,6 +584,28 @@
       ],
       "license": "GPL-3.0-only",
       "changes": "The new-setting dots copied from the Instagram sibling: package app.hushtelegram.extension.telegram.settings, owned by the settings list instead of a static page, sections that open in place instead of category pages, and only keys the sections hold can count as new."
+    },
+    {
+      "paths": [
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ClearUrlsData.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://gitlab.com/ClearURLs/rules",
+      "commit": "7c30a16c37c13526bd43eead3135459e79975585",
+      "via": [],
+      "license": "LGPL-3.0-only",
+      "changes": "The ClearURLs rule list, data.min.json unchanged, written into Java string pieces by scripts/gen-clearurls.py so the patched app carries it without a download. Only the provider names, URL patterns, exceptions, rules, referral marketing rules, raw rules and redirections are read; completeProvider blocking is not used."
+    },
+    {
+      "paths": [
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/ClearUrls.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/links/SentLinksSupport.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushTelegram",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Written for HushTelegram (#142): a reader that applies the ClearURLs rule list to one link, redirect unwrapping included, and the hook that cleans the links in a message as it is sent."
     }
   ]
 }

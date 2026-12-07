@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-24.
  * Written by lavinhoque33, 2026-11-24.
@@ -158,7 +159,7 @@ internal class OfflineSwipeControls private constructor(activity: Activity, root
                     "hudAttached=${overlay.isAttachedToWindow} hudShown=${overlay.isShown}"
             }
 
-            overlay.selectGestureStyle(direction)
+            overlay.selectGestureStyle(direction, zones.startSideAt(start))
             seekTarget = OfflinePlayer.getPosition()
             initialSpeed = OfflinePlayer.getSpeed()
             if (config.shouldEnablePressToSwipe || delay == 0L) ready = true

@@ -130,6 +130,15 @@
                     android:key="morphe_ghost_play_auto_search"
                     android:title="@string/morphe_ghost_play_auto_search_title"
                     android:summary="@string/morphe_ghost_play_auto_search_summary" />
+                <app.morphe.extension.shared.settings.preference.CustomDialogListPreference
+                    android:key="morphe_ghost_play_external_links"
+                    android:title="@string/morphe_ghost_play_external_links_title"
+                    android:entries="@array/morphe_ghost_play_external_links_entries"
+                    android:entryValues="@array/morphe_ghost_play_external_links_entry_values" />
+                <app.morphe.extension.youtube.settings.preference.GhostShareLinksPreference
+                    android:key="morphe_ghost_play_external_links_share"
+                    android:title="@string/morphe_ghost_play_external_links_share_title"
+                    android:summary="@string/morphe_ghost_play_external_links_share_summary" />
             </PreferenceCategory>
             <PreferenceCategory
                 android:title="@string/morphe_ghost_play_cat_history_title"
@@ -242,6 +251,9 @@
                 </PreferenceCategory>
                 <PreferenceCategory android:title="@string/revanced_offline_category_thumbnails" android:layout="@layout/revanced_settings_preferences_category">
                     <SwitchPreference android:title="@string/revanced_offline_save_thumbnail_title" android:key="revanced_offline_save_thumbnail" android:summaryOn="@string/revanced_offline_save_thumbnail_summary_on" android:summaryOff="@string/revanced_offline_save_thumbnail_summary_off" />
+                </PreferenceCategory>
+                <PreferenceCategory android:title="@string/revanced_offline_category_watch_history" android:layout="@layout/revanced_settings_preferences_category">
+                    <SwitchPreference android:title="@string/morphe_mark_downloads_as_watched_title" android:key="morphe_mark_downloads_as_watched" android:summaryOn="@string/morphe_mark_downloads_as_watched_summary_on" android:summaryOff="@string/morphe_mark_downloads_as_watched_summary_off" />
                 </PreferenceCategory>
             </PreferenceScreen>SETTINGS: OFFLINE_DOWNLOAD_OPTIONS -->
 
@@ -684,6 +696,14 @@
                 <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:title="@string/revanced_hide_video_view_counts_multiplier_title" android:key="revanced_hide_video_view_counts_multiplier" android:summary="@string/revanced_hide_video_view_counts_multiplier_summary" android:inputType="textMultiLine" />
                 <Preference android:title="@string/revanced_hide_video_by_view_counts_about_title" android:selectable="false" android:summary="@string/revanced_hide_video_by_view_counts_about_summary" />
             </PreferenceCategory>
+            <PreferenceCategory android:title="@string/morphe_hide_videos_by_duration_category_title" android:layout="@layout/revanced_settings_preferences_category">
+                <SwitchPreference android:title="@string/morphe_hide_videos_by_duration_home_title" android:key="morphe_hide_videos_by_duration_home" android:summaryOn="@string/revanced_hide_keyword_content_home_summary_on" android:summaryOff="@string/revanced_hide_keyword_content_home_summary_off" />
+                <SwitchPreference android:title="@string/morphe_hide_videos_by_duration_search_title" android:key="morphe_hide_videos_by_duration_search" android:summaryOn="@string/revanced_hide_keyword_content_search_summary_on" android:summaryOff="@string/revanced_hide_keyword_content_search_summary_off" />
+                <SwitchPreference android:title="@string/morphe_hide_videos_by_duration_subscriptions_title" android:key="morphe_hide_videos_by_duration_subscriptions" android:summaryOn="@string/revanced_hide_keyword_content_subscriptions_summary_on" android:summaryOff="@string/revanced_hide_keyword_content_subscriptions_summary_off" />
+                <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_hide_videos_by_duration_minimum_title" android:key="morphe_hide_videos_by_duration_minimum" android:summary="@string/morphe_hide_videos_by_duration_minimum_summary" android:inputType="number" />
+                <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_hide_videos_by_duration_maximum_title" android:key="morphe_hide_videos_by_duration_maximum" android:summary="@string/morphe_hide_videos_by_duration_maximum_summary" android:inputType="number" />
+                <Preference android:title="@string/morphe_hide_videos_by_duration_about_title" android:selectable="false" android:summary="@string/morphe_hide_videos_by_duration_about_summary" />
+            </PreferenceCategory>
         </PreferenceScreen>SETTINGS: HIDE_FEED_COMPONENTS -->
 
         <!-- SETTINGS: PLAYBACK_IN_FEEDS
@@ -743,6 +763,7 @@
         <SwitchPreference android:title="@string/revanced_hide_movie_shelf_title" android:key="revanced_hide_movie_shelf" android:summaryOn="@string/revanced_hide_movie_shelf_summary_on" android:summaryOff="@string/revanced_hide_movie_shelf_summary_off" />
         <SwitchPreference android:title="@string/revanced_hide_notify_me_button_title" android:key="revanced_hide_notify_me_button" android:summaryOn="@string/revanced_hide_notify_me_button_summary_on" android:summaryOff="@string/revanced_hide_notify_me_button_summary_off" />
         <SwitchPreference android:title="@string/revanced_hide_playables_title" android:key="revanced_hide_playables" android:summaryOn="@string/revanced_hide_playables_summary_on" android:summaryOff="@string/revanced_hide_playables_summary_off" />
+        <SwitchPreference android:title="@string/morphe_hide_premium_exclusive_videos_title" android:key="morphe_hide_premium_exclusive_videos" android:summary="@string/morphe_hide_premium_exclusive_videos_summary" />
         <SwitchPreference android:title="@string/revanced_hide_feed_search_bar_title" android:key="revanced_hide_feed_search_bar" android:summaryOn="@string/revanced_hide_feed_search_bar_summary_on" android:summaryOff="@string/revanced_hide_feed_search_bar_summary_off" />
         <SwitchPreference android:title="@string/revanced_hide_show_more_button_title" android:key="revanced_hide_show_more_button" android:summaryOn="@string/revanced_hide_show_more_button_summary_on" android:summaryOff="@string/revanced_hide_show_more_button_summary_off" />
         <SwitchPreference android:title="@string/revanced_hide_subscribed_channels_bar_title" android:key="revanced_hide_subscribed_channels_bar" android:summaryOn="@string/revanced_hide_subscribed_channels_bar_summary_on" android:summaryOff="@string/revanced_hide_subscribed_channels_bar_summary_off" />
@@ -760,7 +781,8 @@
 
         <!-- SETTINGS: FEED_VIDEO_ACTIONS
         <SwitchPreference android:title="@string/morphe_feed_long_press_menu_title" android:key="morphe_feed_long_press_menu" android:summary="@string/morphe_feed_long_press_menu_summary" />
-        <SwitchPreference android:title="@string/morphe_feed_watch_later_button_title" android:key="morphe_feed_watch_later_button" android:summary="@string/morphe_feed_watch_later_button_summary" />SETTINGS: FEED_VIDEO_ACTIONS -->
+        <SwitchPreference android:title="@string/morphe_feed_watch_later_button_title" android:key="morphe_feed_watch_later_button" android:summary="@string/morphe_feed_watch_later_button_summary" />
+        <SwitchPreference android:title="@string/morphe_mark_as_watched_flyout_button_title" android:key="morphe_mark_as_watched_flyout_button" android:summary="@string/morphe_mark_as_watched_flyout_button_summary" />SETTINGS: FEED_VIDEO_ACTIONS -->
 
         <!-- SETTINGS: PLAYLIST_IMPROVEMENTS
         <SwitchPreference android:key="morphe_playlist_wide_drag_handles"
@@ -774,6 +796,11 @@
         <SwitchPreference android:key="morphe_playlist_long_press_drag"
             android:title="@string/morphe_playlist_long_press_drag_title"
             android:summary="@string/morphe_playlist_long_press_drag_summary" />SETTINGS: PLAYLIST_LONG_PRESS_DRAG -->
+
+        <!-- SETTINGS: PLAYLIST_RESTORE_OLD_BUTTON
+        <SwitchPreference android:key="morphe_restore_old_playlist_button"
+            android:title="@string/morphe_restore_old_playlist_button_title"
+            android:summary="@string/morphe_restore_old_playlist_button_summary" />SETTINGS: PLAYLIST_RESTORE_OLD_BUTTON -->
 
     <!-- PREFERENCE_SCREEN: FEED
     </PreferenceScreen>PREFERENCE_SCREEN: FEED -->
@@ -872,7 +899,12 @@
             <!-- SETTINGS: FULLSCREEN_VIDEO_SCALE
             <SwitchPreference android:title="@string/morphe_fullscreen_video_scale_button_title" android:key="morphe_fullscreen_video_scale_button" android:summary="@string/morphe_fullscreen_video_scale_button_summary" />
             <SwitchPreference android:title="@string/morphe_fullscreen_video_scale_button_fullscreen_only_title" android:key="morphe_fullscreen_video_scale_button_fullscreen_only" android:summary="@string/morphe_fullscreen_video_scale_button_fullscreen_only_summary" />
-            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_fullscreen_video_scale_entries" android:title="@string/morphe_fullscreen_video_scale_title" android:key="morphe_fullscreen_video_scale" android:entryValues="@array/morphe_fullscreen_video_scale_entry_values" />SETTINGS: FULLSCREEN_VIDEO_SCALE -->
+            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_fullscreen_video_scale_entries" android:title="@string/morphe_fullscreen_video_scale_title" android:key="morphe_fullscreen_video_scale" android:entryValues="@array/morphe_fullscreen_video_scale_entry_values" />
+            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_fullscreen_video_scale_custom_target_entries" android:title="@string/morphe_fullscreen_video_scale_custom_target_title" android:key="morphe_fullscreen_video_scale_custom_target" android:entryValues="@array/morphe_fullscreen_video_scale_custom_target_entry_values" />
+            <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_fullscreen_video_scale_width_title" android:key="morphe_fullscreen_video_scale_width" android:summary="@string/morphe_fullscreen_video_scale_width_summary" android:inputType="number" />
+            <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_fullscreen_video_scale_height_title" android:key="morphe_fullscreen_video_scale_height" android:summary="@string/morphe_fullscreen_video_scale_height_summary" android:inputType="number" />
+            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/morphe_fullscreen_video_alignment_entries" android:title="@string/morphe_fullscreen_video_alignment_title" android:key="morphe_fullscreen_video_alignment" android:entryValues="@array/morphe_fullscreen_video_alignment_entry_values" />
+            <SwitchPreference android:title="@string/morphe_fullscreen_video_alignment_button_title" android:key="morphe_fullscreen_video_alignment_button" android:summary="@string/morphe_fullscreen_video_alignment_button_summary" />SETTINGS: FULLSCREEN_VIDEO_SCALE -->
 
             <!-- SETTINGS: OVERLAY_BUTTONS
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_overlay_buttons_max_portrait_title" android:key="revanced_overlay_buttons_max_portrait" android:summary="@string/revanced_overlay_buttons_max_portrait_summary" android:inputType="number" />
@@ -994,6 +1026,7 @@
             <SwitchPreference android:title="@string/revanced_hide_comments_menu_button_title" android:key="revanced_hide_comments_menu_button" android:summaryOn="@string/revanced_hide_comments_menu_button_summary_on" android:summaryOff="@string/revanced_hide_comments_menu_button_summary_off" />
             <SwitchPreference android:title="@string/revanced_hide_comments_translate_button_title" android:key="revanced_hide_comments_translate_button" android:summaryOn="@string/revanced_hide_comments_translate_button_summary_on" android:summaryOff="@string/revanced_hide_comments_translate_button_summary_off" />
             <SwitchPreference android:title="@string/revanced_hide_comments_zero_state_title" android:key="revanced_hide_comments_zero_state" android:summaryOn="@string/revanced_hide_comments_zero_state_summary_on" android:summaryOff="@string/revanced_hide_comments_zero_state_summary_off" />
+            <SwitchPreference android:title="@string/morphe_hide_comments_visit_the_community_section_title" android:key="morphe_hide_comments_visit_the_community_section" android:summaryOn="@string/morphe_hide_comments_visit_the_community_section_summary_on" android:summaryOff="@string/morphe_hide_comments_visit_the_community_section_summary_off" />
             <SwitchPreference android:title="@string/revanced_minimal_comments_button_title" android:key="revanced_minimal_comments_button" android:summaryOn="@string/revanced_minimal_comments_button_summary_on" android:summaryOff="@string/revanced_minimal_comments_button_summary_off" />
             <SwitchPreference android:title="@string/revanced_sanitize_comments_category_bar_title" android:key="revanced_sanitize_comments_category_bar" android:summaryOn="@string/revanced_sanitize_comments_category_bar_summary_on" android:summaryOff="@string/revanced_sanitize_comments_category_bar_summary_off" />SETTINGS: HIDE_COMMENTS_COMPONENTS -->
 
@@ -1152,6 +1185,12 @@
             <!-- SETTINGS: MINIPLAYER_DISABLE_HORIZONTAL_REPOSITION
             <SwitchPreference android:title="@string/revanced_miniplayer_disable_horizontal_reposition_title" android:key="revanced_miniplayer_disable_horizontal_reposition" android:summaryOn="@string/revanced_miniplayer_disable_horizontal_reposition_summary_on" android:summaryOff="@string/revanced_miniplayer_disable_horizontal_reposition_summary_off" />SETTINGS: MINIPLAYER_DISABLE_HORIZONTAL_REPOSITION -->
 
+            <!-- SETTINGS: MINIPLAYER_SNAP_TO_SIDES
+            <SwitchPreference android:title="@string/revanced_miniplayer_snap_to_sides_title" android:key="revanced_miniplayer_snap_to_sides" android:summaryOn="@string/revanced_miniplayer_snap_to_sides_summary_on" android:summaryOff="@string/revanced_miniplayer_snap_to_sides_summary_off" />SETTINGS: MINIPLAYER_SNAP_TO_SIDES -->
+
+            <!-- SETTINGS: MINIPLAYER_STOP_AUTO_MOVE_ON_SCROLL
+            <SwitchPreference android:title="@string/revanced_miniplayer_stop_auto_move_on_scroll_title" android:key="revanced_miniplayer_stop_auto_move_on_scroll" android:summaryOn="@string/revanced_miniplayer_stop_auto_move_on_scroll_summary_on" android:summaryOff="@string/revanced_miniplayer_stop_auto_move_on_scroll_summary_off" />SETTINGS: MINIPLAYER_STOP_AUTO_MOVE_ON_SCROLL -->
+
             <!-- SETTINGS: MINIPLAYER_ROUNDED_CORNERS
             <SwitchPreference android:title="@string/revanced_miniplayer_rounded_corners_title" android:key="revanced_miniplayer_rounded_corners" android:summaryOn="@string/revanced_miniplayer_rounded_corners_summary_on" android:summaryOff="@string/revanced_miniplayer_rounded_corners_summary_off" />SETTINGS: MINIPLAYER_ROUNDED_CORNERS -->
 
@@ -1206,6 +1245,13 @@
                 android:summaryOn="@string/revanced_disable_precise_seeking_gesture_summary_on"
                 android:summaryOff="@string/revanced_disable_precise_seeking_gesture_summary_off" />SETTINGS: DISABLE_PRECISE_SEEKING_GESTURE -->
 
+            <!-- SETTINGS: SMOOTH_SEEKBAR
+            <SwitchPreference
+                android:key="morphe_smooth_seekbar"
+                android:title="@string/morphe_smooth_seekbar_title"
+                android:summaryOn="@string/morphe_smooth_seekbar_summary_on"
+                android:summaryOff="@string/morphe_smooth_seekbar_summary_off" />SETTINGS: SMOOTH_SEEKBAR -->
+
             <!-- SETTINGS: SEEKBAR_COMPONENTS
             <SwitchPreference android:title="@string/morphe_fullscreen_large_seekbar_title" android:key="morphe_fullscreen_large_seekbar" />
             <SwitchPreference android:title="@string/revanced_enable_seekbar_tapping_title" android:key="revanced_enable_seekbar_tapping" android:summaryOn="@string/revanced_enable_seekbar_tapping_summary_on" android:summaryOff="@string/revanced_enable_seekbar_tapping_summary_off" />
@@ -1224,6 +1270,18 @@
             <SwitchPreference android:title="@string/revanced_hide_time_stamp_title" android:key="revanced_hide_time_stamp" android:summaryOn="@string/revanced_hide_time_stamp_summary_on" android:summaryOff="@string/revanced_hide_time_stamp_summary_off" />
             <SwitchPreference android:title="@string/revanced_hide_seekbar_title" android:key="revanced_hide_seekbar" android:summaryOn="@string/revanced_hide_seekbar_summary_on" android:summaryOff="@string/revanced_hide_seekbar_summary_off" />
             <SwitchPreference android:title="@string/revanced_hide_seekbar_thumbnail_title" android:key="revanced_hide_seekbar_thumbnail" android:summaryOn="@string/revanced_hide_seekbar_thumbnail_summary_on" android:summaryOff="@string/revanced_hide_seekbar_thumbnail_summary_off" />SETTINGS: SEEKBAR_COMPONENTS -->
+
+            <!-- SETTINGS: HIDE_TIME_BAR_ENTRY_POINT_BUTTONS
+            <SwitchPreference
+                android:key="morphe_hide_chapters_button"
+                android:title="@string/morphe_hide_chapters_button_title"
+                android:summaryOn="@string/morphe_hide_chapters_button_summary_on"
+                android:summaryOff="@string/morphe_hide_chapters_button_summary_off" />
+            <SwitchPreference
+                android:key="morphe_hide_in_this_video_button"
+                android:title="@string/morphe_hide_in_this_video_button_title"
+                android:summaryOn="@string/morphe_hide_in_this_video_button_summary_on"
+                android:summaryOff="@string/morphe_hide_in_this_video_button_summary_off" />SETTINGS: HIDE_TIME_BAR_ENTRY_POINT_BUTTONS -->
 
             <!-- SETTINGS: LIVESTREAM_DVR
             <app.morphe.extension.youtube.settings.preference.LivestreamDVRPreference android:title="@string/morphe_livestream_dvr_title" android:key="morphe_livestream_dvr" />
@@ -1467,6 +1525,9 @@
         <!-- SETTINGS: SKIP_LIVE_SHORTS
         <SwitchPreference android:title="@string/morphe_skip_live_shorts_title" android:key="morphe_skip_live_shorts" android:summary="@string/morphe_skip_live_shorts_summary" />SETTINGS: SKIP_LIVE_SHORTS -->
 
+        <!-- SETTINGS: ENABLE_SHORTS_INCOGNITO_SCROLLING
+        <SwitchPreference android:title="@string/morphe_enable_shorts_incognito_scrolling_title" android:key="morphe_enable_shorts_incognito_scrolling" android:summary="@string/morphe_enable_shorts_incognito_scrolling_summary" />SETTINGS: ENABLE_SHORTS_INCOGNITO_SCROLLING -->
+
         <!-- SETTINGS: SHORTS_COMPONENTS
         <SwitchPreference android:title="@string/revanced_hide_shorts_floating_button_title" android:key="revanced_hide_shorts_floating_button" android:summaryOn="@string/revanced_hide_shorts_floating_button_summary_on" android:summaryOff="@string/revanced_hide_shorts_floating_button_summary_off" />
         <PreferenceCategory android:title="@string/revanced_preference_category_shorts_shelf" android:layout="@layout/revanced_settings_preferences_category"/>
@@ -1663,6 +1724,7 @@
         <SwitchPreference android:title="@string/revanced_ryd_dislike_percentage_title" android:key="ryd_dislike_percentage" android:summaryOn="@string/revanced_ryd_dislike_percentage_summary_on" android:summaryOff="@string/revanced_ryd_dislike_percentage_summary_off" />
         <SwitchPreference android:title="@string/morphe_ryd_feed_like_count_title" android:key="morphe_ryd_feed_like_count" android:dependency="ryd_enabled" />
         <SwitchPreference android:title="@string/morphe_ryd_feed_like_ratio_title" android:key="morphe_ryd_feed_like_ratio" android:dependency="ryd_enabled" />
+        <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/morphe_ryd_feed_counts_position_title" android:key="morphe_ryd_feed_counts_position" android:entries="@array/morphe_ryd_feed_counts_position_entries" android:entryValues="@array/morphe_ryd_feed_counts_position_entry_values" android:dependency="ryd_enabled" />
         <SwitchPreference android:title="@string/revanced_ryd_compact_layout_title" android:key="ryd_compact_layout" android:summaryOn="@string/revanced_ryd_compact_layout_summary_on" android:summaryOff="@string/revanced_ryd_compact_layout_summary_off" />
         <SwitchPreference
             android:title="@string/revanced_ryd_morphe_dislike_pill_title"

@@ -18,7 +18,9 @@ import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -49,10 +51,31 @@ public final class StitchedAds {
     /** Player types Twitch serves without ads: the first keeps the full picture, the second is 360p at most. */
     static final String[] BACKUP_TYPES = {"mobile_feed", "picture-by-picture"};
     static final int TIMEOUT_MILLIS = 3000;
+    /** The longest one answer may take to come whole: a slow trickle resets the read timeout with each piece (QA 1.1.0, Q6-V6). */
+    static long totalMillis = 10_000;
+    /** The most bytes read of one answer, or of a zipped body once unzipped: a playlist or a token is a few kB. */
+    static final int MOST = 1 << 20;
     /** After no second session could be had, how long until one is asked for again. */
     static final long REST_MILLIS = 30_000;
+    /**
+     * The most time opening the second session may hold the stream's playlist, over every type tried: on a slow
+     * network the token and the master, one after another for each type, held it near 24 seconds and the stream
+     * stalled, worse than the ads (QA 1.1.0, Q6-R3-20). Past it the ads play, and the session is tried again after
+     * [REST_MILLIS]. A playlist refreshes every two seconds or so; a low-latency buffer holds a few.
+     */
+    static long openMillis = 5_000;
     private static final int CHUNK = 16 * 1024;
-    private static final int KEPT = 64;
+    /** Renditions kept: several streams' (a stream has up to about ten), as the views watched together open. */
+    private static final int KEPT = 128;
+    /** How long after the last playlist served from another session a break counts as avoided. */
+    static final long AVOIDING_MILLIS = 10_000;
+    /** When a playlist was last served from another session (0: never). */
+    static volatile long avoidedAt;
+    /**
+     * When a break was last avoided on each channel (by the user name its usher address has). The ad notice (A9) names
+     * its channel, so another player's avoided break (multiview's, say) doesn't hide the line of an ad that plays.
+     */
+    static final Map<String, Long> AVOIDED_ON = Collections.synchronizedMap(new HashMap<>());
 
     /** The renditions of the streams the player opened, by their media playlist's address, the oldest let go first. */
     static final Map<String, Rendition> RENDITIONS = Collections.synchronizedMap(new LinkedHashMap<String, Rendition>(16, 0.75f, true) {
@@ -99,6 +122,8 @@ public final class StitchedAds {
         int height;
         /** Whether the ads now in the playlist were counted (A7), so a break counts once however often it's served. */
         boolean counted;
+        /** Whether the ads now in the playlist play because the viewer supports the channel (A8), noted once a break. */
+        boolean aside;
         final Set<Long> breaks = new TreeSet<>();
 
         Rendition(Stream stream, Master.Variant variant) {
@@ -211,7 +236,14 @@ public final class StitchedAds {
 
     /** The text to serve for [playlist] of [rendition], or null to serve it as it came. */
     static String served(Rendition rendition, Playlist playlist) {
-        if (playlist.adAfter(rendition.served) && on()) {
+        boolean ads = playlist.adAfter(rendition.served) && on();
+        boolean aside = ads && Support.watches(rendition.stream.channel);
+        if (aside && !rendition.aside) {
+            Log.i(Guard.TAG, "stitched ads on " + rendition.stream.channel + ": a channel you support, so they play");
+            Trace.note(FEATURE, "ads in the playlist of a channel you support: they play");
+        }
+        rendition.aside = aside;
+        if (ads && !aside) {
             Playlist other = null;
             Master.Variant like = null;
             Backup backup = backupOf(rendition.stream);
@@ -225,6 +257,7 @@ public final class StitchedAds {
                     Log.i(Guard.TAG, "stitched ads on " + rendition.stream.channel + ": playing its " + backup.type + " session (" + like.height + "p) until they end");
                     Trace.note(FEATURE, "ads in the playlist: playing the " + backup.type + " session (" + like.height + "p) until they end");
                 }
+                avoided(rendition.stream.channel, System.currentTimeMillis());
                 return rendition.serve(other, like.height, true);
             }
             if (other != null) {
@@ -243,15 +276,39 @@ public final class StitchedAds {
         return null;
     }
 
+    /** Whether a break is being avoided now: a playlist was served from another session in the last [AVOIDING_MILLIS]. */
+    static boolean avoiding() {
+        long at = avoidedAt;
+        return at > 0 && System.currentTimeMillis() - at < AVOIDING_MILLIS;
+    }
+
+    /** Whether a break of [channel]'s (a user name, any case) is being avoided now. */
+    static boolean avoiding(String channel) {
+        Long at = channel == null ? null : AVOIDED_ON.get(channel.toLowerCase(Locale.ROOT));
+        return at != null && System.currentTimeMillis() - at < AVOIDING_MILLIS;
+    }
+
+    /** Notes that a break of [channel]'s (null when unknown) was avoided [at]; the channels long done are let go. */
+    static void avoided(String channel, long at) {
+        avoidedAt = at;
+        if (channel == null) return;
+        synchronized (AVOIDED_ON) {
+            AVOIDED_ON.values().removeIf(then -> at - then >= AVOIDING_MILLIS);
+            AVOIDED_ON.put(channel.toLowerCase(Locale.ROOT), at);
+        }
+    }
+
     /** The stream's second session, opened when first needed; null while none can be had. */
     static Backup backupOf(Stream stream) {
         Backup backup = stream.backup;
         if (backup != null) return backup;
         if (System.currentTimeMillis() < stream.restUntil) return null;
+        long until = System.currentTimeMillis() + openMillis;
         for (String type : BACKUP_TYPES) {
             if (stream.refused.contains(type)) continue;
+            if (System.currentTimeMillis() >= until) break;
             try {
-                Master master = Master.read(fetchText(backupMaster(stream.master, token(stream.channel, type)), null));
+                Master master = Master.read(fetchText(backupMaster(stream.master, token(stream.channel, type, until)), null, MOST, until));
                 if (!master.variants.isEmpty()) {
                     stream.backup = new Backup(type, master);
                     return stream.backup;
@@ -276,12 +333,12 @@ public final class StitchedAds {
         }
     }
 
-    /** A playback token for [channel] as [type], asked for without the account: its value and signature. */
-    static String[] token(String channel, String type) throws IOException, org.json.JSONException {
+    /** A playback token for [channel] as [type], asked for without the account by [until]: its value and signature. */
+    static String[] token(String channel, String type, long until) throws IOException, org.json.JSONException {
         String query = "query { streamPlaybackAccessToken(channelName: " + org.json.JSONObject.quote(channel)
                 + ", params: {platform: \"android\", playerBackend: \"mediaplayer\", playerType: " + org.json.JSONObject.quote(type) + "}) { signature value } }";
         String body = new org.json.JSONObject().put("query", query).toString();
-        org.json.JSONObject token = new org.json.JSONObject(fetchText(GQL, body)).getJSONObject("data").getJSONObject("streamPlaybackAccessToken");
+        org.json.JSONObject token = new org.json.JSONObject(fetchText(GQL, body, MOST, until)).getJSONObject("data").getJSONObject("streamPlaybackAccessToken");
         return new String[] {token.getString("value"), token.getString("signature")};
     }
 
@@ -298,12 +355,25 @@ public final class StitchedAds {
                 .append("&play_session_id=").append(UUID.randomUUID().toString().replace("-", "")).toString();
     }
 
-    /** GETs [url], or POSTs [post] (JSON) to it; the body, or an IOException for any answer but 200. */
+    /** GETs [url], or POSTs [post] (JSON) to it; the body, or an IOException for any answer but 200 or over [MOST] bytes. */
     public static String fetchText(String url, String post) throws IOException {
+        return fetchText(url, post, MOST);
+    }
+
+    /** As fetchText(url, post), with an IOException for a body longer than [most] bytes, which is not read on. */
+    public static String fetchText(String url, String post, int most) throws IOException {
+        return fetchText(url, post, most, Long.MAX_VALUE);
+    }
+
+    /** As fetchText(url, post, most), with an IOException once it would go on past [until] (the clock's milliseconds). */
+    static String fetchText(String url, String post, int most, long until) throws IOException {
+        long left = until - System.currentTimeMillis();
+        if (left <= 0) throw new IOException(url + ": no time left");
+        int timeout = (int) Math.min(TIMEOUT_MILLIS, left);
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
-            connection.setConnectTimeout(TIMEOUT_MILLIS);
-            connection.setReadTimeout(TIMEOUT_MILLIS);
+            connection.setConnectTimeout(timeout);
+            connection.setReadTimeout(timeout);
             if (post != null) {
                 connection.setRequestMethod("POST");
                 connection.setDoOutput(true);
@@ -315,17 +385,27 @@ public final class StitchedAds {
             }
             if (connection.getResponseCode() != 200) throw new IOException(url + " answered " + connection.getResponseCode());
             try (InputStream in = connection.getInputStream()) {
-                return new String(all(in), StandardCharsets.UTF_8);
+                return new String(all(in, most, Math.min(until, System.currentTimeMillis() + totalMillis)), StandardCharsets.UTF_8);
             }
         } finally {
             connection.disconnect();
         }
     }
 
-    static byte[] all(InputStream in) throws IOException {
+    /** All of [in], or an IOException once it runs past [most] bytes. */
+    static byte[] all(InputStream in, int most) throws IOException {
+        return all(in, most, Long.MAX_VALUE);
+    }
+
+    /** All of [in], or an IOException once it runs past [most] bytes or reading it goes on past [until] (the clock's milliseconds). */
+    static byte[] all(InputStream in, int most, long until) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
-        for (int read; (read = in.read(buffer)) > 0; ) out.write(buffer, 0, read);
+        for (int read; (read = in.read(buffer)) > 0; ) {
+            if (out.size() > most - read) throw new IOException("an answer longer than " + most + " bytes");
+            if (System.currentTimeMillis() > until) throw new IOException("an answer slower than " + totalMillis + " ms");
+            out.write(buffer, 0, read);
+        }
         return out.toByteArray();
     }
 
@@ -333,7 +413,7 @@ public final class StitchedAds {
     static String text(byte[] body) throws IOException {
         if (zipped(body)) {
             try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(body))) {
-                return new String(all(in), StandardCharsets.UTF_8);
+                return new String(all(in, MOST), StandardCharsets.UTF_8);
             }
         }
         return new String(body, StandardCharsets.UTF_8);
@@ -354,7 +434,10 @@ public final class StitchedAds {
         return body.length > 1 && (body[0] & 0xff) == 0x1f && (body[1] & 0xff) == 0x8b;
     }
 
-    /** The whole body, read from IVS's provider as its own consumer reads it. */
+    /**
+     * The whole body, read from IVS's provider as its own consumer reads it, or an IOException past [MOST] bytes (a
+     * playlist is a few kB; one larger fails as a failed request does, and IVS asks again, QA 1.1.0, Q6-V6).
+     */
     static byte[] read(Object provider) throws Throwable {
         Method writeTo = method(provider.getClass().getClassLoader(), "com.amazonaws.ivs.net.ByteBufferConsumer$Provider", "writeTo", ByteBuffer.class);
         ByteBuffer buffer = ByteBuffer.allocateDirect(CHUNK);
@@ -365,6 +448,7 @@ public final class StitchedAds {
             buffer.flip();
             byte[] chunk = new byte[buffer.remaining()];
             buffer.get(chunk);
+            if (out.size() > MOST - chunk.length) throw new IOException("a playlist longer than " + MOST + " bytes");
             out.write(chunk);
             if (read == -1) return out.toByteArray();
         }

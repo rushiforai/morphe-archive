@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.0.1",
   "patches": [
     {
       "name": "Block app open reports",
@@ -640,34 +640,6 @@
           "targets": [
             {
               "version": "13.0.2.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove ads",
-      "description": "Disables ads (banner, interstitial, open, rewarded) and the consent pop-up.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.ovz.carscanner",
-          "name": "Car Scanner",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "2.1.50",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1380,7 +1352,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks Car Scanner Pro features.",
+      "description": "Enables Car Scanner Pro on 2.2.52 (arm64) and keeps the app working after patching.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -1393,7 +1365,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.1.50",
+              "version": "2.2.52",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

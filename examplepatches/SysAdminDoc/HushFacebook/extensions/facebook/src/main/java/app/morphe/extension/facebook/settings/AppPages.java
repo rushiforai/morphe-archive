@@ -160,6 +160,18 @@ final class AppPages {
             return true;
         });
         menu.addPreference(watched);
+        SwitchPreference likes = toggle(context, Settings.LIKES_SHORTCUT, build.contains(PatchFamily.MENU_SETTINGS_ROW)
+                ? L10n.t("Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you "
+                        + "get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings "
+                        + "and privacy. Existing shortcuts stay.")
+                : L10n.t("Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you "
+                        + "get by holding Facebook's icon, if there's room. Existing shortcuts stay."));
+        likes.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.LIKES_SHORTCUT.save((Boolean) value);
+            LikesShortcut.changed(context);
+            return true;
+        });
+        menu.addPreference(likes);
         // Beside the other Menu rows, though Resume long videos owns it, so a pause takes it too (#529).
         // The Menu asks for its rows each time it builds them, so no restart is needed.
         if (build.contains(PatchFamily.MENU_SETTINGS_ROW) && build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
@@ -539,6 +551,8 @@ final class AppPages {
                     L10n.t("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post "
                             + "to. The search box and the other ways to share stay.")));
         }
+        // Instagram links go to the Instagram picked here, or the one Android picks (#679).
+        if (build.contains(PatchFamily.RESTORE_TRUST)) links.addPreference(InstagramAppRow.of(context));
         links.addPreference(page.supportedLinksRow(context));
         for (Preference holder : page.linkHolderRows(context)) links.addPreference(holder);
         links.addPreference(info(context, L10n.t("Choose which links open here"),

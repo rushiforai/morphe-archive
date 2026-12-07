@@ -63,12 +63,14 @@ public final class CursorPadProvider {
         }
         try {
             ClassLoader loader = plusManager.getClass().getClassLoader();
-            Class<?> iPlus = Class.forName(
+            Class<?> iPlus = loadFirst(
+                    loader,
                     "com.adamrocker.android.input.simeji.framework.IPlus",
-                    false, loader);
-            Class<?> iLauchable = Class.forName(
+                    "com.adamrocker.android.input.simeji.framework.k");
+            Class<?> iLauchable = loadFirst(
+                    loader,
                     "com.adamrocker.android.input.simeji.framework.ILauchable",
-                    false, loader);
+                    "com.adamrocker.android.input.simeji.framework.i");
             return Proxy.newProxyInstance(
                     loader,
                     new Class<?>[]{iPlus, iLauchable},
@@ -76,6 +78,19 @@ public final class CursorPadProvider {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static Class<?> loadFirst(ClassLoader loader, String... names)
+            throws ClassNotFoundException {
+        ClassNotFoundException last = null;
+        for (String name : names) {
+            try {
+                return Class.forName(name, false, loader);
+            } catch (ClassNotFoundException e) {
+                last = e;
+            }
+        }
+        throw last != null ? last : new ClassNotFoundException();
     }
 
     /** Whether a launcher icon view's tag is one of these providers. */

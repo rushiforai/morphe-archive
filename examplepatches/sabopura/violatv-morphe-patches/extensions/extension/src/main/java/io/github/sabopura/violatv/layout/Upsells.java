@@ -1,5 +1,9 @@
 package io.github.sabopura.violatv.layout;
 
+import android.app.Activity;
+import android.app.Application;
+import android.view.View;
+
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -8,14 +12,44 @@ import io.github.sabopura.violatv.core.Settings;
  * Feature G2. While the switch is on, Twitch's offers to pay are left out: Subscribe and Gift a Sub
  * beside Follow, in the chat's header and in a stream's info (the buttons are told gifting is off, and
  * subscribing too unless you are subscribed, so your subscription still shows); the Turbo offer that
- * opens when the app starts; Turbo's offers on React Native's screens (Try Ad-Free on Home's Following tab and the
- * offer in its player, which ask Twitch whether an offer is open to you, and are told none is); and the
- * "Ad-free viewing" label on Settings' Turbo row, which then looks as it does for anyone with Turbo.
+ * opens when the app starts, and the one that opens after signing up; Turbo's offers on React Native's screens (Try
+ * Ad-Free on Home's Following tab and the offer in its player, which ask Twitch whether an offer is open to you, and
+ * are told none is); and the "Ad-free viewing" label on Settings' Turbo row, which then looks as it does for anyone
+ * with Turbo. Twitch's Android screens show more offers as views, hidden after each layout by their resource names
+ * (see NamedViews): Try Ad-Free on your own profile and above Following, Go Ad-Free in the player during an ad, the
+ * player's banner of subscription deals ("Get N% Off Your Next Sub"), the "Tap Follow!" banner of free gift subs, and
+ * Subscribe or Gift a Sub on someone's profile.
  */
 public final class Upsells {
     private static final int FEATURE = Features.INTERFACE_UPSELLS;
+    /** The Turbo offer after signing up: a part with no switch of its own (it needs a place in Twitch's code). */
+    private static final int SIGNUP = Features.INTERFACE_UPSELLS_SIGNUP;
+
+    /**
+     * The views that offer Turbo or subscriptions, by resource name: Turbo on your profile, above Following and in the
+     * player during an ad; the player's banner of subscription deals; the "Tap Follow!" banner of free gift subs, on a
+     * profile and in a stream's info; and Subscribe (or Gift a Sub, or Upgrade) in someone's profile's buttons, a name
+     * used on other screens too. One walk of the screen finds them all.
+     */
+    static final NamedViews OFFERS = new NamedViews(new String[] {"own_profile_turbo_button", "following_tab_turbo_button",
+            "turbo_upsell_container", "promo_banner_container", "social_gift_subs_banner_compose"},
+            "other_user_action_container", "subscribe_button");
 
     private Upsells() {
+    }
+
+    /** From the app's start (see AppStart): looks at every screen after its layouts. */
+    public static void start(Application app) {
+        ScreenWatch.add(app, Upsells::look);
+    }
+
+    static void look(Activity activity, View decor) {
+        try {
+            OFFERS.look(activity, decor, on());
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            OFFERS.putBack();
+        }
     }
 
     /** From React Native's shared hooks (ReactAnswers): an answer's body with no Turbo offer open to you. */
@@ -61,6 +95,20 @@ public final class Upsells {
         if (!skip) navigate(navigator, host, route);
     }
 
+    /**
+     * Hook (ReplaceCalls of the Turbo router's call where the landing screen offers Turbo right after signing up): the
+     * offer doesn't open.
+     */
+    public static void signup(Object router, Object host, Object screen, Object chat, Object first, Object second) {
+        boolean skip = false;
+        try {
+            skip = on() && !Guard.failed(SIGNUP);
+        } catch (Throwable error) {
+            Guard.failed(SIGNUP, error);
+        }
+        if (!skip) offerTurbo(router, host, screen, chat, first, second);
+    }
+
     /** Hook (ReplaceCalls of Settings' Turbo row): draws it without its "Ad-free viewing" label. */
     public static void turboRow(boolean offer, Object onClick, Object modifier, Object other, Object composer, int changed) {
         boolean hide = false;
@@ -98,6 +146,10 @@ public final class Upsells {
 
     /** A bridge: the patch fills this with the navigator's call that opens a route. */
     static void navigate(Object navigator, Object host, Object route) {
+    }
+
+    /** A bridge: the patch fills this with the Turbo router's call that opens an offer. */
+    static void offerTurbo(Object router, Object host, Object screen, Object chat, Object first, Object second) {
     }
 
     /** A bridge: the patch fills this with a call of Settings' Turbo row. */

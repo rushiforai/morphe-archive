@@ -71,8 +71,9 @@ internal fun Method.savedApiCredentialsSites(): SavedApiCredentialsSites? {
  * constructor, before it reads BuildVars.APP_ID for the native layer, and the extension writes a saved
  * pair into BuildVars once per process. The build number it hands init goes through the extension too:
  * the native connection sends the API ID to the server again only when that number changes, so a saved
- * pair gets a number of its own. Without a saved pair nothing changes. Part of sign-in help, which
- * every selection carries; a build that moves the constructor patches on with a warning.
+ * pair gets a number of its own. Without a saved pair nothing changes. On 13.4, whose R8 narrows
+ * APP_ID to a byte or short, the field gets its int back first ([widenApiId]). Part of sign-in help,
+ * which every selection carries; a build that moves the constructor patches on with a warning.
  */
 internal val savedApiCredentialsPatch = bytecodePatch {
     dependsOn(telegramExtensionPatch)
@@ -84,6 +85,12 @@ internal val savedApiCredentialsPatch = bytecodePatch {
         if (constructor == null) {
             patchLog.warning("Sign-in help: Telegram's connection setup wasn't found, so an API ID typed into the app " +
                 "isn't used.")
+            return@execute
+        }
+        // The extension writes a saved ID with setInt, which a field 13.4's R8 narrowed refuses.
+        if (!widenApiId()) {
+            patchLog.warning("Sign-in help: Telegram's API ID field wasn't found as an int, short or byte, so an API ID " +
+                "typed into the app isn't used.")
             return@execute
         }
         val sites = constructor.savedApiCredentialsSites()!!

@@ -13,6 +13,16 @@ import org.w3c.dom.NodeList
 
 private val PACKAGE_NAME = Regex("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+")
 
+/** Android refuses to install a package whose name is longer than this (INSTALL_PARSE_FAILED_BAD_PACKAGE_NAME). */
+private const val LONGEST_PACKAGE = 223
+
+/**
+ * Whether [value] can be the separate app's package name: a package name Android installs, other than Twitch's. A
+ * longer one patched fine and then failed to install, with Android's message only (QA 1.1.0, R1a-10).
+ */
+internal fun packageNameFits(value: String?): Boolean =
+    value != null && value != TWITCH.packageName && value.length <= LONGEST_PACKAGE && PACKAGE_NAME.matches(value)
+
 /** Twitch's package as a whole dot-separated part of a value, as in `tv.twitch.android.app.fileprovider`. */
 private val TWITCH_PART = Regex("(?<=^|\\.)${Regex.escape(TWITCH.packageName!!)}(?=\\.|$)")
 
@@ -40,7 +50,7 @@ val separateAppPatch = resourcePatch(
         title = "Package name",
         description = "The package name of ViolaTV. It must differ from Twitch's.",
         required = true,
-    ) { value -> value != null && value != TWITCH.packageName && PACKAGE_NAME.matches(value) }
+    ) { value -> packageNameFits(value) }
 
     // After every other patch, so none of them sees the new name.
     finalize {

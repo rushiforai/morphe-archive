@@ -15,8 +15,10 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -24,6 +26,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -331,6 +334,19 @@ final class RamblerFixAndLearnDialog {
             if (tokens.size() > 16) {
                 chipBoxParams.height = dp(activity, 136);
             }
+            chipScroll.setOnTouchListener((v, event) -> {
+                ViewParent parent = v.getParent();
+                if (parent != null && event != null) {
+                    int action = event.getActionMasked();
+                    if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                        parent.requestDisallowInterceptTouchEvent(true);
+                    } else if (action == MotionEvent.ACTION_UP
+                            || action == MotionEvent.ACTION_CANCEL) {
+                        parent.requestDisallowInterceptTouchEvent(false);
+                    }
+                }
+                return false;
+            });
             root.addView(chipScroll, chipBoxParams);
         }
 
@@ -555,6 +571,9 @@ final class RamblerFixAndLearnDialog {
             String scopePkg = scopeToThisApp[0] ? packageName : "";
             upsertLearnedReplaceRule(activity, find, replace, scopePkg, wholeWordBox.isChecked());
             addWordToDictionaryAsync(activity, mainHandler, replace, dictOk -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
                 String msg = dictOk
                         ? String.format(Locale.US,
                                 "Added \"%s\" to dictionary & saved \"%s\" → \"%s\".",
@@ -584,6 +603,9 @@ final class RamblerFixAndLearnDialog {
             }
             final String targetWord = word;
             addWordToDictionaryAsync(activity, mainHandler, targetWord, dictOk -> {
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return;
+                }
                 Toast.makeText(
                         activity,
                         dictOk
@@ -668,15 +690,30 @@ final class RamblerFixAndLearnDialog {
         dialog.show();
     }
 
-    private interface BoolCallback {
+    interface BoolCallback {
         void onDone(boolean ok);
     }
 
-    private static void addWordToDictionaryAsync(
-            Context context, Handler mainHandler, String word, BoolCallback cb) {
+    static void addWordToDictionaryAsync(
+            Activity activity, Handler mainHandler, String word, BoolCallback cb) {
+        if (activity == null || mainHandler == null) {
+            return;
+        }
+        final Context appCtx = activity.getApplicationContext() != null
+                ? activity.getApplicationContext()
+                : activity;
+        final WeakReference<Activity> activityRef = new WeakReference<Activity>(activity);
         Thread worker = new Thread(() -> {
-            boolean ok = RamblerMuseStatsBridge.addWords(context, Collections.singletonList(word));
-            mainHandler.post(() -> cb.onDone(ok));
+            boolean ok = RamblerMuseStatsBridge.addWords(appCtx, Collections.singletonList(word));
+            mainHandler.post(() -> {
+                Activity live = activityRef.get();
+                if (live == null || live.isFinishing() || live.isDestroyed()) {
+                    return;
+                }
+                if (cb != null) {
+                    cb.onDone(ok);
+                }
+            });
         }, "rambler-fix-learn");
         worker.setDaemon(true);
         worker.start();

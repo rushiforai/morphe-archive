@@ -23,6 +23,12 @@ scripts/build-all.sh
 
 未署名APKは `build/` に出力されます。単体APKや古いAndroid向けのバリアントは [Android 12の検証手順](testing/issue-8-android12.md) を参照してください。
 
+メモリを抑えてビルドするには、512 MiBのJavaヒープで動作する固定版のDesktopを使えます。必要なツールは `scripts/setup-tools.sh` で取得できます。[ManagerとDesktopのメモリ検証](testing/morphe-manager-memory.md)
+
+```sh
+MORPHE_LOW_MEMORY=1 scripts/build-all.sh
+```
+
 ## 署名と実機へのインストール
 
 ```sh

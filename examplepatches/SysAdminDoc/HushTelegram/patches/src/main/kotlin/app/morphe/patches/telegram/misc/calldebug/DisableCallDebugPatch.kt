@@ -52,7 +52,6 @@ private const val INPUT_FILE = "Lorg/telegram/tgnet/TLRPC\$InputFile;"
 private const val FILE = "Ljava/io/File;"
 private const val BOOL_FALSE = "Lorg/telegram/tgnet/TLRPC\$TL_boolFalse;"
 private const val CONNECTIONS = "Lorg/telegram/tgnet/ConnectionsManager;"
-private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 @Suppress("unused")
 val disableCallDebugPatch = bytecodePatch(
@@ -134,16 +133,16 @@ internal fun BytecodePatchContext.resolveCallDebugHooks(): Map<CallDebugTarget, 
     val dataResult = cleanup + 1
     val cast = dataResult + 1
     val dataBranch = cast + 1
-    val requestedBranch = request - 2
-    val skip = request - 1
+    // Since 13.4 an unrequested report jumps straight to the return and a requested one falls into the request.
+    val requestedBranch = request - 1
     shape(instructions.getOrNull(dataResult)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
         instructions.getOrNull(cast)?.opcode == Opcode.CHECK_CAST &&
         instructions.getOrNull(dataBranch)?.opcode == Opcode.IF_EQZ &&
         instructions[dataResult].namedRegisters() == instructions[cast].namedRegisters() &&
         instructions[dataBranch].namedRegisters() == instructions[cast].namedRegisters() &&
-        dataBranch < requestedBranch && instructions.getOrNull(requestedBranch)?.opcode == Opcode.IF_NEZ &&
-        instructions.getOrNull(skip)?.opcode in GOTOS, "pending cleanup/data/request guards changed")
-    val finish = flow.normal[skip].single()
+        dataBranch < requestedBranch && instructions.getOrNull(requestedBranch)?.opcode == Opcode.IF_EQZ,
+        "pending cleanup/data/request guards changed")
+    val finish = flow.normal[requestedBranch].filter { it != request }.one("unrequested report exit", ::refuse)
     val requested = done.parameterRegisterNumber(1)
     shape(instructions[requestedBranch].namedRegisters() == listOf(requested) &&
         request in flow.normal[requestedBranch] && finish in flow.normal[dataBranch] &&
@@ -261,8 +260,10 @@ private fun Instruction.reference(): String? = origRef()
 private fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 private fun Method.constructs(type: String) = instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.reference() == type }
 private fun MethodReference.hasShape(parameters: List<String>, returns: String) = origReturnType == returns && origParameterTypes == parameters
+private val UPLOAD_PARAMETERS = listOf("Ljava/lang/String;", "Lorg/telegram/messenger/Utilities\$Callback;")
+/** FileLoader.uploadFile(path, callback); 13.4's R8 puts the callback first. */
 private fun Instruction.fileUpload() = call()?.let { it.origDefiningClass == "Lorg/telegram/messenger/FileLoader;" && it.origName == "uploadFile" &&
-    it.hasShape(listOf("Ljava/lang/String;", "Lorg/telegram/messenger/Utilities\$Callback;"), "V") } == true
+    (it.hasShape(UPLOAD_PARAMETERS, "V") || it.hasShape(UPLOAD_PARAMETERS.reversed(), "V")) } == true
 private fun Instruction.gzip() = call()?.let { it.origDefiningClass == "Lorg/telegram/messenger/AndroidUtilities;" && it.origName == "gzip" &&
     it.hasShape(listOf(FILE, FILE), "Z") } == true
 private fun Instruction.gzipWrite() = call()?.let { it.definingClass == "Ljava/util/zip/GZIPOutputStream;" && it.name == "write" } == true

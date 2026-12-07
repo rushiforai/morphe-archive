@@ -10,13 +10,14 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
-import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_SYSTEM_TOOLS
+import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_WIDGETS_SYSTEM
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_NUDGE_SILENCER_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
@@ -52,7 +53,7 @@ val streakNudgeSilencerPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
-    category(CATEGORY_SYSTEM_TOOLS)
+    category(CATEGORY_WIDGETS_SYSTEM)
 
     dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 
@@ -139,16 +140,28 @@ val streakNudgeSilencerPatch = patch(
         if (scheduleMethod.localRegisterCount() < 1) {
             throw PatchException("$DAILY_REMINDER_MODULE_CLASS->scheduleReminders needs >= 1 local register.")
         }
+        val resolvePromiseSmali = if (scheduleMethod.localRegisterCount() >= 2) {
+            """
+                move-object/from16 v0, p3
+                const/4 v1, 0x0
+                invoke-interface {v0, v1}, $REACT_PROMISE_TYPE->resolve(Ljava/lang/Object;)V
+            """.trimIndent()
+        } else {
+            """
+                const/4 v0, 0x0
+                invoke-interface {p3, v0}, $REACT_PROMISE_TYPE->resolve(Ljava/lang/Object;)V
+            """.trimIndent()
+        }
         scheduleMethod.addInstructions(
             0,
             """
                 invoke-static {}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSilenceDailyReminders()Z
                 move-result v0
                 if-eqz v0, :cond_daily_schedule_stock
-                iget-object v0, p0, ${schedulerFieldRef.definingClass}->${schedulerFieldRef.name}:${schedulerFieldRef.type}
+                move-object/from16 v0, p0
+                iget-object v0, v0, ${schedulerFieldRef.definingClass}->${schedulerFieldRef.name}:${schedulerFieldRef.type}
                 invoke-virtual {v0}, ${cancelAllRef.definingClass}->${cancelAllRef.name}()V
-                const/4 v0, 0x0
-                invoke-interface {p3, v0}, $REACT_PROMISE_TYPE->resolve(Ljava/lang/Object;)V
+                $resolvePromiseSmali
                 return-void
                 :cond_daily_schedule_stock
             """.trimIndent(),
@@ -230,17 +243,50 @@ val streakNudgeSilencerPatch = patch(
             }
         } ?: throw PatchException("Could not locate getData()Map on $remoteMessageType from $NOTIFICATION_HANDLER_CLASS.")
 
-        onMessageReceived.addInstructions(
-            0,
-            """
-                invoke-virtual {p1}, ${getDataRef.definingClass}->${getDataRef.name}()$MAP_TYPE
-                move-result-object v0
-                invoke-static {v0}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSuppressRemoteMessage($MAP_TYPE)Z
-                move-result v0
-                if-eqz v0, :cond_fcm_nudge_stock
-                return-void
-                :cond_fcm_nudge_stock
-            """.trimIndent(),
-        )
+        val remoteMessageClass = runCatching { mutableClassDefBy(remoteMessageType) }.getOrNull()
+        val innerPrefix = remoteMessageType.removeSuffix(";") + "$"
+        val notifGetters = remoteMessageClass?.methods?.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType.startsWith(innerPrefix) &&
+                method.returnType.endsWith(";")
+        }.orEmpty()
+        val getNotifMethod = notifGetters.singleOrNull()
+
+        if (getNotifMethod != null && onMessageReceived.localRegisterCount() >= 2) {
+            onMessageReceived.addInstructions(
+                0,
+                """
+                    invoke-virtual/range {p1 .. p1}, ${getDataRef.definingClass}->${getDataRef.name}()$MAP_TYPE
+                    move-result-object v0
+                    invoke-virtual/range {p1 .. p1}, $remoteMessageType->${getNotifMethod.name}()${getNotifMethod.returnType}
+                    move-result-object v1
+                    if-eqz v1, :cond_fcm_no_notif
+                    const/4 v1, 0x1
+                    goto :cond_fcm_check
+                    :cond_fcm_no_notif
+                    const/4 v1, 0x0
+                    :cond_fcm_check
+                    invoke-static {v0, v1}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSuppressRemoteMessage(${MAP_TYPE}Z)Z
+                    move-result v0
+                    if-eqz v0, :cond_fcm_nudge_stock
+                    return-void
+                    :cond_fcm_nudge_stock
+                """.trimIndent(),
+            )
+        } else {
+            onMessageReceived.addInstructions(
+                0,
+                """
+                    invoke-virtual/range {p1 .. p1}, ${getDataRef.definingClass}->${getDataRef.name}()$MAP_TYPE
+                    move-result-object v0
+                    invoke-static {v0}, $LOCKET_NUDGE_SILENCER_CLASS->shouldSuppressRemoteMessage($MAP_TYPE)Z
+                    move-result v0
+                    if-eqz v0, :cond_fcm_nudge_stock
+                    return-void
+                    :cond_fcm_nudge_stock
+                """.trimIndent(),
+            )
+        }
     }
 }

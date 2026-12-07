@@ -30,6 +30,7 @@ import app.morphe.patches.telegram.misc.api.signInHelpPatch
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.TELEGRAM_APPLICATION
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
+import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.theme.appThemePatch
@@ -208,6 +209,27 @@ private fun Method.nativeCallable(static: Boolean) =
     AccessFlags.PUBLIC.isSet(accessFlags) && AccessFlags.STATIC.isSet(accessFlags) == static &&
         !AccessFlags.ABSTRACT.isSet(accessFlags) && !AccessFlags.NATIVE.isSet(accessFlags) && nativeBody().isNotEmpty()
 
+/**
+ * The page's row builder and click dispatcher take the page and one argument. Through 13.3 they're
+ * static with the page first; 13.4's R8 made them instance methods, the page then being `this`.
+ */
+private fun Method.nativePageHelper(argument: String) = if (AccessFlags.STATIC.isSet(accessFlags))
+    nativeShape(listOf(definingClass, argument), "V") else nativeShape(listOf(argument), "V")
+private fun Method.nativeStatic() = AccessFlags.STATIC.isSet(accessFlags)
+/** The register holding the page in a [nativePageHelper]. */
+internal fun Method.nativePageRegister() = if (nativeStatic()) parameterRegisterNumber(0) else localRegisterCount()
+/** The register holding a [nativePageHelper]'s argument (the list or the clicked item). */
+internal fun Method.nativeArgumentRegister() = parameterRegisterNumber(if (nativeStatic()) 1 else 0)
+
+/**
+ * Where the settings cell's constructor starts its text column, the column helper's call with the
+ * context and the orientation: 24 on 13.3, 23 on 13.4, which sets the icon flag in one instruction
+ * fewer. The title and subtitle construction follows it at fixed offsets.
+ */
+internal fun nativeCellColumnAt(built: List<Instruction>) = (2 until minOf(built.size, 40)).firstOrNull {
+    built[it].opcode == Opcode.INVOKE_STATIC && built[it].namedRegisters() == listOf(12, 0)
+} ?: -1
+
 /** Where a click's ID dispatch sends each ID it names, how many switches it has and how often it loads "settings". */
 private class NativeDispatch(val routes: Map<Int, Int>, val switches: Int, val settingsLoads: Int)
 
@@ -275,7 +297,8 @@ private fun BytecodePatchContext.requireSettingsEntry() {
     val owner = tgMutableClassDefBy(ENTRY)
     nativeShape(AccessFlags.PUBLIC.isSet(owner.accessFlags), "extension entry is inaccessible")
     for ((name, parameters, result) in listOf(
-        Triple("onApplicationCreate", listOf("Landroid/content/Context;"), "V"),
+        Triple("onApplicationStart", listOf("Landroid/content/Context;"), "V"),
+        Triple("onApplicationCreate", emptyList(), "V"),
         Triple("onActivityCreate", listOf("Landroid/app/Activity;"), "V"),
         Triple("onNewIntent", listOf("Landroid/app/Activity;", "Landroid/content/Intent;"), "V"),
         Triple("openFromNative", listOf("Landroid/app/Activity;"), "V"),
@@ -341,7 +364,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
     val classes = mutableMapOf<String, ClassDef>()
     classDefForEach { if (!it.origType.startsWith(EXTENSION_ROOT)) classes[it.type] = it }
     val candidates = classes.values.flatMap { it.methods.toList() }.filter { method ->
-        method.nativeShape(listOf(method.definingClass, NATIVE_LIST), "V") &&
+        method.nativePageHelper(NATIVE_LIST) &&
             NATIVE_ROWS.any { (_, title, _) -> method.nativeBody().any { it.nativeRef() == nativeLabel(title) } }
     }
     val shells = classes.values.filter { type -> type.methods.any { method ->
@@ -353,7 +376,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
     val found = candidates.nativeSingle("row builder")
     val owner = classes.getValue(found.definingClass)
     nativeShape(shells.size == 1 && shells.single().origType == owner.origType, "view owner is missing or ambiguous")
-    nativeShape(AccessFlags.PUBLIC.isSet(owner.accessFlags) && found.nativeCallable(true), "row owner is inaccessible")
+    nativeShape(AccessFlags.PUBLIC.isSet(owner.accessFlags) && found.nativeCallable(found.nativeStatic()), "row owner is inaccessible")
     nativeShape(owner.methods.none { it.origName == NATIVE_ROW_BRIDGE }, "row bridge already exists")
     val builder = tgMutableClassDefBy(owner.type).methods.filter { it.toString() == found.toString() }.nativeSingle("mutable builder")
     val body = builder.nativeBody()
@@ -444,7 +467,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
     nativeShape(body.indices.none { from -> flow.normal[from].any { it in first + 1..previousEnd && from != it - 1 } ||
         flow.exceptional[from].any { it in first..previousEnd } }, "row block can be bypassed or reentered")
     val alias = body.indices.filter { body[it].opcode == Opcode.MOVE_OBJECT_FROM16 &&
-        body[it].namedRegisters() == listOf(rows, builder.parameterRegisterNumber(1)) }.nativeSingle("rows parameter binding")
+        body[it].namedRegisters() == listOf(rows, builder.nativeArgumentRegister()) }.nativeSingle("rows parameter binding")
     nativeShape(body.indices.none { it != alias && body[it].opcode.setsRegister() &&
         body[it].namedRegisters().firstOrNull()?.let { dest -> dest == rows ||
             (body[it].opcode.setsWideRegister() && dest + 1 == rows) } == true }, "rows parameter is overwritten")
@@ -462,9 +485,12 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
         ) && makeBody[0].nativeRef() == factoryOwner.origType && makeBody[1].nativeCall()?.let {
             it.origDefiningClass == itemType && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/Class;") &&
                 it.origReturnType == itemType
-        } == true && makeBody.map { it.namedRegisters() } == listOf(listOf(0), listOf(0), listOf(0),
+        } == true && makeBody.take(14).map { it.namedRegisters() } == listOf(listOf(0), listOf(0), listOf(0),
             listOf(1, 0), listOf(4, 0), listOf(5, 0), listOf(6, 0), listOf(7, 0), listOf(3, 3), listOf(1),
-            listOf(3, 1), listOf(1, 2), listOf(5), listOf(1, 5), listOf(1, 3), listOf(1, 0), listOf(0)) &&
+            listOf(3, 1), listOf(1, 2), listOf(5), listOf(1, 5)) &&
+        // 13.4 ORs the halves into the upper one's register and stores that instead.
+        makeBody.drop(14).map { it.namedRegisters() }.let { it == listOf(listOf(1, 3), listOf(1, 0), listOf(0)) ||
+            it == listOf(listOf(3, 1), listOf(3, 0), listOf(0)) } &&
         makeBody[9].nativeInt() == 32 && (makeBody[12] as WideLiteralInstruction).wideLiteral == 0xffffffffL,
         "cell factory changed")
     val item = classes[itemType] ?: throw PatchException("HushTelegram settings: native self-settings item is missing (before editing)")
@@ -482,7 +508,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
         it.parameterTypes.take(3).map { type -> type.toString() } == listOf("Landroid/view/View;", itemType, "Z") }
         .nativeSingle("cell renderer")
     val painted = render.nativeBody()
-    nativeShape(render.nativeCallable(false) && painted.size == 58 &&
+    nativeShape(render.nativeCallable(false) && painted.size > 12 &&
         painted.take(10).map { it.opcode } == listOf(Opcode.IGET_WIDE, Opcode.LONG_TO_INT, Opcode.CONST_16,
             Opcode.USHR_LONG_2ADDR, Opcode.LONG_TO_INT, Opcode.CHECK_CAST, Opcode.IGET,
             Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT) &&
@@ -496,12 +522,13 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
     val built = constructor.nativeBody()
     // Telegram 13.0 loads the column orientation (1) once at the top, where it also marks the cell
     // as having an icon background, and reuses it for the text column.
+    val column = nativeCellColumnAt(built)
     nativeShape(cell.origSuperclass == "Landroid/widget/LinearLayout;" && constructor.nativeCallable(false) &&
         constructor.parameterTypes.firstOrNull()?.toString() == "Landroid/content/Context;" &&
-        constructor.implementation!!.registerCount == 14 && built.size > 53 &&
+        constructor.implementation!!.registerCount == 14 && column > 1 && built.size > column + 29 &&
         built[1].opcode == Opcode.CONST_4 && built[1].namedRegisters() == listOf(0) && built[1].nativeInt() == 1 &&
-        (2 until 24).none { built[it].opcode.setsRegister() && built[it].namedRegisters().firstOrNull() == 0 } &&
-        built.subList(24, 54).map { it.opcode } == listOf(
+        (2 until column).none { built[it].opcode.setsRegister() && built[it].namedRegisters().firstOrNull() == 0 } &&
+        built.subList(column, column + 30).map { it.opcode } == listOf(
             Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.NEW_INSTANCE,
             Opcode.INVOKE_DIRECT, Opcode.IPUT_OBJECT, Opcode.CONST_HIGH16, Opcode.INVOKE_VIRTUAL,
             Opcode.CONST_4, Opcode.CONST_4, Opcode.CONST_4, Opcode.CONST_4, Opcode.CONST_4, Opcode.CONST_4,
@@ -510,43 +537,44 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
             Opcode.CONST_4, Opcode.CONST_HIGH16, Opcode.CONST_4, Opcode.CONST_4, Opcode.INVOKE_STATIC_RANGE,
             Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.IPUT_OBJECT,
             Opcode.INVOKE_VIRTUAL,
-        ) && built.subList(24, 54).map { it.namedRegisters() } == listOf(
+        ) && built.subList(column, column + 30).map { it.namedRegisters() } == listOf(
             listOf(12, 0), listOf(1), listOf(2), listOf(2, 12), listOf(2, 11), listOf(3), listOf(2, 0, 3),
             listOf(6), listOf(7), listOf(4), listOf(5), listOf(8), listOf(9), listOf(4, 5, 6, 7, 8, 9), listOf(4),
             listOf(1, 2, 4, 12), listOf(2), listOf(2, 11), listOf(4), listOf(2, 0, 4), listOf(8), listOf(6),
             listOf(9), listOf(10), listOf(5, 6, 7, 8, 9, 10), listOf(4), listOf(1, 2, 4, 12), listOf(12),
             listOf(12, 11), listOf(12, 0, 3),
-        ) && built[26].nativeRef() == "Landroid/widget/TextView;" &&
-        built[27].nativeRef() == "Landroid/widget/TextView;-><init>(Landroid/content/Context;)V" &&
-        listOf(30, 43, 53).all { built[it].nativeRef() == "Landroid/widget/TextView;->setTextSize(IF)V" } &&
-        built[29].nativeInt() == java.lang.Float.floatToIntBits(16f) &&
-        built[42].nativeInt() == java.lang.Float.floatToIntBits(13f) && built[39].nativeRef() == built[50].nativeRef(),
+        ) && built[column + 2].nativeRef() == "Landroid/widget/TextView;" &&
+        built[column + 3].nativeRef() == "Landroid/widget/TextView;-><init>(Landroid/content/Context;)V" &&
+        listOf(6, 19, 29).all { built[column + it].nativeRef() == "Landroid/widget/TextView;->setTextSize(IF)V" } &&
+        built[column + 5].nativeInt() == java.lang.Float.floatToIntBits(16f) &&
+        built[column + 18].nativeInt() == java.lang.Float.floatToIntBits(13f) &&
+        built[column + 15].nativeRef() == built[column + 26].nativeRef(),
         "cell title and subtitle construction changed")
     val constructionFlow = constructor.nativeFlow()
-    nativeShape((1..53).all { constructionFlow.normal[it] == listOf(it + 1) && constructionFlow.exceptional[it].isEmpty() } &&
-        built.indices.none { from -> constructionFlow.normal[from].any { it in 2..53 && from != it - 1 } },
+    nativeShape((1..column + 29).all { constructionFlow.normal[it] == listOf(it + 1) && constructionFlow.exceptional[it].isEmpty() } &&
+        built.indices.none { from -> constructionFlow.normal[from].any { it in 2..column + 29 && from != it - 1 } },
         "cell text construction can be bypassed")
     // R8 may move these helpers to unrelated packages. Prove their bodies, not their names.
-    for (at in listOf(24, 39)) {
+    for (at in listOf(column, column + 15)) {
         val reference = built[at].nativeCall()!!
         val helper = classes[reference.definingClass]?.methods?.filter { it.toString() == reference.origString() }
             ?.nativeSingle("cell construction helper")
             ?: throw PatchException("HushTelegram settings: native self-settings cell helper is missing (before editing)")
         val code = helper.nativeBody()
-        val column = at == 24
+        val columnHelper = at == column
         nativeShape(helper.nativeCallable(true) && helper.nativeShape(
-            if (column) listOf("Landroid/content/Context;", "I") else listOf("Landroid/widget/LinearLayout;",
+            if (columnHelper) listOf("Landroid/content/Context;", "I") else listOf("Landroid/widget/LinearLayout;",
                 "Landroid/widget/TextView;", "Landroid/widget/LinearLayout\$LayoutParams;", "Landroid/content/Context;"),
-            if (column) "Landroid/widget/LinearLayout;" else "Landroid/widget/TextView;") &&
-            helper.implementation!!.registerCount == if (column) 3 else 4, "cell helper signature changed")
-        nativeShape(code.map { it.opcode } == if (column)
+            if (columnHelper) "Landroid/widget/LinearLayout;" else "Landroid/widget/TextView;") &&
+            helper.implementation!!.registerCount == if (columnHelper) 3 else 4, "cell helper signature changed")
+        nativeShape(code.map { it.opcode } == if (columnHelper)
             listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_OBJECT)
             else listOf(Opcode.INVOKE_VIRTUAL, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT),
             "cell helper operations changed")
-        nativeShape(code.map { it.namedRegisters() } == if (column)
+        nativeShape(code.map { it.namedRegisters() } == if (columnHelper)
             listOf(listOf(0), listOf(0, 1), listOf(0, 2), listOf(0))
             else listOf(listOf(0, 1, 2), listOf(0), listOf(0, 3), listOf(0)), "cell helper operands changed")
-        nativeShape(if (column) code[0].nativeRef() == "Landroid/widget/LinearLayout;" &&
+        nativeShape(if (columnHelper) code[0].nativeRef() == "Landroid/widget/LinearLayout;" &&
             code[1].nativeRef() == "Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V" &&
             code[2].nativeRef() == "Landroid/widget/LinearLayout;->setOrientation(I)V"
             else code[0].nativeRef() == "Landroid/view/ViewGroup;->addView(Landroid/view/View;Landroid/view/ViewGroup\$LayoutParams;)V" &&
@@ -554,7 +582,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
                 code[2].nativeRef() == "Landroid/widget/TextView;-><init>(Landroid/content/Context;)V",
             "cell helper role changed")
     }
-    val textFields = listOf(28, 41, 52).map { built[it].nativeField() }
+    val textFields = listOf(4, 17, 28).map { built[column + it].nativeField() }
     nativeShape(textFields.toSet().size == 3 && textFields.all { reference -> reference != null &&
         reference.origDefiningClass == cell.origType && reference.origType == "Landroid/widget/TextView;" &&
         cell.fields.count { it.toString() == reference.origString() && AccessFlags.PUBLIC.isSet(it.accessFlags) &&
@@ -566,21 +594,28 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
             painted[index].namedRegisters().getOrNull(1) == viewParameter
     }, "cell title or subtitle receiver changed")
     val renderFlow = render.nativeFlow()
-    // Telegram 13.0 also records whether the row has an icon background (13-19) and refreshes
-    // the cell's colors (56); neither touches the text values.
-    val branches = mapOf(13 to listOf(14, 18), 14 to listOf(15, 16), 15 to listOf(18), 17 to listOf(19),
-        22 to listOf(23, 25), 24 to listOf(26), 29 to listOf(30, 34), 33 to listOf(35), 36 to listOf(37, 40),
-        50 to listOf(51, 52), 51 to listOf(53), 57 to emptyList())
-    nativeShape(painted.indices.all { renderFlow.normal[it].toSet() == (branches[it] ?: listOf(it + 1)).toSet() &&
-        renderFlow.exceptional[it].isEmpty() }, "cell rendering can bypass its text bindings")
-    for ((source, receiver, consumer) in listOf(Triple(7, 10, 45), Triple(8, 11, 54), Triple(9, 5, 55))) {
+    // Telegram 13.0 also records whether the row has an icon background and refreshes the cell's
+    // colors after the text; neither touches the text values. Each value goes to its view in the one
+    // call that takes both, and every branch runs forward without skipping a read or one of those
+    // calls. 13.4 draws the same in two instructions fewer, so the branches are read, not pinned.
+    val bindings = listOf(7 to 10, 8 to 11, 9 to 5).map { (source, receiver) ->
+        val operands = listOf(painted[receiver].namedRegisters().first(), painted[source].namedRegisters().first())
+        Triple(source, receiver, painted.indices.filter { it > 11 && painted[it].opcode == Opcode.INVOKE_VIRTUAL &&
+            painted[it].namedRegisters() == operands }.nativeSingle("cell text binding"))
+    }
+    val pinned = (0..11) + bindings.map { it.third }
+    nativeShape(painted.indices.all { at -> renderFlow.exceptional[at].isEmpty() && if (at == painted.lastIndex)
+        painted[at].opcode == Opcode.RETURN_VOID && renderFlow.normal[at].isEmpty()
+        else renderFlow.normal[at].isNotEmpty() && renderFlow.normal[at].all { to -> to > at && pinned.none { it in at + 1 until to } }
+    }, "cell rendering can bypass its text bindings")
+    for ((source, receiver, consumer) in bindings) {
         val value = painted[source].namedRegisters().first()
         val viewRegister = painted[receiver].namedRegisters().first()
         nativeShape(painted[consumer].opcode == Opcode.INVOKE_VIRTUAL &&
             painted[consumer].namedRegisters() == listOf(viewRegister, value) &&
             painted[consumer].nativeCall()?.let { call ->
                 call.nativeShape(listOf("Ljava/lang/CharSequence;"), "V") &&
-                    if (consumer == 55) call.origName == "setValue" && call.origDefiningClass == painted[5].nativeRef()
+                    if (receiver == 5) call.origName == "setValue" && call.origDefiningClass == painted[5].nativeRef()
                     else call.toString() == "Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V"
             } == true && (source + 1 until consumer).none { index ->
                 painted[index].opcode.setsRegister() && painted[index].namedRegisters().firstOrNull()?.let {
@@ -593,8 +628,8 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
             }, "cell title subtitle or value binding changed")
     }
     val idField = makeBody[3].nativeField()!!.toString()
-    val dispatcher = owner.methods.filter { it.nativeShape(listOf(owner.type, itemType), "V") }.nativeSingle("item click dispatcher")
-    nativeShape(dispatcher.nativeCallable(true), "click dispatcher is inaccessible")
+    val dispatcher = owner.methods.filter { it.nativePageHelper(itemType) }.nativeSingle("item click dispatcher")
+    nativeShape(dispatcher.nativeCallable(dispatcher.nativeStatic()), "click dispatcher is inaccessible")
     val click = tgMutableClassDefBy(owner.type).methods.filter { it.toString() == dispatcher.toString() }.nativeSingle("mutable click dispatcher")
     val clickBody = click.nativeBody()
     val idRead = clickBody.indices.filter { clickBody[it].nativeRef() == idField && clickBody[it].opcode == Opcode.IGET }
@@ -612,7 +647,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
         clickBody.getOrNull(clickAt + 1)?.opcode == Opcode.PACKED_SWITCH
     val scratch = if (telegramDispatch) clickBody[clickAt].namedRegisters().single()
     else (0 until minOf(16, click.implementation!!.registerCount)).firstOrNull { it !in clickLive } ?: -1
-    val inputs = setOf(click.parameterRegisterNumber(0), click.parameterRegisterNumber(1))
+    val inputs = setOf(click.nativePageRegister(), click.nativeArgumentRegister())
     val predecessors = clickBody.indices.map { mutableSetOf<Int>() }
     for (from in clickBody.indices) for (to in clickFlow.normal[from] + clickFlow.exceptional[from]) {
         predecessors[to].add(from)
@@ -632,7 +667,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
             written in inputs || instruction.opcode.setsWideRegister() && written + 1 in inputs
         } == true
     }, "incoming click item or owner can be overwritten")
-    nativeShape(clickBody[idRead].namedRegisters().getOrNull(1) == click.parameterRegisterNumber(1) &&
+    nativeShape(clickBody[idRead].namedRegisters().getOrNull(1) == click.nativeArgumentRegister() &&
         dispatch != null && dispatch.settingsLoads == 1 &&
         (!telegramDispatch || clickBody[clickAt + 1].namedRegisters() == listOf(idRegister)) &&
         scratch in 0..15 && scratch !in clickLive &&
@@ -665,7 +700,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
             construction.origDefiningClass == allocation && construction.origReturnType == "V" &&
             construction.parameterTypes.map { it.toString() } == (if (key == 2 || key == 8) listOf("I") else emptyList()) &&
             display?.origDefiningClass == owner.origType && display.nativeShape(listOf(owner.superclass!!), "V") &&
-            arm[2].namedRegisters() == listOf(click.parameterRegisterNumber(0), idRegister),
+            arm[2].namedRegisters() == listOf(click.nativePageRegister(), idRegister),
             "ordinary account setting click changed")
         val constructorArguments = arm[1].namedRegisters()
         val constructorKinds = clickKinds.at(target + 1)
@@ -683,7 +718,7 @@ internal fun BytecodePatchContext.resolveNativeSettings(): NativeSettingsPlan? {
     val activityGetter = base.methods.filter { it.origName == "getParentActivity" }.nativeSingle("parent activity reader")
     nativeShape(AccessFlags.PUBLIC.isSet(base.accessFlags) && activityGetter.nativeCallable(false) &&
         activityGetter.nativeShape(emptyList(), "Landroid/app/Activity;"), "parent activity reader changed")
-    val activityRegister = click.parameterRegisterNumber(0)
+    val activityRegister = click.nativePageRegister()
     nativeShape(activityRegister <= 15 && rows in 0..15, "activity or list operand no longer fits")
     // The account icon loads the way Telegram's own row loads it: 13.2 has no R field left to read.
     val iconLoad = accountIcon!!.let { load ->
@@ -782,12 +817,14 @@ private fun validateSettingsCallbacks(classes: Map<String, ClassDef>, owner: Cla
     val tap = classes[clickType] ?: throw PatchException("HushTelegram settings: native self-settings click callback missing (before editing)")
     nativeShape("Lorg/telegram/messenger/Utilities\$Callback2;" in fill.origInterfaces &&
         "Lorg/telegram/messenger/Utilities\$Callback5;" in tap.origInterfaces &&
-        segment[2].nativeRef() == "$fillType-><init>(Ljava/lang/Object;I)V" &&
+        // 13.4's R8 passes the merged callback's case as a byte.
+        segment[2].nativeRef() in listOf("I", "B").map { "$fillType-><init>(Ljava/lang/Object;$it)V" } &&
         segment[4].nativeRef() == "$clickType-><init>(" + owner.type + ")V" &&
         segment[6].nativeRef() == segment[4].nativeRef(), "native callback interface or constructor changed")
     val fillConstructor = fill.methods.filter { it.toString() == segment[2].nativeRef() }.nativeSingle("fill constructor")
     val constructor = fillConstructor.nativeBody()
-    nativeShape(constructor.map { it.opcode } == listOf(Opcode.IPUT, Opcode.IPUT_OBJECT, Opcode.INVOKE_DIRECT, Opcode.RETURN_VOID) &&
+    nativeShape(constructor.map { it.opcode } == listOf(if (segment[2].nativeRef()!!.endsWith("B)V")) Opcode.IPUT_BYTE else Opcode.IPUT,
+        Opcode.IPUT_OBJECT, Opcode.INVOKE_DIRECT, Opcode.RETURN_VOID) &&
         AccessFlags.PUBLIC.isSet(fill.accessFlags) && fillConstructor.nativeCallable(false) &&
         constructor.map { it.namedRegisters() } == listOf(listOf(2, 0), listOf(1, 0), listOf(0), emptyList()) &&
         constructor[2].nativeRef() == "Ljava/lang/Object;-><init>()V", "fill callback capture changed")
@@ -797,11 +834,23 @@ private fun validateSettingsCallbacks(classes: Map<String, ClassDef>, owner: Cla
     val ops = fillRun.nativeBody()
     nativeShape(fillRun.nativeCallable(false), "fill callback is inaccessible")
     val switchAt = ops.indices.filter { ops[it].opcode == Opcode.PACKED_SWITCH }.nativeSingle("fill callback dispatch")
+    fun writes(at: Int, register: Int) = ops[at].opcode.setsRegister() && ops[at].namedRegisters().firstOrNull()?.let {
+        it == register || ops[at].opcode.setsWideRegister() && it + 1 == register } == true
+    // 13.4 reads the captured page once above the switch, into a register each arm then casts;
+    // 13.3 reads it at the top of each arm.
+    val hoist = (2 until switchAt).filter { ops[it].nativeInt() == null }.let { reads ->
+        nativeShape(reads.size <= 1, "fill dispatch value changed")
+        reads.singleOrNull()
+    }
+    val page = hoist?.let { ops[it].namedRegisters().first() } ?: 1
     nativeShape(ops[0].opcode == Opcode.MOVE_OBJECT_FROM16 && ops[0].namedRegisters() ==
-        listOf(0, fillRun.implementation!!.registerCount - 3) && ops[1].opcode == Opcode.IGET &&
+        listOf(0, fillRun.implementation!!.registerCount - 3) && ops[1].opcode == constructor[0].opcode.let {
+            if (it == Opcode.IPUT_BYTE) Opcode.IGET_BYTE else Opcode.IGET } &&
         ops[1].nativeRef() == constructor[0].nativeRef() && ops[1].namedRegisters() == listOf(1, 0) &&
-        (2 until switchAt).all { ops[it].nativeInt() != null && ops[it].namedRegisters() != listOf(0) &&
-            ops[it].namedRegisters() != listOf(1) } && ops[switchAt].namedRegisters() == listOf(1), "fill dispatch value changed")
+        (2 until switchAt).none { writes(it, 0) || writes(it, 1) } &&
+        (hoist == null || page !in 0..1 && ops[hoist].opcode == Opcode.IGET_OBJECT && ops[hoist].nativeRef() == constructor[1].nativeRef() &&
+            ops[hoist].namedRegisters() == listOf(page, 0) && (hoist + 1 until switchAt).none { writes(it, page) }) &&
+        ops[switchAt].namedRegisters() == listOf(1), "fill dispatch value changed")
     val offsets = IntArray(ops.size + 1)
     ops.indices.forEach { offsets[it + 1] = offsets[it] + ops[it].codeUnits }
     val table = ops[offsets.indexOf(offsets[switchAt] + (ops[switchAt] as OffsetInstruction).codeOffset)] as SwitchPayload
@@ -811,16 +860,46 @@ private fun validateSettingsCallbacks(classes: Map<String, ClassDef>, owner: Cla
     val fallsThrough = routes.isEmpty() && routeKey != null && table.switchElements.map { it.key } == (0 until routeKey).toList()
     val target = if (fallsThrough) switchAt + 1
     else offsets.indexOf(offsets[switchAt] + routes.nativeSingle("fill callback route").offset)
-    nativeShape(target >= 0 && target + 8 <= ops.size, "fill callback route is truncated")
-    val arm = ops.subList(target, target + 8)
-    nativeShape(arm.map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.CHECK_CAST, Opcode.MOVE_OBJECT_FROM16,
-        Opcode.CHECK_CAST, Opcode.MOVE_OBJECT_FROM16, Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID) &&
-        arm[0].nativeRef() == constructor[1].nativeRef() && arm[0].namedRegisters() == listOf(1, 0) &&
-        arm[1].nativeRef() == owner.origType && arm[1].namedRegisters() == listOf(1) &&
-        arm[2].namedRegisters() == listOf(2, fillRun.parameterRegisterNumber(0)) &&
-        arm[3].nativeRef() == NATIVE_LIST && arm[3].namedRegisters() == listOf(2) &&
-        arm[4].namedRegisters() == listOf(3, fillRun.parameterRegisterNumber(1)) &&
-        arm[6].nativeRef() == builder.toString() && arm[6].namedRegisters() == listOf(1, 2), "fill callback no longer calls this builder")
+    nativeShape(target >= 0 && target < ops.size, "fill callback route is truncated")
+    val outline = ops[target].takeIf { it.opcode == Opcode.INVOKE_DIRECT_RANGE }?.nativeCall()
+    if (outline != null) {
+        // Plus Messenger 13.4.3's R8 moves each route into a private method of the callback that
+        // takes the same two arguments: the route hands it the callback and both, then returns.
+        val count = fillRun.implementation!!.registerCount
+        val own = (count - 3 until count).toList()
+        val route = fill.methods.filter { it.toString() == outline.toString() }.nativeSingle("fill callback route")
+        val steps = route.nativeBody()
+        val routePage = steps.firstOrNull()?.namedRegisters()?.firstOrNull() ?: -1
+        val routeList = route.parameterRegisterNumber(0)
+        nativeShape(ops[target].namedRegisters() == own && ops.getOrNull(target + 1)?.opcode == Opcode.RETURN_VOID &&
+            (0 until switchAt).none { at -> own.any { writes(at, it) } } &&
+            AccessFlags.PRIVATE.isSet(route.accessFlags) && !route.nativeStatic() &&
+            route.nativeShape(List(2) { "Ljava/lang/Object;" }, "V") &&
+            steps.map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.CHECK_CAST, Opcode.CHECK_CAST, Opcode.CHECK_CAST,
+                if (builder.nativeStatic()) Opcode.INVOKE_STATIC else Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
+            steps[0].nativeRef() == constructor[1].nativeRef() && steps[0].namedRegisters() == listOf(routePage, route.localRegisterCount()) &&
+            routePage != routeList && steps[1].nativeRef() == owner.origType && steps[1].namedRegisters() == listOf(routePage) &&
+            steps[2].nativeRef() == NATIVE_LIST && steps[2].namedRegisters() == listOf(routeList) &&
+            steps[3].namedRegisters() == listOf(route.parameterRegisterNumber(1)) &&
+            steps[4].nativeRef() == builder.toString() && steps[4].namedRegisters() == listOf(routePage, routeList),
+            "fill callback no longer calls this builder")
+    } else {
+        val castAt = if (hoist == null) target + 1 else target
+        nativeShape(target >= 0 && castAt + 7 <= ops.size, "fill callback route is truncated")
+        val arm = ops.subList(castAt, castAt + 7)
+        val list = arm[1].namedRegisters().first()
+        val parent = arm[3].namedRegisters().first()
+        nativeShape((hoist != null || ops[target].opcode == Opcode.IGET_OBJECT && ops[target].nativeRef() == constructor[1].nativeRef() &&
+                ops[target].namedRegisters() == listOf(page, 0)) &&
+            arm.map { it.opcode } == listOf(Opcode.CHECK_CAST, Opcode.MOVE_OBJECT_FROM16, Opcode.CHECK_CAST, Opcode.MOVE_OBJECT_FROM16,
+                Opcode.CHECK_CAST, if (builder.nativeStatic()) Opcode.INVOKE_STATIC else Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
+            setOf(page, list, parent).size == 3 &&
+            arm[0].nativeRef() == owner.origType && arm[0].namedRegisters() == listOf(page) &&
+            arm[1].namedRegisters() == listOf(list, fillRun.parameterRegisterNumber(0)) &&
+            arm[2].nativeRef() == NATIVE_LIST && arm[2].namedRegisters() == listOf(list) &&
+            arm[3].namedRegisters() == listOf(parent, fillRun.parameterRegisterNumber(1)) &&
+            arm[5].nativeRef() == builder.toString() && arm[5].namedRegisters() == listOf(page, list), "fill callback no longer calls this builder")
+    }
     // 13.2 also narrows the interface method's parameter types (Number, Serializable).
     val tapRun = tap.methods.filter { it.origName != "<init>" && it.nativeCallable(false) &&
         it.parameterTypes.size == 5 && it.returnType == "V" }.nativeSingle("click callback")
@@ -832,12 +911,14 @@ private fun validateSettingsCallbacks(classes: Map<String, ClassDef>, owner: Cla
         captured.map { it.opcode } == listOf(Opcode.IPUT_OBJECT, Opcode.INVOKE_DIRECT, Opcode.RETURN_VOID) &&
         captured.map { it.namedRegisters() } == listOf(listOf(1, 0), listOf(0), emptyList()) &&
         captured[1].nativeRef() == "Ljava/lang/Object;-><init>()V" &&
-        taps.map { it.opcode } == List(5) { Opcode.CHECK_CAST } + listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID) &&
+        taps.map { it.opcode } == List(5) { Opcode.CHECK_CAST } + listOf(Opcode.IGET_OBJECT,
+            if (click.nativeStatic()) Opcode.INVOKE_STATIC else Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
         listOf(item, "Landroid/view/View;", "Ljava/lang/Integer;", "Ljava/lang/Float;", "Ljava/lang/Float;")
             .withIndex().all { (at, type) -> taps[at].nativeRef() == type && taps[at].namedRegisters() == listOf(at + 1) } &&
         captured[0].nativeRef() == taps[5].nativeRef() &&
-        taps[5].nativeField()?.origType == owner.origType && taps[5].namedRegisters() == listOf(2, 0) &&
-        taps[6].nativeRef() == click.toString() && taps[6].namedRegisters() == listOf(2, 1),
+        // 13.4 reads the page over the callback's own register; 13.3 into the view's.
+        taps[5].nativeField()?.origType == owner.origType && taps[5].namedRegisters().let { it.size == 2 && it[0] != 1 && it[1] == 0 } &&
+        taps[6].nativeRef() == click.toString() && taps[6].namedRegisters() == listOf(taps[5].namedRegisters().first(), 1),
         "click callback no longer calls this dispatcher")
 }
 
@@ -874,10 +955,18 @@ val settingsPatch = bytecodePatch(
         // Before each return of the application's onCreate, after Telegram's own startup: the
         // extension registers activity lifecycle callbacks there, and that's only safe once Telegram
         // has set itself up. 13.2.2 also returns early in its isolated :widgets process, before any
-        // of that startup, and the extension's main-process check leaves that start alone.
+        // of that startup, and the extension's main-process check leaves that start alone. 13.4's R8
+        // reuses `this`'s register before the returns (an xs8 reached the hook on web 74079 and the
+        // whole class failed to verify), so `this` is read only before any of Telegram's own code,
+        // after the extension's setContext when that's first, and the return hooks name no register.
         val applicationOnCreate = declaredInHierarchy(TELEGRAM_APPLICATION, "onCreate")
-        val hooked = applicationOnCreate.beforeEveryReturn(
-            "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V")
+        val first = applicationOnCreate.implementation!!.instructions.firstOrNull() as? ReferenceInstruction
+        val afterSetContext = first?.reference?.origString()?.endsWith("->setContext(Landroid/content/Context;)V") == true
+        applicationOnCreate.addInstruction(
+            if (afterSetContext) 1 else 0,
+            "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationStart(Landroid/content/Context;)V",
+        )
+        val hooked = applicationOnCreate.beforeEveryReturn("invoke-static {}, $ENTRY->onApplicationCreate()V")
         if (hooked == 0) throw PatchException("$TELEGRAM_APPLICATION.onCreate never returns")
 
         activityCreate.addInstruction(

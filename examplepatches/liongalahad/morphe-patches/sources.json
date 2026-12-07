@@ -1,0 +1,10 @@
+{
+  "nuviotv": {
+    "package": "com.nuvio.tv",
+    "patches": 5
+  },
+  "stremio": {
+    "package": "com.stremio.one",
+    "patches": 3
+  }
+}

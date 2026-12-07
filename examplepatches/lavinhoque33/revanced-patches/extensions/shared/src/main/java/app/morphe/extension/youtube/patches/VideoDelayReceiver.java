@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -14,7 +14,7 @@ import android.content.Intent;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
-import app.morphe.extension.shared.settings.preference.SeekBarPreference;
+import app.morphe.extension.shared.settings.Setting.SliderConfig;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -22,7 +22,8 @@ import app.morphe.extension.youtube.settings.Settings;
  * for example to a different value for each Bluetooth device.
  * <p>
  * Send an explicit broadcast to this class with action {@link #ACTION_SET_VIDEO_DELAY}
- * and an integer or string extra {@link #EXTRA_DELAY_MS}.
+ * and an integer or string extra {@link #EXTRA_DELAY_MS}. A negative delay advances the video,
+ * and a value outside the range of the setting is brought into it.
  */
 public class VideoDelayReceiver extends BroadcastReceiver {
 
@@ -46,16 +47,30 @@ public class VideoDelayReceiver extends BroadcastReceiver {
                 return;
             }
 
-            final int delayMs = Integer.parseInt(extra.toString().trim());
-            Settings.VIDEO_DELAY.save(delayMs);
-            final int clampedMs = SeekBarPreference.clampToRange(Settings.VIDEO_DELAY);
-            if (clampedMs != delayMs) {
-                Settings.VIDEO_DELAY.save(clampedMs);
+            final int delayMs;
+            try {
+                delayMs = parseDelayMs(extra);
+            } catch (NumberFormatException ex) {
+                Logger.printInfo(() -> "Ignoring video delay broadcast that is not a number: " + extra);
+                return;
             }
+            Settings.VIDEO_DELAY.save(delayMs);
 
-            Logger.printInfo(() -> "Video delay set to " + clampedMs + " ms by broadcast");
+            Logger.printInfo(() -> "Video delay set to " + delayMs + " ms by broadcast");
         } catch (Exception ex) {
             Logger.printException(() -> "onReceive failure", ex);
         }
+    }
+
+    /**
+     * Parses the extra of a broadcast, which may be negative, into the range of the setting.
+     *
+     * @throws NumberFormatException if the extra is not a whole number.
+     */
+    static int parseDelayMs(Object extra) {
+        final long parsedMs = Long.parseLong(extra.toString().trim());
+        final SliderConfig range = Settings.VIDEO_DELAY.sliderConfig;
+
+        return (int) Math.max(range.min(), Math.min(range.max(), parsedMs));
     }
 }

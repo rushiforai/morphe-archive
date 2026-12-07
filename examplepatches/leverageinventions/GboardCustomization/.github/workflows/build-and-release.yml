@@ -1,0 +1,103 @@
+name: Build and Release Morphe Patch
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'patches-bundle.json'
+      - 'README.md'
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Auto-bump patch version
+        id: version
+        run: |
+          CURRENT_VERSION=$(grep -E '^version=' gradle.properties | cut -d'=' -f2 | tr -d '\r[:space:]')
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
+          NEXT_VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+          sed -i "s/^version=.*/version=${NEXT_VERSION}/" gradle.properties
+          echo "version=${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${NEXT_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Build Morphe patch bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gradle :patches:buildAndroid
+
+      - name: Locate .mpp artifact
+        id: meta
+        run: |
+          MPP_FILE=$(ls patches/build/libs/patches-*.mpp | head -n 1)
+          MPP_NAME=$(basename "$MPP_FILE")
+          echo "mpp_file=${MPP_FILE}" >> "$GITHUB_OUTPUT"
+          echo "mpp_name=${MPP_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release notes
+        run: |
+          DATE_STR=$(date -u +"%Y-%m-%d")
+          PREV_TAG=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -n "$PREV_TAG" ]; then
+            COMMITS=$(git log "${PREV_TAG}..HEAD" --no-merges --grep='\[skip ci\]' --invert-grep --pretty=format:'- %s')
+          else
+            COMMITS=$(git log -1 --pretty=format:'- %s')
+          fi
+          if [ -z "$COMMITS" ]; then
+            COMMITS=$(git log -1 --pretty=format:'- %s')
+          fi
+          {
+            printf '## %s (%s)\n\n' "${{ steps.version.outputs.tag }}" "$DATE_STR"
+            printf '%s\n' "$COMMITS"
+          } > release-notes.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          body_path: release-notes.md
+          files: ${{ steps.meta.outputs.mpp_file }}
+
+      - name: Update patches-bundle.json
+        run: |
+          CREATED_AT=$(date -u +"%Y-%m-%dT%H:%M:%S")
+          DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}/${{ steps.meta.outputs.mpp_name }}"
+          jq -n \
+            --arg created_at "$CREATED_AT" \
+            --rawfile description release-notes.md \
+            --arg download_url "$DOWNLOAD_URL" \
+            --arg version "${{ steps.version.outputs.version }}" \
+            '{created_at: $created_at, description: ($description | sub("\\s+$"; "")), download_url: $download_url, signature_download_url: "", version: $version}' \
+            > patches-bundle.json
+
+      - name: Commit version bump and patches-bundle.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties patches-bundle.json
+          git diff --cached --quiet || git commit -m "chore: release ${{ steps.version.outputs.tag }} [skip ci]"
+          git push

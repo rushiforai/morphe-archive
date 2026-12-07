@@ -8,13 +8,7 @@ import app.morphe.patcher.string
 
 internal object CentralGalleryExportFingerprint : Fingerprint(
     isStatic = true,
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Landroid/graphics/Bitmap;",
-        "Ljava/lang/String;",
-        "J",
-        "Lcom/zerodev/neofilm/data/film/ExifMetadata;"
-    ),
+    parameters = galleryBitmapParameters,
     filters = listOf(
         string("gallery_staging"),
         literal(95),
@@ -26,6 +20,36 @@ internal object CentralGalleryExportFingerprint : Fingerprint(
         string("_display_name"),
         string("Pictures/NeoFilm")
     )
+)
+
+internal object ModularGalleryExportFingerprint : Fingerprint(
+    isStatic = true,
+    parameters = galleryBitmapParameters,
+    strings = listOf(".jpg", "image/jpeg"),
+    filters = listOf(
+        literal(95),
+        methodCall(
+            parameters = listOf(
+                "Landroid/graphics/Bitmap;",
+                "I",
+                "Ljava/io/BufferedOutputStream;",
+                "Lcom/zerodev/neofilm/data/film/ExifMetadata;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "I"
+            ),
+            returnType = "J",
+            location = MatchAfterWithin(5)
+        )
+    )
+)
+
+private val galleryBitmapParameters = listOf(
+    "Landroid/content/Context;",
+    "Landroid/graphics/Bitmap;",
+    "Ljava/lang/String;",
+    "J",
+    "Lcom/zerodev/neofilm/data/film/ExifMetadata;"
 )
 
 internal object SaveDngToMediaStoreFingerprint : Fingerprint(
@@ -55,7 +79,6 @@ internal object TakePhotoDirectExportFingerprint : Fingerprint(
     isStatic = false,
     returnType = "Ljava/lang/Object;",
     filters = listOf(
-        string("Camera not ready or ImageCapture not bound"),
         string("NeoFilm_"),
         string("_display_name"),
         methodCall(

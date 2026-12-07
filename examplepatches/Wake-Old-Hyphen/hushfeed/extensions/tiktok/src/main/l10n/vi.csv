@@ -2863,6 +2863,8 @@ Sort loaded videos in collections,Sắp xếp video đã tải trong bộ sưu t
 Same as Favorites grids,Giống như lưới Yêu thích
 Hide the summary on LIVE previews,Ẩn bản tóm tắt trên bản xem trước LIVE
 A LIVE in the feed can show a Summary card that sums up the stream. This keeps it hidden.,LIVE trong bảng tin có thể hiện thẻ Tóm tắt về buổi phát. Tùy chọn này giữ nó ẩn đi.
+"Show the LIVE itself, not its highlight","Hiện chính LIVE, không phải đoạn nổi bật"
+"A LIVE in the feed can play a highlight from earlier in the stream, with a label over it, until you open it. This plays what's on the LIVE right now instead.","LIVE trong bảng tin có thể phát một đoạn nổi bật từ trước đó trong buổi phát, có nhãn phủ lên, cho đến khi bạn mở nó. Tùy chọn này phát những gì đang diễn ra trên LIVE ngay lúc này."
 Look up a commenter's country,Tra quốc gia của người bình luận
 "Press and hold a comment to find Show account country in its menu. It asks TikTok where that account is based, or where its latest videos were posted from.","Nhấn giữ một bình luận để tìm tùy chọn ""Hiện quốc gia của tài khoản"" trong menu. Tùy chọn này hỏi TikTok tài khoản đó ở đâu, hoặc các video mới nhất của tài khoản đó được đăng từ đâu."
 Show account country,Hiện quốc gia của tài khoản
@@ -3416,7 +3418,7 @@ The trays at the top of the Inbox and the Following feed. Your own circle always
 Story circle size,Kích thước vòng tròn tin
 The circles in the trays at the top of the Inbox and the Following feed. The names under them keep their size.,Các vòng tròn trong khay ở đầu Hộp thư và bảng tin Đang Follow. Tên bên dưới vẫn giữ nguyên kích thước.
 Story ring color,Màu vòng tin
-The ring around a story you haven't watched yet. Rings around stories you've seen stay gray. Restart TikTok to apply this.,Vòng quanh tin bạn chưa xem. Vòng quanh tin bạn đã xem vẫn giữ màu xám. Khởi động lại TikTok để áp dụng.
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.,Vòng quanh tin bạn chưa xem. Vòng quanh tin bạn đã xem vẫn giữ màu xám.
 Hide Thoughts in the Inbox,Ẩn mục Suy nghĩ trong Hộp thư đến
 "The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.","Các vòng tròn Suy nghĩ trong khay chứa tin sẽ bị gỡ, cùng bong bóng ghi chú. Bong bóng phía trên ảnh đại diện do ""Ẩn mục Suy nghĩ trên trang cá nhân"" ẩn."
 Count my likes and follows,Đếm lượt thích và theo dõi của tôi

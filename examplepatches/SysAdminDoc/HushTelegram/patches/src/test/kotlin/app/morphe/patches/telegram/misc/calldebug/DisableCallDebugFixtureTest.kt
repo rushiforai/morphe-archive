@@ -89,12 +89,11 @@ class DisableCallDebugFixtureTest {
             } == true }
             assertTrue("${build.name}: pending data is removed before any diagnostic guard", pendingRemove in 0 until debug.index)
             assertFalse("${build.name}: cleanup dominates the guard", debug.index in reachable(debugFlow, 0, pendingRemove))
-            val requestedBranch = debugBody.indices.single { debugBody[it].opcode == Opcode.IF_NEZ &&
+            val requestedBranch = debugBody.indices.single { debugBody[it].opcode == Opcode.IF_EQZ &&
                 debugBody[it].namedRegisters() == listOf(debug.method.parameterRegisterNumber(1)) }
-            assertEquals("${build.name}: need_debug true reaches the guard", debug.index,
-                debugFlow.normal[requestedBranch].single { it != requestedBranch + 1 })
+            assertEquals("${build.name}: need_debug true reaches the guard", debug.index, requestedBranch + 1)
             assertEquals("${build.name}: need_debug false returns without reaching the guard", Opcode.RETURN_VOID,
-                debugBody[debugFlow.normal[requestedBranch + 1].single()].opcode)
+                debugBody[debugFlow.normal[requestedBranch].single { it != requestedBranch + 1 }].opcode)
             val noDataBranch = pendingRemove + 3
             assertEquals(Opcode.IF_EQZ, debugBody[noDataBranch].opcode)
             assertEquals("${build.name}: absent pending data returns without counting", Opcode.RETURN_VOID,
@@ -212,7 +211,8 @@ class DisableCallDebugFixtureTest {
                 assertEquals("${build.name}: ${engine.label} microphone tap", "${engine.record}->$CALL_AUDIO_HELPER(${engine.record}I)V",
                     recordHook.reference())
                 assertEquals(listOf(tap.recorder, tap.bytes), recordHook.namedRegisters())
-                assertEquals("${engine.record}->$RECORDED_NATIVE", record[tap.recordIndex + 1].call()?.let { "${it.definingClass}->${it.name}" })
+                assertEquals("${engine.natives}->$RECORDED_NATIVE", record[tap.recordIndex + 1].call()?.let { "${it.definingClass}->${it.name}" })
+                assertEquals("${build.name}: ${engine.label} microphone tap sits in the recorder's thread", engine.recordThread, tap.recordMethod.definingClass)
                 assertTapped(build.name, oldRecord, tap.recordMethod, tap.recordIndex)
 
                 val play = tap.playMethod.instructions()
@@ -228,7 +228,7 @@ class DisableCallDebugFixtureTest {
                 val helper = context.tgMutableClassDefBy(engine.record).methods.single { it.origName == CALL_AUDIO_HELPER }
                 assertEquals(listOf(engine.record, "I"), helper.parameterTypes.map { it.toString() })
                 assertEquals("V", helper.returnType)
-                assertEquals(AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value, helper.accessFlags)
+                assertEquals("${build.name}: the recorder's thread can call the helper", AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value, helper.accessFlags)
                 assertEquals("${build.name}: ${engine.label} helper reads the recorder and hands it on", listOf(
                     Opcode.IGET_OBJECT to "${engine.record}->audioRecord:Landroid/media/AudioRecord;",
                     Opcode.IGET_OBJECT to "${engine.record}->byteBuffer:Ljava/nio/ByteBuffer;",
@@ -246,7 +246,7 @@ class DisableCallDebugFixtureTest {
     }
 
     @Test
-    fun `an engine that can't be tapped is left out with one warning and the other still records`() {
+    fun `an engine that can't be tapped is left out with one warning and any other still records`() {
         for (build in Fixtures.declaredBuilds()) {
             for (changed in CallAudioEngine.entries) {
                 val owner = FixtureDex.classes(build, setOf(VOIP_DEBUG)).getValue(VOIP_DEBUG)
@@ -259,22 +259,28 @@ class DisableCallDebugFixtureTest {
                     } == true }.map { method to it.index }
                 }.single()
                 method.replaceInstruction(index, "nop")
-                val recordBefore = context.tgMutableClassDefBy(changed.record).methods.map { it.name to it.instructions().map(::operation) }
+                fun recorder() = listOf(changed.record, changed.recordThread).flatMap { type ->
+                    context.tgMutableClassDefBy(type).methods.map { "$type${it.name}" to it.instructions().map(::operation) }
+                }
+                val recordBefore = recorder()
 
                 val warnings = PatchLogCapture.warnings { disableCallDebugPatch.execute(context) }
                 assertEquals("${build.name}: $changed", listOf("Disable call debug upload: the ${changed.label} engine plays call audio " +
                     "from 0 places. The patch goes on without call recording on the ${changed.label} engine."), warnings)
-                assertEquals("${build.name}: the ${changed.label} recorder is left as it was", recordBefore,
-                    context.tgMutableClassDefBy(changed.record).methods.map { it.name to it.instructions().map(::operation) })
-                val other = CallAudioEngine.entries.single { it != changed }
-                assertTrue("${build.name}: the ${other.label} engine still records",
-                    context.tgMutableClassDefBy(other.record).methods.any { it.origName == CALL_AUDIO_HELPER })
-                assertTrue(context.tgMutableClassDefBy(other.playout).methods.any { candidate ->
-                    candidate.instructions().any { it.reference() == "$CALL_RECORDER->${other.played}(Landroid/media/AudioTrack;Ljava/nio/ByteBuffer;I)V" }
-                })
+                assertEquals("${build.name}: the ${changed.label} recorder is left as it was", recordBefore, recorder())
+                val others = CallAudioEngine.entries.filter { it != changed }
+                for (other in others) {
+                    assertTrue("${build.name}: the ${other.label} engine still records",
+                        context.tgMutableClassDefBy(other.record).methods.any { it.origName == CALL_AUDIO_HELPER })
+                    assertTrue(context.tgMutableClassDefBy(other.playout).methods.any { candidate ->
+                        candidate.instructions().any { it.reference() == "$CALL_RECORDER->${other.played}(Landroid/media/AudioTrack;Ljava/nio/ByteBuffer;I)V" }
+                    })
+                }
                 for (flag in listOf("disableCallDebug", "callRecording", "callRecordButton") + CallDebugTarget.entries.map { it.capability }) {
                     val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.instructions()
-                    assertEquals("${build.name}: $flag with one engine tapped", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
+                    // With no other engine there's nothing to record, but the uploads are still blocked.
+                    val expected = if (others.isEmpty() && flag in setOf("callRecording", "callRecordButton")) 0 else 1
+                    assertEquals("${build.name}: $flag with ${others.size} other engines tapped", expected, (status[0] as NarrowLiteralInstruction).narrowLiteral)
                 }
             }
 
@@ -430,13 +436,12 @@ class DisableCallDebugFixtureTest {
     private fun Method.sameSignature(other: Method) = name == other.name && returnType == other.returnType &&
         parameterTypes.map { it.toString() } == other.parameterTypes.map { it.toString() }
     private companion object {
-        val AUDIO_TYPES = CallAudioEngine.entries.flatMap { listOf(it.record, it.playout) }.toSet()
+        val AUDIO_TYPES = CallAudioEngine.entries.flatMap { listOf(it.record, it.recordThread, it.playout) }.toSet()
         val SCREEN_CENSUS = FixtureDex.ClassCensus()
         val VOICE_CHAT_CENSUS = FixtureDex.ClassCensus()
-        /** Recorder, bytes, then the speaker's track, buffer and size, as both declared builds have them. */
+        /** Recorder, bytes, then the speaker's track, buffer and size, as every declared build has them. */
         val REGISTERS = mapOf(
-            CallAudioEngine.NEWER to listOf(0, 3, 2, 3, 4),
-            CallAudioEngine.OLDER to listOf(0, 1, 1, 2, 3),
+            CallAudioEngine.NEWER to listOf(11, 12, 2, 5, 0),
         )
         val HOOKS = mapOf(
             CallDebugTarget.DEBUG to "skipCallDebugUpload(Z)Z",

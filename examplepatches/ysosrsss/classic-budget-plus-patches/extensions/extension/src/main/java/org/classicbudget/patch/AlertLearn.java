@@ -67,7 +67,7 @@ final class AlertLearn {
         rule.put("direction", income ? "in" : "out");
         rule.put("currency", code);
         if (!code.equals(unit) && !unit.equalsIgnoreCase("zł") && !unit.equals("€") && !unit.equals("$")) rule.put("symbol", unit);
-        rule.put("amount", template(body, amount, all));
+        rule.put("amount", template(body, amount, all, true));
         String sign = raw.replace('−', '-');
         rule.put("sign", sign.startsWith("-") || sign.contains(" -") ? "negative" : sign.startsWith("+") ? "positive" : "unsigned");
         rule.put("payee", payee == null ? "@title" : template(body, payee, all));
@@ -353,6 +353,14 @@ final class AlertLearn {
 
     /** The literal template of one marked value: the constant text around it on its line. */
     static String template(String body, Pick p, List<Pick> all) throws JSONException {
+        return template(body, p, all, false);
+    }
+
+    /**
+     * @param amount the amount may stand at the start of a lower line when fixed text follows it on that line
+     *               ("-1000,00 PLN KREDYT - SPŁATA RATY"): AlertProfile reads such a line when the first does not match.
+     */
+    static String template(String body, Pick p, List<Pick> all, boolean amount) throws JSONException {
         Line l = line(body, p.start);
         if (body.substring(p.start, p.end).contains("\n")) throw new JSONException(tr("A marked value must stay on one line.", "Zaznaczenie musi być w jednym wierszu."));
         int s = p.start - l.from, e = p.end - l.from;
@@ -363,6 +371,7 @@ final class AlertLearn {
             if (o.start - l.from >= e && (after == null || o.start < after.start)) after = o;
         }
         String start, end;
+        boolean bareLowerLine = false;
         if (before != null) {
             String sep = l.text.substring(before.end - l.from, s);
             if (sep.trim().isEmpty()) throw new JSONException(tr("There must be fixed text between the marked values.", "Między zaznaczonymi wartościami musi być stały tekst."));
@@ -378,9 +387,7 @@ final class AlertLearn {
                 start = AlertProfile.REST + label;
             } else {
                 start = pre.trim();
-                if (start.isEmpty() && l.index != 0) {
-                    throw new JSONException(tr("The value on line ", "Wartość w wierszu ") + (l.index + 1) + tr(" needs a fixed label before it (e.g. “Amount:”).", " musi mieć przed sobą stały opis (np. „Kwota:”)."));
-                }
+                bareLowerLine = start.isEmpty() && l.index != 0;
             }
         }
         if (after != null) {
@@ -405,6 +412,9 @@ final class AlertLearn {
             } else {
                 end = post.trim();
             }
+        }
+        if (bareLowerLine && !(amount && !end.isEmpty() && !end.contains(AlertProfile.REST))) {
+            throw new JSONException(tr("The value on line ", "Wartość w wierszu ") + (l.index + 1) + tr(" needs a fixed label before it (e.g. “Amount:”).", " musi mieć przed sobą stały opis (np. „Kwota:”)."));
         }
         String head = start.startsWith(AlertProfile.REST) || start.isEmpty() ? start : start + " ";
         String tail = end.endsWith(AlertProfile.REST) || end.isEmpty() ? end : " " + end;

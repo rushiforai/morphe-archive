@@ -2,7 +2,7 @@
  * Copyright 2026 PrathxmOp
  * https://github.com/PrathxmOp/Prathxm-Patches
  *
- * Ported into Noam's chess.com patches (GPL-3.0).
+ * Ported into hyzor's chess.com patches (GPL-3.0).
  */
 
 package dev.hyzor.patches.chesscom.gamereview

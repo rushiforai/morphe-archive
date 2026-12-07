@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -328,7 +329,7 @@ class DisableChannelPullFixtureTest {
         val scroll = layouts.single().methods.single { it.isChannelPullScroll() }.instructions()
         val fields = scroll.mapNotNull { it.field() }
         val activity = scroll[scroll.indexOfFirst { it.call()?.origName == "isChannel" } - 1].field()!!.definingClass
-        val needed = fields.filter { it.origDefiningClass == activity && it.origType.startsWith("Lorg/telegram/ui/") }.map { it.type }.toSet() + activity
+        val needed = fields.filter { it.origDefiningClass == activity && it.origType.inTelegramPackage("Lorg/telegram/ui/") }.map { it.type }.toSet() + activity
         val dependencies = FixtureDex.classes(build, needed)
         assertEquals("${build.name}: structural binding classes", needed, dependencies.keys)
         val parents = mutableListOf<ClassDef>()

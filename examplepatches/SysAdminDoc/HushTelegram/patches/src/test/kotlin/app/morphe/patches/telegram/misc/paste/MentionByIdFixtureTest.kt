@@ -16,6 +16,7 @@ import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.inTelegramPackage
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -113,7 +114,7 @@ class MentionByIdFixtureTest {
         }.associateByTo(linkedMapOf()) { it.type }
         while (true) {
             val ancestors = found.values.flatMap { listOfNotNull(it.superclass) + it.interfaces }
-                .filter { it.startsWith("Lorg/telegram/") && it !in found }.toSet()
+                .filter { it.inTelegramPackage("Lorg/telegram/") && it !in found }.toSet()
             if (ancestors.isEmpty()) break
             val more = FixtureDex.classes(build, ancestors)
             assertEquals("${build.name}: declared Telegram ancestor classes", ancestors, more.keys)

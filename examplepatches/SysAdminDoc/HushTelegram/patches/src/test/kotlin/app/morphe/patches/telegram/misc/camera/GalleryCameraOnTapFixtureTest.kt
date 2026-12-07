@@ -86,30 +86,28 @@ class GalleryCameraOnTapFixtureTest {
 
             // The user's permission requests wake the gallery first, with the gallery they ask for:
             // the tile with the one its missing-permission read named, the camera button with the
-            // one its lambda holds.
+            // one the branch's other side hands the tile's tap.
             assertEquals("$name: both permission requests", 2, sites.asks.size)
-            assertEquals("$name: one tile request and one camera button", 1, sites.asks.count { it.load == null })
+            assertEquals("$name: one tile request and one camera button", 1, sites.asks.count { !it.button })
             for ((ask, original) in sites.asks.zip(asks)) {
-                val size = if (ask.load == null) 1 else 2
-                assertKeepsStock("$name: ${ask.method.name} request", original, ask.method, mapOf(ask.index to size))
+                assertKeepsStock("$name: ${ask.method.name} request", original, ask.method, mapOf(ask.index to 1))
                 val body = ask.method.instructions()
-                val call = body[ask.index + size - 1]
+                val call = body[ask.index]
                 assertEquals("$name: ${ask.method.name} wakes", "$GALLERY_CAMERA->wakeForPermission(Ljava/lang/Object;)V", call.reference())
                 assertEquals("$name: ${ask.method.name} hands over its layout", ask.layout, (call as RegisterRangeInstruction).startRegister)
-                if (ask.load == null) {
-                    val read = original.instructions()[ask.index - 2]
+                val stock = original.instructions()
+                if (!ask.button) {
+                    val read = stock[ask.index - 2]
                     assertEquals("$name: the tile's read of the missing flag", Opcode.IGET_BOOLEAN, read.opcode)
                     assertEquals("$name: the tile hands over the gallery it read", read.namedRegisters()[1], ask.layout)
                 } else {
-                    assertEquals("$name: the button reads its gallery", listOf(Opcode.IGET_OBJECT), listOf(body[ask.index].opcode))
-                    assertEquals("$name: from its own gallery field", ask.load, body[ask.index].field())
-                    assertEquals("$name: of this", listOf(ask.layout, ask.method.implementation!!.registerCount - 1 - original.parameterTypes.size),
-                        body[ask.index].namedRegisters())
-                    assertEquals("$name: the button's field is a gallery", PHOTO_LAYOUT, ask.load.type)
+                    val tapCall = stock.indexOfFirst { it.call()?.origName == sites.tap.origName }
+                    assertEquals("$name: the button's branch asks or taps", setOf(ask.index, tapCall),
+                        ControlFlow.of(original).normal[ask.index - 1].toSet())
+                    assertEquals("$name: the button hands over the gallery its tap reads", stock[tapCall].namedRegisters()[0], ask.layout)
                 }
                 assertTrue("$name: ${ask.method.name} asks right after the wake",
-                    body[ask.index + size].call()?.origName == "requestPermissions" || ask.load == null &&
-                        body.drop(ask.index + size).take(8).any { it.call()?.origName == "requestPermissions" })
+                    body.drop(ask.index + 1).take(8).any { it.call()?.origName == "requestPermissions" })
             }
 
             // Each open of the attach menu, on any tab, starts with its gallery asleep, before the dialog shows.
@@ -169,11 +167,11 @@ class GalleryCameraOnTapFixtureTest {
                 "showCamera call moved" to { sites -> sites.check.replaceInstruction(sites.checkExit - 1, "nop") },
                 "tile tap changed" to { sites -> sites.tap.replaceInstruction(sites.tapIndex + 2, "nop") },
                 "tile request unguarded" to { sites ->
-                    val ask = sites.asks.single { it.load == null }
+                    val ask = sites.asks.single { !it.button }
                     ask.method.replaceInstruction(ask.index - 1, "nop")
                 },
                 "camera button no longer leads to the tap" to { sites ->
-                    val ask = sites.asks.single { it.load != null }
+                    val ask = sites.asks.single { it.button }
                     val tap = ask.method.instructions().indexOfFirst { it.call()?.origName == sites.tap.origName }
                     ask.method.replaceInstruction(tap, "nop")
                 },

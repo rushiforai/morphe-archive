@@ -12,6 +12,7 @@ import app.morphe.patcher.util.returnEarly
 import app.tvpatches.patches.youtubetv.misc.gms.CobaltActivityOnCreateFingerprint
 import app.tvpatches.patches.youtubetv.misc.gms.youtubeTvExtensionPatch
 import app.tvpatches.patches.youtubetv.shared.Constants.COMPATIBILITY_YOUTUBE_TV
+import java.io.File
 
 private const val DEFAULT_APP_NAME = "BirdyTV"
 
@@ -39,6 +40,28 @@ internal object HideSplashScreenFingerprint : Fingerprint(
 
 private fun appName(): String =
     (customBrandingPatch.options["appName"].value as String?)?.trim()?.ifEmpty { null } ?: DEFAULT_APP_NAME
+
+private fun readCustomPng(optionKey: String): ByteArray? {
+    val rawPath = (customBrandingPatch.options[optionKey].value as String?)
+        ?.trim()
+        ?.trim('"', '\'')
+        ?.ifEmpty { null }
+        ?: return null
+    val file = File(rawPath)
+    if (!file.exists() || !file.isFile) {
+        throw IllegalArgumentException("Custom branding PNG not found for '$optionKey': $rawPath")
+    }
+    val bytes = file.readBytes()
+    val isPng = bytes.size >= 8 &&
+        bytes[0] == 0x89.toByte() &&
+        bytes[1] == 0x50.toByte() &&
+        bytes[2] == 0x4E.toByte() &&
+        bytes[3] == 0x47.toByte()
+    if (!isPng) {
+        throw IllegalArgumentException("Custom branding file for '$optionKey' is not a valid PNG: $rawPath")
+    }
+    return bytes
+}
 
 private val brandingResourcePatch = resourcePatch {
     execute {
@@ -89,28 +112,37 @@ private val brandingResourcePatch = resourcePatch {
             "drawable/app_banner.png" to "drawable/birdy_red_banner.png",
         )
 
+        val customIconBytes = readCustomPng("customIcon")
+        val customBannerBytes = readCustomPng("customBanner")
+
         IMAGES.forEach { image ->
-            val bundled = object {}.javaClass.classLoader.getResourceAsStream("youtubetv/branding/$image")
+            val isBannerImage = image == "drawable/app_banner.png"
+            val overrideBytes = if (isBannerImage) customBannerBytes else customIconBytes
+            val imageBytes = overrideBytes
+                ?: object {}.javaClass.classLoader.getResourceAsStream("youtubetv/branding/$image")
+                    ?.use { it.readBytes() }
                 ?: throw IllegalStateException("Bundled image $image missing")
+
             val target = resourceFile("res/$image", false)
             target.parentFile.mkdirs()
-            bundled.use { input -> target.outputStream().use { input.copyTo(it) } }
+            target.writeBytes(imageBytes)
 
             val alias = iconTargets[image]
             if (alias != null) {
-                val aliasStream = object {}.javaClass.classLoader.getResourceAsStream("youtubetv/branding/$image")
                 val aliasTarget = resourceFile("res/$alias", true)
                 aliasTarget.parentFile.mkdirs()
-                aliasStream?.use { input -> aliasTarget.outputStream().use { input.copyTo(it) } }
+                aliasTarget.writeBytes(imageBytes)
             }
         }
 
-        val bannerBytes = object {}.javaClass.classLoader.getResourceAsStream("youtubetv/branding/drawable/app_banner.png")
-            ?.use { it.readBytes() }
+        val bannerBytes = customBannerBytes
+            ?: object {}.javaClass.classLoader.getResourceAsStream("youtubetv/branding/drawable/app_banner.png")
+                ?.use { it.readBytes() }
             ?: throw IllegalStateException("Bundled image drawable/app_banner.png missing")
 
-        val iconBytes = object {}.javaClass.classLoader.getResourceAsStream("youtubetv/branding/mipmap-xhdpi/ic_launcher.png")
-            ?.use { it.readBytes() }
+        val iconBytes = customIconBytes
+            ?: object {}.javaClass.classLoader.getResourceAsStream("youtubetv/branding/mipmap-xhdpi/ic_launcher.png")
+                ?.use { it.readBytes() }
 
         // Overwrite stock Android TV banner (320x180) obfuscated as res/dN.png in stock APK
         listOf("res/dN.png", "res/drawable/dN.png", "res/drawable-xhdpi/dN.png").forEach { path ->
@@ -172,6 +204,22 @@ val customBrandingPatch = bytecodePatch(
         title = "App name",
         description = "The name shown in the TV launcher and at the top of the app.",
         required = true,
+    )
+
+    stringOption(
+        key = "customIcon",
+        default = "",
+        title = "Custom app icon (PNG path)",
+        description = "Path to a local .png image to use as the app launcher icon. Leave blank to keep the default BirdyTV icon.",
+        required = false,
+    )
+
+    stringOption(
+        key = "customBanner",
+        default = "",
+        title = "Custom TV banner (PNG path)",
+        description = "Path to a local .png image (recommended 320x180) to use as the Android TV launcher banner. Leave blank to keep the default BirdyTV banner.",
+        required = false,
     )
 
     execute {

@@ -97,7 +97,7 @@ class ReleaseMetadataTests(unittest.TestCase):
     def test_patches_list_is_valid_non_empty_inventory(self):
         patches = self.patch_list.get("patches")
         self.assertIsInstance(patches, list)
-        self.assertEqual(len(patches), 60)
+        self.assertEqual(len(patches), 62)
         for idx, patch in enumerate(patches):
             self.assertTrue(str(patch.get("name", "")).strip(), f"patch[{idx}] empty name")
             self.assertTrue(

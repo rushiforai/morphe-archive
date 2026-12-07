@@ -1,0 +1,56 @@
+## [1.2.2](https://github.com/NotknownnA/KnownnPatches/compare/v1.2.1...v1.2.2) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **fing:** document why the user-profiler early return is safe ([31cce33](https://github.com/NotknownnA/KnownnPatches/commit/31cce339e704f5fdacbe9d66ba1c21424ded8702))
+
+## [1.2.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.2.0...v1.2.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **fing:** clarify scan-credit sentinel comment in premium patch ([78de79f](https://github.com/NotknownnA/KnownnPatches/commit/78de79f60fbba5d9737a7e16034d9108e57b1415))
+
+## [1.2.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.1.1...v1.2.0) (2026-12-06)
+
+### ✨ New Features
+
+* add Fing patches ([75d2494](https://github.com/NotknownnA/KnownnPatches/commit/75d24943c9a9880a0cbdbecf99f615f4c54fda40))
+
+## [1.1.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.1.0...v1.1.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* retry Smart Launcher patches release ([0e63dfb](https://github.com/NotknownnA/KnownnPatches/commit/0e63dfb151d1d4b70ab15f6af3754bd0301c6bb0))
+* split Smart Launcher patches and remove crashing Firebase edit ([45df45b](https://github.com/NotknownnA/KnownnPatches/commit/45df45b4cb619cf94160bce6df1bc67252bbdce6))
+* split Smart Launcher patches and remove crashing Firebase edit ([d988196](https://github.com/NotknownnA/KnownnPatches/commit/d98819693a1384a03c5768c8e7e2267395ab4dd4))
+
+## [1.1.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.1.0...v1.1.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* split Smart Launcher patches and remove crashing Firebase edit ([45df45b](https://github.com/NotknownnA/KnownnPatches/commit/45df45b4cb619cf94160bce6df1bc67252bbdce6))
+* split Smart Launcher patches and remove crashing Firebase edit ([d988196](https://github.com/NotknownnA/KnownnPatches/commit/d98819693a1384a03c5768c8e7e2267395ab4dd4))
+
+## [1.1.0](https://github.com/NotknownnA/KnownnPatches/compare/v1.0.2...v1.1.0) (2026-12-05)
+
+### ✨ New Features
+
+* add Smart Launcher patch ([65afa73](https://github.com/NotknownnA/KnownnPatches/commit/65afa738e0d42c83bf0aae9031fc8569adee7e66))
+
+## [1.0.2](https://github.com/NotknownnA/KnownnPatches/compare/v1.0.1...v1.0.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* disable premium diamond click ([1c30b10](https://github.com/NotknownnA/KnownnPatches/commit/1c30b1031bf6463a1356197ec0615fe8e7406702))
+
+## [1.0.1](https://github.com/NotknownnA/KnownnPatches/compare/v1.0.0...v1.0.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* block UMP consent prompt ([ae035ec](https://github.com/NotknownnA/KnownnPatches/commit/ae035ecf3613f2f6f28ec698aa1944c7320d7c62))
+
+## 1.0.0 (2026-12-04)
+
+### ✨ New Features
+
+* add Battery Guru premium patch ([c54cab9](https://github.com/NotknownnA/KnownnPatches/commit/c54cab9e39efa8992bfa6f354a55484027efb1e0))

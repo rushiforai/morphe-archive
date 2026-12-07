@@ -28,11 +28,11 @@ internal object PaywallNavigationLambdaFingerprint : Fingerprint(
     isStatic = false,
     returnType = "Ljava/lang/Object;",
     parameters = emptyList(),
-    filters = listOf(
-        string("paywall?isFromOnboarding=false"),
-        string("onboarding"),
-        string("paywall?isFromOnboarding=true"),
-        string("darkroom/{frameId}")
+    strings = listOf(
+        "paywall?isFromOnboarding=false",
+        "onboarding",
+        "paywall?isFromOnboarding=true",
+        "darkroom/{frameId}"
     )
 )
 
@@ -66,10 +66,7 @@ internal object RecipeLabPanelFingerprint : Fingerprint(
     returnType = "V",
     filters = listOf(
         resourceLiteral(ResourceType.STRING, "recipe_panel_header"),
-        resourceLiteral(ResourceType.STRING, "recipe_panel_lab"),
-        resourceLiteral(ResourceType.STRING, "recipe_tab_leaks"),
-        resourceLiteral(ResourceType.STRING, "recipe_tab_flaws"),
-        resourceLiteral(ResourceType.STRING, "recipe_tab_emulsion")
+        resourceLiteral(ResourceType.STRING, "recipe_panel_lab")
     )
 )
 
@@ -91,7 +88,6 @@ internal object DarkroomOverflowMenuFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     filters = listOf(
         string("\$this\$DropdownMenu"),
-        literal(-1011766653),
         literal(1329687813)
     )
 )
@@ -114,9 +110,11 @@ internal object SettingsHardwareCardFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     filters = listOf(
-        string("\$this\$SettingsGroupCard"),
-        resourceLiteral(ResourceType.STRING, "settings_body_finish_title"),
-        resourceLiteral(ResourceType.STRING, "settings_shutter_button_title")
+        methodCall(
+            definingClass = "Lcom/zerodev/neofilm/data/camera/CameraBodyFinish;",
+            name = "getEntries",
+            parameters = emptyList()
+        )
     )
 )
 
@@ -126,9 +124,11 @@ internal object SettingsSoundCardFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     filters = listOf(
-        string("\$this\$SettingsGroupCard"),
-        resourceLiteral(ResourceType.STRING, "settings_shutter_sound_title"),
-        resourceLiteral(ResourceType.STRING, "settings_shutter_profile_title")
+        methodCall(
+            definingClass = "Lcom/zerodev/neofilm/data/camera/ShutterSoundStyle;",
+            name = "getEntries",
+            parameters = emptyList()
+        )
     )
 )
 
@@ -164,9 +164,9 @@ internal object ComposeImageComposableFingerprint : Fingerprint(
     isStatic = true,
     returnType = "V",
     parameters = listOf("L", "Ljava/lang/String;", "L", "L", "L", "F", "L", "L", "I", "I"),
-    filters = listOf(
-        literal(1142754848)
-    )
+    custom = { method, _ ->
+        method.parameterTypes[0].toString() == PainterResourceFingerprint.originalMethod.returnType
+    }
 )
 
 internal object ProBadgeAndPillLambdaFingerprint : Fingerprint(
@@ -175,7 +175,6 @@ internal object ProBadgeAndPillLambdaFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
     filters = listOf(
-        literal(-1570796549),
         resourceLiteral(ResourceType.STRING, "common_pro"),
         resourceLiteral(ResourceType.STRING, "darkroom_menu_import_lut"),
         resourceLiteral(ResourceType.DRAWABLE, "pro"),
@@ -210,11 +209,9 @@ internal object StudioContactSheetModalFingerprint : Fingerprint(
 internal object CameraTopBarProSettingsPillFingerprint : Fingerprint(
     isStatic = true,
     returnType = "V",
-    parameters = listOf("L", "Z", "Z", "F", "L", "L", "L", "L", "I"),
     filters = listOf(
         string("proSettingsRotation"),
         string("guidesIconTint"),
-        string("proSlotAnimation"),
-        string("Filled.Settings")
+        string("proSlotAnimation")
     )
 )

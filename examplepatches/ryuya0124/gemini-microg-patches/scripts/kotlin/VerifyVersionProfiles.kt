@@ -12,9 +12,10 @@ fun main(args: Array<String>) {
         check(profile.versionCode.all(Char::isDigit))
         check(profile.validation.isNotEmpty())
         if (profile.packageName == "com.google.android.googlequicksearchbox") {
-            check(profile.hooks[HookId.GEMINI_TASK_SWITCH]?.enabled == true) {
-                "Missing Chat / Task switch hook for ${profile.versionName}"
-            }
+            val required = listOf(HookId.GEMINI_TASK_SWITCH, HookId.GEMINI_TASK_HISTORY,
+                HookId.GEMINI_LOCATION_FALLBACK, HookId.GEMINI_NATIVE_UI, HookId.GEMINI_MANAGED_PROFILE_GATE)
+            val missing = required.filterNot(profile.hooks::containsKey)
+            check(missing.isEmpty()) { "Missing Google hook profiles for ${profile.versionName}: $missing" }
         }
         check(VersionHookRegistry.findProfile(profile.packageName, profile.versionName + ".unverified") == null)
         check(runCatching { VersionHookRegistry.requireProfile(profile.packageName, "unknown") }.isFailure)
@@ -58,6 +59,20 @@ fun main(args: Array<String>) {
             "Stale version record: $file. Compile patches, then scripts/check-hook-profiles.sh --write"
         }
     }
+    for (packageName in VersionHookRegistry.profiles.map { it.packageName }.distinct()) {
+        val profiles = VersionHookRegistry.profiles.filter { it.packageName == packageName }
+        val targets = VersionHookRegistry.compatibility(packageName).single().targets.orEmpty()
+        check(targets.map { it.version } == profiles.map { it.versionName })
+        check(targets.zip(profiles).all { (target, profile) ->
+            target.versionCodes?.values?.toSet() == setOf(profile.versionCode.toInt())
+        }) { "Morphe must receive the exact supported APK versionCodes for $packageName" }
+    }
+    val google = "com.google.android.googlequicksearchbox"
+    val managedTargets = VersionHookRegistry.compatibility(google, hook = HookId.GEMINI_MANAGED_PROFILE_GATE)
+        .single().targets.orEmpty().map { it.version }.toSet()
+    check(managedTargets == VersionHookRegistry.profiles.filter {
+        it.hooks[HookId.GEMINI_MANAGED_PROFILE_GATE]?.enabled == true
+    }.map { it.versionName }.toSet())
     val lockedInputs = File(root, "config/inputs.sha256").readLines().filter { it.isNotBlank() }.associate {
         val parts = it.trim().split(Regex("\\s+")); parts[1] to parts[0]
     }

@@ -38,6 +38,7 @@ private const val RUNNABLE = "Ljava/lang/Runnable;"
 internal const val TAB_MENU = "$FOLDER_READS->tabMenu($OBJECT)V"
 private const val MARK_ALL_READ = "Lorg/telegram/messenger/R\$string;->MarkAllAsRead:I"
 private const val MARK_READ_ICON = "Lorg/telegram/messenger/R\$drawable;->msg_markread:I"
+private const val EDIT_FOLDER = "Lorg/telegram/messenger/R\$string;->FilterEdit:I"
 
 /** Telegram's own item adder for a folder tab's menu: an icon, a label, a tap and whether to show it. */
 private val ADD_ITEM_SHAPE = listOf("I", "Ljava/lang/CharSequence;", RUNNABLE, "Z")
@@ -82,9 +83,10 @@ private fun BytecodePatchContext.requireFolderReadsRuntime() {
 
 /**
  * The menu a long press on a folder tab opens, found by the item Telegram puts in it: the one place
- * that loads the Mark all as read label and then adds an item under the mark-as-read icon. The
- * extension's call goes right after that item, so Send read receipts sits under it. Refuses with a
- * PatchException for a build that moved any of it.
+ * that loads the Mark all as read label and then adds an item under the mark-as-read icon, in a
+ * menu that also offers Edit folder (Plus Messenger 13.4.3.0's own chat list menu adds a Mark all
+ * as read the same way). The extension's call goes right after that item, so Send read receipts
+ * sits under it. Refuses with a PatchException for a build that moved any of it.
  */
 internal fun BytecodePatchContext.resolveFolderReads(): FolderReadsSite = try {
     requireFolderReadsRuntime()
@@ -114,7 +116,10 @@ private fun BytecodePatchContext.folderReads(): FolderReadsSite {
     val menus = mutableListOf<MutableMethod>()
     forEachClassMentioning(Mention.reference(MARK_ALL_READ) and Mention.reference(MARK_READ_ICON)) { cls ->
         if (!cls.origType.startsWith("Lapp/hushtelegram/")) {
-            menus += tgMutableClassDefBy(cls.type).methods.filter { markAllReadAdd(it.controlBody()) >= 0 }
+            menus += tgMutableClassDefBy(cls.type).methods.filter { method ->
+                val body = method.controlBody()
+                markAllReadAdd(body) >= 0 && body.any { it.loadsResource(EDIT_FOLDER) }
+            }
         }
     }
     val method = menus.controlSingle("the folder tab menu's Mark all as read")

@@ -56,11 +56,14 @@ final class OnScreen {
         View shown = view();
         if (player == null || shown == null || !shown.isAttachedToWindow()) {
             ticking = false;
+            if (PlayerEvents.applied(Features.PLAYBACK_GESTURES)) Gestures.tick(null);
             return;
         }
         if (PlayerEvents.applied(Features.PLAYBACK_RELOAD)) Reload.tick(player, shown);
         if (PlayerEvents.applied(Features.PLAYBACK_SPEED)) Speed.tick(player, shown);
         if (PlayerEvents.applied(Features.PLAYBACK_KEEP_LATENCY)) KeepLatency.tick(player);
+        if (PlayerEvents.applied(Features.PLAYBACK_GESTURES)) Gestures.tick(shown);
+        if (PlayerEvents.applied(Features.PLAYBACK_LANDSCAPE)) Landscape.tick();
         main().postDelayed(OnScreen::tick, TICK_MILLIS);
     }
 

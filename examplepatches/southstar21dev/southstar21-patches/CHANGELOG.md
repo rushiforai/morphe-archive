@@ -1,3 +1,9 @@
+## [1.7.3](https://github.com/southstar21dev/southstar21-patches/compare/v1.7.2...v1.7.3) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **Instagram:** Open the menu from a row in Settings and activity, under HushGram's ([ce5f6f1](https://github.com/southstar21dev/southstar21-patches/commit/ce5f6f160722d1d0991eebaa321c291d92ddd626))
+
 ## [1.7.2](https://github.com/southstar21dev/southstar21-patches/compare/v1.7.1...v1.7.2) (2026-12-06)
 
 ### 🐛 Bug Fixes

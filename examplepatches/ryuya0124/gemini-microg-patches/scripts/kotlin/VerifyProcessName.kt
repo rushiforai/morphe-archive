@@ -62,8 +62,14 @@ fun main(args: Array<String>) {
     verifyRegisters(helper)
     check(AccessFlags.STATIC.isSet(helper.accessFlags) && helper.parameterTypes == listOf("Ljava/lang/String;") && helper.returnType == "Ljava/lang/String;")
     check(helper.implementation!!.registerCount == 3) { "Helper parameter must be v2" }
-    val body = helper.implementation!!.instructions.toList()
-    check(body.size == 5)
+    val helperInstructions = helper.implementation!!.instructions.toList()
+    check(helperInstructions.size == 7)
+    val nullGuard = helperInstructions[0]
+    val nullReturn = helperInstructions[1]
+    check(nullGuard.opcode == Opcode.IF_NEZ && (nullGuard as OneRegisterInstruction).registerA == 2)
+    check((nullGuard as OffsetInstruction).codeOffset == nullGuard.codeUnits + nullReturn.codeUnits)
+    check(nullReturn.opcode == Opcode.RETURN_OBJECT && (nullReturn as OneRegisterInstruction).registerA == 2)
+    val body = helperInstructions.drop(2)
     for ((i, text) in listOf(0 to ".morphe", 1 to "")) {
         check(body[i].opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO))
         check((body[i] as OneRegisterInstruction).registerA == i)

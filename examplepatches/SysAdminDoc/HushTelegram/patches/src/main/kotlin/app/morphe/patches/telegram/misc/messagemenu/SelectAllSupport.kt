@@ -237,12 +237,15 @@ private fun BytecodePatchContext.sharedMediaSelectAll(): SharedMediaSelectAllSit
     controlShape(factoryBody.any { it.call()?.let { c -> c.origName == "setOnClickListener" } == true },
         "shared media's bar items no longer take a click listener")
 
-    // Show and hide: compare the flag, store it, then the bar.
+    // Show and hide: compare the flag, store it, then the bar. 13.3 skips an unchanged flag with
+    // if-ne past a goto to the return, 13.4 with one if-eq straight to it.
+    val compares = listOf(listOf(Opcode.IGET_BOOLEAN, Opcode.IF_NE, Opcode.GOTO, Opcode.IPUT_BOOLEAN), listOf(Opcode.IGET_BOOLEAN, Opcode.IF_EQ, Opcode.IPUT_BOOLEAN))
     val toggles = layoutClass.methods.filter { m ->
         val b = m.controlBody()
+        val compare = compares.firstOrNull { shape -> b.size > shape.size && b.take(shape.size).map { it.opcode } == shape }
         AccessFlags.PUBLIC.isSet(m.accessFlags) && !AccessFlags.STATIC.isSet(m.accessFlags) && m.origParameterTypes == listOf("Z") && m.origReturnType == "V" &&
-            b.size > 4 && b.take(4).map { it.opcode } == listOf(Opcode.IGET_BOOLEAN, Opcode.IF_NE, Opcode.GOTO, Opcode.IPUT_BOOLEAN) &&
-            b[0].controlField().toString() == b[3].controlField().toString() && b.any { it.controlField()?.toString() == barField }
+            compare != null && b[0].controlField().toString() == b[compare.size - 1].controlField().toString() &&
+            b.any { it.controlField()?.toString() == barField }
     }
     val toggle = toggles.controlSingle("shared media's selection bar toggle")
     val flow = try {

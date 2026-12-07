@@ -1,0 +1,50 @@
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Java / Kotlin / Gradle
+*.class
+*.log
+hs_err_pid*
+.gradle/
+.kotlin/
+**/build/
+!src/**/build/
+gradle-app.setting
+!gradle/wrapper/gradle-wrapper.jar
+.gradletasknamecache
+
+# Local machine SDK & credentials (never commit tokens or local SDK paths)
+local.properties
+*.keystore
+*.jks
+*.p12
+
+# Node / semantic-release
+node_modules/
+
+# APK / XAPK / APKM binaries & local patching workspaces
+*.apk
+*.xapk
+*.apkm
+*.idsig
+*.zip
+apps/*/apks/*
+!apps/*/apks/.gitkeep
+apps/*/output/
+apps/*/work/
+patch_temp/
+decompiled/
+xapk_splits/
+apk/
+apk_unpacked/
+
+# Nix / direnv
+.direnv/
+/result

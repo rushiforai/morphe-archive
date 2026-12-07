@@ -75,53 +75,53 @@ public class SessionDeviceTest {
     }
 
     @Test public void emptyBoxesKeepTelegramsBuildNumber() {
-        assertEquals(73469, SessionDevice.version(73469));
+        assertEquals(74079, SessionDevice.version(74079));
         Settings.SESSION_DEVICE_NAME.save("  \t ");
         Settings.SESSION_SYSTEM_VERSION.save("\n");
-        assertEquals("only spaces is empty", 73469, SessionDevice.version(73469));
+        assertEquals("only spaces is empty", 74079, SessionDevice.version(74079));
     }
 
     @Test public void eachSavedPairGetsItsOwnBuildNumberSoItGoesOutOnce() {
         Settings.SESSION_DEVICE_NAME.save("Office PC");
-        int office = SessionDevice.version(73469);
-        assertNotEquals("a saved name makes the connection send the device again", 73469, office);
-        assertEquals("the same name keeps its number, so it isn't sent every launch", office, SessionDevice.version(73469));
+        int office = SessionDevice.version(74079);
+        assertNotEquals("a saved name makes the connection send the device again", 74079, office);
+        assertEquals("the same name keeps its number, so it isn't sent every launch", office, SessionDevice.version(74079));
         assertEquals("the number follows what goes out, not how it was typed", office,
-                withName(" Office \n PC ", () -> SessionDevice.version(73469)));
+                withName(" Office \n PC ", () -> SessionDevice.version(74079)));
 
         Settings.SESSION_DEVICE_NAME.save("Home PC");
-        int home = SessionDevice.version(73469);
+        int home = SessionDevice.version(74079);
         assertNotEquals("a second name goes out too", office, home);
-        assertNotEquals(73469, home);
+        assertNotEquals(74079, home);
 
         Settings.SESSION_SYSTEM_VERSION.save("Windows 11");
-        int homeWindows = SessionDevice.version(73469);
+        int homeWindows = SessionDevice.version(74079);
         assertNotEquals("a system version alone changes it", home, homeWindows);
 
         Settings.SESSION_DEVICE_NAME.resetToDefault();
-        int windows = SessionDevice.version(73469);
-        assertNotEquals("the system version by itself still goes out", 73469, windows);
+        int windows = SessionDevice.version(74079);
+        assertNotEquals("the system version by itself still goes out", 74079, windows);
         assertNotEquals(homeWindows, windows);
 
         Settings.SESSION_SYSTEM_VERSION.resetToDefault();
-        assertEquals("clearing both sends Telegram's own again", 73469, SessionDevice.version(73469));
-        assertNotEquals("an app update still changes the number", SessionDevice.version(73469), SessionDevice.version(73470));
+        assertEquals("clearing both sends Telegram's own again", 74079, SessionDevice.version(74079));
+        assertNotEquals("an app update still changes the number", SessionDevice.version(74079), SessionDevice.version(74080));
     }
 
     @Test public void theBuildNumberFollowsWhatTheDeviceHooksSend() {
         Settings.SESSION_DEVICE_NAME.save("Office PC");
-        SettingsContextRule.withoutContext(() -> assertEquals(73469, SessionDevice.version(73469)));
+        SettingsContextRule.withoutContext(() -> assertEquals(74079, SessionDevice.version(74079)));
         SettingReadsForTests.breakReads(Settings.SESSION_DEVICE_NAME);
         try {
-            assertEquals("a read that comes back empty sends Telegram's own name, and its number", 73469,
-                    SessionDevice.version(73469));
+            assertEquals("a read that comes back empty sends Telegram's own name, and its number", 74079,
+                    SessionDevice.version(74079));
         } finally {
             SettingReadsForTests.mend(Settings.SESSION_DEVICE_NAME);
         }
     }
 
     @Test public void aFoldedNumberIsNeverTheStockOneOrZero() {
-        for (int stock : new int[] {73469, 73461, 1, -1, -2, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
+        for (int stock : new int[] {74079, 74071, 1, -1, -2, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
             for (int mix : new int[] {stock, 0, 1, -1, ~stock, stock ^ 1}) {
                 int folded = SessionDevice.fold(stock, mix);
                 assertNotEquals(stock + " with " + mix + " is the connection's not started mark", 0, folded);

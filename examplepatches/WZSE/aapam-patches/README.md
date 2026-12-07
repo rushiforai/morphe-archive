@@ -22,7 +22,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.8.0)** · `main` · 25 patches across 9 apps
+> **[v1.9.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.9.0)** · `main` · 26 patches across 9 apps
 
 | App | Supported Versions | Patches |
 | :--- | :--- | :---: |
@@ -31,8 +31,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **MyGate** | `7.37.0`, `7.38.2` | 2 |
 | **Prime Video Android TV** | `6.23.23+v15.5.0.70-armv7a`, `6.24.5+v16.0.0.231-allAbis`, `6.24.8+v16.0.0.361-allAbis` | 7 |
 | **INDmoney** | `9.9.92` | 2 |
+| **CRED** | `6.2.1.214`, `6.1.9.205`, `6.1.6.170`, `6.1.4.157`, `6.1.2.144` | 2 |
 | **ZEE5 Android TV** | `5.83.2` | 4 |
-| **CRED** | `6.1.9.205`, `6.1.6.170`, `6.1.4.157`, `6.1.2.144` | 1 |
 | **Coloring and Learn** | `2.28` | 2 |
 | **Monect PC Link TV** | `8.3.4` | 1 |
 
@@ -75,6 +75,8 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 <summary><b>Prime Video Android TV</b> — 7 patches (3 versions)</summary>
 <br>
 
+> **6.23.23+v15.5.0.70-armv7a:** Special thanks to the original author ajstrick81 for the baseline implementation of these patches.
+
 | Patch | Description | Versions |
 | :--- | :--- | :--- |
 | **Bundle native ad-strip hook** | Packages the Prime Video libignite interception library for this APK's ABIs. | All |
@@ -99,6 +101,17 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
+<summary><b>CRED</b> — 2 patches (5 versions)</summary>
+<br>
+
+| Patch | Description |
+| :--- | :--- |
+| **Disable CRED Protect** | Suppresses CRED Protect consent prompts before they open, forces CP consent shown status to true, strips card CP nudge banners, and blocks gmail.readonly OAuth with clean cancellation callbacks. |
+| **Disable Spying & Security Checks** | Removes other app querying & root checks, for NFC support check the our readme file. |
+
+</details>
+
+<details open>
 <summary><b>ZEE5 Android TV</b> — 4 patches (<code>5.83.2</code>)</summary>
 <br>
 
@@ -108,16 +121,6 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **Disable analytics** | Disables all third-party analytics (CleverTap, Firebase, Mixpanel, videoanalytics) by short-circuiting the central analytics dispatch method. No tracking data is sent. |
 | **Disable CleverTap** | Prevents the CleverTap analytics SDK from initializing, stopping behavioral tracking and advertising-id (GAID) collection. |
 | **Disable Firebase analytics** | Prevents Firebase Analytics from initializing, stopping event and user-property reporting to Google. |
-
-</details>
-
-<details open>
-<summary><b>CRED</b> — 1 patch (4 versions)</summary>
-<br>
-
-| Patch | Description |
-| :--- | :--- |
-| **Disable Spying & Security Checks** | Removes other app querying & root checks, for NFC support check the our readme file. |
 
 </details>
 

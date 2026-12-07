@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.playback;
 
 import io.github.sabopura.violatv.Fields;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -173,12 +174,18 @@ public class FillTest {
     }
 
     @Test
-    public void paddingThatFailsOnceIsTriedAgain() {
+    public void paddingThatFailsGoesOnToTwitchOnceAndLeavesTheFeatureOn() {
         FrameLayout screen = mock(FrameLayout.class);
-        doThrow(new IllegalStateException("layout")).doNothing().when(screen).setPadding(90, 10, 80, 20);
+        IllegalStateException layout = new IllegalStateException("layout");
+        doThrow(layout).doNothing().when(screen).setPadding(90, 10, 80, 20);
         Switches.set(Features.PLAYBACK_FILL_SCREEN, false);
-        Fill.pad(screen, 90, 10, 80, 20);
-        verify(screen, times(2)).setPadding(90, 10, 80, 20);
-        assertTrue(Guard.failed(Features.PLAYBACK_FILL_SCREEN));
+        try {
+            Fill.pad(screen, 90, 10, 80, 20);
+            org.junit.Assert.fail("Twitch's own error is Twitch's");
+        } catch (IllegalStateException thrown) {
+            assertSame(layout, thrown);
+        }
+        verify(screen, times(1)).setPadding(90, 10, 80, 20);
+        assertFalse(Guard.failed(Features.PLAYBACK_FILL_SCREEN));
     }
 }

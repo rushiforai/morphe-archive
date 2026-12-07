@@ -3,6 +3,8 @@ package io.github.sabopura.violatv.tools
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.PatchException
+import io.github.sabopura.violatv.targets.allSearches
 import io.github.sabopura.violatv.targets.allTargets
 import io.github.sabopura.violatv.targets.count
 import kotlinx.coroutines.runBlocking
@@ -11,7 +13,7 @@ import java.nio.file.Files
 import java.util.zip.ZipFile
 
 /**
- * fpscan (goal R6): matches every target against many Twitch versions without changing them, and
+ * fpscan (goal R6): matches every target (and search) against many Twitch versions without changing them, and
  * reports how many methods each target matches in each version. A good target matches exactly one
  * method in every version; the report counts how many versions in a row, newest first, it does so.
  *
@@ -42,6 +44,8 @@ private fun scan(apk: File, temp: File): Map<String, Int> {
     val scanPatch = bytecodePatch {
         execute {
             for (target in allTargets) result[target.id] = count(target)
+            // A search whose target is missing or ambiguous finds nothing.
+            for (search in allSearches) result[search.id] = try { search.count(this) } catch (missing: PatchException) { 0 }
         }
     }
     Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = temp.resolve("patcher"))).use { patcher ->

@@ -20,9 +20,9 @@ import app.ayufa.patches.simeji.shared.CURSOR_PAD_PROVIDER_CLASS
  */
 internal object BaseLauncherAttachLauncherFingerprint : Fingerprint(
     definingClass = "Lcom/adamrocker/android/input/simeji/framework/imp/BaseLauncher;",
-    name = "attachLauncher",
+    name = "c",
     returnType = "V",
-    parameters = listOf("Lcom/adamrocker/android/input/simeji/framework/IPlusManager;")
+    parameters = listOf("Lcom/adamrocker/android/input/simeji/framework/n;")
 )
 
 /**
@@ -40,10 +40,10 @@ internal object BaseLauncherAttachLauncherFingerprint : Fingerprint(
  */
 internal object BaseLauncherGetIconByIndexFingerprint : Fingerprint(
     definingClass = "Lcom/adamrocker/android/input/simeji/framework/imp/BaseLauncher;",
-    name = "getIconByIndex",
-    returnType = "Lcom/adamrocker/android/input/simeji/framework/ILauchable;",
+    name = "z",
+    returnType = "Lcom/adamrocker/android/input/simeji/framework/i;",
     parameters = listOf(
-        "Lcom/adamrocker/android/input/simeji/framework/IPlusManager;",
+        "Lcom/adamrocker/android/input/simeji/framework/n;",
         "I"
     )
 )
@@ -262,7 +262,7 @@ val cursorPadPatch = bytecodePatch(
                 if-ne p2, v0, :ayufa_cursor_pad_skip
                 invoke-static { p1 }, $CURSOR_PAD_PROVIDER_CLASS->create(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v0
-                check-cast v0, Lcom/adamrocker/android/input/simeji/framework/ILauchable;
+                check-cast v0, Lcom/adamrocker/android/input/simeji/framework/i;
                 return-object v0
                 :ayufa_cursor_pad_skip
             """

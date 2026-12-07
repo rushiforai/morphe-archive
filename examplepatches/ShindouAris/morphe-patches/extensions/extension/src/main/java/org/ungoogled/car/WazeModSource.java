@@ -11,7 +11,7 @@ import java.util.List;
 public final class WazeModSource {
     static final String ACTION_BIND = "com.wazemod.api.action.BIND";
     public static final String VIETMAP = "vn.vietmap.live";
-    private static final String VIETMAP_ACTION = VIETMAP + ".sharealerts.";
+    private static final String WYN = "com.wynauto.wyn";
     static final String[] PACKAGES = {"com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh"};
     static final String KEY = "package";
 
@@ -23,7 +23,9 @@ public final class WazeModSource {
 
     /** Empty means automatic selection in the original package order. */
     public static String selected(Context context) {
-        return preferences(context).getString(KEY, "");
+        String pkg = preferences(context).getString(KEY, "");
+        // A saved selection from the WYN test build should follow WYN's regular package.
+        return "com.wynauto.wyt".equals(pkg) ? WYN : pkg;
     }
 
     public static void select(Context context, String pkg) {
@@ -35,12 +37,14 @@ public final class WazeModSource {
         for (String pkg : PACKAGES) {
             if (offersDataApi(context, pkg)) packages.add(pkg);
         }
-        if (offersDataApi(context, VIETMAP)) packages.add(VIETMAP);
+        if (VietmapWidget.available(context)) packages.add(VIETMAP);
+        if (offersDataApi(context, WYN)) packages.add(WYN);
         return packages;
     }
 
     static String host(Context context) {
         String selected = selected(context);
+        if (VIETMAP.equals(selected)) return VietmapWidget.available(context) ? VIETMAP : null;
         if (!selected.isEmpty()) return offersDataApi(context, selected) ? selected : null;
         for (String pkg : PACKAGES) {
             if (offersDataApi(context, pkg)) return pkg;
@@ -57,11 +61,15 @@ public final class WazeModSource {
     }
 
     static Intent bind(String pkg) {
-        return new Intent(VIETMAP.equals(pkg) ? VIETMAP_ACTION + "BIND" : ACTION_BIND).setPackage(pkg);
+        return new Intent(isWyn(pkg) ? pkg + ".sharealerts.BIND" : ACTION_BIND).setPackage(pkg);
     }
 
     static Intent requestAccess(String pkg) {
-        String action = VIETMAP.equals(pkg) ? VIETMAP_ACTION + "REQUEST_ACCESS" : "com.wazemod.api.action.REQUEST_ACCESS";
+        String action = isWyn(pkg) ? pkg + ".sharealerts.REQUEST_ACCESS" : "com.wazemod.api.action.REQUEST_ACCESS";
         return new Intent(action).setPackage(pkg);
+    }
+
+    public static boolean isWyn(String pkg) {
+        return WYN.equals(pkg);
     }
 }

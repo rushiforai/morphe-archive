@@ -12,19 +12,26 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 /**
- * Adds or edits one shortcut in a single dialog: shortcut, text, variable buttons, and Delete
- * when editing. The dialog stays open until what was typed is valid.
+ * Adds or edits one shortcut in a single dialog: shortcut, the apps it works in, text,
+ * variable buttons, and Delete when editing. The dialog stays open until what was typed is
+ * valid.
  */
 final class GboardTextExpanderEditDialog {
-    private static final String[] VARIABLES = {"{date}", "{time}", "{clipboard}", "{cursor}"};
+    private static final String[] VARIABLES = {"{date}", "{time}", "{date+1d}",
+            "{date:dd/MM/yyyy}", "{time:HH:mm}", "{clipboard}", "{cursor}"};
 
     private GboardTextExpanderEditDialog() { }
 
@@ -32,9 +39,12 @@ final class GboardTextExpanderEditDialog {
         void save(Map<String, String> shortcuts);
     }
 
-    /** {@code original} is null when adding a shortcut. */
+    /**
+     * {@code original} is the stored key, null when adding a shortcut. {@code appLabels} maps
+     * the packages that can be picked to their names.
+     */
     static void show(GboardPatchesSettingsContract.FeatureHost host, Map<String, String> current,
-            String original, Save save) {
+            Map<String, String> appLabels, String original, Save save) {
         GboardPatchesSettingsContract.showManagedDialog(host, onDismiss -> {
             Context context = host.getContext();
             LinearLayout content = new LinearLayout(context);
@@ -47,8 +57,18 @@ final class GboardTextExpanderEditDialog {
             shortcut.setInputType(InputType.TYPE_CLASS_TEXT
                     | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             shortcut.setHint(text(context, R.string.gboard_patches_text_expander_shortcut_hint));
-            shortcut.setText(original == null ? "" : original);
+            shortcut.setText(original == null ? "" : GboardTextExpander.name(original));
             content.addView(shortcut);
+
+            Set<String> apps = new LinkedHashSet<>(original == null
+                    ? Set.of() : GboardTextExpander.apps(original));
+            TextView appsRow = new TextView(context);
+            appsRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            appsRow.setPadding(dp(context, 4), dp(context, 10), dp(context, 4), dp(context, 10));
+            appsRow.setText(appsLabel(context, apps, appLabels));
+            appsRow.setOnClickListener(clicked -> pickApps(context, apps, appLabels,
+                    () -> appsRow.setText(appsLabel(context, apps, appLabels))));
+            content.addView(appsRow);
 
             EditText expansion = new EditText(context);
             expansion.setInputType(InputType.TYPE_CLASS_TEXT
@@ -84,6 +104,10 @@ final class GboardTextExpanderEditDialog {
             chipScroll.setPadding(0, dp(context, 8), 0, dp(context, 4));
             chipScroll.addView(chips);
             content.addView(chipScroll);
+            TextView help = new TextView(context);
+            help.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            help.setText(text(context, R.string.gboard_patches_text_expander_variables_help));
+            content.addView(help);
 
             ScrollView scroll = new ScrollView(context);
             scroll.addView(content);
@@ -115,7 +139,8 @@ final class GboardTextExpanderEditDialog {
                             R.string.gboard_patches_text_expander_invalid_shortcut));
                     return;
                 }
-                if (!name.equals(original) && current.containsKey(name)) {
+                String key = GboardTextExpander.key(name, apps);
+                if (!key.equals(original) && current.containsKey(key)) {
                     shortcut.setError(text(context, R.string.gboard_patches_text_expander_exists));
                     return;
                 }
@@ -124,7 +149,7 @@ final class GboardTextExpanderEditDialog {
                             R.string.gboard_patches_text_expander_expansion_required));
                     return;
                 }
-                save.save(withShortcut(current, original, name, value));
+                save.save(withShortcut(current, original, key, value));
                 dialog.dismiss();
             });
             if (original == null) shortcut.requestFocus();
@@ -145,6 +170,53 @@ final class GboardTextExpanderEditDialog {
         }
         updated.put(name, value);
         return updated;
+    }
+
+    /** "Every app", or "Only in" with the app names. */
+    static String appsLabel(Context context, Collection<String> apps,
+            Map<String, String> appLabels) {
+        if (apps.isEmpty()) return text(context, R.string.gboard_patches_text_expander_apps_all);
+        List<String> names = new ArrayList<>();
+        for (String app : apps) names.add(appLabels.getOrDefault(app, app));
+        return String.format(text(context, R.string.gboard_patches_text_expander_apps_only),
+                String.join(", ", names));
+    }
+
+    /** Apps come from where the keyboard was opened, as Android hides the installed list. */
+    private static void pickApps(Context context, Set<String> apps,
+            Map<String, String> appLabels, Runnable changed) {
+        Map<String, String> options = new LinkedHashMap<>();
+        for (String app : apps) options.put(app, appLabels.getOrDefault(app, app));
+        appLabels.forEach(options::putIfAbsent);
+        if (options.isEmpty()) {
+            new AlertDialog.Builder(context)
+                    .setMessage(text(context, R.string.gboard_patches_text_expander_apps_empty))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        String[] packages = options.keySet().toArray(new String[0]);
+        String[] labels = options.values().toArray(new String[0]);
+        boolean[] checked = new boolean[packages.length];
+        for (int i = 0; i < packages.length; i++) checked[i] = apps.contains(packages[i]);
+        new AlertDialog.Builder(context)
+                .setTitle(text(context, R.string.gboard_patches_text_expander_apps_title))
+                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) ->
+                        checked[which] = isChecked)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    apps.clear();
+                    for (int i = 0; i < packages.length; i++) {
+                        if (checked[i]) apps.add(packages[i]);
+                    }
+                    changed.run();
+                })
+                .setNeutralButton(text(context, R.string.gboard_patches_text_expander_apps_all),
+                        (dialog, which) -> {
+                            apps.clear();
+                            changed.run();
+                        })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private static TextView chip(Context context, String label) {

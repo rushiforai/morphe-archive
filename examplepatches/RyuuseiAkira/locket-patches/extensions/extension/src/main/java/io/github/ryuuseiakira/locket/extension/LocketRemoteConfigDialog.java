@@ -9,9 +9,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -21,9 +19,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
-import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -62,6 +57,7 @@ final class LocketRemoteConfigDialog extends Dialog {
     private final LocketSheetComponents ui;
     private final Runnable onChanged;
 
+    private View backdropView;
     private View sheetContainer;
     private LinearLayout listCard;
     private LinearLayout chipsRow;
@@ -84,31 +80,31 @@ final class LocketRemoteConfigDialog extends Dialog {
     }
 
     @Override
+    public void show() {
+        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            return;
+        }
+        super.show();
+        LocketLifecycle.registerDialog(this);
+    }
+
+    @Override
+    public void dismiss() {
+        LocketLifecycle.unregisterDialog(this);
+        try {
+            if (isShowing()) {
+                super.dismiss();
+            }
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    @Override
     protected void onStart() {
         super.onStart();
-        Window window = getWindow();
-        if (window != null) {
-            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setBackgroundDrawable(new ColorDrawable(LocketTheme.COLOR_BACKDROP));
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                WindowManager.LayoutParams lp = window.getAttributes();
-                lp.layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                window.setAttributes(lp);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                window.setDecorFitsSystemWindows(false);
-                WindowInsetsController controller = window.getInsetsController();
-                if (controller != null) {
-                    controller.setSystemBarsAppearance(
-                            0,
-                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    );
-                }
-            }
-        }
+        LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
+        LocketSheetComponents.applyBottomSheetWindowInsets(
+                backdropView, sheetContainer, theme.dp(24), 0, true);
         if (sheetContainer != null) {
             sheetContainer.setTranslationY(theme.dp(56));
             sheetContainer.setAlpha(0f);
@@ -121,21 +117,12 @@ final class LocketRemoteConfigDialog extends Dialog {
         }
     }
 
-    @SuppressWarnings("deprecation")
-    private static int legacyTopInset(WindowInsets insets) {
-        return insets.getSystemWindowInsetTop();
-    }
-
-    @SuppressWarnings("deprecation")
-    private static int legacyBottomInset(WindowInsets insets) {
-        return insets.getSystemWindowInsetBottom();
-    }
-
     private void buildUi() {
         FrameLayout backdrop = new FrameLayout(hostActivity);
         backdrop.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setOnClickListener(v -> dismiss());
+        this.backdropView = backdrop;
 
         LinearLayout sheet = new LinearLayout(hostActivity);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -146,25 +133,6 @@ final class LocketRemoteConfigDialog extends Dialog {
         sheetLp.topMargin = theme.dp(44);
         sheet.setLayoutParams(sheetLp);
         this.sheetContainer = sheet;
-
-        backdrop.setOnApplyWindowInsetsListener((v, insets) -> {
-            int topInset;
-            int bottomInset;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.graphics.Insets sys = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
-                topInset = sys.top;
-                bottomInset = sys.bottom;
-            } else {
-                topInset = legacyTopInset(insets);
-                bottomInset = legacyBottomInset(insets);
-            }
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) sheet.getLayoutParams();
-            lp.topMargin = topInset + theme.dp(24);
-            sheet.setLayoutParams(lp);
-            sheet.setPadding(0, 0, 0, bottomInset);
-            return insets;
-        });
 
         sheet.addView(ui.buildGrabber());
         sheet.addView(buildHeader());
@@ -474,15 +442,14 @@ final class LocketRemoteConfigDialog extends Dialog {
     }
 
     private void openEditorDialog(final LocketRemoteConfigStore.RcEntry entry) {
-        final Dialog editor = new Dialog(hostActivity, android.R.style.Theme_Translucent_NoTitleBar);
-        editor.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        editor.setCanceledOnTouchOutside(true);
+        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            return;
+        }
+        final FrameLayout backdrop = new FrameLayout(hostActivity);
+        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        FrameLayout backdrop = new FrameLayout(hostActivity);
-        backdrop.setBackgroundColor(LocketTheme.COLOR_BACKDROP);
-        backdrop.setOnClickListener(v -> editor.dismiss());
-
-        LinearLayout card = new LinearLayout(hostActivity);
+        final LinearLayout card = new LinearLayout(hostActivity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setClickable(true);
         card.setBackground(theme.buildSheetBackground());
@@ -491,6 +458,39 @@ final class LocketRemoteConfigDialog extends Dialog {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardLp.gravity = Gravity.BOTTOM;
         card.setLayoutParams(cardLp);
+
+        final Dialog editor = new Dialog(hostActivity, android.R.style.Theme_Translucent_NoTitleBar) {
+            @Override
+            public void show() {
+                if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+                    return;
+                }
+                super.show();
+                LocketLifecycle.registerDialog(this);
+            }
+
+            @Override
+            public void dismiss() {
+                LocketLifecycle.unregisterDialog(this);
+                try {
+                    if (isShowing()) {
+                        super.dismiss();
+                    }
+                } catch (RuntimeException ignored) {
+                }
+            }
+
+            @Override
+            protected void onStart() {
+                super.onStart();
+                LocketSheetComponents.applyEdgeToEdgeDialogWindow(getWindow(), true);
+                LocketSheetComponents.applyBottomSheetWindowInsets(
+                        backdrop, card, theme.dp(48), theme.dp(20), true);
+            }
+        };
+        editor.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        editor.setCanceledOnTouchOutside(true);
+        backdrop.setOnClickListener(v -> editor.dismiss());
 
         card.addView(ui.buildGrabber());
 
@@ -581,7 +581,11 @@ final class LocketRemoteConfigDialog extends Dialog {
                 errLabel.setVisibility(View.VISIBLE);
                 return;
             }
-            LocketRemoteConfigStore.setOverride(hostActivity, entry.key, candidate);
+            String valueToPersist = (entry.kind == LocketRemoteConfigStore.ValueKind.BOOL
+                    || entry.kind == LocketRemoteConfigStore.ValueKind.NUMBER)
+                    ? candidate.trim()
+                    : candidate;
+            LocketRemoteConfigStore.setOverride(hostActivity, entry.key, valueToPersist);
             notifyChange();
             reloadEntries();
             editor.dismiss();
@@ -591,12 +595,6 @@ final class LocketRemoteConfigDialog extends Dialog {
         card.addView(btnRow);
         backdrop.addView(card);
         editor.setContentView(backdrop);
-
-        Window w = editor.getWindow();
-        if (w != null) {
-            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        }
         editor.show();
     }
 

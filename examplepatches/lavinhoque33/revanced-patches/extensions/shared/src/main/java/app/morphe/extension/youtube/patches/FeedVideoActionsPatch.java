@@ -6,6 +6,7 @@
  * Modified by lavinhoque33, 2026-11-23
  * Modified by lavinhoque33, 2026-11-24
  * Modified by lavinhoque33, 2026-11-25
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -415,6 +416,14 @@ public final class FeedVideoActionsPatch {
                 && rect.height() >= min && rect.height() <= max
                 && centerFromStart >= width * MENU_BUTTON_MIN_CENTER_X
                 && rect.top >= width * THUMBNAIL_RATIO - dp(root, THUMBNAIL_OVERLAP_DP);
+    }
+
+    /**
+     * @return If the view is where the menu button of the video card is, see {@link #isMenuButtonShaped}.
+     *         The other buttons of a card, such as the comment button of a post with an image, are not.
+     */
+    public static boolean isMenuButton(ComponentHost root, View view) {
+        return isMenuButtonShaped(root, view, new Rect());
     }
 
     /**
@@ -1144,6 +1153,7 @@ public final class FeedVideoActionsPatch {
      * Not every such button opens a menu, such as the comment button of posts.
      */
     public static void onFlyoutSender(@Nullable View sender) {
+        MarkAsWatchedFlyoutButton.onFeedClick(sender);
         if (FEED_ACTIONS_ENABLED && sender != null) {
             lastSenderRef = new WeakReference<>(sender);
         }

@@ -49,11 +49,18 @@ internal object HbcRelocator {
         label: String,
         redirectTargetsAtInsertOff: Boolean = false,
     ): InsertionOutcome {
+        require(insertOff in 0..origCode.size) {
+            "Insertion offset +$insertOff out of bounds [0, ${origCode.size}] in $label."
+        }
         data class Insn(val origPc: Int, val raw: ByteArray, val jump: JumpMatch?)
 
         val insns = ArrayList<Insn>()
         var pos = 0
         while (pos < origCode.size) {
+            val opId = origCode[pos].toInt() and 0xff
+            require(opId != (HbcOpcodes.OP_SWITCH_IMM.toInt() and 0xff)) {
+                "Refusing to relocate function $label containing SwitchImm (0x85) at +$pos."
+            }
             val len = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
             val jmp = HbcDecoder.decodeJump(origCode, pos, origCode.size)
             insns.add(Insn(pos, origCode.copyOfRange(pos, pos + len), jmp))
@@ -71,6 +78,9 @@ internal object HbcRelocator {
             for (i in insns.indices) {
                 val ins = insns[i]
                 if (!inserted && ins.origPc >= insertOff) {
+                    require(ins.origPc == insertOff) {
+                        "Insertion offset +$insertOff is not on an instruction boundary in $label (next instruction at +${ins.origPc})."
+                    }
                     actualInsertedAtPc = cursor
                     cursor += insertedBlock.size
                     inserted = true
@@ -80,6 +90,9 @@ internal object HbcRelocator {
                 cursor += ins.raw.size + if (widened[i]) 3 else 0
             }
             if (!inserted) {
+                require(insertOff == origCode.size) {
+                    "Insertion offset +$insertOff is not on an instruction boundary in $label (codeSize=${origCode.size})."
+                }
                 actualInsertedAtPc = cursor
                 cursor += insertedBlock.size
             }
@@ -137,6 +150,10 @@ internal object HbcRelocator {
                     out.addI32Le(newRel)
                     if (ins.raw.size > 2) out.addBytes(ins.raw, 2, ins.raw.size - 2)
                 } else {
+                    val opHex = (ins.raw[0].toInt() and 0xff).toString(16).padStart(2, '0')
+                    require(newRel in Byte.MIN_VALUE..Byte.MAX_VALUE) {
+                        "Addr8 jump overflow ($newRel) at +${newOffsets[i]} (orig +${ins.origPc}, op=0x$opHex) in $label."
+                    }
                     out.addByte(ins.raw[0])
                     out.addByte(newRel)
                     if (ins.raw.size > 2) out.addBytes(ins.raw, 2, ins.raw.size - 2)
@@ -193,12 +210,23 @@ internal object HbcRelocator {
         exceptionHandlerDelta: Int = 0,
         exceptionHandlerMap: Map<Int, Int>? = null,
         explicitExceptionHandlers: List<Triple<Int, Int, Int>>? = null,
+        newEnvSize: Int = orig.envSize,
+        newParamCount: Int = orig.paramCount,
     ): RelocationResult {
         require(!orig.overflowed) {
             "Relocated fn#${orig.index} ($siteLabel) unexpectedly uses LargeFuncHeader."
         }
         require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
             "Relocated fn#${orig.index} frameSize ($newFrameSize) exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
+        }
+        require(newHighestReadCacheIndex in 0..0xff) {
+            "Relocated fn#${orig.index} ($siteLabel) highestReadCacheIndex ($newHighestReadCacheIndex) out of 8-bit range [0, 255]."
+        }
+        require(newEnvSize in orig.envSize..0xff) {
+            "Relocated fn#${orig.index} ($siteLabel) envSize ($newEnvSize) out of range [${orig.envSize}, 255]."
+        }
+        require(newParamCount in 1..0x7f) {
+            "Relocated fn#${orig.index} ($siteLabel) paramCount ($newParamCount) out of SmallFuncHeader range [1, 127]."
         }
         if (newFrameSize != orig.frameSize) {
             require(!HbcDecoder.containsStackTopCallOp(newCode)) {
@@ -248,6 +276,7 @@ internal object HbcRelocator {
             frameSize = newFrameSize,
             highestReadCacheIndex = newHighestReadCacheIndex,
             exceptionHandlers = shiftedExcTriples,
+            highestWriteCacheIndex = orig.highestWriteCacheIndex,
         )
 
         val relocOff = doc.appendAligned4(newCode)
@@ -273,6 +302,8 @@ internal object HbcRelocator {
             newFrameSize = newFrameSize,
             newHighestReadCacheIndex = newHighestReadCacheIndex,
             newInfoOffset = newInfoOff,
+            newEnvSize = newEnvSize,
+            newParamCount = newParamCount,
         )
 
         val updatedMeta = doc.readFunctionMeta(orig.index)

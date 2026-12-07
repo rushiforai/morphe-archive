@@ -3,6 +3,7 @@
 
 package io.github.ryuuseiakira.locket.extension;
 
+import java.util.Calendar;
 import java.util.List;
 import java.util.Map;
 
@@ -19,6 +20,18 @@ public final class LocketPatchesRuntime {
     private LocketPatchesRuntime() {
     }
 
+    /**
+     * Pushes a live boolean config flag update over {@link LocketJsChannel} ({@code type="config"})
+     * so Hermes guards reading {@code globalThis["RNFBConfigModule"][key]} stay synced live on
+     * toggle changes and Master Pause without restarting Locket.
+     */
+    public static void pushLiveConfigFlag(String key, boolean active) {
+        if (key == null || key.isEmpty()) {
+            return;
+        }
+        LocketJsChannel.emit("config", key, active ? 1.0d : 0.0d);
+    }
+
     public static void addConfigConstants(Map values) {
         if (values == null) {
             LocketPatchesLogger.warn("Runtime", "addConfigConstants called with null map");
@@ -27,18 +40,57 @@ public final class LocketPatchesRuntime {
         boolean paused = LocketPatchesSettings.isPaused();
         boolean detailed = LocketPatchesLogger.isDetailed();
         int initialStockKeys = values.size();
-        StringBuilder snapshot = new StringBuilder(256);
-        snapshot.append("paused=").append(paused);
+        int appliedCount = 0;
+        int activeCount = 0;
+        int injectedKeys = 0;
+        StringBuilder snapshot = detailed ? new StringBuilder(256) : null;
+        if (snapshot != null) {
+            snapshot.append("paused=").append(paused);
+        }
         StringBuilder detailBuf = detailed ? new StringBuilder(384) : null;
 
         for (LocketPatchFeature feature : LocketPatchFeature.values()) {
-            boolean active = feature.isToggleable()
-                    ? (!paused && LocketPatchesSettings.isEnabled(feature))
-                    : true;
+            boolean applied = LocketPatchesSettings.isApplied(feature);
+            if (!applied) {
+                if (feature.runtimeConfigKey != null) {
+                    values.put(feature.runtimeConfigKey, Boolean.FALSE);
+                    injectedKeys++;
+                }
+                continue;
+            }
+            appliedCount++;
+            boolean active = LocketPatchesSettings.isActive(feature);
+            if (active) {
+                activeCount++;
+            }
 
             if (feature.runtimeConfigKey != null) {
-                values.put(feature.runtimeConfigKey, active);
-                snapshot.append(", ").append(feature.id).append('=').append(active);
+                values.put(feature.runtimeConfigKey, Boolean.valueOf(active));
+                injectedKeys++;
+                if (snapshot != null) {
+                    snapshot.append(", ").append(feature.id).append('=').append(active);
+                }
+            }
+
+            if (feature == LocketPatchFeature.UNLOCK_OVERLAYS) {
+                values.put("overlayItemsConfig", Boolean.valueOf(active));
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("overlayItemsConfig=").append(active);
+                }
+            } else if (feature == LocketPatchFeature.WEATHER_LOCATION_SPOOFER) {
+                boolean showSpooferShortcut = !paused;
+                values.put("weatherCaptionData", Boolean.valueOf(showSpooferShortcut));
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("weatherCaptionData=").append(showSpooferShortcut);
+                }
             }
 
             if (!active) {
@@ -47,11 +99,68 @@ public final class LocketPatchesRuntime {
             if (feature == LocketPatchFeature.ANTI_UNSEND) {
                 String vaultJson = LocketUnsentStore.buildStartupSnapshotJson();
                 values.put("deletedMoment", vaultJson);
+                injectedKeys++;
                 if (detailBuf != null) {
                     if (detailBuf.length() > 0) {
                         detailBuf.append(", ");
                     }
                     detailBuf.append("deletedMoment=<len=").append(vaultJson.length()).append('>');
+                }
+                if (LocketPatchesSettings.getOptionBoolean(LocketPatchOption.ANTI_UNSEND_KEEP_LOCKETS)) {
+                    String deletedMomentsJson = LocketDeletedMomentsStore.exportJsonObjectString();
+                    values.put("deletedMomentUids", deletedMomentsJson);
+                    injectedKeys++;
+                    if (detailBuf != null) {
+                        if (detailBuf.length() > 0) {
+                            detailBuf.append(", ");
+                        }
+                        detailBuf.append("deletedMomentUids=<len=").append(deletedMomentsJson.length()).append('>');
+                    }
+                }
+            }
+            if (feature == LocketPatchFeature.DEFAULT_START_TAB) {
+                boolean coldLauncher = LocketPatchesSettings.isPlainColdLauncherStart();
+                values.put("coldStart", Boolean.valueOf(coldLauncher));
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("coldStart=").append(coldLauncher);
+                }
+            }
+            if (feature == LocketPatchFeature.LOCAL_FRIEND_MUTE) {
+                String rawMutedJson = LocketFriendMuteStore.buildFeedMutedUidsStartupJson();
+                String mutedJson = rawMutedJson != null ? rawMutedJson : "[]";
+                values.put("friendsMinusHidden", mutedJson);
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("friendsMinusHidden=<len=").append(mutedJson.length()).append('>');
+                }
+            }
+            if (feature == LocketPatchFeature.VIDEO_PLAYBACK_CONTROL) {
+                boolean metered = LocketNetworkMonitor.isActiveNetworkMetered();
+                values.put("cellular", Boolean.valueOf(metered));
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("cellular=").append(metered);
+                }
+            }
+            if (feature == LocketPatchFeature.MONTHLY_REWIND_247) {
+                String rewindScheduleJson = buildMonthlyRewindScheduleJsonNow();
+                values.put("RewindScheduleJsonCodec", rewindScheduleJson);
+                injectedKeys++;
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("RewindScheduleJsonCodec=<len=").append(rewindScheduleJson.length()).append('>');
                 }
             }
             List<LocketPatchOption> options = LocketPatchOption.forFeature(feature);
@@ -62,7 +171,10 @@ public final class LocketPatchesRuntime {
                 Object wire = resolveWireValue(option);
                 if (wire != null) {
                     values.put(option.valueKey, wire);
-                    snapshot.append(", ").append(option.id).append('=').append(wire);
+                    injectedKeys++;
+                    if (snapshot != null) {
+                        snapshot.append(", ").append(option.id).append('=').append(wire);
+                    }
                     if (detailBuf != null) {
                         if (detailBuf.length() > 0) {
                             detailBuf.append(", ");
@@ -78,7 +190,10 @@ public final class LocketPatchesRuntime {
             }
         }
 
-        String summary = snapshot.toString();
+        String summary = snapshot != null
+                ? snapshot.toString()
+                : ("paused=" + paused + ", applied=" + appliedCount
+                        + ", active=" + activeCount + ", keys=" + injectedKeys);
         if (!summary.equals(lastLoggedSnapshot)) {
             lastLoggedSnapshot = summary;
             LocketPatchesLogger.info("Runtime", "Published RNFBConfigModule constants (" + summary + ")");
@@ -107,6 +222,11 @@ public final class LocketPatchesRuntime {
                             LocketUnsentStore.parseModeCode(LocketPatchesSettings.getOptionString(option))
                     );
                 }
+                if (option == LocketPatchOption.SELFIE_FLASH_TONE) {
+                    return LocketScreenFlash.resolveToneHex(LocketPatchesSettings.getOptionString(option));
+                }
+                // DEFAULT_START_TAB_TARGET and VIDEO_AUTOPLAY_MODE publish raw preset strings
+                // ("camera"/"history"/"chat", "always"/"wifi_only"/"off") directly.
                 return LocketPatchesSettings.getOptionString(option);
             }
             case INT_PERCENT_TO_DOUBLE:
@@ -149,5 +269,29 @@ public final class LocketPatchesRuntime {
             default:
                 return null;
         }
+    }
+
+    /**
+     * Builds a 24/7 Monthly Rewind schedule JSON accepted by Locket's {@code RewindScheduleJsonCodec}.
+     *
+     * <p>Adapted from {@code k4z3x0r/kazexor-patches} (GPL-3.0). Setting
+     * {@code opens_hours_before_month_turn = 0} and
+     * {@code closes_hours_after_month_turn = min(744, max(48, dayOfMonth * 24 + 24))} keeps the
+     * active window open across every day of the current calendar month cleanly without
+     * month-boundary overlap.
+     */
+    public static String buildMonthlyRewindScheduleJson(int dayOfMonth) {
+        int clampedDay = Math.max(1, Math.min(31, dayOfMonth));
+        int closesHours = Math.min(744, Math.max(48, clampedDay * 24 + 24));
+        return "{\"opens_hours_before_month_turn\":0"
+                + ",\"closes_hours_after_month_turn\":" + closesHours
+                + ",\"time_zone\":\"current\""
+                + ",\"event_id_template\":\"rewind_monthly_#month#_#year#\""
+                + ",\"prefetch_moments\":false"
+                + ",\"playback_config\":{}}";
+    }
+
+    public static String buildMonthlyRewindScheduleJsonNow() {
+        return buildMonthlyRewindScheduleJson(Calendar.getInstance().get(Calendar.DAY_OF_MONTH));
     }
 }

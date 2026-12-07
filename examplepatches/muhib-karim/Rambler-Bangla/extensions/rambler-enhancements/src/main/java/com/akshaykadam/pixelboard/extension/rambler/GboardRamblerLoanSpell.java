@@ -16,8 +16,10 @@ public final class GboardRamblerLoanSpell {
   static volatile int diagFailures;
   static volatile int diagHits;
   static volatile int diagColdMiss;
-  static final java.util.concurrent.CountDownLatch READY = new java.util.concurrent.CountDownLatch(1);
+  static volatile java.util.concurrent.CountDownLatch READY = new java.util.concurrent.CountDownLatch(1);
   static volatile long loadMs = -1;
+  private static volatile long lastLoadFailureMs;
+  private static final long LOAD_RETRY_COOLDOWN_MS = 5000L;
 
   private static void bumpDiagHits() {
     if (!GboardRamblerScriptFixSettings.isSuppressingSideEffects()) {
@@ -409,6 +411,8 @@ public final class GboardRamblerLoanSpell {
       "lot", "লট",
       "clean", "ক্লিন",
       "thing", "থিং",
+      "thingy", "থিংগি",
+      "up", "আপ",
       "whereas", "হোয়্যারঅ্যাজ",
       "phonetical", "ফোনেটিক্যাল",
       "alphabet", "অ্যালফাবেট",
@@ -588,7 +592,65 @@ public final class GboardRamblerLoanSpell {
       "pdf", "পিডিএফ",
       "url", "ইউআরএল",
       "atm", "এটিএম",
-      "mastercard", "মাস্টারকার্ড");
+      "json", "জেসন",
+      "mastercard", "মাস্টারকার্ড",
+      // High-frequency modern Bangladeshi English loanword overrides (fixing CMUdict distortions)
+      "parallel", "প্যারালেল",
+      "aggressive", "অ্যাগ্রেসিভ",
+      "ambitious", "অ্যাম্বিশাস",
+      "multiple", "মাল্টিপল",
+      "powerful", "পাওয়ারফুল",
+      "bunch", "বাঞ্চ",
+      "autonomous", "অটোনোমাস",
+      "autonomously", "অটোনোমাসলি",
+      "advanced", "অ্যাডভান্সড",
+      "methods", "মেথডস",
+      "resources", "রিসোর্সেস",
+      "factory", "ফ্যাক্টরি",
+      "review", "রিভিউ",
+      "resume", "রিজিউম",
+      "implemented", "ইমপ্লিমেন্টেড",
+      "issue", "ইস্যু",
+      "issues", "ইস্যুজ",
+      "improve", "ইমপ্রুভ",
+      "improved", "ইমপ্রুভড",
+      "improving", "ইমপ্রুভিং",
+      "videos", "ভিডিওস",
+      "dictate", "ডিক্টেট",
+      "dictating", "ডিক্টেটিং",
+      "dictated", "ডিক্টেটেড",
+      "swarm", "সোয়ার্ম",
+      "swarms", "সোয়ার্মস",
+      "pretty", "প্রিটি",
+      "podcasts", "পডকাস্টস",
+      "conversations", "কনভারসেশনস",
+      "continuously", "কন্টিনিউয়াসলি",
+      "customize", "কাস্টমাইজ",
+      "customized", "কাস্টমাইজড",
+      "critique", "ক্রিটিক",
+      "permission", "পারমিশন",
+      "permissions", "পারমিশনস",
+      "priority", "প্রায়োরিটি",
+      "utilize", "ইউটিলাইজ",
+      "utilized", "ইউটিলাইজড",
+      "gemini", "জেমিনি",
+      "colab", "কোল্যাব",
+      "chatgpt", "চ্যাটজিপিটি",
+      "openai", "ওপেনএআই");
+
+  /**
+   * English-context loanword overrides for collision words (present in {@code COLLISION_BANGLA})
+   * whose raw loanTable spelling collides with the Bengali homograph (e.g. {@code "or"} ->
+   * {@code "ওর"} in loanTable, whereas English "or" in Pure Bangla should be {@code "অর"}).
+   * Kept separate from {@link #CURATED_BANGLA_LOANS} so Mixed Mode and Bengali contexts
+   * ({@code "or bari"} -> {@code "ওর বাড়ি"}) stay strictly unaffected.
+   */
+  static final HashMap<String, String> COLLISION_ENGLISH_LOAN = map(
+      "or", "অর");
+
+  static String collisionEnglishLoan(String lo) {
+    return lo == null ? null : COLLISION_ENGLISH_LOAN.get(lo);
+  }
 
   private static final HashSet<String> NATIVE_BN_HOMOGRAPHS = new HashSet<>(java.util.Arrays.asList(
       "আর", "নাও", "রং", "কার", "বাস", "কল", "ইট", "মে", "হুম", "কি",
@@ -674,10 +736,18 @@ public final class GboardRamblerLoanSpell {
   private static volatile Snapshot snapshot;
 
   private static HashSet<String> buildCuratedOutputs() {
-    HashSet<String> set = new HashSet<>(OVERRIDE.size() + CURATED_BANGLA_LOANS.size() + 64);
+    HashSet<String> set = new HashSet<>(OVERRIDE.size() + CURATED_BANGLA_LOANS.size() + 96);
     set.addAll(OVERRIDE.values());
     set.addAll(CURATED_BANGLA_LOANS.values());
     set.addAll(CONTRACTIONS.values());
+    // Protect letter-by-letter Bengali tech acronyms emitted by voice2() from compound splitting.
+    for (String acronym : new String[] {
+        "এমএল", "এআই", "জিপিইউ", "এলএলএম", "এনপিইউ", "টিপিইউ", "সিএডি", "এসএসডি",
+        "এনপিএম", "এডাব্লিউএস", "সিপিইউ", "এপিআই", "এসডিকে", "ওটিএ", "ইউআই", "ইউএক্স",
+        "পিআর", "সিআই", "সিডি", "ডিবি", "ওএস", "আইপি", "র‍্যাম", "রম", "এইচডি"
+    }) {
+      set.add(acronym);
+    }
     return set;
   }
 
@@ -801,30 +871,75 @@ public final class GboardRamblerLoanSpell {
     GboardRamblerBanglaLexicon.preload();
     try {
       if (snapshot != null || loading) return;
+      long failAt = lastLoadFailureMs;
+      if (failAt != 0L) {
+        long elapsed = System.currentTimeMillis() - failAt;
+        if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) return;
+      }
       synchronized (GboardRamblerLoanSpell.class) {
         if (snapshot != null || loading) return;
+        failAt = lastLoadFailureMs;
+        if (failAt != 0L) {
+          long elapsed = System.currentTimeMillis() - failAt;
+          if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) return;
+        }
+        if (READY.getCount() == 0L) {
+          READY = new java.util.concurrent.CountDownLatch(1);
+        }
         loading = true;
       }
       try {
-        Thread t = new Thread(GboardRamblerLoanSpell::loadNow, "rambler-loan");
+        Thread t = new Thread(() -> {
+          GboardRamblerScriptFix.setBackgroundThreadPrioritySafely();
+          loadNow();
+        }, "rambler-loan");
         t.setDaemon(true);
-        t.setPriority(Thread.NORM_PRIORITY);
+        t.setPriority(Thread.MIN_PRIORITY);
         t.start();
       } catch (Throwable e) {
         bumpDiagFailures();
-        synchronized (GboardRamblerLoanSpell.class) { loading = false; }
+        synchronized (GboardRamblerLoanSpell.class) {
+          loading = false;
+          lastLoadFailureMs = System.currentTimeMillis();
+          READY.countDown();
+        }
       }
     } catch (Throwable e) {
       bumpDiagFailures();
     }
   }
 
+  private static final Object LOAD_LOCK = new Object();
+
+  static void loadQuietlyIfNeeded() {
+    if (snapshot != null || loading) return;
+    long failAt = lastLoadFailureMs;
+    if (failAt != 0L) {
+      long elapsed = System.currentTimeMillis() - failAt;
+      if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) return;
+    }
+    synchronized (GboardRamblerLoanSpell.class) {
+      if (snapshot != null || loading) return;
+      failAt = lastLoadFailureMs;
+      if (failAt != 0L) {
+        long elapsed = System.currentTimeMillis() - failAt;
+        if (elapsed >= 0L && elapsed < LOAD_RETRY_COOLDOWN_MS) return;
+      }
+      if (READY.getCount() == 0L) {
+        READY = new java.util.concurrent.CountDownLatch(1);
+      }
+      loading = true;
+    }
+    loadNow();
+  }
+
   static void loadNow() {
     if (snapshot != null) {
+      loading = false;
       READY.countDown();
       return;
     }
-    synchronized (GboardRamblerLoanSpell.class) {
+    synchronized (LOAD_LOCK) {
       if (snapshot != null) {
         READY.countDown();
         return;
@@ -839,12 +954,13 @@ public final class GboardRamblerLoanSpell {
         allOutputs.addAll(loanMap.values());
         snapshot = new Snapshot(loanMap, allOutputs, bnMap);
         loadMs = (System.nanoTime() - t0) / 1000000L;
+        lastLoadFailureMs = 0L;
       } catch (Throwable e) {
         bumpDiagFailures();
-        if (snapshot == null) {
-          snapshot = new Snapshot(new HashMap<>(), new HashSet<>(CURATED_OUTPUTS), new HashMap<>());
-        }
+        // Do not permanently cache an empty failed snapshot; allow retry after cooldown.
+        lastLoadFailureMs = System.currentTimeMillis();
       } finally {
+        loading = false;
         READY.countDown();
       }
     }
@@ -889,6 +1005,19 @@ public final class GboardRamblerLoanSpell {
       bumpDiagFailures();
       return null;
     }
+  }
+
+  static boolean hasLoanEntry(String lo) {
+    if (lo == null || lo.length() < 2) return false;
+    if (GboardRamblerScriptFix.EXCEPTIONS.containsKey(lo)
+        || GboardRamblerScriptFix.COLLISION_BANGLA.containsKey(lo)
+        || banglish(lo) != null) {
+      return false;
+    }
+    if (CURATED_BANGLA_LOANS.containsKey(lo) || OVERRIDE.containsKey(lo)) {
+      return true;
+    }
+    return loanTableDirect(lo) != null;
   }
 
   static String loanTableDirect(String lo) {
@@ -985,10 +1114,12 @@ public final class GboardRamblerLoanSpell {
     if (COLD_WAITED.get() == Boolean.TRUE) return false;
     COLD_WAITED.set(Boolean.TRUE);
     preload();
+    if (!loading || snapshot != null) return true;
     long remMs = remainingColdWaitMs();
     if (remMs > 0L) {
       try {
-        READY.await(remMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        java.util.concurrent.CountDownLatch latch = READY;
+        latch.await(remMs, java.util.concurrent.TimeUnit.MILLISECONDS);
       } catch (InterruptedException ie) {
         Thread.currentThread().interrupt();
       }
@@ -1002,8 +1133,10 @@ public final class GboardRamblerLoanSpell {
       COLD_WAITED.remove();
       COLD_WAIT_DEADLINE_NS.set(System.nanoTime() + SHARED_COLD_WAIT_BUDGET_NS);
       GboardRamblerBanglaLexicon.resetColdWaitForVoice();
+      GboardRamblerLoanRepair.resetColdWaitForVoice();
       IN_VOICE.set(Boolean.TRUE);
       preload();
+      GboardRamblerLoanRepair.preload();
     } catch (Throwable e) { bumpDiagFailures(); }
   }
 
@@ -1013,7 +1146,15 @@ public final class GboardRamblerLoanSpell {
       COLD_WAITED.remove();
       COLD_WAIT_DEADLINE_NS.remove();
       GboardRamblerBanglaLexicon.resetColdWaitForVoice();
+      GboardRamblerLoanRepair.resetColdWaitForVoice();
     } catch (Throwable e) { bumpDiagFailures(); }
+  }
+
+  private static final HashSet<String> NON_ACRONYM_ALL_CAPS_SHORT = new HashSet<>(java.util.Arrays.asList(
+      "up", "on", "to", "of", "by", "so", "do", "if", "as", "at", "an", "my", "me", "we", "he"));
+
+  static boolean isNonAcronymAllCapsShort(String low) {
+    return low != null && NON_ACRONYM_ALL_CAPS_SHORT.contains(low);
   }
 
   /**
@@ -1026,8 +1167,10 @@ public final class GboardRamblerLoanSpell {
     try {
       if (disp != null && disp.length() >= 2 && disp.length() <= 5 && disp.equals(disp.toUpperCase(Locale.US))) {
         String low = disp.toLowerCase(Locale.US);
-        if (!low.equals(disp) && !GboardRamblerSentenceLang.bnWord(low)) {
-          String t1 = GboardRamblerTier1.get(low);
+        if (!low.equals(disp) && !GboardRamblerSentenceLang.bnWord(low) && !NON_ACRONYM_ALL_CAPS_SHORT.contains(low)) {
+          String t1 = ("cad".equals(low) || "ml".equals(low) || "brb".equals(low))
+              ? null
+              : GboardRamblerTier1.get(low);
           if (t1 != null) return t1;
           boolean vowel = false;
           for (int k = 0; k < disp.length(); k++) if ("AEIOU".indexOf(disp.charAt(k)) >= 0) vowel = true;
@@ -1355,7 +1498,7 @@ public final class GboardRamblerLoanSpell {
     }
     s = s.replace("ক্স্চ", "ক্সচ")
          .replace("ক্স্ট", "ক্সট")
-         .replace("ম্প্লি", "ম্পলি")
+         .replace("ন্চ", "ঞ্চ")
          .replace("ন্জ", "ঞ্জ");
     if (s.endsWith("জজ")) {
       s = s.substring(0, s.length() - 2) + "জেস";
@@ -1401,6 +1544,9 @@ public final class GboardRamblerLoanSpell {
     }
     if (s.contains("আউআ")) {
       s = s.replace("আউআ", "আওয়া");
+    }
+    if (s.contains("াউআ")) {
+      s = s.replace("াউআ", "াওয়া");
     }
     if (lo.endsWith("ire") || lo.endsWith("ires") || lo.endsWith("ired")) {
       s = s.replace("াইআর", "ায়ার").replace("াইর", "ায়ার");

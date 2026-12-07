@@ -74,10 +74,14 @@ public final class RamblerV372FeaturesTest {
         GboardRamblerBanglaNormalizer.setUserDictionaryWords(Collections.<String>emptySet());
         GboardRamblerBanglaNormalizer.setAutoPunctuator(null);
         RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = false;
+        RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT = false;
         RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = false;
         RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS = false;
         RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS = false;
         RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS = false;
+        app.getSharedPreferences(
+                RamblerEnhancementsSettings.GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE)
+                .edit().clear().commit();
     }
 
     @Test
@@ -619,5 +623,127 @@ public final class RamblerV372FeaturesTest {
         assertEquals(
                 RamblerEnhancementsSettings.PREF_KEY_SPOKEN_EDIT_BANGLA_ALIASES,
                 GboardRamblerScriptFixSettings.PREF_KEY_SPOKEN_EDIT_BANGLA_ALIASES);
+    }
+
+    @Test
+    public void ramblerAutoStopSharesGboardPatchesStoreAndRoundTripsInBackup() throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences shared = app.getSharedPreferences(
+                RamblerEnhancementsSettings.GBOARD_PATCHES_PREF_FILE, Context.MODE_PRIVATE);
+        shared.edit().clear().commit();
+
+        assertEquals(0, RamblerEnhancementsSettings.readRamblerAutoStopSeconds(app));
+        assertFalse(RamblerEnhancementsSettings.writeRamblerAutoStopSeconds(app, -1));
+        assertFalse(RamblerEnhancementsSettings.writeRamblerAutoStopSeconds(app, 60));
+
+        assertTrue(RamblerEnhancementsSettings.writeRamblerAutoStopSeconds(app, 5));
+        assertEquals(5, RamblerEnhancementsSettings.readRamblerAutoStopSeconds(app));
+        assertEquals(
+                5,
+                shared.getInt(RamblerEnhancementsSettings.PREF_KEY_RAMBLER_AUTO_STOP_SECONDS, 0));
+
+        String exported = RamblerBackupManager.exportJson(app);
+        JSONObject exportedJson = new JSONObject(exported);
+        assertEquals(5, exportedJson.getJSONObject("behavior").getInt("ramblerAutoStopSeconds"));
+
+        assertTrue(RamblerEnhancementsSettings.writeRamblerAutoStopSeconds(app, 0));
+        assertEquals(0, RamblerEnhancementsSettings.readRamblerAutoStopSeconds(app));
+
+        RamblerBackupManager.ImportResult res = RamblerBackupManager.importJson(app, exported);
+        assertTrue(res.success);
+        assertEquals(5, RamblerEnhancementsSettings.readRamblerAutoStopSeconds(app));
+
+        // Direct Boot locked: fails closed
+        UserManager um = (UserManager) app.getSystemService(Context.USER_SERVICE);
+        Shadows.shadowOf(um).setUserUnlocked(false);
+        assertEquals(0, RamblerEnhancementsSettings.readRamblerAutoStopSeconds(app));
+        assertFalse(RamblerEnhancementsSettings.writeRamblerAutoStopSeconds(app, 3));
+    }
+
+    @Test
+    public void ramblerHubRemovesOverlappingBackupUpdatesAndPlaygroundDuplicatesAndAutoClosesStripTrampoline() {
+        Application app = RuntimeEnvironment.getApplication();
+        RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT = true;
+        RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = true;
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+        RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS = true;
+
+        // 1. Hub must not show static Maintenance / Backup / App updates duplicates
+        RamblerEnhancementsActivity hub = org.robolectric.Robolectric.buildActivity(
+                RamblerEnhancementsActivity.class).setup().get();
+        String hubText = collectAllText(hub.findViewById(android.R.id.content));
+        assertTrue(hubText.contains("Live Dictation Playground"));
+        assertTrue(hubText.contains("Voice actions, spoken snippets & replace"));
+        assertFalse("Hub must not duplicate Backup & restore", hubText.contains("Backup & restore (.json)"));
+        assertFalse("Hub must not show static App updates row", hubText.contains("Maintenance"));
+
+        // 2. Bangla section must not duplicate Live Dictation Playground
+        android.content.Intent banglaIntent = new android.content.Intent(
+                app, RamblerEnhancementsActivity.class);
+        banglaIntent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_BANGLA);
+        RamblerEnhancementsActivity bangla = org.robolectric.Robolectric.buildActivity(
+                RamblerEnhancementsActivity.class, banglaIntent).setup().get();
+        String banglaText = collectAllText(bangla.findViewById(android.R.id.content));
+        assertTrue(banglaText.contains("Active Bangla layers"));
+        assertFalse(
+                "Bangla section must not duplicate Live Dictation Playground",
+                banglaText.contains("Live Dictation Playground"));
+
+        // 3. Dictation & reliability section pairs Rambler auto-stop beside Max dictation duration
+        android.content.Intent behaviorIntent = new android.content.Intent(
+                app, RamblerEnhancementsActivity.class);
+        behaviorIntent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_BEHAVIOR);
+        RamblerEnhancementsActivity behavior = org.robolectric.Robolectric.buildActivity(
+                RamblerEnhancementsActivity.class, behaviorIntent).setup().get();
+        String behaviorText = collectAllText(behavior.findViewById(android.R.id.content));
+        assertTrue(behaviorText.contains("Max dictation duration"));
+        assertTrue(behaviorText.contains("Rambler auto-stop (silence timeout)"));
+
+        // 4. Personalized Strip trampoline auto-finishes when the Strip Manager dialog closes
+        android.content.Intent stripIntent = new android.content.Intent(
+                app, RamblerEnhancementsActivity.class);
+        stripIntent.putExtra(
+                RamblerEnhancementsActivity.EXTRA_SECTION,
+                RamblerEnhancementsActivity.SECTION_PERSONALIZED_STRIP);
+        stripIntent.putExtra(RamblerEnhancementsActivity.EXTRA_OPEN_MANAGER, true);
+        RamblerEnhancementsActivity stripActivity = org.robolectric.Robolectric.buildActivity(
+                RamblerEnhancementsActivity.class, stripIntent).setup().get();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        android.app.AlertDialog dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("Strip Manager dialog must auto-open", dialog);
+        assertFalse(stripActivity.isFinishing());
+        dialog.dismiss();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertTrue(
+                "Trampoline activity must auto-finish when Strip Manager dialog closes",
+                stripActivity.isFinishing());
+    }
+
+    private static String collectAllText(android.view.View root) {
+        if (root == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        collectAllTextInto(root, sb);
+        return sb.toString();
+    }
+
+    private static void collectAllTextInto(android.view.View view, StringBuilder out) {
+        if (view instanceof android.widget.TextView) {
+            CharSequence text = ((android.widget.TextView) view).getText();
+            if (text != null) {
+                out.append(text).append('\n');
+            }
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectAllTextInto(group.getChildAt(i), out);
+            }
+        }
     }
 }

@@ -1,3 +1,28 @@
+## [1.8.0](https://github.com/ShindouAris/morphe-patches/compare/v1.7.1...v1.8.0) (2026-12-07)
+
+### ✨ New Features
+
+* **maps:** read Vietmap Live alerts from the stock widget ([c1c222e](https://github.com/ShindouAris/morphe-patches/commit/c1c222e0db204c0cf1ca5f2539a36a3ab887b17b))
+
+## [1.7.1](https://github.com/ShindouAris/morphe-patches/compare/v1.7.0...v1.7.1) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **maps:** advertise only navigation for the Android Auto mod ([85362de](https://github.com/ShindouAris/morphe-patches/commit/85362dea8b378fd975e54c90cc8ba36694b3b00c))
+* **maps:** keep the Android Auto alert rail inside the map ([7923af5](https://github.com/ShindouAris/morphe-patches/commit/7923af5216c0b1606133ae7d5edafd4f40dfd86f))
+* **maps:** preserve Android Auto pinch and tap event order ([9f8cdd9](https://github.com/ShindouAris/morphe-patches/commit/9f8cdd92ba17a1734d59cdea0778e47cdbecc1ac))
+
+## [1.7.0](https://github.com/ShindouAris/morphe-patches/compare/v1.6.1...v1.7.0) (2026-12-06)
+
+### ✨ New Features
+
+* **maps:** send Android Auto guidance to vehicle displays ([95b9322](https://github.com/ShindouAris/morphe-patches/commit/95b9322f939410c38bd8ad7e40bb77ca66929ceb))
+* **wyn:** add Maps alerts and microG support ([5dc7e0f](https://github.com/ShindouAris/morphe-patches/commit/5dc7e0fe25a1040141a5cec6abc8217af3d1cb47))
+
+### 🐛 Bug Fixes
+
+* **maps:** remove the WYN test alert source ([6b86c4d](https://github.com/ShindouAris/morphe-patches/commit/6b86c4d3e6c17f67fe8775728c6640e48ec670c6))
+
 ## [1.6.1](https://github.com/ShindouAris/morphe-patches/compare/v1.6.0...v1.6.1) (2026-12-05)
 
 ### 🐛 Bug Fixes

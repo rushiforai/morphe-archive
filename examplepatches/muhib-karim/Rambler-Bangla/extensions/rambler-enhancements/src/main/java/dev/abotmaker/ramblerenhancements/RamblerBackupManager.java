@@ -129,6 +129,8 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context));
             behavior.put("maxSessionSeconds",
                     RamblerEnhancementsSettings.readMaxSessionSeconds(context));
+            behavior.put("ramblerAutoStopSeconds",
+                    RamblerEnhancementsSettings.readRamblerAutoStopSeconds(context));
             behavior.put("stripTrailingPeriod",
                     RamblerEnhancementsSettings.readStripTrailingPeriod(context));
             behavior.put("historyEnabled",
@@ -151,6 +153,24 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readAutoLearnToastEnabled(context));
             behavior.put("autoCheckUpdates",
                     RamblerEnhancementsSettings.readAutoCheckUpdates(context));
+            behavior.put("voiceOrbToolbarEnabled",
+                    RamblerEnhancementsSettings.readVoiceOrbToolbarEnabled(context));
+            behavior.put("voiceOrbAutoStart",
+                    RamblerEnhancementsSettings.readVoiceOrbAutoStart(context));
+            behavior.put("voiceOrbActionKeys",
+                    RamblerEnhancementsSettings.readVoiceOrbActionKeys(context));
+            behavior.put("nativeVoiceToolbarEnabled",
+                    RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context));
+            behavior.put("autoCollapseOnMic",
+                    RamblerEnhancementsSettings.readAutoCollapseOnMic(context));
+            behavior.put("directToVoiceToolbar",
+                    RamblerEnhancementsSettings.readDirectToVoiceToolbar(context));
+            behavior.put("rowSwipeUndoEnabled",
+                    RamblerEnhancementsSettings.readRowSwipeUndoEnabled(context));
+            behavior.put("rowSwipeUndoMode",
+                    RamblerEnhancementsSettings.readRowSwipeUndoMode(context));
+            behavior.put("rowSwipeUndoRows",
+                    RamblerEnhancementsSettings.readRowSwipeUndoRows(context));
             root.put("behavior", behavior);
 
             // 3. Hands-free voice actions & spoken edit commands
@@ -254,6 +274,9 @@ public final class RamblerBackupManager {
                 if (entry.expansion != null && !entry.expansion.isEmpty()) {
                     item.put("expansion", entry.expansion);
                 }
+                if (entry.kind != null) {
+                    item.put("kind", entry.kind.name());
+                }
                 mentionEntriesArr.put(item);
             }
             mentionsObj.put("entries", mentionEntriesArr);
@@ -351,6 +374,8 @@ public final class RamblerBackupManager {
             }
 
             int restoredSections = 0;
+            boolean restoredVoiceOrbToolbar = false;
+            boolean restoredVoiceToolbarFlags = false;
             List<String> failedSections = new ArrayList<String>();
             JSONObject hiddenFlagsObj = root.optJSONObject("hiddenFlags");
 
@@ -442,6 +467,15 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.writeMaxSessionSeconds(
                             context, behavior.optInt("maxSessionSeconds", 0));
                 }
+                if (behavior.has("ramblerAutoStopSeconds")) {
+                    int autoStopVal = behavior.optInt(
+                            "ramblerAutoStopSeconds",
+                            RamblerEnhancementsSettings.RAMBLER_AUTO_STOP_OFF);
+                    if (RamblerEnhancementsSettings.isValidRamblerAutoStopSeconds(autoStopVal)) {
+                        RamblerEnhancementsSettings.writeRamblerAutoStopSeconds(
+                                context, autoStopVal);
+                    }
+                }
                 if (behavior.has("stripTrailingPeriod")) {
                     RamblerEnhancementsSettings.writeStripTrailingPeriod(
                             context, behavior.optBoolean("stripTrailingPeriod", false));
@@ -503,6 +537,83 @@ public final class RamblerBackupManager {
                             behavior.optBoolean(
                                     "autoCheckUpdates",
                                     RamblerEnhancementsSettings.DEFAULT_AUTO_CHECK_UPDATES));
+                }
+                if (behavior.has("voiceOrbToolbarEnabled")) {
+                    RamblerEnhancementsSettings.writeVoiceOrbToolbarEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "voiceOrbToolbarEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_ORB_TOOLBAR));
+                    restoredVoiceOrbToolbar = true;
+                }
+                if (behavior.has("voiceOrbAutoStart")) {
+                    RamblerEnhancementsSettings.writeVoiceOrbAutoStart(
+                            context,
+                            behavior.optBoolean(
+                                    "voiceOrbAutoStart",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_ORB_AUTO_START));
+                }
+                if (behavior.has("voiceOrbActionKeys")) {
+                    RamblerEnhancementsSettings.writeVoiceOrbActionKeys(
+                            context,
+                            behavior.optBoolean(
+                                    "voiceOrbActionKeys",
+                                    RamblerEnhancementsSettings.DEFAULT_VOICE_ORB_ACTION_KEYS));
+                }
+                if (behavior.has("nativeVoiceToolbarEnabled")) {
+                    RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "nativeVoiceToolbarEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_NATIVE_VOICE_TOOLBAR));
+                    restoredVoiceToolbarFlags = true;
+                }
+                if (behavior.has("autoCollapseOnMic")) {
+                    RamblerEnhancementsSettings.writeAutoCollapseOnMic(
+                            context,
+                            behavior.optBoolean(
+                                    "autoCollapseOnMic",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_COLLAPSE_ON_MIC));
+                    restoredVoiceToolbarFlags = true;
+                }
+                if (behavior.has("directToVoiceToolbar")) {
+                    RamblerEnhancementsSettings.writeDirectToVoiceToolbar(
+                            context,
+                            behavior.optBoolean(
+                                    "directToVoiceToolbar",
+                                    RamblerEnhancementsSettings.DEFAULT_DIRECT_TO_VOICE_TOOLBAR));
+                    restoredVoiceToolbarFlags = true;
+                }
+                boolean rowSwipeOk = true;
+                if (behavior.has("rowSwipeUndoEnabled")) {
+                    if (!RamblerEnhancementsSettings.writeRowSwipeUndoEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "rowSwipeUndoEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_ENABLED))) {
+                        rowSwipeOk = false;
+                    }
+                }
+                if (behavior.has("rowSwipeUndoMode")) {
+                    if (!RamblerEnhancementsSettings.writeRowSwipeUndoMode(
+                            context,
+                            behavior.optString(
+                                    "rowSwipeUndoMode",
+                                    RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_MODE))) {
+                        rowSwipeOk = false;
+                    }
+                }
+                if (behavior.has("rowSwipeUndoRows")) {
+                    if (!RamblerEnhancementsSettings.writeRowSwipeUndoRows(
+                            context,
+                            behavior.optString(
+                                    "rowSwipeUndoRows",
+                                    RamblerEnhancementsSettings.DEFAULT_ROW_SWIPE_UNDO_ROWS))) {
+                        rowSwipeOk = false;
+                    }
+                }
+                if (!rowSwipeOk) {
+                    failedSections.add("row swipe undo");
                 }
                 restoredSections++;
             }
@@ -768,12 +879,24 @@ public final class RamblerBackupManager {
                             String expansion = (item.has("expansion") && !item.isNull("expansion"))
                                     ? item.optString("expansion", null)
                                     : null;
+                            RamblerAtMentionStore.EntryKind kind = null;
+                            if (item.has("kind") && !item.isNull("kind")) {
+                                String rawKind = item.optString("kind", "").trim();
+                                if (!rawKind.isEmpty()) {
+                                    try {
+                                        kind = RamblerAtMentionStore.EntryKind.valueOf(rawKind);
+                                    } catch (IllegalArgumentException ignored) {
+                                        kind = null;
+                                    }
+                                }
+                            }
                             entries.add(new RamblerAtMentionStore.Entry(
                                     tok,
                                     item.optInt("count", 1),
                                     item.optLong("lastUsedMs", 0L),
                                     pinned,
-                                    expansion));
+                                    expansion,
+                                    kind));
                         }
                     }
                     if (!RamblerAtMentionStore.replaceEntries(context, entries)) {
@@ -902,6 +1025,12 @@ public final class RamblerBackupManager {
                 restoredSections++;
             }
 
+            if (restoredVoiceToolbarFlags) {
+                RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(context);
+            }
+            if (restoredVoiceOrbToolbar) {
+                RamblerToolbarAccessPoint.refreshRegisteredControllers(context);
+            }
             RamblerFlagRuntime.refreshLiveFlags();
 
             if (!failedSections.isEmpty()) {

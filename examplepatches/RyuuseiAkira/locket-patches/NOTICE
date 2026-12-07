@@ -19,3 +19,36 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party code & attributions
+===============================
+
+Portions of Akira Patches are derived from or inspired by open-source community
+projects under the GNU General Public License v3.0 (GPL-3.0), modified and
+re-engineered for Akira Patches by RyuuseiAkira in 2026:
+
+- k4z3x0r/kazexor-patches (https://github.com/k4z3x0r/kazexor-patches, GPL-3.0)
+  Copyright (C) 2026 k4z3x0r and contributors (modified 2026 by RyuuseiAkira).
+  DisableTrackingPatch Master Pause cold-start NPE fix, AppChatLock biometric
+  action gates & hardening, viewfinder drawer microphone toggle integration,
+  Weather & Location overlay failover, Android reCAPTCHA gate bypasses,
+  auto-save sent moments, notification privacy shield, standalone Recents
+  privacy shield, minimalist home-screen widget customizer, high refresh rate
+  (120Hz) display mode, Monthly Rewind 24/7 dynamic schedule unlock, keep
+  screen awake, in-app cache & storage manager, AMOLED black & custom backdrop
+  themes, pro camera EV exposure & Tap-to-Focus reticle, VIP friends incoming
+  auto-save, live Weather & Location overlay spoofer, crisp JPEG uploads,
+  front-camera screen brightness boost, camera orientation rotation, camera
+  roll home preview, Rollcall banner & History friend-suggestion hiding,
+  FlashList fast gallery, No-Crop gallery blur fit & Polaroid frames, Media3
+  No-Crop video layout, Custom Captions Studio, and community patch research.
+- toidicakhia/morphe-app-patches (https://github.com/toidicakhia/morphe-app-patches, GPL-3.0)
+  Copyright (C) 2026 toidicakhia and contributors (modified 2026 by RyuuseiAkira).
+  Upstream Locket microphone toggle & RECORD_AUDIO permission bridge, empirical
+  Firebase Storage 10 MiB upload size-limit testing, friend-list @username
+  visibility research, VisionCamera FHD_4_3 photo resolution cap & speed-first
+  ZSL fallback research, Keep deleted Lockets (History reducer deletedMoments
+  mutators), Keep holiday captions (isItemEnabled date-window bypass), Music
+  caption (android_music_caption_send_enabled), Gold accent colour (HBC
+  object-value buffer palette swap), Custom font (React Native Typeface loader
+  hook), and community Locket patch research.

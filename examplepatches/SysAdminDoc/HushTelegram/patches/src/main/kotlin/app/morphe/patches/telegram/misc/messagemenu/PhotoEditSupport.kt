@@ -35,6 +35,8 @@ private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 private const val BITMAP = "Landroid/graphics/Bitmap;"
 private const val ACTIVITY = "Landroid/app/Activity;"
 private const val ARRAY_LIST = "Ljava/util/ArrayList;"
+/** 13.4's R8 widened the viewer's open to take any List; 13.3 took an ArrayList. */
+private val OPEN_LISTS = setOf(ARRAY_LIST, "Ljava/util/List;")
 private const val DRAWABLES = "Lorg/telegram/messenger/R\$drawable;"
 private val ENTRY_ARGUMENTS = setOf("I", "Z", "J", STRING)
 
@@ -76,7 +78,7 @@ private fun Instruction.method() = (this as? ReferenceInstruction)?.reference as
 
 /** The viewer's open: the list, two numbers, a flag, the provider and the chat, in that order. */
 private fun MethodReference.opensFor(chat: String) = origReturnType == "V" && origParameterTypes.let {
-    it.size == 6 && it[0] == ARRAY_LIST && it[1] == "I" && it[2] == "I" && it[3] == "Z" && it[5] == chat
+    it.size == 6 && it[0] in OPEN_LISTS && it[1] == "I" && it[2] == "I" && it[3] == "Z" && it[5] == chat
 }
 
 private fun BytecodePatchContext.photoEditCalls(chat: String): PhotoEditCalls {
@@ -161,7 +163,7 @@ private fun BytecodePatchContext.writePhotoEditStubs(calls: PhotoEditCalls) {
     for ((i, type) in calls.open.origParameterTypes.withIndex()) {
         val to = b + 1 + i
         openArgs += when (type) {
-            ARRAY_LIST -> "move-object/from16 v$to, v1"
+            in OPEN_LISTS -> "move-object/from16 v$to, v1"
             "I", "Z" -> "const/16 v$to, 0x0"
             calls.chat -> "move-object/from16 v$to, v3"
             else -> "move-object/from16 v$to, v2"

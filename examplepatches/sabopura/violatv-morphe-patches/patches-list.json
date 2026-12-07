@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "patches": [
     {
       "name": "App name and icon",
@@ -17,6 +17,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "32.2.0",
               "versionCodes": null,
@@ -49,6 +56,40 @@
       ]
     },
     {
+      "name": "Appearance",
+      "description": "Calmer dark and light theme with Inter type, player tools by the message box, stream color tinting, and readable chat names.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "32.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block ads",
       "description": "Removes stream, video, banner and picture-by-picture ads without losing points, Drops or watch time.",
       "default": true,
@@ -63,6 +104,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "32.2.0",
               "versionCodes": null,
@@ -91,6 +139,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "32.2.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -104,7 +159,7 @@
     },
     {
       "name": "Chat",
-      "description": "Chat appearance, highlights, filters, timestamps and deleted messages, live and in VODs.",
+      "description": "Chat appearance, highlights, filters, timestamps and deleted messages, live and in videos.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -117,6 +172,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "32.2.0",
               "versionCodes": null,
@@ -145,6 +207,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "32.2.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -171,6 +240,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "32.2.0",
               "versionCodes": null,
@@ -199,6 +275,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "32.2.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -226,6 +309,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "32.2.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -252,6 +342,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "32.2.0",
               "versionCodes": null,
@@ -290,6 +387,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "32.2.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -316,6 +420,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "32.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "32.2.0",
               "versionCodes": null,

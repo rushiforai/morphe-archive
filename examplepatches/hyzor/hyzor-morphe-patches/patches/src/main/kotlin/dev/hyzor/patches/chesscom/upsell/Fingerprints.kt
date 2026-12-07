@@ -18,12 +18,16 @@ internal object ShowDialogDirectionFingerprint : Fingerprint(
     strings = listOf("fragmentManager"),
 )
 
-/** The router's navigate(activity, directions), which opens every full screen. */
+/**
+ * The router's navigate(activity, directions), which opens every full screen. 4.10.33 widened
+ * the second parameter to the marker interface both kinds of directions share
+ * (`navigationinterface/d`), so the dialog and the screen go through the one call.
+ */
 internal object NavigateFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Landroidx/fragment/app/FragmentActivity;",
-        "Lcom/chess/navigationinterface/NavigationDirections;",
+        "Lcom/chess/navigationinterface/d;",
     ),
     strings = listOf("activity", "directions"),
 )

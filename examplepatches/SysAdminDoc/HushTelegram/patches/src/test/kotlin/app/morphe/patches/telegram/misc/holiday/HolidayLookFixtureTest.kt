@@ -584,7 +584,11 @@ class HolidayLookFixtureTest {
         // The banner reads the top bar's title color, so the title's class comes too.
         val titles = readers.flatMap { it.methods }.filter { it.name == "getTitleTextView" && it.parameterTypes.isEmpty() }
             .map { it.returnType }.toSet()
-        return (check + readers + FixtureDex.classes(build, loaders + titles).values).distinctBy { it.type }
+        // 13.4 types the title's right drawable as a Drawable subclass of its own, which the patch checks is one.
+        val drawables = readers.flatMap { it.methods }.filter { it.origName == "getTextStartX" }.flatMap { method ->
+            method.instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.type } }
+            .filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
+        return (check + readers + FixtureDex.classes(build, loaders + titles + drawables).values).distinctBy { it.type }
     }
 
     private fun contextFor(build: java.io.File, runtime: Boolean = true, banner: Boolean = true): BytecodePatchContext {

@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -107,6 +108,9 @@ internal const val CURSOR_PAD_PROVIDER_CLASS =
 internal const val CURSOR_PAD_CATALOG_CLASS =
     "Lapp/ayufa/extension/simeji/CursorPadCatalog;"
 
+internal const val IME_SIGNATURE_BYPASS_CLASS =
+    "Lapp/ayufa/extension/simeji/ImeSignatureBypass;"
+
 /** Smali prefix: calls settings helper [helper] and jumps to [label] when disabled. */
 private fun settingsGate(helper: String, label: String): String =
     """
@@ -208,11 +212,7 @@ internal fun MutableMethod.finishIfEnabledAfterSuperOnCreate(
  * instruction that overwrites them; this was verified per call site
  * against the Simeji 22.5 dex.
  */
-internal fun MutableMethod.substituteNavBarColor(
-    colorRegister: String,
-    tempRegister: String,
-    contextSetup: String
-) {
+internal fun MutableMethod.substituteNavBarColor() {
     val methodInstructions = implementation?.instructions
         ?: throw PatchException("Method has no implementation: $this")
     val callIndex = methodInstructions.indexOfFirst { instruction ->
@@ -224,16 +224,17 @@ internal fun MutableMethod.substituteNavBarColor(
     if (callIndex < 0) {
         throw PatchException("No getNavigationBarBackColor call found in $this")
     }
-    if (methodInstructions[callIndex + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+    val moveResult = methodInstructions[callIndex + 1]
+    if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) {
         throw PatchException(
             "getNavigationBarBackColor is not followed by move-result-object in $this"
         )
     }
+    val colorRegister = "v${(moveResult as OneRegisterInstruction).registerA}"
     addInstructions(
         callIndex + 2,
         """
-            $contextSetup
-            invoke-static { $colorRegister, $tempRegister }, $NAV_BAR_COLOR_CLASS->resolveNavBarColor(Ljava/lang/Integer;Landroid/content/Context;)Ljava/lang/Integer;
+            invoke-static { $colorRegister }, $NAV_BAR_COLOR_CLASS->resolveNavBarColor(Ljava/lang/Integer;)Ljava/lang/Integer;
             move-result-object $colorRegister
         """
     )

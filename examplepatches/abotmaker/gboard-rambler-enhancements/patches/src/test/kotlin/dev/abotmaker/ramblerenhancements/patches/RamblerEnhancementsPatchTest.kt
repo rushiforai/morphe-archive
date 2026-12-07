@@ -34,6 +34,10 @@ class RamblerEnhancementsPatchTest {
             assertEquals(GBOARD_PACKAGE, gboardCompat.packageName)
             val targets = gboardCompat.targets
             assertTrue(
+                "Patch ${patch.name} should declare stable verified target $VERIFIED_GBOARD_18_8_3_VERSION",
+                targets.any { it.version == VERIFIED_GBOARD_18_8_3_VERSION && !it.isExperimental },
+            )
+            assertTrue(
                 "Patch ${patch.name} should declare stable verified target $VERIFIED_GBOARD_VERSION",
                 targets.any { it.version == VERIFIED_GBOARD_VERSION && !it.isExperimental },
             )
@@ -140,6 +144,113 @@ class RamblerEnhancementsPatchTest {
         injectSettingsEntryPreference(voiceScreen)
         injectSettingsEntryPreference(voiceScreen)
         assertEquals(1, voiceScreen.getElementsByTagName("Preference").length)
+
+        // Gboard 18.8+ setting_rambler_voice_typing.xml (two PreferenceCategory nodes + trailing FooterPreference)
+        val rambler188Screen = parseXml(
+            """
+            <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+                <androidx.preference.PreferenceCategory>
+                    <SwitchPreferenceCompat android:key="import_user_contacts" />
+                    <Preference android:key="rambler_dictionary" />
+                </androidx.preference.PreferenceCategory>
+                <androidx.preference.PreferenceCategory>
+                    <Preference android:key="pref_key_jetson_feedback" />
+                </androidx.preference.PreferenceCategory>
+                <com.android.settingslib.widget.FooterPreference android:key="rambler_voice_typing_footer" />
+            </PreferenceScreen>
+            """.trimIndent(),
+        )
+        injectExhaustiveJetsonVoicePreferences(rambler188Screen, allFeatures)
+        injectExhaustiveJetsonVoicePreferences(rambler188Screen, allFeatures)
+        val children188 = rambler188Screen.documentElement.childElements()
+        assertEquals(5, children188.size)
+        assertEquals(
+            "rambler_enh_cat_instructions",
+            children188[0].androidAttr("key"),
+        )
+        assertEquals(
+            "rambler_enh_cat_enhancements",
+            children188[2].androidAttr("key"),
+        )
+        assertEquals(
+            "pref_key_jetson_feedback",
+            children188[3].childElements("Preference").single().androidAttr("key"),
+        )
+        assertEquals(
+            "rambler_voice_typing_footer",
+            children188[4].androidAttr("key"),
+        )
+    }
+
+    @Test
+    fun protoRepeatedFieldNumberResolverSelectsFieldThreeOn1854And188() {
+        fun buildStatsClass(rawInfo: String, fieldNames: List<String>): com.android.tools.smali.dexlib2.iface.ClassDef {
+            val insns = mutableListOf<com.android.tools.smali.dexlib2.iface.instruction.Instruction>(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                    com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                    0,
+                    com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(rawInfo),
+                ),
+            )
+            for (name in fieldNames) {
+                insns += com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                    com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                    1,
+                    com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(name),
+                )
+            }
+            insns += com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                com.android.tools.smali.dexlib2.Opcode.RETURN_OBJECT,
+                0,
+            )
+            val method = com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Ltest/MuseStats;",
+                "a",
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter("I", emptySet(), null),
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter("Ljava/lang/Object;", emptySet(), null),
+                ),
+                "Ljava/lang/Object;",
+                com.android.tools.smali.dexlib2.AccessFlags.PROTECTED.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(2, insns, emptyList(), emptyList()),
+            )
+            return com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Ltest/MuseStats;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(method),
+            )
+        }
+
+        // Gboard 18.5.4 scf: proto field #3 is "b"
+        val scf1854 = buildStatsClass(
+            rawInfo = "\u0004\u0004\u0000\u0001\u0003\u0007\u0004\u0001\u0001\u0000\u0003\u001b\u0005\u1009\u0001\u0006\u1009\u0002\u00072",
+            fieldNames = listOf("f", "b", "c", "d", "e"),
+        )
+        assertEquals(
+            "b",
+            RamblerDynamicResolver.findProtoRepeatedFieldByNumber(scf1854, setOf("b"), 3),
+        )
+
+        // Gboard 18.8.x akjx: field #1 is "b", field #3 is "d", field #4 is "e", #9 is "i", #10 is "j"
+        val akjx188 = buildStatsClass(
+            rawInfo = "\u0004\t\u0000\u0001\u0001\n\t\u0001\u0005\u0000\u0001\u001b\u0002\u1002\u0000\u0003\u001b\u0004\u001b\u0005\u1009\u0001\u0006\u1009\u0002\u00072\t\u001b\n\u001b",
+            fieldNames = listOf("k", "b", "c", "d", "e", "f", "g", "h", "i", "j"),
+        )
+        assertEquals(
+            "d",
+            RamblerDynamicResolver.findProtoRepeatedFieldByNumber(
+                akjx188,
+                setOf("b", "d", "e", "i", "j"),
+                3,
+            ),
+        )
     }
 
     @Test

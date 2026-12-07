@@ -138,7 +138,7 @@ object VoiceProcessor {
                 require(track >= 0) { "No decodable audio track found" }
                 extractor.selectTrack(track)
                 val inputFormat = extractor.getTrackFormat(track)
-                val mime = inputFormat.getString(MediaFormat.KEY_MIME)!!
+                val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: throw IllegalArgumentException("Missing audio MIME type")
                 if (inputFormat.containsKey(MediaFormat.KEY_DURATION))
                     require(inputFormat.getLong(MediaFormat.KEY_DURATION) <= 1200000000L) { "Audio exceeds 20 minutes" }
                 require(extractor.drmInitData == null) { "DRM-protected audio is not supported" }
@@ -180,20 +180,22 @@ object VoiceProcessor {
                 if (!inputDone) {
                     val index = activeDecoder.dequeueInputBuffer(0)
                     if (index >= 0) {
-                        val buffer = activeDecoder.getInputBuffer(index)!!
-                        buffer.clear()
-                        val size = extractor.readSampleData(buffer, 0)
-                        if (size < 0) {
-                            activeDecoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                            inputDone = true
-                        } else {
-                            activeDecoder.queueInputBuffer(index, 0, size, maxOf(0, extractor.sampleTime), 0)
-                            extractor.advance()
-                            // Match the assignment-only EOS branch instead of returning advance()'s
-                            // boolean: mixed Unit/Boolean branches generate the renamed Unit.INSTANCE.
-                            inputDone = false
+                        val buffer = activeDecoder.getInputBuffer(index)
+                        if (buffer != null) {
+                            buffer.clear()
+                            val size = extractor.readSampleData(buffer, 0)
+                            if (size < 0) {
+                                activeDecoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                                inputDone = true
+                            } else {
+                                activeDecoder.queueInputBuffer(index, 0, size, maxOf(0, extractor.sampleTime), 0)
+                                extractor.advance()
+                                // Match the assignment-only EOS branch instead of returning advance()'s
+                                // boolean: mixed Unit/Boolean branches generate the renamed Unit.INSTANCE.
+                                inputDone = false
+                            }
+                            fedInput = true
                         }
-                        fedInput = true
                     }
                 }
                 val index = activeDecoder.dequeueOutputBuffer(decodedInfo, if (fedInput) 0 else 10000)
@@ -217,19 +219,22 @@ object VoiceProcessor {
                     var pcmBytes: ByteArray? = null
                     try {
                         if (decodedInfo.size > 0 && decodedInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
-                            val buffer = activeDecoder.getOutputBuffer(index)!!.duplicate()
-                            buffer.position(decodedInfo.offset)
-                            buffer.limit(decodedInfo.offset + decodedInfo.size)
-                            if (resampler == null) {
-                                // Some decoders deliver the first buffer before INFO_OUTPUT_FORMAT_CHANGED.
-                                val format = activeDecoder.outputFormat
-                                val pcm = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING))
-                                    format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
-                                require(pcm == AudioFormat.ENCODING_PCM_16BIT || pcm == AudioFormat.ENCODING_PCM_FLOAT) { "Unsupported PCM encoding" }
-                                resampler = PcmResampler(format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
-                                    format.getInteger(MediaFormat.KEY_CHANNEL_COUNT), pcm == AudioFormat.ENCODING_PCM_FLOAT)
+                            val rawOut = activeDecoder.getOutputBuffer(index)
+                            if (rawOut != null) {
+                                val buffer = rawOut.duplicate()
+                                buffer.position(decodedInfo.offset)
+                                buffer.limit(decodedInfo.offset + decodedInfo.size)
+                                if (resampler == null) {
+                                    // Some decoders deliver the first buffer before INFO_OUTPUT_FORMAT_CHANGED.
+                                    val format = activeDecoder.outputFormat
+                                    val pcm = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING))
+                                        format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
+                                    require(pcm == AudioFormat.ENCODING_PCM_16BIT || pcm == AudioFormat.ENCODING_PCM_FLOAT) { "Unsupported PCM encoding" }
+                                    resampler = PcmResampler(format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+                                        format.getInteger(MediaFormat.KEY_CHANNEL_COUNT), pcm == AudioFormat.ENCODING_PCM_FLOAT)
+                                }
+                                pcmBytes = checkNotNull(resampler) { "Decoder output missing format" }.convert(buffer.slice())
                             }
-                            pcmBytes = checkNotNull(resampler) { "Decoder output missing format" }.convert(buffer.slice())
                         }
                         decodedDone = decodedInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                     } finally { activeDecoder.releaseOutputBuffer(index, false) }
@@ -307,7 +312,7 @@ object VoiceProcessor {
                         try {
                             if (encodedInfo.size > 0 && encodedInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 check(muxerStarted) { "Encoder output missing format" }
-                                val buffer = encoder.getOutputBuffer(index)!!
+                                val buffer = encoder.getOutputBuffer(index) ?: throw IllegalStateException("Encoder output buffer null")
                                 buffer.position(encodedInfo.offset)
                                 buffer.limit(encodedInfo.offset + encodedInfo.size)
                                 encodedInfo.presentationTimeUs = maxOf(0, encodedInfo.presentationTimeUs)
@@ -328,7 +333,7 @@ object VoiceProcessor {
                 drainEncoder(false)
                 val index = encoder.dequeueInputBuffer(10000)
                 if (index < 0) { drainEncoder(true); continue }
-                val buffer = encoder.getInputBuffer(index)!!
+                val buffer = encoder.getInputBuffer(index) ?: continue
                 buffer.clear()
                 val size = minOf(buffer.remaining(), bytes.size - position) and -2
                 if (bytes.isNotEmpty()) check(size > 0) { "Encoder input buffer too small" }

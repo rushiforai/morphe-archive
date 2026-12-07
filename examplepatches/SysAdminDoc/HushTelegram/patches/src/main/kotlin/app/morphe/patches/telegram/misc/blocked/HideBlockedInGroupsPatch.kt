@@ -16,6 +16,8 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.enableStatus
+import app.morphe.patches.telegram.misc.extension.liveAcrossInjection
+import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.requireThisIntact
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
@@ -32,8 +34,10 @@ import app.morphe.patches.telegram.misc.notifications.NOTIFICATIONS
 import app.morphe.patches.telegram.misc.notifications.runsUnder
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.branchTarget
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -94,11 +98,11 @@ val hideBlockedInGroupsPatch = bytecodePatch(
     execute {
         val sites = resolveHideBlockedInGroups()
         val (notify, answer) = resolveBlockedNotificationSkip()
-        val (reply, yes) = resolveBlockedReplyQuote()
+        val reply = resolveBlockedReplyQuote()
         // Assembled on copies first, so a refusal leaves the app untouched.
         sites.forEach { (method, indices) -> insertTypeChecks(MutableMethod(ImmutableMethod.of(method)), indices, BLOCKED_TYPE) }
         insertNotificationSkip(MutableMethod(ImmutableMethod.of(notify)), answer)
-        insertReplyCheck(MutableMethod(ImmutableMethod.of(reply)), yes)
+        insertReplyCheck(MutableMethod(ImmutableMethod.of(reply.method)), reply)
         writeStub(BLOCKED_SENDERS, "chat", 3, """
             check-cast p0, $MESSAGE_OBJECT
             invoke-virtual {p0}, $MESSAGE_OBJECT->getDialogId()J
@@ -157,7 +161,7 @@ val hideBlockedInGroupsPatch = bytecodePatch(
         """)
         sites.forEach { (method, indices) -> insertTypeChecks(method, indices, BLOCKED_TYPE) }
         insertNotificationSkip(notify, answer)
-        insertReplyCheck(reply, yes)
+        insertReplyCheck(reply.method, reply)
         enableStatus("hideBlockedInGroups")
     }
 }
@@ -184,25 +188,39 @@ internal fun insertNotificationSkip(target: MutableMethod, answer: Int) {
     """)
 }
 
+/**
+ * The reply header's check and where its hook goes: in front of [yes], the check's one `const/4 1`
+ * before the matching `return`, reading the message from [self]. A build that reuses this's register
+ * before the yes (13.4's R8 walks the replied-to message through it) gets a copy of this into
+ * [self], a local, at [copyAt] first; [copyAt] is null where this stays whole and [self] is this.
+ */
+internal data class ReplyCheck(val method: MutableMethod, val yes: Int, val self: Int, val copyAt: Int?)
+
 /** Before the reply header's yes the extension may answer no, as for a reply to a deleted message. */
-internal fun insertReplyCheck(target: MutableMethod, yes: Int) {
-    val (answer) = target.controlBody()[yes].namedRegisters()
-    target.addInstructionsWithLabels(yes, """
-        invoke-static {p0}, $HIDE_REPLY
+internal fun insertReplyCheck(target: MutableMethod, check: ReplyCheck) {
+    val (answer) = target.controlBody()[check.yes].namedRegisters()
+    val message = if (check.copyAt == null) "p0" else "v${check.self}"
+    target.addInstructionsWithLabels(check.yes, """
+        invoke-static {$message}, $HIDE_REPLY
         move-result v$answer
         if-eqz v$answer, :hush_stock
         const/4 v$answer, 0x0
         return v$answer
-    """, ExternalLabel("hush_stock", target.getInstruction(yes)))
+    """, ExternalLabel("hush_stock", target.getInstruction(check.yes)))
+    // In front of the yes first, so the copy's index above it still holds.
+    check.copyAt?.let { target.addInstructionsAtControlFlowLabel(it, copyThis(check.self, target.localRegisterCount())) }
 }
+
+private fun copyThis(local: Int, self: Int) =
+    if (self <= 15) "move-object v$local, v$self" else "move-object/from16 v$local, v$self"
 
 /**
  * A message's answer to whether its reply header has a message to show. The chat's message cell
  * asks it before it measures, draws or takes a tap on the header, and a reply to a deleted message
- * gets no header from a no here. Returns the method and the index of its one `const/4 1` before
- * the matching `return`.
+ * gets no header from a no here. Returns the method, the index of its one `const/4 1` before the
+ * matching `return`, and where the hook finds the message there.
  */
-internal fun BytecodePatchContext.resolveBlockedReplyQuote(): Pair<MutableMethod, Int> {
+internal fun BytecodePatchContext.resolveBlockedReplyQuote(): ReplyCheck {
     controlHook(BLOCKED_SENDERS, "hideReply", listOf("Ljava/lang/Object;"), "Z")
     controlHook(BLOCKED_SENDERS, "quoted", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
     val message = tgMutableClassDefByOrNull(MESSAGE_OBJECT)
@@ -217,8 +235,41 @@ internal fun BytecodePatchContext.resolveBlockedReplyQuote(): Pair<MutableMethod
     }.controlSingle("the reply header's yes")
     val flow = ControlFlow.of(valid)
     controlShape(yes > 0 && flow.normal.indices.filter { yes in flow.normal[it] } == listOf(yes - 1), "something jumps into the reply header's yes")
-    valid.requireThisIntact("the reply header's check", listOf(yes))
-    return valid to yes
+    val self = valid.localRegisterCount()
+    if (flow.writesReaching(yes, self) == setOf(-1)) {
+        valid.requireThisIntact("the reply header's check", listOf(yes))
+        return ReplyCheck(valid, yes, self, null)
+    }
+    return carryThis(valid, flow, yes)
+}
+
+/**
+ * [ReplyCheck] for a check that writes over this before its yes: a copy of this goes in front of a
+ * write over it that this still reaches whole, into a local nothing reads from there on, and the
+ * copy has to be the only write of that local to reach the yes, so every path to the yes passes it.
+ * Each pairing is tried on a copy of the method.
+ */
+private fun carryThis(valid: MutableMethod, flow: ControlFlow, yes: Int): ReplyCheck {
+    val self = valid.localRegisterCount()
+    val overwrites = (0 until yes).filter { at ->
+        val instruction = flow.instructions[at]
+        val written = instruction.namedRegisters().firstOrNull()
+        instruction.opcode.setsRegister() && written != null &&
+            (written == self || instruction.opcode.setsWideRegister() && written + 1 == self)
+    }.filter { flow.writesReaching(it, self) == setOf(-1) }
+    for (copyAt in overwrites) {
+        val live = valid.liveAcrossInjection(copyAt)
+        for (local in (0 until minOf(self, 16)).filter { it !in live }) {
+            val rehearsal = MutableMethod(ImmutableMethod.of(valid))
+            rehearsal.addInstructionsAtControlFlowLabel(copyAt, copyThis(local, self))
+            val after = ControlFlow.of(rehearsal)
+            if (after.writesReaching(yes + 1, local) == setOf(copyAt) && after.writesReaching(copyAt, self) == setOf(-1)) {
+                return ReplyCheck(valid, yes, local, copyAt)
+            }
+        }
+    }
+    controlShape(false, "the reply header's check writes over this before its yes, with no free register to carry it there")
+    error("unreachable")
 }
 
 /**

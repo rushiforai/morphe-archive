@@ -8,11 +8,14 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_INT
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_INT_GET
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.ControlFlow
@@ -40,7 +43,7 @@ import app.morphe.util.names.tgMutableClassDefBy
 internal fun queueRunnables(build: File, queue: ClassDef): Collection<ClassDef> {
     val runners = queue.methods.flatMap { it.implementation?.instructions?.toList() ?: emptyList() }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-        .filter { it.name == "run" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.definingClass.startsWith("Lorg/telegram/messenger/") }
+        .filter { it.name == "run" && it.parameterTypes.isEmpty() && it.returnType == "V" && it.definingClass.inTelegramPackage("Lorg/telegram/messenger/") }
         .map { it.definingClass }.toSet() - queue.type
     return FixtureDex.classes(build, runners).values.map(ImmutableClassDef::of)
 }
@@ -110,7 +113,11 @@ class DownloadManagerFixtureTest {
             val body = count.controlBody()
             val countFlow = ControlFlow.of(count)
             val hook = body.indexOf(countAfter[limit])
-            assertEquals("$name: the large way jumps to the limit hook", 1, body.indices.count { isGoto(body[it]) && hook in countFlow.normal[it] })
+            // Both ways ask their holder with the one get() the hook follows: the small way jumps to it.
+            assertEquals(name, CONFIG_INT_GET, body[hook - 2].controlRef())
+            assertEquals(name, Opcode.MOVE_RESULT, body[hook - 1].opcode)
+            assertEquals(name, body[hook - 1].namedRegisters(), body[hook].namedRegisters())
+            assertEquals("$name: the small way jumps to the shared get()", 1, body.indices.count { isGoto(body[it]) && hook - 2 in countFlow.normal[it] })
             assertEquals(1L, context.flag("downloadManager"))
         }
     }
@@ -126,7 +133,7 @@ class DownloadManagerFixtureTest {
             "the queue's limit is no longer read once for each queue" to { context ->
                 val method = context.queueCounters(context.tgMutableClassDefBy(queue)).single()
                 val body = method.controlBody()
-                method.replaceInstruction(body.indices.first { body[it].controlRef()?.endsWith("->smallQueueMaxActiveOperations:I") == true }, "nop")
+                method.replaceInstruction(body.indices.first { body[it].controlRef()?.endsWith("->smallQueueMaxActiveOperations:$CONFIG_INT") == true }, "nop")
             },
         )
         for ((why, change) in shapes) {

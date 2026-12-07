@@ -1,3 +1,30 @@
+## [0.0.11](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.10...v0.0.11) (2026-12-07)
+
+### ✨ New Features
+
+* **Discord - Unified Settings Header & Hub Favorites:** Added a sticky control header across all configurable patch pages with a live ON/OFF toggle, Safe / Client-Only / Account Risk tags, 1-tap Pin to Hub, 1-tap Reset to Defaults, scope notes, and live language updates, plus Pinned Favorites, Recently Used chips, and colored Health status on Bettercord Hub
+* **Discord - Chat & channel exporter (`chatExport`):** Added full chat history export (up to 5,000 messages with rate-limit pacing) and custom date-range filters (`YYYY-MM-DD` plus 24h / 7d / 30d presets) (`#20`, thanks `@masterwukong` for the feature request)
+* **Discord - Gallery image pickers & default patches:** Added device photo picking for both **Custom Rich Presence** (`#18`) and **Custom Wallpapers** (`.png`/`.jpg`/`.webp`/`.gif` + clipboard URL paste), included `customWallpaper` and `customAddons` in Morphe Manager defaults (kept **OFF by default** inside Bettercord, `#16`, thanks `@gaiseric56`), and added honest per-patch scope notes
+
+### 🐛 Bug Fixes
+
+* **Discord - Animation speed & smoothness (`smoothAnimations`):** Fixed animation speed scaling on Discord `355.10` (`#13`, thanks `@NMBlanco` for the bug report) across side panels, Home Drawer swipe, Action Sheets, bottom tabs, Voice Panel/PIP, native overlay modals, CSS transitions, RN Animated, and screen transitions (`0x` Instant through `1.5x` Relaxed; known issue: ghosting artifacts can still occur on non-`1x` presets)
+* **Discord - Auto Quest Completer (`quests`):** Fixed automatic logouts on older/primary accounts (`#22`, thanks `@ipratikbhoir` for the bug report & logs, and `@Wolfkid200444` & `@dxckie-cell` for the `Questify+` WebView runner reference) by removing desktop spoofing from mobile video quests, adding an isolated Web Quest Runner for desktop/activity quests, and adding 1-tap Accept All / Claim All / Restore Skipped actions
+* **Discord - Custom Rich Presence images (`customRPC`):** Fixed Custom RPC images showing `?` on Android (`#18`, thanks `@CreeperboytriGM` for the bug report and `@ilickft` for the asset-key advice) by resolving Discord CDN attachments and external asset URLs properly, and fixed gallery image upload failures using native Android multipart uploads with `pomf2.lain.la` and `catbox.moe` fallback
+* **Discord - Hide blocked messages (`hideBlocked`):** Fixed blocked and ignored users' messages still showing up when many features are enabled at once (`#21`, thanks `@pohir88-lang` for the bug report)
+* **Discord - User local timezones & nicknames (`userTimezones`, `localNicknames`):** Fixed saved timezones and local nicknames not showing up next to usernames in chat on `355.10` (`#23`, thanks `@Nebroc351` for the bug report) by rendering them directly inside `RowGenerator` (`#9159`) for both messages and reply headers
+* **Discord - Features list & Hub routes:** Fixed a crash when opening **Features & Patches**, fixed the **About & Troubleshooting** Hub shortcut, and fixed 5 broken icons
+* **Discord - Broken patch & Kotlin crash fixes:** Fixed **Prevent AFK voice disconnect**, fixed multi-sentence truncation and fallback in **Translate outgoing messages**, fixed double confirmation dialogs in **Confirm leaving group DMs**, fixed video/stream detection in **Keep screen awake**, fixed voice/delete/double-count tracking in **Discord Achievements**, fixed **Detailed message reactors** loading & Burst Super Reactions, fixed **Show all typing users**, **Clean username display** & nameplate flair stripping, **Voice volume boost** in-call sliders, **Confirm before calling** Skip mode, and live keystroke updates in **Composer character counter** on `355.10`, and removed unsafe null-assertion crash risks across native Android media, audio, font, emoji, and Monet extensions
+
+### 🔧 Improvements
+
+* **Discord - Patch QoL & UI upgrades:** Upgraded **Bypass slowmode** with sequential FIFO queueing, upgraded **Invite link inspector** with authenticated invite lookups and a full info sheet, added channel/DM search & favorites to **Quote & forward anywhere**, removed the 25-emoji limit in **Browse & save server emojis** with search & Copy URL, resolved real channel names in **Persistent unsent drafts** and **Unread & mentions inbox**, added member search & bulk ID copy in **Role info**, added Snooze & zero-idle timers to **Message reminders**, made all 123 **Badge Completer** games searchable, blocked 12 more Nitro/Shop/Orbs/Sticker upsells in **Hide Nitro upsells**, expanded **Clean tracking links** (Threads, Instagram, Spotify, Amazon, TikTok), and expanded cache & `/telemetry` blocking in **Performance & Speed**
+* **Discord - Contributors & thanks:** Thanks to `@ipratikbhoir` (`#22` bug report & logs), `@Wolfkid200444` & `@dxckie-cell` (`Questify+` reference), `@CreeperboytriGM` & `@ilickft` (`#18` bug report & advice), `@pohir88-lang` (`#21` bug report), `@Nebroc351` (`#23` bug report), `@NMBlanco` (`#13` bug report), `@masterwukong` (`#20` feature request), `@gaiseric56` (`#16` feature request), and `@edentenza` (`#17` One UI 6.1 bug report & workaround)
+
+### ⚡ Performance Improvements
+
+* **Discord - Smooth scrolling, startup & battery:** Cached chat timezone formatters, batched telemetry updates, tightened chat scroll memory overhead, added `0.25x` & `1.5x` animation speed presets, and stopped background reminder polling timers whenever no reminders are pending
+
 ## [0.0.10](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.9...v0.0.10) (2026-12-03)
 
 ### ✨ New Features

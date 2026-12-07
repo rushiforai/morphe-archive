@@ -23,6 +23,7 @@ import io.github.sabopura.violatv.targets.inTwitch
 import io.github.sabopura.violatv.targets.DROPS_CLAIM
 import io.github.sabopura.violatv.targets.POINTS_MODEL
 import io.github.sabopura.violatv.targets.descriptor
+import io.github.sabopura.violatv.targets.claimStates
 import io.github.sabopura.violatv.targets.dropsNotice
 import io.github.sabopura.violatv.targets.find
 import io.github.sabopura.violatv.targets.pointsUpdate
@@ -68,21 +69,13 @@ val rewardsPatch = bytecodePatch(name = Group.REWARDS.patchName, description = G
         }
         applyFeature(Registry.drops) {
             // The notice's lambda shows a claimable Drop by pushing a state that holds it (new state(DropsClaim),
-            // then the presenter's u2, past R8's null checks); its taps arrive as events, and the claim tap is the event that holds the
+            // then RxPresenter's push of a new PresenterState, u2 on 32.2.0 and v2 on 32.1.0); its taps arrive as events, and the claim tap is the event that holds the
             // Drop and leads to its instance ID. ViolaTV hands the presenter that claim event, as a tap does.
             val notice = find(dropsNotice)
             val code = notice.method.implementation!!.instructions.toList()
-            val push = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                .filter { it.name == "u2" && it.returnType == "V" && it.parameterTypes.size == 1 }.map { it.descriptor() }.distinct()
-                .singleOrNull() ?: throw PatchException("the Drops notice pushes its states in more than one way")
+            val states = claimStates(code).map { (type, call) -> type to call.descriptor() }.distinct()
+            val (claimable, push) = states.singleOrNull() ?: throw PatchException("the Drops notice shows a claimable Drop in ${states.size} ways")
             fun holdsClaim(type: String) = classDefBy(type).methods.any { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(DROPS_CLAIM) }
-            val claimable = code.indices.firstNotNullOfOrNull { i ->
-                val made = (code[i].takeIf { it.opcode == Opcode.NEW_INSTANCE } as? ReferenceInstruction)?.reference as? TypeReference
-                made?.type?.takeIf { type -> holdsClaim(type) &&
-                    code.drop(i + 1).firstNotNullOfOrNull {
-                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { m -> m.name != "<init>" && m.name != "getClass" }
-                    }?.descriptor() == push }
-            } ?: throw PatchException("the Drops notice shows no claimable Drop")
             val reads = code.withIndex().filter { (_, it) -> it.opcode == Opcode.IGET_OBJECT &&
                 ((it as ReferenceInstruction).reference as FieldReference).type == DROPS_CLAIM }
             val tap = reads.firstOrNull { (i, it) ->

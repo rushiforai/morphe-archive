@@ -1,0 +1,3218 @@
+{
+"10003": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FlagIcon.tsx",
+"to": 11328,
+"what": "FlagIcon"
+},
+"10010": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BackspaceIcon.tsx",
+"to": 11335,
+"what": "BackspaceIcon"
+},
+"10031": {
+"confidence": "superset",
+"path": "modules/messages/native/MessageImpressionAnalyticsHelpers.tsx",
+"to": 11886,
+"what": "MessageImpressionAnalyticsHelpers"
+},
+"10105": {
+"confidence": "superset",
+"path": "modules/messages/native/snowflake/MessageDataSnowflakeUtils.tsx",
+"to": 12465,
+"what": "MessageDataSnowflakeUtils"
+},
+"10107": {
+"confidence": "exact",
+"path": "modules/messages/native/long_press/LongPressMessageActionSheet.tsx",
+"to": 12633,
+"what": "LongPressMessageActionSheet"
+},
+"10117": {
+"confidence": "superset",
+"path": "modules/messages/native/long_press/LongPressMessageActionSheetUtils.tsx",
+"to": 12641,
+"what": "LongPressMessageActionSheetUtils"
+},
+"10119": {
+"confidence": "superset",
+"path": "modules/replies/PendingReplyActionCreators.tsx",
+"to": 12643,
+"what": "PendingReplyActionCreators"
+},
+"10124": {
+"confidence": "exact",
+"path": "modules/forums/native/composer/ForumComposer.tsx",
+"to": 11156,
+"what": "ForumComposer"
+},
+"10131": {
+"confidence": "exact",
+"path": "modules/foreground_service/mobile/ForegroundServiceManager.android.tsx",
+"to": 8857,
+"what": "ForegroundServiceManager"
+},
+"10135": {
+"confidence": "exact",
+"path": "lib/uploader/native/getPreCompressionFileSize.tsx",
+"to": 9025,
+"what": "getPreCompressionFileSize"
+},
+"10152": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PencilIcon.tsx",
+"to": 10901,
+"what": "PencilIcon"
+},
+"10164": {
+"confidence": "superset",
+"path": "actions/GIFPickerActionCreators.tsx",
+"to": 11339,
+"what": "GIFPickerActionCreators"
+},
+"10165": {
+"confidence": "exact",
+"path": "modules/gif_picker/GifProvider.tsx",
+"to": 11340,
+"what": "GifProvider"
+},
+"10180": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/GifIcon.tsx",
+"to": 10728,
+"what": "GifIcon"
+},
+"10187": {
+"confidence": "superset",
+"path": "modules/stickers/StickersActionCreators.tsx",
+"to": 11358,
+"what": "StickersActionCreators"
+},
+"10207": {
+"confidence": "exact",
+"path": "modules/stickers/native/StickerDetailActionSheet.tsx",
+"to": 11375,
+"what": "StickerDetailActionSheet"
+},
+"10210": {
+"confidence": "exact",
+"path": "modules/premium/components/native/NitroUpsellButton.tsx",
+"to": 10074,
+"what": "NitroUpsellButton"
+},
+"10444": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/IdIcon.tsx",
+"to": 11629,
+"what": "IdIcon"
+},
+"10453": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PollsIcon.tsx",
+"to": 11638,
+"what": "PollsIcon"
+},
+"10455": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/AttachmentIcon.tsx",
+"to": 11048,
+"what": "AttachmentIcon"
+},
+"10459": {
+"confidence": "exact",
+"path": "modules/media_keyboard/native/components/MediaKeyboardBottomSheetActions.tsx",
+"to": 11642,
+"what": "MediaKeyboardBottomSheetActions"
+},
+"10603": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ClydeIcon.tsx",
+"to": 11739,
+"what": "ClydeIcon"
+},
+"10659": {
+"confidence": "superset",
+"path": "modules/main_tabs_v2/native/shared_components/user_list/UserRow.tsx",
+"to": 10581,
+"what": "UserRow"
+},
+"10679": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/MusicIcon.tsx",
+"to": 10856,
+"what": "MusicIcon"
+},
+"10689": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/XLargeIcon.tsx",
+"to": 10866,
+"what": "XLargeIcon"
+},
+"10691": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CrownIcon.tsx",
+"to": 10868,
+"what": "CrownIcon"
+},
+"10724": {
+"confidence": "exact",
+"path": "modules/channel/native/ChannelLongPressActionSheet.tsx",
+"to": 10895,
+"what": "ChannelLongPressActionSheet"
+},
+"10781": {
+"confidence": "exact",
+"path": "modules/oauth2/native/OAuth2AuthorizeModal.tsx",
+"to": 7399,
+"what": "OAuth2AuthorizeModal"
+},
+"10785": {
+"confidence": "exact",
+"path": "lib/pushnotification/PushNotification.tsx",
+"to": 12922,
+"what": "PushNotification"
+},
+"10850": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UserCircleIcon.tsx",
+"to": 10898,
+"what": "UserCircleIcon"
+},
+"10856": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ArrowSmallRightIcon.tsx",
+"to": 10920,
+"what": "ArrowSmallRightIcon"
+},
+"10873": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PlusLargeIcon.tsx",
+"to": 10941,
+"what": "PlusLargeIcon"
+},
+"10893": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PinIcon.tsx",
+"to": 10539,
+"what": "PinIcon"
+},
+"10902": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChatMarkUnreadIcon.tsx",
+"to": 10990,
+"what": "ChatMarkUnreadIcon"
+},
+"10906": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BellSlashIcon.tsx",
+"to": 10994,
+"what": "BellSlashIcon"
+},
+"10944": {
+"confidence": "exact",
+"path": "modules/chat/native/ChatViewWrapper.tsx",
+"to": 12004,
+"what": "ChatViewWrapper"
+},
+"10948": {
+"confidence": "superset",
+"path": "modules/safe_area/useSafeAreaInsetsSharedValue.native.tsx",
+"to": 12012,
+"what": "useSafeAreaInsetsSharedValue"
+},
+"1097": {
+"confidence": "superset",
+"path": "modules/user_settings/UserSettingsConstants.tsx",
+"to": 1082,
+"what": "UserSettingsConstants"
+},
+"10985": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ShieldIcon.tsx",
+"to": 11224,
+"what": "ShieldIcon"
+},
+"10992": {
+"confidence": "exact",
+"path": "modules/relationships/native/BlockConfirmationActionSheet.tsx",
+"to": 12055,
+"what": "BlockConfirmationActionSheet"
+},
+"10993": {
+"confidence": "exact",
+"path": "modules/relationships/native/IgnoreConfirmationActionSheet.tsx",
+"to": 12056,
+"what": "IgnoreConfirmationActionSheet"
+},
+"11032": {
+"confidence": "exact",
+"path": "modules/action_sheet/native/components/LongPressForumPostActionSheet.tsx",
+"to": 11148,
+"what": "LongPressForumPostActionSheet"
+},
+"11048": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ArrowLargeUpIcon.tsx",
+"to": 12356,
+"what": "ArrowLargeUpIcon"
+},
+"11057": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/XSmallBoldIcon.tsx",
+"to": 12365,
+"what": "XSmallBoldIcon"
+},
+"11090": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileCustomStatusBubble.tsx",
+"to": 9531,
+"what": "UserProfileCustomStatusBubble"
+},
+"11110": {
+"confidence": "superset",
+"path": "modules/user_profile/native/UserProfilePrimaryInfo.tsx",
+"to": 15469,
+"what": "UserProfileHeaderName"
+},
+"11111": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChevronSmallDownIcon.tsx",
+"to": 10560,
+"what": "ChevronSmallDownIcon"
+},
+"1113": {
+"confidence": "superset",
+"path": "../discord_common/js/shared/lib/TokenManager.tsx",
+"to": 1098,
+"what": "TokenManager"
+},
+"1114": {
+"confidence": "superset",
+"path": "modules/routing/router_utils.tsx",
+"to": 1099,
+"what": "NavigationUtils"
+},
+"11191": {
+"confidence": "missing_exports",
+"path": "modules/user_profile/native/UserProfileAboutMeCard.tsx",
+"to": 15480,
+"what": "UserProfileAboutMeCard"
+},
+"11192": {
+"confidence": "exact",
+"path": "modules/profile_customization/native/BioText.tsx",
+"to": 15481,
+"what": "UserProfileBio"
+},
+"11198": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/SlashBoxIcon.tsx",
+"to": 12578,
+"what": "SlashBoxIcon"
+},
+"11226": {
+"confidence": "exact",
+"path": "stores/LocalActivityStore.tsx",
+"to": 7317,
+"what": "LocalActivityStore"
+},
+"11240": {
+"confidence": "superset",
+"path": "modules/settings/native/renderer/SettingBuilders.tsx",
+"to": 12408,
+"what": "createSettingsList"
+},
+"11269": {
+"confidence": "exact",
+"path": "modules/messages/native/MessagesHandlers.tsx",
+"to": 12461,
+"what": "MessagesHandlers"
+},
+"11319": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/shared_components/user_list/useMemberListAction.tsx",
+"to": 12530,
+"what": "useMemberListAction"
+},
+"11333": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChatPlusIcon.tsx",
+"to": 12552,
+"what": "ChatPlusIcon"
+},
+"11338": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TimerIcon.tsx",
+"to": 12557,
+"what": "TimerIcon"
+},
+"11359": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/VideoIcon.tsx",
+"to": 11046,
+"what": "VideoIcon"
+},
+"11370": {
+"confidence": "exact",
+"path": "modules/replies/native/replyToMessage.tsx",
+"to": 12654,
+"what": "replyToMessage"
+},
+"11371": {
+"confidence": "exact",
+"path": "modules/messages/canEditMessage.tsx",
+"to": 12686,
+"what": "canEditMessage"
+},
+"11374": {
+"confidence": "superset",
+"path": "modules/spotify/SpotifyUtils.tsx",
+"to": 7311,
+"what": "SpotifyUtils"
+},
+"11557": {
+"confidence": "exact",
+"path": "modules/sound_playback/SoundUtils.tsx",
+"to": 11033,
+"what": "SoundUtils"
+},
+"11569": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/DoorExitIcon.tsx",
+"to": 12295,
+"what": "DoorExitIcon"
+},
+"11590": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/HandRequestSpeakIcon.tsx",
+"to": 11952,
+"what": "HandRequestSpeakIcon"
+},
+"11626": {
+"confidence": "exact",
+"path": "modules/go_live/native/MobileGoLiveActionSheet.tsx",
+"to": 12984,
+"what": "MobileGoLiveActionSheet"
+},
+"11627": {
+"confidence": "exact",
+"path": "modules/go_live/utils/getStreamSettingsForPreset.tsx",
+"to": 12985,
+"what": "getStreamSettingsForPreset"
+},
+"11628": {
+"confidence": "exact",
+"path": "modules/go_live/utils/canStreamWithSettings.tsx",
+"to": 12986,
+"what": "canStreamWithSettings"
+},
+"11630": {
+"confidence": "exact",
+"path": "modules/go_live/utils/canUseStreamSetting.tsx",
+"to": 12988,
+"what": "canUseStreamSetting"
+},
+"11632": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/SpeedometerIcon.tsx",
+"to": 12990,
+"what": "SpeedometerIcon"
+},
+"11634": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ImageSparkleIcon.tsx",
+"to": 12992,
+"what": "ImageSparkleIcon"
+},
+"1164": {
+"confidence": "exact",
+"path": "../discord_common/js/packages/rtn-codegen/js/NativeFileModule.tsx",
+"to": 1149,
+"what": "NativeFileModule"
+},
+"11677": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/MicrophoneIcon.tsx",
+"to": 13050,
+"what": "MicrophoneIcon"
+},
+"11762": {
+"confidence": "exact",
+"path": "design/components/ThemeContextProvider/native/RootThemeContextProvider.native.tsx",
+"to": 13114,
+"what": "RootThemeContextProvider"
+},
+"11812": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChatShieldIcon.tsx",
+"to": 13991,
+"what": "ChatShieldIcon"
+},
+"11821": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/RefreshIcon.tsx",
+"to": 13310,
+"what": "RefreshIcon"
+},
+"11823": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/RetryIcon.tsx",
+"to": 11095,
+"what": "RetryIcon"
+},
+"11825": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FileUpIcon.tsx",
+"to": 13319,
+"what": "FileUpIcon"
+},
+"11847": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ImagePlusIcon.tsx",
+"to": 13188,
+"what": "ImagePlusIcon"
+},
+"11863": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FileIcon.tsx",
+"to": 11073,
+"what": "FileIcon"
+},
+"11873": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UserIcon.tsx",
+"to": 10553,
+"what": "UserIcon"
+},
+"11885": {
+"confidence": "superset",
+"path": "design/components/Tabs/native/Tabs.native.tsx",
+"to": 13264,
+"what": "Tabs"
+},
+"11886": {
+"confidence": "exact",
+"path": "design/components/Tabs/native/TabItem.native.tsx",
+"to": 13265,
+"what": "TabItem"
+},
+"11937": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/SparklesIcon.tsx",
+"to": 13355,
+"what": "SparklesIcon"
+},
+"1205": {
+"confidence": "superset",
+"path": "design/void/Button/native/Button.tsx",
+"to": 1190,
+"what": "ButtonColors"
+},
+"1207": {
+"confidence": "exact",
+"path": "modules/user_settings/ThemeStore.tsx",
+"to": 1192,
+"what": "ThemeStore"
+},
+"12095": {
+"confidence": "superset",
+"path": "modules/channel_list_v2/native/RedesignChannelListConstants.tsx",
+"to": 6050,
+"what": "RedesignChannelListConstants"
+},
+"1211": {
+"confidence": "superset",
+"path": "../discord_common/js/packages/protos/discord_protos/discord_users/v1/preloaded_user_settings.tsx",
+"to": 1196,
+"what": "ClientThemeSettings proto"
+},
+"12163": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ShopIcon.tsx",
+"to": 10565,
+"what": "ShopIcon"
+},
+"12177": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ArrowsUpDownIcon.tsx",
+"to": 12100,
+"what": "ArrowsUpDownIcon"
+},
+"12201": {
+"confidence": "exact",
+"path": "modules/chat_input/native/accessories/ChatInputExpressionButton.tsx",
+"to": 13511,
+"what": "ChatInputExpressionButton"
+},
+"12294": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UndoIcon.tsx",
+"to": 13271,
+"what": "UndoIcon"
+},
+"12331": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BugIcon.tsx",
+"to": 13324,
+"what": "BugIcon"
+},
+"12377": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/MagicWandIcon.tsx",
+"to": 10528,
+"what": "MagicWandIcon"
+},
+"1242": {
+"confidence": "superset",
+"path": "../discord_common/js/packages/protos/google/protobuf/wrappers.tsx",
+"to": 1227,
+"what": "Protobuf wrappers"
+},
+"12495": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ArrowAngleLeftUpIcon.tsx",
+"to": 12674,
+"what": "ArrowAngleLeftUpIcon"
+},
+"12554": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ImagesIcon.tsx",
+"to": 10735,
+"what": "ImagesIcon"
+},
+"12559": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FiltersHorizontalIcon.tsx",
+"to": 13803,
+"what": "FiltersHorizontalIcon"
+},
+"12565": {
+"confidence": "exact",
+"path": "modules/chat_input/native/ChatInputNativeComponent.tsx",
+"to": 13808,
+"what": "ChatInputNativeComponent"
+},
+"12566": {
+"confidence": "superset",
+"path": "modules/chat_input/native/useChatInputMaxHeight.tsx",
+"to": 13809,
+"what": "useChatInputMaxHeight"
+},
+"1260": {
+"confidence": "exact",
+"path": "modules/telemetry_ring/native/TelemetryRingLifecycle.tsx",
+"to": 1245,
+"what": "TelemetryRingLifecycle"
+},
+"1268": {
+"confidence": "superset",
+"path": "modules/app_analytics/ImpressionStore.tsx",
+"to": 1257,
+"what": "ImpressionStore"
+},
+"12854": {
+"confidence": "superset",
+"path": "modules/voice_messages/VoiceMessageAnalytics.tsx",
+"to": 14178,
+"what": "VoiceMessageAnalytics"
+},
+"12916": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PhoneIcon.tsx",
+"to": 14230,
+"what": "PhoneIcon"
+},
+"12918": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/GiftIcon.tsx",
+"to": 11817,
+"what": "GiftIcon"
+},
+"12945": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ArrowAngleRightUpIcon.tsx",
+"to": 10268,
+"what": "ArrowAngleRightUpIcon"
+},
+"1297": {
+"confidence": "superset",
+"path": "../discord_common/js/packages/http-utils/HTTPUtils.tsx",
+"to": 1285,
+"what": "HTTPUtils"
+},
+"13081": {
+"confidence": "exact",
+"path": "modules/messages/native/createChannelStream.tsx",
+"to": 14561,
+"what": "createChannelStream"
+},
+"13090": {
+"confidence": "exact",
+"path": "modules/chat_input/native/ChatInput.tsx",
+"to": 14570,
+"what": "ChatInput"
+},
+"13092": {
+"confidence": "superset",
+"path": "modules/voice_messages/native/VoiceMessagesUIStore.tsx",
+"to": 14572,
+"what": "VoiceMessagesUIStore"
+},
+"13093": {
+"confidence": "superset",
+"path": "modules/voice_messages/VoiceMessageConstants.tsx",
+"to": 14573,
+"what": "VoiceMessageConstants"
+},
+"13097": {
+"confidence": "exact",
+"path": "modules/chat/useTypingUsersIds.tsx",
+"to": 14578,
+"what": "useTypingUserIds"
+},
+"13098": {
+"confidence": "superset",
+"path": "modules/custom_typing_indicator/CustomTypingIndicatorExperiment.tsx",
+"to": 14579,
+"what": "CustomTypingIndicatorExperiment"
+},
+"13099": {
+"confidence": "exact",
+"path": "modules/chat/useTypingText.tsx",
+"to": 14580,
+"what": "useTypingText"
+},
+"13121": {
+"confidence": "exact",
+"path": "actions/TypingActionCreators.tsx",
+"to": 14603,
+"what": "TypingActionCreators"
+},
+"13159": {
+"confidence": "exact",
+"path": "modules/chat_input/native/useChatInputHeightWorklet.native.tsx",
+"to": 14641,
+"what": "useChatInputHeightWorklet"
+},
+"13164": {
+"confidence": "exact",
+"path": "modules/chat_input/native/action_buttons/ChatInputActions.tsx",
+"to": 14646,
+"what": "ChatInputSendAndGiftButton"
+},
+"13167": {
+"confidence": "exact",
+"path": "modules/media_keyboard/native/MediaKeyboardButtonIcon.tsx",
+"to": 14649,
+"what": "MediaKeyboardButtonIcon"
+},
+"13169": {
+"confidence": "exact",
+"path": "modules/chat_input/native/action_buttons/ChatInputActionButtonApps.tsx",
+"to": 14650,
+"what": "ChatInputActionButtonApps"
+},
+"13173": {
+"confidence": "exact",
+"path": "modules/chat_input/native/action_buttons/ChatInputActionButtonGiftOrThread.tsx",
+"to": 14654,
+"what": "ChatInputActionButtonGiftOrThread"
+},
+"13180": {
+"confidence": "superset",
+"path": "modules/chat_input/native/accessories/ChatInputSendButton.tsx",
+"to": 14662,
+"what": "ChatInputSendButton"
+},
+"13181": {
+"confidence": "exact",
+"path": "modules/voice_messages/native/components/VoiceMessageButton.tsx",
+"to": 14663,
+"what": "VoiceMessageButton"
+},
+"13182": {
+"confidence": "superset",
+"path": "modules/voice_messages/native/VoiceMessageUtils.tsx",
+"to": 14664,
+"what": "VoiceMessageUtils"
+},
+"13192": {
+"confidence": "exact",
+"path": "components_native/chat/JumpToPresentButton.tsx",
+"to": 14675,
+"what": "JumpToPresentButton"
+},
+"13193": {
+"confidence": "exact",
+"path": "modules/chat_input/native/ChatFloatingNavButton.tsx",
+"to": 14676,
+"what": "JumpToPresentPill"
+},
+"13207": {
+"confidence": "exact",
+"path": "modules/double_tap_to_react/native/DoubleTapToReactChatInputBanner.tsx",
+"to": 14689,
+"what": "DoubleTapToReactChatInputBanner"
+},
+"13214": {
+"confidence": "exact",
+"path": "modules/channel_list_v2/native/components/GuildSearchAndInvite.tsx",
+"to": 14696,
+"what": "GuildSearchAndInvite"
+},
+"13272": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TiktokNeutralIcon.tsx",
+"to": 14759,
+"what": "TiktokNeutralIcon"
+},
+"13345": {
+"confidence": "superset",
+"path": "actions/native/PushNotificationActionCreators.tsx",
+"to": 14830,
+"what": "PushNotificationActionCreators"
+},
+"13346": {
+"confidence": "superset",
+"path": "modules/multi_account/MultiAccountStore.tsx",
+"to": 14831,
+"what": "MultiAccountStore"
+},
+"13348": {
+"confidence": "exact",
+"path": "modules/user/isStaffFromRawUser.tsx",
+"to": 14833,
+"what": "isStaffFromRawUser"
+},
+"13350": {
+"confidence": "superset",
+"path": "modules/multi_account/MultiAccountActionCreators.tsx",
+"to": 14835,
+"what": "MultiAccountActionCreators"
+},
+"13362": {
+"confidence": "exact",
+"path": "modules/chat_input/native/action_buttons/ChatInputRightActions.tsx",
+"to": 14849,
+"what": "ChatInputGiftButton"
+},
+"13393": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChatWarningIcon.tsx",
+"to": 14885,
+"what": "ChatWarningIcon"
+},
+"13421": {
+"confidence": "exact",
+"path": "components_native/chat/ChatBeginningRow.tsx",
+"to": 14901,
+"what": "ChatBeginningRow"
+},
+"13482": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/SoundboardIcon.tsx",
+"to": 10726,
+"what": "SoundboardIcon"
+},
+"13484": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/HeadphonesIcon.tsx",
+"to": 10729,
+"what": "HeadphonesIcon"
+},
+"13487": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/StickerIcon.tsx",
+"to": 10737,
+"what": "StickerIcon"
+},
+"13538": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BoostTier1Icon.tsx",
+"to": 10793,
+"what": "BoostTier1Icon"
+},
+"13577": {
+"confidence": "superset",
+"path": "modules/user_profile/native/UserProfileAlertUtils.tsx",
+"to": 12123,
+"what": "UserProfileAlertUtils"
+},
+"1362": {
+"confidence": "missing_exports",
+"path": "../discord_common/js/packages/analytics-utils/getSuperProperties.tsx",
+"to": 1350,
+"what": "SuperProperties"
+},
+"13693": {
+"confidence": "exact",
+"path": "modules/accept_invite/native/InviteDetails.tsx",
+"to": 15081,
+"what": "InviteDetails"
+},
+"13782": {
+"confidence": "superset",
+"path": "modules/notifications/NotificationTextUtils.tsx",
+"to": 11018,
+"what": "NotificationTextUtils"
+},
+"13794": {
+"confidence": "exact",
+"path": "modules/notifications/native/playInAppMessageSound.tsx",
+"to": 11031,
+"what": "playInAppMessageSound"
+},
+"13802": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/WaveformIcon.tsx",
+"to": 11071,
+"what": "WaveformIcon"
+},
+"13846": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BookmarkIcon.tsx",
+"to": 11917,
+"what": "BookmarkIcon"
+},
+"13855": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BellZIcon.tsx",
+"to": 11928,
+"what": "BellZIcon"
+},
+"13872": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ThemeDarkIcon.tsx",
+"to": 11945,
+"what": "ThemeDarkIcon"
+},
+"1392": {
+"confidence": "superset",
+"path": "stores/UserStore.tsx",
+"to": 1388,
+"what": "UserStore"
+},
+"14006": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PencilSparkleIcon.tsx",
+"to": 11855,
+"what": "PencilSparkleIcon"
+},
+"14008": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/KeyboardIcon.tsx",
+"to": 11858,
+"what": "KeyboardIcon"
+},
+"14020": {
+"confidence": "exact",
+"path": "modules/action_sheet/native/components/EmojiRow.tsx",
+"to": 12670,
+"what": "EmojiRow"
+},
+"14023": {
+"confidence": "exact",
+"path": "modules/double_tap_to_react/native/DoubleTapEmojiEditNudge.tsx",
+"to": 12673,
+"what": "DoubleTapEmojiEditNudge"
+},
+"1403": {
+"confidence": "superset",
+"path": "modules/user/UserStoreUtils.tsx",
+"to": 1404,
+"what": "UserStoreUtils.isStaffEnv"
+},
+"14030": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BookmarkOutlineIcon.tsx",
+"to": 12682,
+"what": "BookmarkOutlineIcon"
+},
+"14041": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/channel/header/PrivateChannelButtons.tsx",
+"to": 15635,
+"what": "PrivateChannelButtons"
+},
+"14044": {
+"confidence": "exact",
+"path": "modules/voice_calls/native/ConfirmStartCall.tsx",
+"to": 15638,
+"what": "ConfirmStartCall"
+},
+"14049": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/channel/header/PrivateChannelHeader.tsx",
+"to": 15643,
+"what": "PrivateChannelHeader"
+},
+"14072": {
+"confidence": "exact",
+"path": "modules/scheduled_messages/native/ScheduledMessageEditContentModal.tsx",
+"to": 15662,
+"what": "ScheduledMessageEditContentModal"
+},
+"14089": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChatSmileIcon.tsx",
+"to": 15961,
+"what": "ChatSmileIcon"
+},
+"14098": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/EmbedIcon.tsx",
+"to": 15970,
+"what": "EmbedIcon"
+},
+"14189": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/QuestsIcon.tsx",
+"to": 10562,
+"what": "QuestsIcon"
+},
+"14210": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ShieldLockIcon.tsx",
+"to": 10815,
+"what": "ShieldLockIcon"
+},
+"14237": {
+"confidence": "exact",
+"path": "modules/masked_link/components/native/MaskedLinkModal.tsx",
+"to": 15957,
+"what": "MaskedLinkModal"
+},
+"14248": {
+"confidence": "exact",
+"path": "modules/media_viewer/native/components/overlay/MediaViewerOverlayButtonFavoriteGIF.tsx",
+"to": 15207,
+"what": "MediaViewerHeader"
+},
+"14283": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileOverflowMenu.tsx",
+"to": 15675,
+"what": "UserProfileOverflowMenu"
+},
+"14327": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/NewUserIcon.tsx",
+"to": 15723,
+"what": "NewUserIcon"
+},
+"14344": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileActivityVoiceChannelUsers.tsx",
+"to": 15746,
+"what": "UserProfileActivityVoiceChannelUsers"
+},
+"14350": {
+"confidence": "superset",
+"path": "modules/user_profile/native/UserProfileActivityButtons.tsx",
+"to": 15751,
+"what": "UserProfileActivityButtons"
+},
+"14369": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileNote.tsx",
+"to": 15774,
+"what": "UserProfileNote"
+},
+"14418": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/QuoteIcon.tsx",
+"to": 12116,
+"what": "QuoteIcon"
+},
+"14449": {
+"confidence": "superset",
+"path": "modules/user_profile/native/UserProfileConnections.tsx",
+"to": 15853,
+"what": "UserProfileConnections"
+},
+"14465": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileMutuals.tsx",
+"to": 15872,
+"what": "UserProfileMutuals"
+},
+"1447": {
+"confidence": "exact",
+"path": "../discord_common/js/packages/rtn-codegen/js/NativeMediaManagerModule.tsx",
+"to": 1444,
+"what": "NativeMediaManagerModule"
+},
+"14472": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileContactButtons.tsx",
+"to": 15879,
+"what": "UserProfileContactButtons"
+},
+"14473": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UserClockIcon.tsx",
+"to": 15880,
+"what": "UserClockIcon"
+},
+"14477": {
+"confidence": "exact",
+"path": "modules/user_profile/native/WishlistViewerCoachmark.tsx",
+"to": 15883,
+"what": "WishlistViewerCoachmark"
+},
+"14569": {
+"confidence": "exact",
+"path": "modules/messages/native/renderer/row_data/embeds/coded_links/invite/FriendInvite.tsx",
+"to": 15564,
+"what": "FriendInvite"
+},
+"14867": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BoostTier3Icon.tsx",
+"to": 15400,
+"what": "BoostTier3Icon"
+},
+"14980": {
+"confidence": "superset",
+"path": "modules/gateway/GatewaySocketSingleton.tsx",
+"to": 16119,
+"what": "GatewaySocketSingleton"
+},
+"15015": {
+"confidence": "exact",
+"path": "modules/gateway/PauseGatewaySocket.tsx",
+"to": 16154,
+"what": "PauseGatewaySocket"
+},
+"15022": {
+"confidence": "exact",
+"path": "modules/gateway/LocalVoiceStateManager.tsx",
+"to": 16161,
+"what": "LocalVoiceStateManager"
+},
+"1505": {
+"confidence": "superset",
+"path": "design/components/Navigator/native/useNavigation.native.tsx",
+"to": 1502,
+"what": "useStackNavigation"
+},
+"15055": {
+"confidence": "missing_exports",
+"path": "modules/guilds_bar/GuildMediaStateStore.tsx",
+"to": 16215,
+"what": "GuildMediaStateStore"
+},
+"15096": {
+"confidence": "exact",
+"path": "stores/PrivateChannelReadStateStore.tsx",
+"to": 16258,
+"what": "PrivateChannelReadStateStore"
+},
+"15192": {
+"confidence": "superset",
+"path": "modules/guild_action_sheet/native/components/GuildActionSheetActions.tsx",
+"to": 16350,
+"what": "GuildActionSheetActions"
+},
+"15243": {
+"confidence": "superset",
+"path": "modules/guild/markGuildsAsRead.tsx",
+"to": 16402,
+"what": "markGuildsAsRead"
+},
+"15253": {
+"confidence": "exact",
+"path": "modules/guild_action_sheet/native/components/GuildActionSheetHeader.tsx",
+"to": 16417,
+"what": "GuildActionSheetHeader"
+},
+"15259": {
+"confidence": "exact",
+"path": "modules/guild_action_sheet/native/components/GuildActionSheetTabItems.tsx",
+"to": 16423,
+"what": "GuildActionSheetTabItems"
+},
+"15260": {
+"confidence": "exact",
+"path": "modules/guild_action_sheet/native/components/GuildActionSheetProgress.tsx",
+"to": 16428,
+"what": "GuildActionSheetJoinRequestRow"
+},
+"15263": {
+"confidence": "exact",
+"path": "modules/guild_action_sheet/native/components/GuildActionSheetEmojiSection.tsx",
+"to": 16431,
+"what": "GuildActionSheetEmojiSection"
+},
+"15312": {
+"confidence": "superset",
+"path": "design/components/Slider/native/Slider.native.tsx",
+"to": 15763,
+"what": "Slider"
+},
+"15313": {
+"confidence": "exact",
+"path": "design/components/ContextMenu/native/ContextMenuItem.native.tsx",
+"to": 16479,
+"what": "ContextMenuItem"
+},
+"15315": {
+"confidence": "superset",
+"path": "design/components/ContextMenu/native/ContextMenuPopout.native.tsx",
+"to": 16481,
+"what": "ContextMenuPopout"
+},
+"15401": {
+"confidence": "exact",
+"path": "modules/device/hasPerformanceForKrispFullband.tsx",
+"to": 16569,
+"what": "hasPerformanceForKrispFullband"
+},
+"15440": {
+"confidence": "exact",
+"path": "design/void/Status/native/Status.tsx",
+"to": 16610,
+"what": "Status"
+},
+"15449": {
+"confidence": "exact",
+"path": "design/void/Avatar/native/Avatar.tsx",
+"to": 16619,
+"what": "Avatar"
+},
+"15726": {
+"confidence": "exact",
+"path": "modules/notifications/native/NotificationTokenManager.tsx",
+"to": 16899,
+"what": "NotificationTokenManager"
+},
+"15841": {
+"confidence": "exact",
+"path": "modules/soundboard/getSoundboardSoundURL.tsx",
+"to": 17026,
+"what": "getSoundboardSoundURL"
+},
+"15853": {
+"confidence": "exact",
+"path": "components_native/AppContainer.tsx",
+"to": 17038,
+"what": "AppContainer"
+},
+"15863": {
+"confidence": "exact",
+"path": "modules/settings/native/renderer/SettingHookHarness.tsx",
+"to": 17060,
+"what": "SettingHookHarness"
+},
+"15864": {
+"confidence": "exact",
+"path": "modules/settings/native/renderer/stores/SettingBlocklistStore.tsx",
+"to": 17061,
+"what": "SettingBlocklistStore"
+},
+"15865": {
+"confidence": "exact",
+"path": "modules/user_settings/core/native/SettingsRendererConfig.tsx",
+"to": 17062,
+"what": "SettingRendererConfig"
+},
+"15875": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileUpsellButton.tsx",
+"to": 17072,
+"what": "UserProfileUpsellButton"
+},
+"15876": {
+"confidence": "missing_exports",
+"path": "modules/color_picker/native/showCustomColorPickerActionSheet.tsx",
+"to": 17073,
+"what": "showCustomColorPickerActionSheet"
+},
+"15919": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileUpsellCard.tsx",
+"to": 17116,
+"what": "UserProfileUpsellCard"
+},
+"15975": {
+"confidence": "superset",
+"path": "modules/user_profile/native/UserProfileFloatingUpsell.tsx",
+"to": 17176,
+"what": "UserProfileFloatingUpsell"
+},
+"15976": {
+"confidence": "superset",
+"path": "modules/user_profile/native/UserProfileUpsellCardV2.tsx",
+"to": 17164,
+"what": "UserProfileUpsellCardV2"
+},
+"15990": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfilePremiumTryItOutUpsell.tsx",
+"to": 17187,
+"what": "UserProfilePremiumTryItOutUpsell"
+},
+"15991": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfilePremiumUpsellCard.tsx",
+"to": 17188,
+"what": "UserProfilePremiumUpsellCard"
+},
+"16013": {
+"confidence": "exact",
+"path": "modules/settings/native/renderer/SettingListRenderer.tsx",
+"to": 17216,
+"what": "SettingsList"
+},
+"16015": {
+"confidence": "exact",
+"path": "modules/settings/native/renderer/SettingRenderer.tsx",
+"to": 17218,
+"what": "SettingRenderer"
+},
+"16016": {
+"confidence": "superset",
+"path": "modules/settings/native/renderer/SettingRendererUtils.tsx",
+"to": 17219,
+"what": "SettingScreens"
+},
+"16181": {
+"confidence": "superset",
+"path": "actions/ConsentActionCreators.tsx",
+"to": 17387,
+"what": "ConsentActionCreators"
+},
+"16274": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/LaptopPhoneIcon.tsx",
+"to": 17493,
+"what": "LaptopPhoneIcon"
+},
+"16283": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PuzzlePieceIcon.tsx",
+"to": 19684,
+"what": "PuzzlePieceIcon"
+},
+"16369": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FullscreenEnterIcon.tsx",
+"to": 17581,
+"what": "FullscreenEnterIcon"
+},
+"16416": {
+"confidence": "superset",
+"path": "modules/client_themes/ClientThemesBackgroundActionCreators.tsx",
+"to": 17634,
+"what": "ClientThemesBackgroundActionCreators"
+},
+"16471": {
+"confidence": "superset",
+"path": "modules/quests/native/QuestHooks.native.tsx",
+"to": 17695,
+"what": "useMobileQuestDock"
+},
+"16478": {
+"confidence": "superset",
+"path": "modules/main_tabs_v2/native/you_bar/YouBarConstants.tsx",
+"to": 17703,
+"what": "YouBarConstants"
+},
+"16558": {
+"confidence": "superset",
+"path": "modules/quests/native/QuestDock/QuestDock.tsx",
+"to": 17786,
+"what": "QuestDock"
+},
+"16653": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PaintPaletteIcon.tsx",
+"to": 17885,
+"what": "PaintPaletteIcon"
+},
+"16659": {
+"confidence": "exact",
+"path": "modules/user_settings/appearance/native/SettingsAppearanceThemePickerScreen.tsx",
+"to": 17891,
+"what": "Theme picker"
+},
+"16705": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CircleMinusIcon.tsx",
+"to": 17937,
+"what": "CircleMinusIcon"
+},
+"16743": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/EyeDropperIcon.tsx",
+"to": 17976,
+"what": "EyeDropperIcon"
+},
+"16809": {
+"confidence": "exact",
+"path": "modules/user_settings/defs/native/AutoplayGifSetting.tsx",
+"to": 18045,
+"what": "AutoplayGifSetting"
+},
+"16810": {
+"confidence": "exact",
+"path": "modules/user_settings/defs/native/AnimateEmojiSetting.tsx",
+"to": 18046,
+"what": "AnimateEmojiSetting"
+},
+"16918": {
+"confidence": "exact",
+"path": "modules/user_settings/app_icon/native/UserSettingsAppIcons.tsx",
+"to": 18161,
+"what": "UserSettingsAppIcons"
+},
+"16919": {
+"confidence": "exact",
+"path": "modules/app_icons/native/AppIconRows.tsx",
+"to": 18162,
+"what": "AppIconRows"
+},
+"16924": {
+"confidence": "exact",
+"path": "modules/user_settings/defs/native/DeveloperModeSetting.tsx",
+"to": 18167,
+"what": "DeveloperModeSetting"
+},
+"16955": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/WrenchIcon.tsx",
+"to": 18198,
+"what": "WrenchIcon"
+},
+"16978": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/HashmarkIcon.tsx",
+"to": 18396,
+"what": "HashmarkIcon"
+},
+"16980": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BeakerIcon.tsx",
+"to": 13316,
+"what": "BeakerIcon"
+},
+"17014": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/DoubleCheckmarkIcon.tsx",
+"to": 18253,
+"what": "DoubleCheckmarkIcon"
+},
+"17060": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/LettersIcon.tsx",
+"to": 18299,
+"what": "LettersIcon"
+},
+"17103": {
+"confidence": "superset",
+"path": "modules/virtual_currency/native/BalanceWidgetMenu.tsx",
+"to": 18343,
+"what": "BalanceWidgetMenu"
+},
+"17239": {
+"confidence": "exact",
+"path": "modules/collectibles/native/ShopNitroUpsellBanner.tsx",
+"to": 18492,
+"what": "ShopNitroUpsellBanner"
+},
+"17396": {
+"confidence": "exact",
+"path": "modules/auth/native/components/Auth.tsx",
+"to": 18649,
+"what": "Auth & TrackRegistrationContext"
+},
+"17398": {
+"confidence": "superset",
+"path": "modules/auth/native/RegistrationStepsUtils.tsx",
+"to": 18651,
+"what": "RegistrationStepsUtils"
+},
+"17399": {
+"confidence": "superset",
+"path": "modules/auth/native/RegistrationUIStore.tsx",
+"to": 18652,
+"what": "RegistrationUIStore"
+},
+"17407": {
+"confidence": "superset",
+"path": "modules/auth/native/RegistrationUtils.tsx",
+"to": 18661,
+"what": "RegistrationUtils"
+},
+"17410": {
+"confidence": "superset",
+"path": "modules/auth/register.tsx",
+"to": 18664,
+"what": "register"
+},
+"17490": {
+"confidence": "missing_exports",
+"path": "modules/main_tabs_v2/native/tabs/messages/useMessagesSpecs.tsx",
+"to": 18750,
+"what": "useMessagesSpecs"
+},
+"17491": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/tabs/messages/MessagesHeader.tsx",
+"to": 18751,
+"what": "MessagesHeader"
+},
+"17492": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/shared_components/MessageRequestsButton.tsx",
+"to": 18752,
+"what": "MessageRequestsButton"
+},
+"17499": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/tabs/messages/items/channel/MessagesItemChannelContent.tsx",
+"to": 18759,
+"what": "MessagesItemChannelContent"
+},
+"17524": {
+"confidence": "missing_exports",
+"path": "modules/main_tabs_v2/native/shared_components/happening_now/useHappeningNowData.tsx",
+"to": 18786,
+"what": "useHappeningNowData"
+},
+"17544": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/SpotifyNeutralIcon.tsx",
+"to": 18806,
+"what": "SpotifyNeutralIcon"
+},
+"17579": {
+"confidence": "exact",
+"path": "modules/threads/native/components/ThreadLongPressActionSheet.tsx",
+"to": 18839,
+"what": "ThreadLongPressActionSheet"
+},
+"17597": {
+"confidence": "superset",
+"path": "modules/channel_list_v2/native/RedesignGuildHeader.tsx",
+"to": 18855,
+"what": "RedesignGuildHeader"
+},
+"17599": {
+"confidence": "exact",
+"path": "modules/channel_list_v2/native/components/ChannelListStickyHeader.tsx",
+"to": 18857,
+"what": "ChannelListStickyHeader"
+},
+"17687": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BoostTier2Icon.tsx",
+"to": 18940,
+"what": "BoostTier2Icon"
+},
+"17696": {
+"confidence": "exact",
+"path": "modules/guild_sidebar/native/ChannelInfo.tsx",
+"to": 18951,
+"what": "ChannelInfo"
+},
+"17772": {
+"confidence": "exact",
+"path": "modules/guilds_bar/native/utils/getGuildsBarGuildMenuItems.tsx",
+"to": 19068,
+"what": "getGuildsBarGuildMenuItems"
+},
+"17778": {
+"confidence": "superset",
+"path": "modules/guilds_bar/native/hooks/useGuildsBarProps.tsx",
+"to": 19074,
+"what": "useGuildsBarProps"
+},
+"17853": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/tabs/you/utils/showYouAccountActionSheet.tsx",
+"to": 19149,
+"what": "showYouAccountActionSheet"
+},
+"17858": {
+"confidence": "exact",
+"path": "modules/multi_account/native/openManageAccountsModal.tsx",
+"to": 19154,
+"what": "openManageAccountsModal"
+},
+"17859": {
+"confidence": "exact",
+"path": "modules/multi_account/native/ManageAccountsModal.tsx",
+"to": 19155,
+"what": "ManageAccountsModal"
+},
+"17860": {
+"confidence": "superset",
+"path": "modules/multi_account/native/ManageAccountsConstants.tsx",
+"to": 19156,
+"what": "ManageAccountsConstants"
+},
+"17876": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/you_bar/YouBarButton.tsx",
+"to": 19171,
+"what": "YouBarButton"
+},
+"17877": {
+"confidence": "exact",
+"path": "modules/main_tabs_v2/native/you_bar/YouBarNotificationsButton.tsx",
+"to": 19174,
+"what": "YouBarButtons"
+},
+"17966": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PaintbrushThinIcon.tsx",
+"to": 19316,
+"what": "PaintbrushThinIcon"
+},
+"18188": {
+"confidence": "exact",
+"path": "modules/group_dm/native/GroupDMNitroUpsellBanner.tsx",
+"to": 19541,
+"what": "GroupDMNitroUpsellBanner"
+},
+"18212": {
+"confidence": "exact",
+"path": "modules/search/native/components/tabs/hooks/useSearchSegmentedControlState.tsx",
+"to": 19565,
+"what": "useSearchSegmentedControlState"
+},
+"18224": {
+"confidence": "superset",
+"path": "modules/main_tabs_v2/native/sidebar/details/header_v2/ChannelDetailsNavigationBar.tsx",
+"to": 19577,
+"what": "ChannelDetailsNavigationBar"
+},
+"18287": {
+"confidence": "exact",
+"path": "modules/user_profile/native/BadgeCustomizationProfileCoachmark.tsx",
+"to": 19649,
+"what": "BadgeCustomizationProfileCoachmark"
+},
+"18292": {
+"confidence": "exact",
+"path": "modules/user_profile/native/UserProfileYourFriendsCard.tsx",
+"to": 19664,
+"what": "UserProfileYourFriendsCard"
+},
+"18426": {
+"confidence": "exact",
+"path": "modules/app_icons/native/AppIconsCoachmark.tsx",
+"to": 19806,
+"what": "AppIconsCoachmark"
+},
+"18559": {
+"confidence": "exact",
+"path": "modules/soundboard/useSoundboardSoundPlayer.native.tsx",
+"to": 19224,
+"what": "useSoundboardSoundPlayer"
+},
+"18561": {
+"confidence": "exact",
+"path": "modules/soundboard/native/utils/useSoundboardSoundLock.tsx",
+"to": 19226,
+"what": "useSoundboardSoundLock"
+},
+"18679": {
+"confidence": "superset",
+"path": "modules/voice_panel/native/controls/VoicePanelVoiceControlsButtons.tsx",
+"to": 20117,
+"what": "VoicePanelVoiceControlsButtons"
+},
+"18772": {
+"confidence": "superset",
+"path": "modules/friend_invites/native/FriendInviteUtils.tsx",
+"to": 20170,
+"what": "FriendInviteUtils"
+},
+"18782": {
+"confidence": "superset",
+"path": "modules/app_icons/native/AppIconPremiumManager.tsx",
+"to": 20182,
+"what": "AppIconPremiumManager"
+},
+"19019": {
+"confidence": "exact",
+"path": "modules/guild_settings/native/GuildSettingsModalLanding.tsx",
+"to": 20438,
+"what": "GuildSettingsModalLanding"
+},
+"19020": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChannelListIcon.tsx",
+"to": 20439,
+"what": "ChannelListIcon"
+},
+"19086": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/HomeIcon.tsx",
+"to": 20505,
+"what": "HomeIcon"
+},
+"2001": {
+"confidence": "exact",
+"path": "stores/native/AppStateStore.tsx",
+"to": 2120,
+"what": "AppStateStore"
+},
+"2014": {
+"confidence": "superset",
+"path": "stores/MediaEngineStore.tsx",
+"to": 2133,
+"what": "MediaEngineStore"
+},
+"2039": {
+"confidence": "superset",
+"path": "stores/DetectableGameStore.tsx",
+"to": 2159,
+"what": "DetectableGameStore"
+},
+"2053": {
+"confidence": "superset",
+"path": "utils/PremiumUtils.tsx",
+"to": 2174,
+"what": "PremiumUtils"
+},
+"2068": {
+"confidence": "exact",
+"path": "modules/user_settings/LocaleStore.tsx",
+"to": 2189,
+"what": "LocaleStore"
+},
+"4831": {
+"confidence": "superset",
+"path": "modules/user_settings/UserSettings.tsx",
+"to": 5131,
+"what": "UserSettings"
+},
+"4834": {
+"confidence": "superset",
+"path": "modules/stickers/StickersConstants.tsx",
+"to": 5134,
+"what": "StickersConstants"
+},
+"4836": {
+"confidence": "superset",
+"path": "modules/user_settings/UserSettingsProtoActionCreators.tsx",
+"to": 5136,
+"what": "UserSettingsProtoActionCreators"
+},
+"4855": {
+"confidence": "superset",
+"path": "stores/ChannelStore.tsx",
+"to": 5155,
+"what": "ChannelStore"
+},
+"4877": {
+"confidence": "exact",
+"path": "stores/GuildStore.tsx",
+"to": 5177,
+"what": "GuildStore"
+},
+"4906": {
+"confidence": "exact",
+"path": "stores/SelectedChannelStore.tsx",
+"to": 5209,
+"what": "SelectedChannelStore"
+},
+"4909": {
+"confidence": "missing_exports",
+"path": "stores/GuildRoleStore.tsx",
+"to": 5212,
+"what": "GuildRoleStore"
+},
+"4915": {
+"confidence": "superset",
+"path": "stores/GuildMemberStore.tsx",
+"to": 5218,
+"what": "GuildMemberStore"
+},
+"4933": {
+"confidence": "exact",
+"path": "stores/GuildChannelStore.tsx",
+"to": 5236,
+"what": "GuildChannelsStore"
+},
+"4935": {
+"confidence": "exact",
+"path": "stores/PermissionStore.tsx",
+"to": 5238,
+"what": "PermissionStore"
+},
+"4936": {
+"confidence": "exact",
+"path": "modules/lurker_mode/LurkingStore.tsx",
+"to": 5239,
+"what": "LurkingStore"
+},
+"4942": {
+"confidence": "exact",
+"path": "modules/app_channels/AppChannelPermissions.tsx",
+"to": 5245,
+"what": "computePermissions"
+},
+"4945": {
+"confidence": "exact",
+"path": "stores/RelationshipStore.tsx",
+"to": 5248,
+"what": "RelationshipStore"
+},
+"5003": {
+"confidence": "superset",
+"path": "design/components/Styles/native/createStyles.tsx",
+"to": 5306,
+"what": "createStyles"
+},
+"502": {
+"confidence": "exact",
+"path": "stores/AuthenticationStore.tsx",
+"to": 502,
+"what": "AuthenticationStore"
+},
+"5020": {
+"confidence": "superset",
+"path": "../discord_common/js/packages/design/components/ThemeContextProvider/ThemeContext.tsx",
+"to": 5323,
+"what": "ThemeContext"
+},
+"5021": {
+"confidence": "exact",
+"path": "../discord_common/js/packages/design/components/ThemeContextProvider/ThemeContextProvider.tsx",
+"to": 5324,
+"what": "ThemeContextProvider"
+},
+"5027": {
+"confidence": "exact",
+"path": "modules/client_themes/ClientThemesBackgroundStore.tsx",
+"to": 5330,
+"what": "ClientThemesBackgroundStore"
+},
+"5060": {
+"confidence": "missing_exports",
+"path": "modules/premium/ProductCatalog.tsx",
+"to": 10082,
+"what": "EmojiPermissions"
+},
+"5182": {
+"confidence": "superset",
+"path": "modules/main_tabs_v2/helpers/NavigationRouteUtils.native.tsx",
+"to": 5482,
+"what": "ModalAPI"
+},
+"5183": {
+"confidence": "superset",
+"path": "modules/main_tabs_v2/RootNavigationRef.native.tsx",
+"to": 5483,
+"what": "RootNavigationRef"
+},
+"5185": {
+"confidence": "exact",
+"path": "modules/chat/native/useChatLayout.tsx",
+"to": 5485,
+"what": "useChatLayout"
+},
+"5222": {
+"confidence": "exact",
+"path": "modules/experiments/ExperimentStore.tsx",
+"to": 5522,
+"what": "ExperimentStore"
+},
+"5226": {
+"confidence": "missing_exports",
+"path": "stores/GuildMemberCountStore.tsx",
+"to": 5526,
+"what": "GuildMemberCountStore"
+},
+"5241": {
+"confidence": "superset",
+"path": "design/animation/reanimated/timing/timingPresets.tsx",
+"to": 5541,
+"what": "timingPresets"
+},
+"5242": {
+"confidence": "superset",
+"path": "modules/action_sheet/native/ActionSheetActionCreators.tsx",
+"to": 5542,
+"what": "ActionSheetActionCreators"
+},
+"5244": {
+"confidence": "exact",
+"path": "modules/haptics/HapticUtils.native.tsx",
+"to": 5544,
+"what": "HapticUtils"
+},
+"5245": {
+"confidence": "superset",
+"path": "modules/haptics/HapticFeedbackTypes.tsx",
+"to": 5545,
+"what": "HapticFeedbackTypes"
+},
+"5258": {
+"confidence": "exact",
+"path": "modules/messages/native/burst_reactions/BurstReactionAnimation.tsx",
+"to": 5911,
+"what": "BurstReactionAnimation"
+},
+"5266": {
+"confidence": "exact",
+"path": "design/components/Text/native/Text.tsx",
+"to": 5919,
+"what": "Design Text"
+},
+"5276": {
+"confidence": "exact",
+"path": "design/components/Button/native/Button.native.tsx",
+"to": 5926,
+"what": "Button"
+},
+"5280": {
+"confidence": "superset",
+"path": "design/animation/reanimated/spring/springPresets.tsx",
+"to": 5930,
+"what": "springPresets"
+},
+"5282": {
+"confidence": "superset",
+"path": "design/components/Button/native/ButtonConstants.native.tsx",
+"to": 5932,
+"what": "ButtonConstants"
+},
+"5636": {
+"confidence": "superset",
+"path": "modules/channel/useChannelName.tsx",
+"to": 5944,
+"what": "ChannelNameUtils"
+},
+"5662": {
+"confidence": "exact",
+"path": "stores/VoiceStateStore.tsx",
+"to": 5971,
+"what": "VoiceStateStore"
+},
+"5688": {
+"confidence": "exact",
+"path": "lib/openURL.tsx",
+"to": 5998,
+"what": "openURL"
+},
+"5689": {
+"confidence": "exact",
+"path": "modules/links/native/handleURL.tsx",
+"to": 5999,
+"what": "handleURL"
+},
+"5695": {
+"confidence": "exact",
+"path": "modules/toast/native/ToastActionCreators.tsx",
+"to": 6005,
+"what": "ToastActionCreators"
+},
+"5698": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FriendsIcon.tsx",
+"to": 6008,
+"what": "FriendsIcon"
+},
+"5700": {
+"confidence": "exact",
+"path": "design/components/Icon/native/BaseIconImage.tsx",
+"to": 6009,
+"what": "BaseIconImage"
+},
+"5704": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UserPlusIcon.tsx",
+"to": 6013,
+"what": "UserPlusIcon"
+},
+"5706": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UserPlatformIcon.tsx",
+"to": 6015,
+"what": "UserPlatformIcon"
+},
+"5708": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UserMinusIcon.tsx",
+"to": 6017,
+"what": "UserMinusIcon"
+},
+"5710": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/LinkIcon.tsx",
+"to": 6019,
+"what": "LinkIcon"
+},
+"5712": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/SendMessageIcon.tsx",
+"to": 6021,
+"what": "SendMessageIcon"
+},
+"5714": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CopyIcon.tsx",
+"to": 6023,
+"what": "CopyIcon"
+},
+"5716": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/DownloadIcon.tsx",
+"to": 6025,
+"what": "DownloadIcon"
+},
+"5718": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CircleInformationIcon.tsx",
+"to": 6027,
+"what": "CircleInformationIcon"
+},
+"5721": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TrashIcon.tsx",
+"to": 6030,
+"what": "TrashIcon"
+},
+"5723": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ClockIcon.tsx",
+"to": 6032,
+"what": "ClockIcon"
+},
+"5725": {
+"confidence": "superset",
+"path": "modules/links/native/BrowserManager.tsx",
+"to": 6034,
+"what": "BrowserManager"
+},
+"5744": {
+"confidence": "exact",
+"path": "stores/PresenceStore.tsx",
+"to": 6058,
+"what": "PresenceStore"
+},
+"5748": {
+"confidence": "exact",
+"path": "stores/SessionsStore.tsx",
+"to": 6063,
+"what": "SessionsStore"
+},
+"5846": {
+"confidence": "superset",
+"path": "modules/go_live/StreamSettingsConstants.tsx",
+"to": 6161,
+"what": "StreamSettingsConstants"
+},
+"5883": {
+"confidence": "exact",
+"path": "actions/AudioActionCreators.tsx",
+"to": 6215,
+"what": "AudioActionCreators"
+},
+"590": {
+"confidence": "missing_exports",
+"path": "../discord_common/js/packages/tokens/colors/generated/native/experiment-definitions.tsx",
+"to": 578,
+"what": "SemanticColorExperiments"
+},
+"591": {
+"confidence": "missing_exports",
+"path": "../discord_common/js/packages/tokens/colors/generated/raw-color-definitions.tsx",
+"to": 579,
+"what": "RawColors"
+},
+"5910": {
+"confidence": "superset",
+"path": "utils/StreamQualityUtils.tsx",
+"to": 6242,
+"what": "StreamQualityUtils"
+},
+"6009": {
+"confidence": "exact",
+"path": "design/components/Stack/native/Stack.native.tsx",
+"to": 6327,
+"what": "Stack"
+},
+"6021": {
+"confidence": "superset",
+"path": "utils/NicknameUtils.tsx",
+"to": 6341,
+"what": "NicknameUtils"
+},
+"6024": {
+"confidence": "superset",
+"path": "modules/markup/MarkupChannelMentionRule.tsx",
+"to": 6344,
+"what": "MarkupChannelMentionRule"
+},
+"6038": {
+"confidence": "superset",
+"path": "modules/soundboard/SoundboardStore.tsx",
+"to": 6359,
+"what": "SoundboardStore"
+},
+"6040": {
+"confidence": "superset",
+"path": "modules/soundboard/SoundboardConstants.tsx",
+"to": 6361,
+"what": "SoundboardConstants"
+},
+"6042": {
+"confidence": "exact",
+"path": "stores/MessageStore.tsx",
+"to": 6362,
+"what": "MessageStore"
+},
+"6044": {
+"confidence": "superset",
+"path": "modules/messages/MessageRecordUtils.tsx",
+"to": 6364,
+"what": "MessageRecordUtils"
+},
+"6403": {
+"confidence": "missing_exports",
+"path": "modules/messages/isMessageMentioned.tsx",
+"to": 6744,
+"what": "isMessageMentioned"
+},
+"6530": {
+"confidence": "exact",
+"path": "stores/SelfPresenceStore.tsx",
+"to": 7316,
+"what": "SelfPresenceStore"
+},
+"6532": {
+"confidence": "exact",
+"path": "stores/ConnectedAccountsStore.tsx",
+"to": 7085,
+"what": "ConnectedAccountsStore"
+},
+"6666": {
+"confidence": "exact",
+"path": "actions/SelectedChannelActionCreators.tsx",
+"to": 6925,
+"what": "SelectedChannelActionCreators"
+},
+"6700": {
+"confidence": "superset",
+"path": "actions/AuthenticationActionCreators.tsx",
+"to": 6834,
+"what": "AuthenticationActionCreators"
+},
+"6702": {
+"confidence": "exact",
+"path": "stores/ConsentStore.tsx",
+"to": 6836,
+"what": "ConsentStore"
+},
+"6708": {
+"confidence": "exact",
+"path": "utils/TrackedHTTPUtils.tsx",
+"to": 6841,
+"what": "TrackedHTTPUtils"
+},
+"6713": {
+"confidence": "superset",
+"path": "modules/age_gate/NSFWContentGate.tsx",
+"to": 6847,
+"what": "NSFWContentGate"
+},
+"6714": {
+"confidence": "superset",
+"path": "modules/spoiler_channels/SpoilerChannelUtils.tsx",
+"to": 6848,
+"what": "SpoilerChannelUtils"
+},
+"6728": {
+"confidence": "exact",
+"path": "design/components/ButtonGroup/native/ButtonGroup.native.tsx",
+"to": 6941,
+"what": "ButtonGroup"
+},
+"6733": {
+"confidence": "exact",
+"path": "stores/SortedGuildStore.tsx",
+"to": 6946,
+"what": "SortedGuildStore"
+},
+"6735": {
+"confidence": "missing_exports",
+"path": "stores/GuildAvailabilityStore.tsx",
+"to": 6947,
+"what": "GuildAvailabilityStore"
+},
+"6737": {
+"confidence": "superset",
+"path": "modules/read_states/ReadStateConstants.tsx",
+"to": 6949,
+"what": "ReadStateTypes"
+},
+"6749": {
+"confidence": "superset",
+"path": "../discord_common/js/shared/shared-constants/AdCreativeType.tsx",
+"to": 6961,
+"what": "AdCreativeType"
+},
+"6757": {
+"confidence": "superset",
+"path": "modules/emojis/EmojiStore.tsx",
+"to": 6969,
+"what": "EmojiStore"
+},
+"6758": {
+"confidence": "missing_exports",
+"path": "modules/emojis/RawGuildEmojiStore.tsx",
+"to": 6970,
+"what": "RawGuildEmojiStore"
+},
+"6798": {
+"confidence": "exact",
+"path": "modules/stickers/StickersStore.tsx",
+"to": 7010,
+"what": "StickersStore"
+},
+"6799": {
+"confidence": "missing_exports",
+"path": "modules/stickers/GuildStickersStore.tsx",
+"to": 7011,
+"what": "GuildStickersStore"
+},
+"6803": {
+"confidence": "superset",
+"path": "stores/ReadStateStore.tsx",
+"to": 7015,
+"what": "ReadStateStore"
+},
+"6814": {
+"confidence": "exact",
+"path": "modules/collectibles/avatar_decorations/useAvatarDecoration.tsx",
+"to": 7027,
+"what": "useAvatarDecoration"
+},
+"6816": {
+"confidence": "missing_exports",
+"path": "modules/guild_scheduled_events/GuildScheduledEventStore.tsx",
+"to": 7029,
+"what": "GuildScheduledEventStore"
+},
+"6817": {
+"confidence": "missing_exports",
+"path": "modules/message_request/MessageRequestStore.tsx",
+"to": 7030,
+"what": "MessageRequestStore"
+},
+"6818": {
+"confidence": "missing_exports",
+"path": "modules/message_request/SpamMessageRequestStore.tsx",
+"to": 7031,
+"what": "SpamMessageRequestStore"
+},
+"6841": {
+"confidence": "superset",
+"path": "modules/applications/ApplicationActionCreators.tsx",
+"to": 7055,
+"what": "ApplicationActionCreators"
+},
+"6844": {
+"confidence": "superset",
+"path": "modules/message_request/MessageRequestUtils.tsx",
+"to": 7058,
+"what": "MessageRequestUtils"
+},
+"6846": {
+"confidence": "exact",
+"path": "stores/GuildReadStateStore.tsx",
+"to": 7060,
+"what": "GuildReadStateStore"
+},
+"6872": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ClipboardListIcon.tsx",
+"to": 6919,
+"what": "ClipboardListIcon"
+},
+"6932": {
+"confidence": "exact",
+"path": "design/components/TableRow/native/TableCheckboxRow.native.tsx",
+"to": 7733,
+"what": "TableCheckboxRow"
+},
+"6935": {
+"confidence": "superset",
+"path": "design/components/TableRow/native/TableRow.native.tsx",
+"to": 7443,
+"what": "TableRow"
+},
+"6937": {
+"confidence": "exact",
+"path": "design/components/Card/native/Card.native.tsx",
+"to": 7445,
+"what": "Card"
+},
+"6940": {
+"confidence": "superset",
+"path": "design/void/Pressables/native/Pressables.tsx",
+"to": 7428,
+"what": "PressableOpacity"
+},
+"6943": {
+"confidence": "exact",
+"path": "design/components/TableRow/native/TableRowIcon.native.tsx",
+"to": 7455,
+"what": "TableRowIcon"
+},
+"6951": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CheckmarkLargeIcon.tsx",
+"to": 7738,
+"what": "CheckmarkLargeIcon"
+},
+"6956": {
+"confidence": "missing_exports",
+"path": "design/components/Navigator/native/NavigatorHeader.native.tsx",
+"to": 7493,
+"what": "NavigatorHeader"
+},
+"6960": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ArrowLargeLeftIcon.tsx",
+"to": 7497,
+"what": "ArrowLargeLeftIcon"
+},
+"6963": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/XSmallIcon.tsx",
+"to": 7549,
+"what": "XSmallIcon"
+},
+"7016": {
+"confidence": "exact",
+"path": "design/components/TableRow/native/TableRadioRow.native.tsx",
+"to": 7747,
+"what": "TableRadioRow"
+},
+"7017": {
+"confidence": "exact",
+"path": "design/components/TableRow/native/TableRadioGroup.native.tsx",
+"to": 7745,
+"what": "TableRadioGroup"
+},
+"7019": {
+"confidence": "exact",
+"path": "design/components/TableRow/native/TableRowGroup.native.tsx",
+"to": 7746,
+"what": "TableRowGroup"
+},
+"7040": {
+"confidence": "exact",
+"path": "design/components/TextInput/native/TextInput.native.tsx",
+"to": 7619,
+"what": "TextInput"
+},
+"7050": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CircleXIcon.tsx",
+"to": 7629,
+"what": "CircleXIcon"
+},
+"7066": {
+"confidence": "exact",
+"path": "modules/auth/native/components/Login.tsx",
+"to": 7767,
+"what": "Login: Add account screen"
+},
+"7083": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/KeyIcon.tsx",
+"to": 7784,
+"what": "KeyIcon"
+},
+"7085": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/MobilePhoneIcon.tsx",
+"to": 7786,
+"what": "MobilePhoneIcon"
+},
+"7093": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/EyeSlashIcon.tsx",
+"to": 7633,
+"what": "EyeSlashIcon"
+},
+"7095": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/EyeIcon.tsx",
+"to": 7635,
+"what": "EyeIcon"
+},
+"7177": {
+"confidence": "exact",
+"path": "design/components/Search/native/SearchBar.native.tsx",
+"to": 7825,
+"what": "SearchBar"
+},
+"7178": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/MagnifyingGlassIcon.tsx",
+"to": 7826,
+"what": "MagnifyingGlassIcon"
+},
+"7208": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/EnvelopeIcon.tsx",
+"to": 7855,
+"what": "EnvelopeIcon"
+},
+"7222": {
+"confidence": "superset",
+"path": "modules/guild_onboarding/doGuildOnboarding.native.tsx",
+"to": 7865,
+"what": "doGuildOnboarding"
+},
+"7238": {
+"confidence": "superset",
+"path": "actions/ReadStateActionCreators.tsx",
+"to": 7874,
+"what": "ReadStateActionCreators"
+},
+"7259": {
+"confidence": "exact",
+"path": "modules/emojis/native/Emoji.tsx",
+"to": 7894,
+"what": "Emoji"
+},
+"7262": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CheckmarkSmallIcon.tsx",
+"to": 7897,
+"what": "CheckmarkSmallIcon"
+},
+"7280": {
+"confidence": "exact",
+"path": "design/components/Sheet/native/BottomSheetTitleHeader.native.tsx",
+"to": 7913,
+"what": "BottomSheetTitleHeader"
+},
+"7299": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CircleCheckIcon.tsx",
+"to": 7930,
+"what": "CircleCheckIcon"
+},
+"7313": {
+"confidence": "superset",
+"path": "modules/user_profile/native/UserProfileRolesCard.tsx",
+"to": 7940,
+"what": "UserProfileRolesCard"
+},
+"7322": {
+"confidence": "exact",
+"path": "modules/action_sheet/native/showSimpleActionSheet.tsx",
+"to": 7948,
+"what": "SimpleActionSheet"
+},
+"7325": {
+"confidence": "exact",
+"path": "design/components/Sheet/native/ActionSheetCloseButton.native.tsx",
+"to": 7952,
+"what": "ActionSheetCloseButton"
+},
+"7327": {
+"confidence": "exact",
+"path": "design/components/TableRow/native/TableSwitchRow.native.tsx",
+"to": 7954,
+"what": "TableSwitchRow"
+},
+"7328": {
+"confidence": "exact",
+"path": "design/components/Forms/native/FormSwitch.native.tsx",
+"to": 7955,
+"what": "FormSwitch"
+},
+"7330": {
+"confidence": "exact",
+"path": "design/components/Sheet/native/ActionSheet.native.tsx",
+"to": 7951,
+"what": "ActionSheet"
+},
+"7337": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChevronSmallRightIcon.tsx",
+"to": 7963,
+"what": "ChevronSmallRightIcon"
+},
+"7339": {
+"confidence": "superset",
+"path": "modules/premium/GuildCapUpsellHooks.tsx",
+"to": 14114,
+"what": "GuildCapUpsellHooks"
+},
+"7349": {
+"confidence": "exact",
+"path": "modules/user_settings/content_and_social/useNSFWAllowed.tsx",
+"to": 10809,
+"what": "useNSFWAllowed"
+},
+"7354": {
+"confidence": "superset",
+"path": "stores/views/PrivateChannelSortStore.tsx",
+"to": 7240,
+"what": "PrivateChannelSortStore"
+},
+"7409": {
+"confidence": "superset",
+"path": "actions/GuildSubscriptionsActionCreators.tsx",
+"to": 12528,
+"what": "GuildSubscriptionsActionCreators"
+},
+"7421": {
+"confidence": "superset",
+"path": "modules/explicit_media_redaction/ObscuredMediaUtils.tsx",
+"to": 8634,
+"what": "ObscuredMediaUtils"
+},
+"7443": {
+"confidence": "exact",
+"path": "actions/ChannelActionCreators.tsx",
+"to": 8134,
+"what": "ChannelActionCreators"
+},
+"7446": {
+"confidence": "missing_exports",
+"path": "actions/RelationshipActionCreators.tsx",
+"to": 8137,
+"what": "RelationshipActionCreators"
+},
+"7475": {
+"confidence": "superset",
+"path": "modules/stickers/StickerSendability.tsx",
+"to": 7225,
+"what": "StickerUtils"
+},
+"7484": {
+"confidence": "superset",
+"path": "modules/soundboard/SoundboardUtils.tsx",
+"to": 13023,
+"what": "SoundboardUtils"
+},
+"7520": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/SettingsIcon.tsx",
+"to": 10569,
+"what": "SettingsIcon"
+},
+"7522": {
+"confidence": "exact",
+"path": "modules/user_settings/core/native/openUserSettings.tsx",
+"to": 8604,
+"what": "UserSettingsActionCreators"
+},
+"7598": {
+"confidence": "exact",
+"path": "actions/MessageActionCreators.tsx",
+"to": 8660,
+"what": "MessageActionCreators"
+},
+"7663": {
+"confidence": "superset",
+"path": "stores/DraftStore.tsx",
+"to": 8725,
+"what": "DraftStore"
+},
+"7669": {
+"confidence": "superset",
+"path": "modules/guild_sidebar/ChannelListState.tsx",
+"to": 8731,
+"what": "useGuildChannelsList"
+},
+"7728": {
+"confidence": "superset",
+"path": "modules/replies/ReferencedMessageStore.tsx",
+"to": 8744,
+"what": "ReferencedMessageStore"
+},
+"7735": {
+"confidence": "exact",
+"path": "modules/user_profile/UserProfileStore.tsx",
+"to": 7352,
+"what": "UserProfileStore"
+},
+"7787": {
+"confidence": "exact",
+"path": "modules/messages/MessageParser.tsx",
+"to": 8786,
+"what": "MessageParser"
+},
+"7792": {
+"confidence": "superset",
+"path": "stores/SlowmodeStore.tsx",
+"to": 8792,
+"what": "SlowmodeStore"
+},
+"7793": {
+"confidence": "superset",
+"path": "modules/chat/SlowmodeUtils.tsx",
+"to": 8793,
+"what": "SlowmodeUtils"
+},
+"7804": {
+"confidence": "superset",
+"path": "modules/quests/utils/QuestDataUtils.tsx",
+"to": 8804,
+"what": "QuestDataUtils"
+},
+"7808": {
+"confidence": "exact",
+"path": "modules/quests/QuestStore.tsx",
+"to": 8808,
+"what": "QuestStore"
+},
+"7816": {
+"confidence": "superset",
+"path": "modules/quests/utils/QuestServerUtils.tsx",
+"to": 8817,
+"what": "questUserStatusFromServer"
+},
+"7826": {
+"confidence": "exact",
+"path": "stores/DeveloperExperimentStore.tsx",
+"to": 8827,
+"what": "DeveloperExperimentStore"
+},
+"7889": {
+"confidence": "superset",
+"path": "stores/SurveyStore.tsx",
+"to": 6880,
+"what": "SurveyStore"
+},
+"7890": {
+"confidence": "exact",
+"path": "actions/surveyFetch.tsx",
+"to": 6881,
+"what": "surveyFetch"
+},
+"7899": {
+"confidence": "superset",
+"path": "utils/native/PrivateChannelCallUtils.tsx",
+"to": 6890,
+"what": "PrivateChannelCallUtils"
+},
+"7923": {
+"confidence": "exact",
+"path": "../discord_common/js/packages/rtn-codegen/js/NativePermissionManagerModule.tsx",
+"to": 8199,
+"what": "NativePermissionManagerModule"
+},
+"7989": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/WarningIcon.tsx",
+"to": 8160,
+"what": "WarningIcon"
+},
+"7991": {
+"confidence": "exact",
+"path": "design/components/Button/native/IconButton.native.tsx",
+"to": 7988,
+"what": "IconButton"
+},
+"8124": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/LinkExternalSmallIcon.tsx",
+"to": 8393,
+"what": "LinkExternalSmallIcon"
+},
+"8165": {
+"confidence": "exact",
+"path": "modules/messages/native/renderer/RowGenerator.tsx",
+"to": 9159,
+"what": "RowGenerator"
+},
+"8175": {
+"confidence": "superset",
+"path": "lib/uploader/CloudUpload.tsx",
+"to": 8873,
+"what": "CloudUpload"
+},
+"8197": {
+"confidence": "superset",
+"path": "modules/media_uploads/native/VideoUploadUtils.tsx",
+"to": 8889,
+"what": "VideoUploadUtils"
+},
+"8198": {
+"confidence": "exact",
+"path": "modules/media_uploads/UploadLimits.tsx",
+"to": 8890,
+"what": "UploadLimits"
+},
+"8207": {
+"confidence": "exact",
+"path": "lib/uploader/native/CloudUploaderUtils.tsx",
+"to": 8899,
+"what": "CloudUploaderUtils"
+},
+"8208": {
+"confidence": "superset",
+"path": "lib/uploader/UploadTargets.tsx",
+"to": 8900,
+"what": "UploadTargets"
+},
+"8317": {
+"confidence": "exact",
+"path": "stores/MessageReactionsStore.tsx",
+"to": 8862,
+"what": "MessageReactionsStore"
+},
+"8318": {
+"confidence": "superset",
+"path": "modules/reactions/ReactionActionCreators.tsx",
+"to": 8863,
+"what": "ReactionActionCreators"
+},
+"8336": {
+"confidence": "exact",
+"path": "actions/DraftActionCreators.tsx",
+"to": 9004,
+"what": "DraftActionCreators"
+},
+"8358": {
+"confidence": "superset",
+"path": "modules/double_tap_to_react/native/DoubleTapToReactUtils.tsx",
+"to": 9196,
+"what": "DoubleTapToReactUtils"
+},
+"8365": {
+"confidence": "exact",
+"path": "modules/replies/canReplyToMessage.tsx",
+"to": 9203,
+"what": "canReplyToMessage"
+},
+"8398": {
+"confidence": "superset",
+"path": "utils/GuildBoostingUtils.tsx",
+"to": 9235,
+"what": "GuildBoostingUtils"
+},
+"8508": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/XNeutralIcon.tsx",
+"to": 9359,
+"what": "XNeutralIcon"
+},
+"8510": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FacebookNeutralIcon.tsx",
+"to": 9361,
+"what": "FacebookNeutralIcon"
+},
+"8512": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/InstagramNeutralIcon.tsx",
+"to": 9363,
+"what": "InstagramNeutralIcon"
+},
+"8574": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ChatIcon.tsx",
+"to": 8069,
+"what": "ChatIcon"
+},
+"8576": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ThreadIcon.tsx",
+"to": 8071,
+"what": "ThreadIcon"
+},
+"8577": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/FolderIcon.tsx",
+"to": 8072,
+"what": "FolderIcon"
+},
+"8581": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TextLockIcon.tsx",
+"to": 8076,
+"what": "TextLockIcon"
+},
+"8583": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TextIcon.tsx",
+"to": 8078,
+"what": "TextIcon"
+},
+"8584": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ImageWarningIcon.tsx",
+"to": 8079,
+"what": "ImageWarningIcon"
+},
+"8590": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ImageIcon.tsx",
+"to": 8085,
+"what": "ImageIcon"
+},
+"8591": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ForumIcon.tsx",
+"to": 8086,
+"what": "ForumIcon"
+},
+"8592": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/GroupIcon.tsx",
+"to": 7436,
+"what": "GroupIcon"
+},
+"8593": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/AtIcon.tsx",
+"to": 8087,
+"what": "AtIcon"
+},
+"8597": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/AnnouncementsIcon.tsx",
+"to": 8091,
+"what": "AnnouncementsIcon"
+},
+"8598": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/LockIcon.tsx",
+"to": 8092,
+"what": "LockIcon"
+},
+"8604": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/VoiceNormalIcon.tsx",
+"to": 7432,
+"what": "VoiceNormalIcon"
+},
+"8609": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/AppsIcon.tsx",
+"to": 8101,
+"what": "AppsIcon"
+},
+"8642": {
+"confidence": "exact",
+"path": "modules/suspicious_downloads/SuspiciousDownloadUtils.tsx",
+"to": 12511,
+"what": "SuspiciousDownloadUtils"
+},
+"8686": {
+"confidence": "superset",
+"path": "modules/guild_tag/GuildTagUtils.tsx",
+"to": 8409,
+"what": "GuildTagUtils"
+},
+"8700": {
+"confidence": "missing_exports",
+"path": "modules/user_profile/native/showUserProfileActionSheet.tsx",
+"to": 8476,
+"what": "showUserProfileActionSheet"
+},
+"8702": {
+"confidence": "superset",
+"path": "actions/UserActionCreators.tsx",
+"to": 7350,
+"what": "UserActionCreators"
+},
+"8705": {
+"confidence": "superset",
+"path": "../discord_common/js/shared/shared-constants/BadgeId.tsx",
+"to": 8480,
+"what": "BadgeId"
+},
+"8713": {
+"confidence": "superset",
+"path": "modules/badges/BadgeDirectoryStore.tsx",
+"to": 8547,
+"what": "BadgeDirectoryStore"
+},
+"8718": {
+"confidence": "superset",
+"path": "modules/badges/BadgeDirectoryActionCreators.tsx",
+"to": 8552,
+"what": "BadgeDirectoryActionCreators"
+},
+"8739": {
+"confidence": "exact",
+"path": "modules/collectibles/nameplates/hooks/useNameplate.tsx",
+"to": 8576,
+"what": "useNameplate"
+},
+"8749": {
+"confidence": "exact",
+"path": "modules/collectibles/profile_effects/useProfileEffect.tsx",
+"to": 8589,
+"what": "useProfileEffect"
+},
+"8780": {
+"confidence": "exact",
+"path": "modules/collectibles/avatar_decorations/useAvatarDecorationIfNotExpired.tsx",
+"to": 8624,
+"what": "useAvatarDecorationIfNotExpired"
+},
+"8788": {
+"confidence": "exact",
+"path": "modules/media_viewer/native/useMediaItemHasSpoiler.tsx",
+"to": 8632,
+"what": "useMediaItemHasSpoiler"
+},
+"8789": {
+"confidence": "superset",
+"path": "modules/media_viewer/native/MediaSourceUtil.tsx",
+"to": 8633,
+"what": "MediaSourceUtil"
+},
+"8795": {
+"confidence": "superset",
+"path": "modules/messages/computeGlobalSpoilerDisplay.tsx",
+"to": 12422,
+"what": "computeGlobalSpoilerDisplay"
+},
+"8797": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PlayIcon.tsx",
+"to": 7606,
+"what": "PlayIcon"
+},
+"8799": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PauseIcon.tsx",
+"to": 12318,
+"what": "PauseIcon"
+},
+"8855": {
+"confidence": "missing_exports",
+"path": "modules/icymi/ICYMIStore.tsx",
+"to": 10205,
+"what": "ICYMIStore"
+},
+"8894": {
+"confidence": "exact",
+"path": "stores/MaskedLinkStore.tsx",
+"to": 7655,
+"what": "MaskedLinkStore"
+},
+"8933": {
+"confidence": "exact",
+"path": "design/components/SegmentedControl/native/SegmentedControlState.native.tsx",
+"to": 7983,
+"what": "SegmentedControlState"
+},
+"9022": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ShieldUserIcon.tsx",
+"to": 8173,
+"what": "ShieldUserIcon"
+},
+"9037": {
+"confidence": "missing_exports",
+"path": "modules/guild_settings/GuildSettingsActionCreators.tsx",
+"to": 8404,
+"what": "GuildSettingsActionCreators"
+},
+"9038": {
+"confidence": "exact",
+"path": "modules/guild_settings/GuildSettingsStore.tsx",
+"to": 8405,
+"what": "GuildSettingsStore"
+},
+"9079": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/CalendarIcon.tsx",
+"to": 8457,
+"what": "CalendarIcon"
+},
+"9172": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BellIcon.tsx",
+"to": 10996,
+"what": "BellIcon"
+},
+"9179": {
+"confidence": "exact",
+"path": "design/components/SegmentedControl/native/SegmentedControlItem.native.tsx",
+"to": 11252,
+"what": "SegmentedControlItem"
+},
+"9186": {
+"confidence": "exact",
+"path": "modules/voice_calls/native/AudioManagerStore.android.tsx",
+"to": 10584,
+"what": "AudioManagerStore"
+},
+"9187": {
+"confidence": "superset",
+"path": "../discord_common/js/packages/rtn-codegen/js/NativeAudioManagerModule.tsx",
+"to": 10585,
+"what": "NativeAudioManagerModule"
+},
+"9195": {
+"confidence": "exact",
+"path": "modules/voice_calls/native/AudioManagerActionCreator.tsx",
+"to": 10593,
+"what": "AudioManagerActionCreator"
+},
+"9196": {
+"confidence": "exact",
+"path": "modules/voice_panel/native/shared/FormComponents.tsx",
+"to": 10594,
+"what": "VoiceChannelMembers"
+},
+"9201": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/HeadphonesSlashIcon.tsx",
+"to": 10600,
+"what": "HeadphonesSlashIcon"
+},
+"9257": {
+"confidence": "superset",
+"path": "modules/guild_tag/native/GuildTag.tsx",
+"to": 10654,
+"what": "GuildTag"
+},
+"9340": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TrophyIcon.tsx",
+"to": 10324,
+"what": "TrophyIcon"
+},
+"9382": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ReactionIcon.tsx",
+"to": 10409,
+"what": "ReactionIcon"
+},
+"9391": {
+"confidence": "exact",
+"path": "modules/collectibles/native/hooks/useTrackShopCardImpression.tsx",
+"to": 10418,
+"what": "useTrackShopCardImpression"
+},
+"9393": {
+"confidence": "exact",
+"path": "modules/app_analytics/useTrackImpression.tsx",
+"to": 6328,
+"what": "useTrackImpression"
+},
+"9457": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/NitroWheelIcon.tsx",
+"to": 9436,
+"what": "NitroWheelIcon"
+},
+"9461": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/OrbsIcon.tsx",
+"to": 9442,
+"what": "OrbsIcon"
+},
+"9495": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TagIcon.tsx",
+"to": 9521,
+"what": "TagIcon"
+},
+"9515": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ScreenIcon.tsx",
+"to": 10467,
+"what": "ScreenIcon"
+},
+"9524": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/GlobeEarthIcon.tsx",
+"to": 8163,
+"what": "GlobeEarthIcon"
+},
+"9526": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/YoutubeNeutralIcon.tsx",
+"to": 10476,
+"what": "YoutubeNeutralIcon"
+},
+"9528": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BlueskyNeutralIcon.tsx",
+"to": 10478,
+"what": "BlueskyNeutralIcon"
+},
+"9530": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/RedditNeutralIcon.tsx",
+"to": 10480,
+"what": "RedditNeutralIcon"
+},
+"9532": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/TwitchNeutralIcon.tsx",
+"to": 10482,
+"what": "TwitchNeutralIcon"
+},
+"9546": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/LanguageIcon.tsx",
+"to": 10505,
+"what": "LanguageIcon"
+},
+"9550": {
+"confidence": "superset",
+"path": "modules/main_tabs_v2/native/tabs/you/YouBannerDecorations.tsx",
+"to": 10509,
+"what": "YouBannerDecorations"
+},
+"9603": {
+"confidence": "superset",
+"path": "modules/quests/QuestActionCreators.tsx",
+"to": 10133,
+"what": "QuestActionCreators"
+},
+"9648": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/GameControllerIcon.tsx",
+"to": 7438,
+"what": "GameControllerIcon"
+},
+"9676": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/MoreHorizontalIcon.tsx",
+"to": 7420,
+"what": "MoreHorizontalIcon"
+},
+"9678": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ServerIcon.tsx",
+"to": 10939,
+"what": "ServerIcon"
+},
+"9694": {
+"confidence": "exact",
+"path": "modules/messages/useMessageMaxLength.tsx",
+"to": 11157,
+"what": "useMessageMaxLength"
+},
+"9711": {
+"confidence": "exact",
+"path": "modules/premium/roadblocks/native/utils/shouldOpenPremiumUpsellActionSheet.tsx",
+"to": 11177,
+"what": "shouldOpenPremiumUpsellActionSheet"
+},
+"9712": {
+"confidence": "exact",
+"path": "modules/premium/roadblocks/native/utils/openPremiumUpsellActionSheet.tsx",
+"to": 9035,
+"what": "openPremiumUpsellActionSheet"
+},
+"9752": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PhoneCallIcon.tsx",
+"to": 9102,
+"what": "PhoneCallIcon"
+},
+"9772": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/PaperIcon.tsx",
+"to": 9125,
+"what": "PaperIcon"
+},
+"9789": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/ThumbsUpIcon.tsx",
+"to": 9142,
+"what": "ThumbsUpIcon"
+},
+"9793": {
+"confidence": "exact",
+"path": "design/components/ContextMenu/native/ContextMenu.native.tsx",
+"to": 9148,
+"what": "ContextMenu"
+},
+"9794": {
+"confidence": "superset",
+"path": "design/components/ContextMenu/native/ContextMenuState.native.tsx",
+"to": 9149,
+"what": "ContextMenuState"
+},
+"9814": {
+"confidence": "superset",
+"path": "modules/chat_input/native/useChatBottomManagerUIStore.tsx",
+"to": 11865,
+"what": "ChatInputHeightContext"
+},
+"9816": {
+"confidence": "exact",
+"path": "modules/messages/native/burst_reactions/SuperReactionUpsellActionSheet.tsx",
+"to": 9571,
+"what": "SuperReactionUpsellActionSheet"
+},
+"9836": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/UploadIcon.tsx",
+"to": 10733,
+"what": "UploadIcon"
+},
+"9840": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/BoostGemIcon.tsx",
+"to": 9981,
+"what": "BoostGemIcon"
+},
+"9868": {
+"confidence": "exact",
+"path": "modules/double_tap_to_react/native/DoubleTapReminderToast.tsx",
+"to": 9554,
+"what": "DoubleTapReminderToast"
+},
+"9897": {
+"confidence": "superset",
+"path": "modules/app_icons/native/AppIconConstants.tsx",
+"to": 11179,
+"what": "AppIconConstants"
+},
+"9947": {
+"confidence": "superset",
+"path": "modules/emoji_picker/native/components/EmojiPickerPremiumSearchUpsell.tsx",
+"to": 11278,
+"what": "EmojiPickerPremiumSearchUpsell"
+},
+"9949": {
+"confidence": "exact",
+"path": "modules/premium/roadblocks/native/views/PremiumExpressionPickerSearchUpsell.tsx",
+"to": 11280,
+"what": "PremiumExpressionPickerSearchUpsell"
+},
+"9950": {
+"confidence": "exact",
+"path": "modules/premium/roadblocks/native/hooks/useShowNitroUpsellCallback.tsx",
+"to": 11281,
+"what": "useShowNitroUpsellCallback"
+},
+"9962": {
+"confidence": "exact",
+"path": "modules/premium/roadblocks/native/views/PremiumExpressionPickerFeatureUpsell.tsx",
+"to": 11293,
+"what": "PremiumExpressionPickerFeatureUpsell"
+},
+"9969": {
+"confidence": "exact",
+"path": "modules/messages/native/emoji/MessageEmojiActionSheet.tsx",
+"to": 11299,
+"what": "MessageEmojiActionSheet"
+},
+"9981": {
+"confidence": "exact",
+"path": "design/components/Icon/native/redesign/generated/StarIcon.tsx",
+"to": 10183,
+"what": "StarIcon"
+}
+}

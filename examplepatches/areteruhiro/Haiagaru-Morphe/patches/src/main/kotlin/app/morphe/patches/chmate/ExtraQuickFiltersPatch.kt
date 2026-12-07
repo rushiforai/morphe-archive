@@ -61,8 +61,18 @@ internal fun BytecodePatchContext.patchExtraQuickFilters(version: String) {
             ref?.name == "notifyDataSetChanged" && ref.parameterTypes.isEmpty()
         }
         check(sites.size == 1) { "Extra filters: native rebuild notify changed for $version" }
-        rebuild.addInstructionsWithLabels(sites.single().index,
-            "invoke-static/range {p0 .. p0}, $EXTRA_FILTERS->legacyRows(Ljava/lang/Object;)V")
+        val notify = sites.single()
+        val filter = "invoke-static/range {p0 .. p0}, $EXTRA_FILTERS->legacyRows(Ljava/lang/Object;)V"
+        if (middle) {
+            val nativeNotify = (notify.value as ReferenceInstruction).reference as MethodReference
+            check(notify.value.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+                    && nativeNotify.definingClass == "Landroid/widget/BaseAdapter;")
+            // Native fast paths jump directly to notify. Their existing branch labels
+            // must land on the filter, then proceed to the original notification.
+            rebuild.replaceInstruction(notify.index, filter)
+            rebuild.addInstructions(notify.index + 1,
+                "invoke-virtual/range {p0 .. p0}, $nativeNotify")
+        } else rebuild.addInstructionsWithLabels(notify.index, filter)
 
         val row = if(old) adapter.methods.single { it.name == "getView" && it.parameterTypes.size == 3 }
             else mutableClassDefBy("Lo/listener\$setContentView;").methods.single { it.name == "e" && it.returnType == "Landroid/view/View;" }

@@ -4,6 +4,7 @@ import kotlin.math.roundToInt
 import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
@@ -25,8 +27,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -335,6 +343,28 @@ internal fun BoundTextField(view: EditText, title: String, enabled: Boolean = vi
     val numeric = view.inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER
     val decimal = numeric && view.inputType and InputType.TYPE_NUMBER_FLAG_DECIMAL != 0
     val secret = view.inputType and InputType.TYPE_MASK_VARIATION == InputType.TYPE_TEXT_VARIATION_PASSWORD
+    val search = view.imeOptions and EditorInfo.IME_MASK_ACTION == EditorInfo.IME_ACTION_SEARCH
+    val submitSearch = {
+        view.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
+        changed()
+    }
+    val keyboard = KeyboardOptions(
+        keyboardType = when {
+            decimal -> KeyboardType.Decimal
+            numeric -> KeyboardType.Number
+            else -> KeyboardType.Text
+        },
+        imeAction = if (search) ImeAction.Search else ImeAction.Default,
+    )
+    val actions = if (search) KeyboardActions(onSearch = { submitSearch() }) else KeyboardActions.Default
+    val enter = if (!search || !enabled) Modifier else Modifier.onPreviewKeyEvent { event ->
+        if ((event.key != Key.Enter && event.key != Key.NumPadEnter) || value.composition != null) {
+            false
+        } else {
+            if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submitSearch()
+            true
+        }
+    }
     val archiveLayout = LocalArchiveControlLayout.current
     if (archiveLayout < 100) {
         androidx.compose.foundation.text.BasicTextField(value = value, onValueChange = {
@@ -343,12 +373,9 @@ internal fun BoundTextField(view: EditText, title: String, enabled: Boolean = vi
             changed()
         }, enabled = enabled, singleLine = view.maxLines == 1,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-            keyboardOptions = KeyboardOptions(keyboardType = when {
-                decimal -> KeyboardType.Decimal
-                numeric -> KeyboardType.Number
-                else -> KeyboardType.Text
-            }), visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+            keyboardOptions = keyboard, keyboardActions = actions,
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+            modifier = enter.fillMaxWidth().padding(vertical = 2.dp),
             decorationBox = { input ->
                 Surface(shape = MaterialTheme.shapes.small,
                     border = androidx.compose.foundation.BorderStroke(1.dp,
@@ -373,14 +400,10 @@ internal fun BoundTextField(view: EditText, title: String, enabled: Boolean = vi
         changed()
     }, label = { SelectableSettingLabel { Text(title.ifBlank { "入力" }, maxLines = 1,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier = enter.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         enabled = enabled, singleLine = view.maxLines == 1,
         minLines = if (view.maxLines == 1) 1 else view.minLines.coerceIn(1, 12),
-        keyboardOptions = KeyboardOptions(keyboardType = when {
-            decimal -> KeyboardType.Decimal
-            numeric -> KeyboardType.Number
-            else -> KeyboardType.Text
-        }),
+        keyboardOptions = keyboard, keyboardActions = actions,
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         isError = error != null,
         supportingText = if (error != null) ({ Text(error) }) else null,

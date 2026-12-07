@@ -5,7 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-11-14
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 @file:Suppress("SpellCheckingInspection")
@@ -192,6 +192,97 @@ internal object MiniplayerHorizontalRepositionFingerprint : Fingerprint(
             definingClass = "Landroid/graphics/Rect;",
             name = "left"
         )
+    )
+)
+
+/**
+ * Moves the miniplayer to a corner, such as after it is dropped:
+ * `snap(corner) { rect.set(cornerRect(corner)); animator.start(); }`
+ *
+ * Newer versions animate to the corner rect without setting a rect first, and are not matched.
+ */
+internal object MiniplayerSnapToCornerFingerprint : Fingerprint(
+    classFingerprint = MiniplayerRectDragFieldsNameFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        methodCall(
+            definingClass = "this",
+            parameters = listOf("L"),
+            returnType = "Landroid/graphics/Rect;"
+        ),
+        opcode(
+            opcode = Opcode.MOVE_RESULT_OBJECT,
+            location = MatchAfterImmediately()
+        ),
+        methodCall(
+            smali = "Landroid/graphics/Rect;->set(Landroid/graphics/Rect;)V",
+            location = MatchAfterWithin(5)
+        ),
+        methodCall(
+            smali = "Landroid/animation/ValueAnimator;->start()V",
+            location = MatchAfterWithin(10)
+        )
+    )
+)
+
+/**
+ * Sets the size of the area the miniplayer is in, and moves the miniplayer to its corner.
+ */
+internal object MiniplayerLayoutFingerprint : Fingerprint(
+    classFingerprint = MiniplayerRectDragFieldsNameFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("I", "I"),
+    filters = listOf(
+        methodCall(
+            definingClass = "this",
+            parameters = listOf(),
+            returnType = "Landroid/graphics/Rect;"
+        ),
+        opcode(
+            opcode = Opcode.MOVE_RESULT_OBJECT,
+            location = MatchAfterImmediately()
+        ),
+        methodCall(
+            definingClass = "this",
+            parameters = listOf("Landroid/graphics/Rect;"),
+            returnType = "V",
+            location = MatchAfterImmediately()
+        )
+    )
+)
+
+/**
+ * Moves the miniplayer to its corner again, such as after the navigation bar
+ * hides or shows while scrolling.
+ */
+internal object MiniplayerBottomBarChangeFingerprint : Fingerprint(
+    classFingerprint = MiniplayerRectDragFieldsNameFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = $$"Lj$/util/Optional;"
+        ),
+        checkCast("Landroid/graphics/Rect;")
+    )
+)
+
+/**
+ * Fling of the miniplayer, which chooses the corner to move to from the fling direction.
+ * Some versions have it in onFling, and others in a method that onFling calls.
+ * The last two parameters are the fling velocity.
+ */
+internal object MiniplayerFlingFingerprint : Fingerprint(
+    filters = listOf(
+        methodCall(smali = "Ljava/lang/Math;->atan2(DD)D"),
+        literal(-135.0), // Fling angle of a corner.
+        methodCall(smali = $$"Lj$/util/Optional;->empty()Lj$/util/Optional;")
     )
 )
 

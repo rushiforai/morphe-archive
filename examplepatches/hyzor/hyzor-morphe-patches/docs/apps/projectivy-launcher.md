@@ -223,6 +223,21 @@ key (`f3fee8b8…`), not the project key. Its DEX matches the both-patches outpu
 `adb install -r` of a project-key build fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`;
 switching to project-key builds needs an uninstall and a settings restore.
 
+## First-run onboarding
+
+Both builds cold-start into `OnboardingActivity` with no fatal exception (recorded for the APK
+and the arm64 APKM outputs). The Premium checks do not need the onboarding to be completed: the
+premium-only editors are opened directly by intent, e.g.
+
+```bash
+adb shell am start -a android.intent.action.VIEW \
+  -d file:///sdcard/Download/ptest.pltheme -t application/octet-stream
+```
+
+FILL: the onboarding pages themselves (and whether they need a launcher-default or usage-access
+grant) were not recorded on 4.74; the next clean install should note the pages and the buttons
+that leave the flow.
+
 ## Verification
 
 Static:

@@ -158,7 +158,11 @@ final class PinMedia {
      * only a small MP4 tier next to a 720p stream (#58), so size decides first and the kind of file
      * only breaks a tie. At the same size an MP4 wins over a stream, since Android's Downloads
      * fetches it whole without HushPinterest joining parts, and then H.264 wins over HEVC and AV1,
-     * since it plays in every gallery and on any computer.
+     * since it plays in every gallery and on any computer. Last, the higher MP4 tier wins.
+     *
+     * <p>Pinterest gives every HEVC MP4 tier the source's width and height, so the 360 px tier says
+     * 720x1280 like the rest (#58, seen on 14.46.0). The tier's file name holds its real width
+     * ({@code _360w_t1.mp4}), and {@link #videoArea} reads it from there.
      */
     private static Resolution videoFrom(String id, Object videoList) {
         if (!(videoList instanceof Map<?, ?>)) return null;
@@ -172,11 +176,12 @@ final class PinMedia {
         String chosenKey = null;
         double largest = -1;
         int bestCodec = Integer.MAX_VALUE;
+        int bestTier = -1;
         double largestUnsupported = -1;
         boolean adaptive = false;
         for (Map.Entry<String, Object> entry : videos.entrySet()) {
             Object video = entry.getValue();
-            double area = dimension(field(video, "width")) * dimension(field(video, "height"));
+            double area = videoArea(video);
             URI supplied = field(video, "url") instanceof String ? mediaUri((String) field(video, "url")) : null;
             if (supplied != null && supplied.getPath() != null) {
                 String path = supplied.getPath().toLowerCase(java.util.Locale.ROOT);
@@ -191,13 +196,16 @@ final class PinMedia {
             if (candidate == null) candidate = streamUrl(field(video, "url"));
             if (candidate == null) continue;
             int codec = codec(entry.getKey(), candidate.url);
+            int tier = namedTier(candidate.url);
             if (best == null || area > largest || (area == largest && ((best.stream && !candidate.stream)
-                    || (best.stream == candidate.stream && codec < bestCodec)))) {
+                    || (best.stream == candidate.stream && (codec < bestCodec
+                    || (codec == bestCodec && tier > bestTier)))))) {
                 best = candidate;
                 selected = video;
                 chosenKey = entry.getKey();
                 largest = area;
                 bestCodec = codec;
+                bestTier = tier;
             }
         }
         String chosen = chosenKey;
@@ -206,6 +214,40 @@ final class PinMedia {
         // A supplied playlist still identifies a video when is_video was omitted.
         if (videos.isEmpty()) return null;
         return new Resolution(id, null, adaptive ? Refusal.ADAPTIVE_VIDEO : Refusal.MP4_MISSING, unsupported, null);
+    }
+
+    /** An MP4 tier's file name: its width in pixels and its tier, as in {@code ..._720w_t2.mp4}. */
+    private static final Pattern NAMED_TIER = Pattern.compile("_(\\d{2,5})w_t(\\d{1,2})\\.mp4$");
+
+    /**
+     * A video_list entry's picture size. When its file name says how wide it really is (#58), that
+     * width counts, with the height scaled to match, over the width and height Pinterest copied
+     * from the source.
+     */
+    static double videoArea(Object video) {
+        double width = dimension(field(video, "width")), height = dimension(field(video, "height"));
+        Object url = field(video, "url");
+        int named = url instanceof String ? namedWidth((String) url) : 0;
+        if (named <= 0) return width * height;
+        double scaled = width > 0 && height > 0 ? height * named / width : 0;
+        return named * scaled;
+    }
+
+    /** The width an MP4 tier's file name gives ({@code _360w_t1.mp4} is 360), or 0. */
+    static int namedWidth(String url) {
+        Matcher matcher = url == null ? null : NAMED_TIER.matcher(stripQuery(url));
+        return matcher != null && matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
+    }
+
+    /** The tier an MP4's file name gives ({@code _720w_t2.mp4} is 2), or 0. A higher tier is a bigger file. */
+    static int namedTier(String url) {
+        Matcher matcher = url == null ? null : NAMED_TIER.matcher(stripQuery(url));
+        return matcher != null && matcher.find() ? Integer.parseInt(matcher.group(2)) : 0;
+    }
+
+    private static String stripQuery(String url) {
+        int cut = url.indexOf('?');
+        return cut < 0 ? url : url.substring(0, cut);
     }
 
     /** How widely a video plays, best first: H.264 (and anything unnamed), then HEVC, then AV1. */

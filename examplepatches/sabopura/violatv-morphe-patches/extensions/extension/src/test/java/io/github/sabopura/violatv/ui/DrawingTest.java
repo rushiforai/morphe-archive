@@ -7,6 +7,8 @@ import android.graphics.PixelFormat;
 
 import org.junit.Test;
 
+import io.github.sabopura.violatv.core.Features;
+
 /**
  * Every drawing runs once on the JVM (android.jar's stubs draw nothing), so a group's icon is
  * exercised before any feature of that group exists on a device.
@@ -14,13 +16,23 @@ import org.junit.Test;
 public class DrawingTest {
     @Test
     public void everyGlyphDraws() {
-        for (int icon = Glyph.BACK; icon <= 10; icon++) {
+        for (int icon = Glyph.HEART; icon <= Features.ICON_SPARKLE; icon++) {
             Glyph glyph = new Glyph(icon, 0xffffffff);
             glyph.setAlpha(128);
             glyph.setColorFilter(null);
             glyph.draw(new Canvas());
             assertEquals(PixelFormat.TRANSLUCENT, glyph.getOpacity());
         }
+    }
+
+    /** The line that marks a feature's choices as its own (DESIGN-4) draws, and takes alpha and filters. */
+    @Test
+    public void theSideLineDraws() {
+        SideLine line = new SideLine(0xff26262c, 36, 4);
+        line.setAlpha(128);
+        line.setColorFilter(null);
+        line.draw(new Canvas());
+        assertEquals(PixelFormat.TRANSLUCENT, line.getOpacity());
     }
 
     @Test

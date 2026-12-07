@@ -54,7 +54,7 @@ param(
     # The walk, step by step. A link is opened and swiped -Swipes times. "tap:<label>" taps the
     # node whose text or description is exactly <label>, from a fresh dump, scrolling back up to
     # find it, and only labels that open or expand something belong here: never Like, Follow,
-    # Add friend, Send or a person. "longpress" holds the screen's center line 3/8 of the way down,
+    # Add friend, Send or a person. "longpress" holds the screen's center line 1/4 of the way down,
     # "back" goes back.
     # "query" types $AuditQuery into the search field fb://search just opened and submits it.
     # No fb://groups or fb://friends: all-on hides those tabs, and their links then land nowhere
@@ -73,11 +73,13 @@ param(
     [string]$Expectations = (Join-Path $PSScriptRoot 'device-audit-expectations.json'),
     # Families that run only when Facebook serves something the walk can't make appear: a
     # sponsored post on the profile, a new-reels badge on the Reels tab, a carousel row, a feed
-    # video or carousel photo under a swipe's first finger (Pinch to zoom), a Marketplace gap. The
-    # 0.24.0 S22 baseline was written with only the first two, so a walk whose feed served no video
-    # failed on Pinch to zoom (2026-11-25).
+    # video or carousel photo under a swipe's first finger (Pinch to zoom), a Marketplace gap, the
+    # location promotion's filter (Skip location prompts, asked only when the server sends that
+    # promotion for the login trigger). The 0.24.0 S22 baseline was written with only the first two,
+    # so a walk whose feed served no video failed on Pinch to zoom (2026-11-25), and the 0.27.0 walk
+    # failed on Skip location prompts, which the 588 walk had been sent and 589's wasn't (2026-12-06).
     [string[]]$MayIdle = @('Hide sponsored profile posts', 'Hide the Reels tab dot', 'Photo carousel', 'Pinch to zoom',
-        'Remove the gap above Marketplace listings'),
+        'Remove the gap above Marketplace listings', 'Skip location prompts'),
     [switch]$WriteBaseline,
     [switch]$SkipWalk,
     [switch]$SkipPages,
@@ -475,6 +477,32 @@ function Get-AuditReelProof {
     return [bool]$proved
 }
 
+# A reel's own labels change as it plays, pauses and ends, and a hold that plays a reel waiting for
+# Tap to play changes them all: on the S22's all-on walk, 2026-12-06, the held reel played to its end,
+# its play button came back, and the walk took that for a cover and its Back closed the viewer. So
+# its controls, times and speed never count as something over it.
+function Get-AuditCoverWords([string[]]$Reads) {
+    $playback = @('Play', 'Pause', 'Replay', 'Mute', 'Unmute', 'Mute sound', 'Unmute sound', 'Playback position',
+        'Tap to show video controls', '/')
+    return @($Reads | Where-Object {
+            $_ -and $_ -cnotin $playback -and
+            $_ -cnotmatch '^\s*(?:\d{1,2}:)?\d{1,2}:\d{2}(?:\s*/\s*(?:\d{1,2}:)?\d{1,2}:\d{2})?\s*$' -and
+            $_ -cnotmatch '^\s*\d+(?:\.\d+)?x\s*$' })
+}
+
+# True when [After] holds a word [Earlier] didn't, or more of one than it had.
+function Test-AuditNewWords([string[]]$Earlier, [string[]]$After) {
+    $counts = [Collections.Generic.Dictionary[string, int]]::new([StringComparer]::Ordinal)
+    foreach ($word in Get-AuditCoverWords $Earlier) {
+        $counts[$word] = 1 + $(if ($counts.ContainsKey($word)) { $counts[$word] } else { 0 })
+    }
+    foreach ($word in Get-AuditCoverWords $After) {
+        if (-not $counts.ContainsKey($word) -or $counts[$word] -le 0) { return $true }
+        $counts[$word]--
+    }
+    return $false
+}
+
 # What a hold on a reel opened (the comment sheet Open comments with a gesture opens, or the share
 # sheet Facebook's own hold opens) stays over the reel, and the next link's page opens under it in the
 # same activity, where a Back pops that page instead of the sheet: the fourth S22 walk, 2026-10-27,
@@ -484,16 +512,17 @@ function Get-AuditReelProof {
 # that reads as it did before the hold ($Before, its texts and descriptions) has nothing over it
 # either: on the S22's all-on walk, 2026-11-08, a reel viewer stopped on a page that never loaded
 # read the same before and after the hold, showed no video controls, and the Back closed the viewer.
-# Every read counts, repeats and case included, so a cover holding only a second spinner still differs.
+# A cover brings words of its own, so a screen with no word the one before the hold lacked has nothing
+# over it. Every read counts, repeats and case included, so a cover holding only a second spinner
+# still has one. The reel's own playback labels don't count (Get-AuditCoverWords).
 function Close-AuditHoldCover([string[]]$Before = @()) {
-    $unchanged = (@($Before | Sort-Object -CaseSensitive) -join "`n")
     $backs = 0
     while ($backs -lt 3) {
         $nodes = @(Get-UiNodes)
         if ($nodes.Count -eq 0 -or @($nodes | Where-Object {
                     $_.'content-desc' -ceq 'Tap to show video controls' -or $_.text -ceq 'Tap to show video controls' }).Count -gt 0) { break }
         $reads = @(foreach ($node in $nodes) { foreach ($value in @($node.text, $node.'content-desc')) { if ($value) { $value } } })
-        if ($Before.Count -gt 0 -and (@($reads | Sort-Object -CaseSensitive) -join "`n") -ceq $unchanged) { break }
+        if ($Before.Count -gt 0 -and -not (Test-AuditNewWords $Before $reads)) { break }
         Invoke-Adb shell input keyevent KEYCODE_BACK | Out-Null
         Start-Sleep -Seconds 1
         $backs++
@@ -936,20 +965,25 @@ function Get-Report([string]$Path) {
     throw 'Facebook wrote no report.txt.'
 }
 
-# The accordion's category routes, followed by its Support section.
+# The home list, then each section's own page. The HushGram look has no Support page any more: its
+# rows went to Pause, backup and diagnostics and About, so asking for it opened the home list and
+# failed both page passes of the S22's 0.27.0 walk.
 function Get-SettingsPages {
     $source = Join-Path $PSScriptRoot '..\extensions\facebook\src\main\java\app\morphe\extension\facebook\settings\SettingsNavigation.java'
-    $pages = [regex]::Matches([IO.File]::ReadAllText($source), 'section\("([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+    # A section is declared section("Name", ...), or since the HushGram look section(CategoryGroups.X, "Name", ...).
+    $pages = [regex]::Matches([IO.File]::ReadAllText($source), 'section\((?:CategoryGroups\.\w+,\s*)?"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
     if (-not $pages) { throw "No settings pages found in $source" }
     # "" captures the main list before opening each category in place.
-    return @('') + @($pages) + @('support')
+    return @('') + @($pages)
 }
 
 # The Hush settings screen by its own words. The Hushfacebook name scrolls away with the header, so
 # a page opened at its section, or scrolled to the bottom, shows only the fixed toolbar's list
-# toggle, under either of its labels and in the page's language.
+# toggle, under either of its labels and in the page's language. Since the HushGram look a section's
+# own page has no list toggle (the list view and the main page keep it), only its Search settings
+# field, so that counts too (the S22's 0.27.0 walk read every section NOT OPENED without it).
 function Test-SettingsScreen([string[]]$Text, [object]$Rows) {
-    foreach ($label in @('Hushfacebook', 'Show all settings as a list', 'Show settings by category')) {
+    foreach ($label in @('Hushfacebook', 'Show all settings as a list', 'Show settings by category', 'Search settings')) {
         $words = $label
         if ($Rows -is [Collections.IDictionary] -and $Rows.Contains($label) -and -not [string]::IsNullOrEmpty([string]$Rows[$label])) {
             $words = [string]$Rows[$label]
@@ -1060,7 +1094,7 @@ function Save-SettingsPages([string]$Pass, [string]$RequestedLocale = '') {
             $table = Get-AuditLocaleTable ([string]$shown.locale) $shown.localeTags
             $localeMatches = $null -ne $table -and ($actualTag -ceq $requestedTag -or $actualTag.StartsWith("$requestedTag-", [StringComparison]::Ordinal))
             $translations = if ($table) { $table.Rows } else { @{} }
-            $titleKey = if (-not $page) { 'Hushfacebook' } elseif ($page -ceq 'support') { 'Support' } else { $page }
+            $titleKey = if (-not $page) { 'Hushfacebook' } else { $page }
             $expectedTitle = if ($translations.ContainsKey($titleKey) -and -not [string]::IsNullOrEmpty($translations[$titleKey])) {
                 $translations[$titleKey]
             } else { $titleKey }
@@ -1108,8 +1142,10 @@ if ($MinimumTapY -ge $height) { throw 'MinimumTapY must be below the bottom of t
 $swipeX = [int]($width / 2); $swipeFrom = [int]($height * 0.75); $swipeTo = [int]($height * 0.3)
 # A reel waiting for Tap to play has Facebook's play button at the middle of the screen, which takes
 # a hold there as a press of its own: the reel stays paused and Hold a reel for 2x never hears it.
-# 3/8 of the way down is still the reel and clear of that button.
-$holdY = [int]($height * 0.375)
+# `Speaker above the play button` (#665, on in the all-on profile) puts the speaker just above it, at
+# about 3/8 of the way down on the S22, where the hold then unmuted the reel instead. A quarter of the
+# way down is still the reel and clear of both.
+$holdY = [int]($height * 0.25)
 $sdk = [int](((Invoke-Adb shell getprop ro.build.version.sdk) -join '').Trim())
 if ($Locales.Count -gt 0 -and $sdk -lt 33) { throw 'App-locale passes require Android 13 or newer.' }
 $stateBefore = [ordered]@{ schema = 1; serial = $Serial; device = $deviceIdentity; package = $Package

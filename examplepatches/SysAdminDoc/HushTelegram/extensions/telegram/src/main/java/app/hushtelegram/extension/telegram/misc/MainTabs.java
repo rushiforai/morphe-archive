@@ -6,6 +6,7 @@ package app.hushtelegram.extension.telegram.misc;
 
 import android.content.res.Resources;
 import android.view.View;
+import android.view.ViewGroup;
 
 import java.lang.ref.WeakReference;
 import java.util.Collections;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
@@ -24,7 +26,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * profile, and a swipe moves between their pages. With the switch on the Contacts tab is left out
  * of the bar and a swipe doesn't stop on its page. Telegram sets up the bar when it builds the main
  * screen and again whenever Calls and Settings trade places, and the tab is hidden each time, so
- * that choice keeps working. The chat list's new message button still opens the contact list.
+ * that choice keeps working. Where Telegram shows News in Contacts' place there's no Contacts tab
+ * or page, and everything stays as Telegram has it. The chat list's new message button still opens
+ * the contact list.
  *
  * <p>The compact switch, independent of that one, trims the bar itself. Telegram makes it 72 dp
  * tall with 12 dp around 48 dp tabs, rounds its glass background to 28 dp and stretches the tabs to
@@ -32,7 +36,7 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * round to match, and lets the tabs stay as narrow as 192 dp all told, 48 dp each for four.
  */
 public final class MainTabs {
-    /** The Contacts page, second of the main screen's pages; its tab is the second in the bar too. */
+    /** The Contacts page, second of the main screen's pages while Telegram shows Contacts rather than News. */
     static final int CONTACTS = 1;
 
     /** The compact bar's height in dp, so its tabs keep Telegram's 48 dp inside {@link #COMPACT_PADDING}. */
@@ -209,6 +213,7 @@ public final class MainTabs {
         downloadsUpForSwitch = false;
         downloadsScreen = new WeakReference<>(null);
         downloadsRedraw = MainTabs::redrawDownloads;
+        downloadsSettle = MainTabs::settleDownloadsIcon;
     }
 
     /** The chat list that last drew its Downloads button. */
@@ -226,6 +231,36 @@ public final class MainTabs {
      */
     public static void downloadsDrawn(Object screen, Object button) {
         if (button != null && downloadsScreen.get() != screen) downloadsScreen = new WeakReference<>(screen);
+        if (downloadsUpForSwitch && button instanceof ViewGroup) settleIconIn((ViewGroup) button);
+    }
+
+    /**
+     * Telegram's Downloads icon plays its looping arrow from the moment it's made, and only a change
+     * in the downloads has it work out its progress again, which with nothing downloading comes out
+     * done. A button up only for Always show Downloads button never sees that change, so the arrow
+     * kept looping over nothing. Each look hands the button's views to the patched stub, which has
+     * the icon work its progress out the way a download change would.
+     */
+    private static void settleIconIn(ViewGroup button) {
+        try {
+            if (!Utils.settingsReady() || !Settings.ALWAYS_SHOW_DOWNLOADS_BUTTON.get() || Settings.HIDE_DOWNLOADS_BUTTON.get()) return;
+            for (int index = 0; index < button.getChildCount(); index++) {
+                if (downloadsSettle.test(button.getChildAt(index))) return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_CONTACTS_TAB, "Downloads icon", failure);
+        }
+    }
+
+    /** Has the Downloads icon work out its progress. A field so a test can stand in for the patched stub. */
+    static Predicate<Object> downloadsSettle = MainTabs::settleDownloadsIcon;
+
+    /**
+     * Whether {@code view} is the Downloads icon, after having it work out its progress again. Replaced
+     * when patching; a build without the icon keeps this answer.
+     */
+    public static boolean settleDownloadsIcon(Object view) {
+        return false;
     }
 
     /**
@@ -354,7 +389,7 @@ public final class MainTabs {
 
     /**
      * Called each time Telegram has set which tabs the bar shows: when the main screen is built,
-     * without animation, and when Calls and Settings trade places, with it.
+     * without animation, and when it trades Calls for Settings or Contacts for News, with it.
      *
      * @param screen Telegram's main screen
      * @param animated whether Telegram animates the change
@@ -362,6 +397,8 @@ public final class MainTabs {
     public static void tabsShown(Object screen, boolean animated) {
         if (!on() || screen == null) return;
         try {
+            // With News in its place Telegram already left Contacts out, and Chats isn't the first page.
+            if (!contactsShown(screen)) return;
             // The bar is built after the main screen's first call here; nothing to hide before that.
             if (!hideContacts(screen, animated)) return;
             HookStatus.counted(FamilyNames.HIDE_CONTACTS_TAB, "Contacts tab hidden");
@@ -372,7 +409,25 @@ public final class MainTabs {
     }
 
     /**
-     * Asked before a swipe on the main screen moves one page on or back.
+     * Asked before a swipe on the main screen's pager moves one page on or back.
+     *
+     * @param pager the main screen's pager
+     * @param forward whether the swipe moves to the next page rather than the one before
+     * @return true to stop the swipe, which Telegram then treats as one its page turned down
+     */
+    public static boolean swipeBlocked(Object pager, boolean forward) {
+        if (!on()) return false;
+        try {
+            Object screen = pagerScreen(pager);
+            return screen != null && contactsShown(screen) && blocksSwipe(page(screen), forward);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_CONTACTS_TAB, "swipe", failure);
+            return false;
+        }
+    }
+
+    /**
+     * Whether a swipe from a page of the main screen stops because it would land on Contacts.
      *
      * @param position the page showing now
      * @param forward whether the swipe moves to the next page rather than the one before
@@ -432,4 +487,13 @@ public final class MainTabs {
      * none. Replaced when patching.
      */
     public static boolean hostHidesContacts() { return false; }
+
+    /**
+     * Whether Telegram gives the main screen a Contacts tab and page at all, rather than News in
+     * their place. False for anything but the main screen. Replaced when patching.
+     */
+    public static boolean contactsShown(Object screen) { return false; }
+
+    /** The main screen a pager belongs to, or null for any other pager. Replaced when patching. */
+    public static Object pagerScreen(Object pager) { return null; }
 }

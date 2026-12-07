@@ -3,6 +3,7 @@ package app.pyflat.patches.shared
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.floatSliderOption
 import app.morphe.patcher.patch.intSliderOption
@@ -38,7 +39,7 @@ private val vibratePermissionPatch = patch {
 }
 
 /**
- * @param extensionClass must declare getSpeed()F and getHoldDelayMs()J, overridden by the options.
+ * @param extensionClass must declare getSpeed()F, getHoldDelayMs()J and getLockEnabled()Z, overridden by the options.
  */
 internal fun holdToSpeedUpPatch(
     compatibility: Compatibility,
@@ -46,7 +47,7 @@ internal fun holdToSpeedUpPatch(
     hook: () -> Unit,
 ) = patch(
     name = "Hold to speed up",
-    description = "Adds a YouTube-like gesture: hold the video to temporarily play it faster.",
+    description = "Adds a YouTube-like gesture: hold the video to temporarily play it faster, drag down to keep the speed.",
 ) {
     compatibleWith(compatibility)
     dependsOn(vibratePermissionPatch)
@@ -74,6 +75,15 @@ internal fun holdToSpeedUpPatch(
         required = true,
     )
 
+    val lockEnabled by booleanOption(
+        key = "lockEnabled",
+        default = true,
+        title = "Drag down to lock the speed",
+        description = "While holding, drag down to keep the speed after lifting the finger. " +
+            "Hold again or tap the lock badge to unlock.",
+        required = true,
+    )
+
     execute {
         hook()
 
@@ -90,6 +100,13 @@ internal fun holdToSpeedUpPatch(
                 """
                     const-wide v0, ${holdDelay!!.toLong()}L
                     return-wide v0
+                """,
+            )
+            first { it.name == "getLockEnabled" }.addInstructions(
+                0,
+                """
+                    const/4 v0, ${if (lockEnabled!!) 1 else 0}
+                    return v0
                 """,
             )
         }

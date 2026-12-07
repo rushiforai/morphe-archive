@@ -1153,31 +1153,74 @@ public final class SBrowserXHooks {
                 || d instanceof android.graphics.drawable.DrawableWrapper);
     }
 
-    private static boolean hasActiveSystemAutofillService(Context ctx) {
+    private static volatile long sAutofillCheckTs = 0L;
+    private static volatile boolean sCachedThirdPartyAutofill = false;
+    private static volatile boolean sCachedSamsungPassAutofill = false;
+
+    private static void refreshAutofillServiceState(Context ctx) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - sAutofillCheckTs < 3000L && sAutofillCheckTs != 0L) {
+            return;
+        }
+        boolean isSPass = false;
+        boolean enabled = false;
         Context[] candidates = new Context[] { ctx, sMainActivityRef.get(), SBrowserXPrefs.getAppContext() };
         for (Context c : candidates) {
             if (c == null) continue;
             try {
+                String svc = android.provider.Settings.Secure.getString(c.getContentResolver(), "autofill_service");
+                if (svc != null) {
+                    String lower = svc.toLowerCase(java.util.Locale.US);
+                    if (lower.contains("samsungpass") || lower.contains("authfw.pass") || lower.contains(".spass")) {
+                        isSPass = true;
+                        enabled = false;
+                        break;
+                    }
+                }
+            } catch (Throwable ignored) {}
+            try {
                 android.view.autofill.AutofillManager afm = c.getSystemService(android.view.autofill.AutofillManager.class);
                 if (afm != null && afm.isEnabled()) {
-                    return true;
+                    enabled = true;
+                    break;
                 }
             } catch (Throwable ignored) {}
         }
-        return false;
+        sCachedSamsungPassAutofill = isSPass;
+        sCachedThirdPartyAutofill = !isSPass && enabled;
+        sAutofillCheckTs = now;
+    }
+
+    private static boolean isSamsungPassSystemAutofill(Context ctx) {
+        refreshAutofillServiceState(ctx);
+        return sCachedSamsungPassAutofill;
+    }
+
+    private static boolean hasActiveSystemAutofillService(Context ctx) {
+        refreshAutofillServiceState(ctx);
+        return sCachedThirdPartyAutofill;
+    }
+
+    public static boolean shouldEnableAutofillManagerWrapper(boolean isDisabled) {
+        if (isDisabled) return false;
+        return !isSamsungPassSystemAutofill(null);
     }
 
     public static boolean shouldUseTerraceAutofill(View view, boolean stockPersonalDataSyncFlag) {
+        Context ctx = view != null ? view.getContext() : null;
         if (!sTerracePersonalDataSyncSynced) {
-            ensureTerraceAutofillEnabled(view != null ? view.getContext() : null);
+            ensureTerraceAutofillEnabled(ctx);
         }
+        if (isSamsungPassSystemAutofill(ctx)) return false;
         if (stockPersonalDataSyncFlag) return true;
-        return hasActiveSystemAutofillService(view != null ? view.getContext() : null);
+        return hasActiveSystemAutofillService(ctx);
     }
 
     public static boolean adjustImportantForAutofill(View view, boolean stockImportant) {
+        Context ctx = view != null ? view.getContext() : null;
+        if (isSamsungPassSystemAutofill(ctx)) return false;
         if (stockImportant) return true;
-        return hasActiveSystemAutofillService(view != null ? view.getContext() : null);
+        return hasActiveSystemAutofillService(ctx);
     }
 
     public static boolean shouldHideMultiTabNavFade(View view, boolean forMultiTab) {
@@ -1200,7 +1243,9 @@ public final class SBrowserXHooks {
 
     public static void ensureTerraceAutofillEnabled(Context ctx) {
         if (sTerracePersonalDataSyncSynced) return;
-        if (!hasActiveSystemAutofillService(ctx)) return;
+        boolean spass = isSamsungPassSystemAutofill(ctx);
+        boolean thirdParty = !spass && hasActiveSystemAutofillService(ctx);
+        if (!spass && !thirdParty) return;
         if (!isTerraceInitialized()) {
             if (!sTerraceAutofillRetryPosted) {
                 sTerraceAutofillRetryPosted = true;
@@ -1218,12 +1263,13 @@ public final class SBrowserXHooks {
         try {
             Class<?> bridge = Class.forName("com.sec.terrace.browser.prefs.TerracePrefServiceBridge");
             Method setSyncFlag = bridge.getMethod("setPersonalDataSyncSetFlag", boolean.class);
-            setSyncFlag.invoke(null, true);
+            setSyncFlag.invoke(null, thirdParty);
             sTerracePersonalDataSyncSynced = true;
         } catch (Throwable ignored) {}
     }
 
     public static boolean adjustPersonalDataSyncSetFlag(boolean stockValue) {
+        if (isSamsungPassSystemAutofill(null)) return false;
         if (stockValue) return true;
         return hasActiveSystemAutofillService(null);
     }
@@ -1239,6 +1285,9 @@ public final class SBrowserXHooks {
 
     private static void applyCompactSystemBarPolish(Activity activity) {
         try {
+            if (android.os.Build.VERSION.SDK_INT >= 24 && activity.isInMultiWindowMode()) {
+                return;
+            }
             android.view.Window win = activity.getWindow();
             if (win == null) return;
             if (android.os.Build.VERSION.SDK_INT >= 29) {
@@ -4023,6 +4072,12 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isVaLongPressSpeedEnabled(ctx),
                     checked -> SBrowserXPrefs.setVaLongPressSpeedEnabled(ctx, checked));
 
+            bindNativeSwitch(findPref, fragment, "sbrowserx_va_remember_brightness",
+                    SBrowserXVideoLocales.get(SBrowserXVideoLocales.REMEMBER_BRIGHTNESS_TITLE),
+                    SBrowserXVideoLocales.get(SBrowserXVideoLocales.REMEMBER_BRIGHTNESS_SUMMARY),
+                    SBrowserXPrefs.isVaRememberBrightnessEnabled(ctx),
+                    checked -> SBrowserXPrefs.setVaRememberBrightnessEnabled(ctx, checked));
+
             try {
                 final Object stepPref = findPref.invoke(fragment, "sbrowserx_va_double_tap_step");
                 if (stepPref != null) {
@@ -4726,15 +4781,27 @@ public final class SBrowserXHooks {
         final int[] lastState = new int[]{Integer.MIN_VALUE, Integer.MIN_VALUE};
         final int[] loc = new int[2];
 
+        Field cachedAnchorField = null;
+        Method cachedUpdateMethod = null;
+        try {
+            cachedAnchorField = searchWindowView.getClass().getDeclaredField("mAnchorView");
+            cachedAnchorField.setAccessible(true);
+            cachedUpdateMethod = searchWindowView.getClass().getMethod("updatePopupPosition");
+        } catch (Throwable ignored) {}
+        final Field anchorFieldFinal = cachedAnchorField;
+        final Method updateMethodFinal = cachedUpdateMethod;
+
         rootView.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             try {
                 Object sw = swRef.get();
                 View rv = rvRef.get();
                 if (sw == null || rv == null || !rv.isAttachedToWindow()) return;
+                if (anchorFieldFinal == null || updateMethodFinal == null) return;
 
-                Field anchorField = sw.getClass().getDeclaredField("mAnchorView");
-                anchorField.setAccessible(true);
-                Object anchorObj = anchorField.get(sw);
+                View card = rv.findViewWithTag(TAG_SBX_ADDR_SHORTCUTS);
+                if (card == null || card.getVisibility() != View.VISIBLE) return;
+
+                Object anchorObj = anchorFieldFinal.get(sw);
                 if (!(anchorObj instanceof View)) return;
                 ((View) anchorObj).getLocationInWindow(loc);
                 int anchorY = loc[1];
@@ -4743,7 +4810,7 @@ public final class SBrowserXHooks {
                 if (anchorY != lastState[0] || parentH != lastState[1]) {
                     lastState[0] = anchorY;
                     lastState[1] = parentH;
-                    sw.getClass().getMethod("updatePopupPosition").invoke(sw);
+                    updateMethodFinal.invoke(sw);
                 }
             } catch (Throwable ignored) {}
         });
@@ -4901,7 +4968,18 @@ public final class SBrowserXHooks {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
                 android.widget.ImageView iconIv = new android.widget.ImageView(ctx);
-                iconIv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                iconIv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                iconIv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, android.graphics.Outline outline) {
+                        int w = view.getWidth();
+                        int h = view.getHeight();
+                        if (w > 0 && h > 0) {
+                            outline.setRoundRect(0, 0, w, h, Math.min(w, h) * 0.28f);
+                        }
+                    }
+                });
+                iconIv.setClipToOutline(true);
                 iconIv.setVisibility(View.GONE);
                 iconBox.addView(iconIv, new android.widget.FrameLayout.LayoutParams(
                         innerIconPx, innerIconPx, android.view.Gravity.CENTER));
@@ -6179,6 +6257,7 @@ public final class SBrowserXHooks {
      * Prevents Back gesture on SBrowserX Start Page from popping back to stock internet-native://newtab/.
      */
     public static boolean shouldSkipBackOnStartPage(Object currentTab) {
+        if (SBrowserXNativeStartPageView.closeOpenFolderIfAny()) return true;
         if (currentTab == null) return false;
         try {
             Context ctx = SBrowserXPrefs.getAppContext();

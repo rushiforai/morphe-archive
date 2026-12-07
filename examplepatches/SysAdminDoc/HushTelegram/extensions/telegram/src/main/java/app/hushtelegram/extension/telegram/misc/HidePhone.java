@@ -84,6 +84,11 @@ public final class HidePhone {
     }
 
     private static final String NOTIFICATION_CENTER = "org.telegram.messenger.NotificationCenter";
+    /**
+     * NotificationCenter.updateInterfaces, the second id its source counts out. 13.4's R8 copies it into
+     * every reader and drops the field.
+     */
+    static final int UPDATE_INTERFACES = 2;
 
     /** Hears the switch flip. Held here: the settings file keeps only a weak reference to it. */
     private static final SharedPreferences.OnSharedPreferenceChangeListener WATCH = (store, changed) -> {
@@ -130,7 +135,7 @@ public final class HidePhone {
     static void redraw(Class<?> centers, List<Accounts.Entry> accounts) throws ReflectiveOperationException {
         Method instance = HostNames.method(centers, "getInstance", int.class);
         Method post = HostNames.method(centers, "postNotificationName", int.class, Object[].class);
-        int interfaces = HostNames.field(centers, "updateInterfaces").getInt(null);
+        int interfaces = HostNames.intConstant(centers, "updateInterfaces", UPDATE_INTERFACES);
         int ownInfo = HostNames.field(centers, "mainUserInfoChanged").getInt(null);
         for (Accounts.Entry account : accounts) {
             Object center = instance.invoke(null, account.index);

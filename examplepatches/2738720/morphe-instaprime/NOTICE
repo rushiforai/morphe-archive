@@ -1,0 +1,31 @@
+morphe-instaprime
+==================
+
+Copyright (C) 2026 morphe-instaprime contributors
+
+This project is licensed under the GNU General Public License v3.0 (see LICENSE).
+
+Credits and attribution
+-----------------------
+
+- Morphe (MorpheApp): the patch framework, Gradle plugin, CLI and patch library this project builds on.
+  This project is not affiliated with or endorsed by the Morphe project.
+- WaggBR/Wagg13Patch_Morphe (GPL-3.0): prior art for InstaPrime patch structure, the V7 premium and
+  update-check mechanics, and the V8 asset-cipher documentation.
+- ReVanced: the original patch model that Morphe builds on.
+- smali / baksmali (BSD-3-Clause, JesusFreke / Google): bundled, relocated under
+  app.morphe.instaprime.shaded.org.jf, for patch-time disassembly and assembly.
+- Google Guava (Apache-2.0): bundled, relocated under app.morphe.instaprime.shaded.guava.
+
+Trademarks
+----------
+
+"Instagram", "Instagram logo" and "Meta" are trademarks of Meta Platforms, Inc. "InstaPrime" is the
+name of its respective owner. This project does not include any Meta or InstaPrime artwork, code or
+keys in its source. Patches are applied to a user-supplied APK on the user's own machine.
+
+Morphe name restriction
+-----------------------
+
+Per the Morphe project's terms, this project does not use the name "Morphe" as its product name. The
+word "Morphe" appears only to describe compatibility with the Morphe patcher.

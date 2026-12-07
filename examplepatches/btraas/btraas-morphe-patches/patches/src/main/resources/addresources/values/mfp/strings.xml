@@ -1,0 +1,34 @@
+<resources>
+    <string name="morphe_mfp_settings_label">Morphe settings</string>
+    <string name="morphe_mfp_screen_ads_title">Ads</string>
+    <string name="morphe_mfp_hide_ads_title">Hide ads</string>
+    <string name="morphe_mfp_hide_ads_summary">Hides banner ads, native ads and full screen ad roadblocks</string>
+    <string name="morphe_mfp_screen_premium_title">Premium</string>
+    <string name="morphe_mfp_hide_premium_promotions_title">Hide premium promotions</string>
+    <string name="morphe_mfp_hide_premium_promotions_summary">Hides premium pop-ups shown at launch and after registration, promo cards and nudges. Premium screens you open yourself still work</string>
+    <string name="morphe_mfp_screen_tab_bar_title">Tab bar</string>
+    <string name="morphe_mfp_tab_bar_show_diary_title">Show Diary tab</string>
+    <string name="morphe_mfp_tab_bar_show_diary_summary">Adds a Diary tab after Today that opens the full diary. Today and More are always shown</string>
+    <string name="morphe_mfp_tab_bar_show_plan_title">Show Plan tab</string>
+    <string name="morphe_mfp_tab_bar_show_plan_summary">Shows the Plan tab when meal planning is available</string>
+    <string name="morphe_mfp_tab_bar_show_progress_title">Show Progress tab</string>
+    <string name="morphe_mfp_tab_bar_show_progress_summary">Shows the Progress tab</string>
+    <string name="morphe_mfp_tab_bar_show_add_button_title">Show add button</string>
+    <string name="morphe_mfp_tab_bar_show_add_button_summary">Shows the round add button in the tab bar</string>
+    <string name="morphe_mfp_hide_premium_features_title">Hide premium features</string>
+    <string name="morphe_mfp_hide_premium_features_summary">Hides items locked behind premium, marked with a crown, such as Calorie Goals by Meal and the food entry time</string>
+    <string name="morphe_mfp_hide_recipe_suggestions_title">Hide recipe suggestions</string>
+    <string name="morphe_mfp_hide_recipe_suggestions_summary">Hides recipe suggestions such as \"Need more protein? Browse high protein recipes\"</string>
+    <string name="morphe_mfp_custom_weekly_goal_options_title">Custom weekly goal</string>
+    <string name="morphe_mfp_custom_weekly_goal_options_summary">Adds \"Lose a custom amount\" and \"Gain a custom amount\" to Goals, Weekly Goal, and to Goal pace on the Welcome back screen.</string>
+    <string name="morphe_mfp_classic_dashboard_title">Classic dashboard</string>
+    <string name="morphe_mfp_classic_dashboard_tab">Dashboard</string>
+    <string name="morphe_mfp_classic_dashboard_summary">Replaces the Today tab with the Dashboard tab from before April 2026</string>
+    <string name="morphe_mfp_classic_diary_title">Classic diary</string>
+    <string name="morphe_mfp_classic_diary_summary">Shows the diary in the classic layout from before April 2026</string>
+    <string name="morphe_mfp_screen_logging_title">Logging</string>
+    <string name="morphe_mfp_prevent_double_logging_title">Prevent double logging</string>
+    <string name="morphe_mfp_prevent_double_logging_summary">Ignores a second tap on a quick log + button within 2 seconds, and its vibration, so an item isn\'t logged twice by accident</string>
+    <string name="morphe_mfp_quick_log_undo_title">Undo quick log</string>
+    <string name="morphe_mfp_quick_log_undo_summary">After a quick log with a + button, shows Undo for a few seconds to remove the item again</string>
+</resources>

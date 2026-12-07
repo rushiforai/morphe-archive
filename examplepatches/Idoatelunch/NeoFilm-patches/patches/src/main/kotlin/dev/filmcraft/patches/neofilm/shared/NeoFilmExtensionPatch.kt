@@ -24,6 +24,7 @@ internal object NeoFilmApplicationOnCreateFingerprint : Fingerprint(
  * initializes [dev.filmcraft.extension.neofilm.NeoFilmPrefs] during Application startup.
  */
 internal val neofilmExtensionPatch = patch {
+    dependsOn(pairIpCompatibilityPatch)
     extendWith(Constants.NEOFILM_EXTENSION_PATH)
 
     execute {

@@ -33,7 +33,7 @@ public final class Reload {
     /** Each tick of the player on screen: reloads a live stream buffering too long. */
     static void tick(Object player, View shown) {
         try {
-            if (on() && OnScreen.live(player) && "BUFFERING".equals(String.valueOf(PlayerEvents.stateOf(OnScreen.media(player))))) {
+            if (on() && live(player) && "BUFFERING".equals(String.valueOf(PlayerEvents.stateOf(OnScreen.media(player))))) {
                 long now = SystemClock.uptimeMillis();
                 if (bufferingSince < 0) bufferingSince = now;
                 if (now - bufferingSince >= STALL_MILLIS && now - lastReload >= REST_MILLIS) reload(player, shown);
@@ -55,7 +55,7 @@ public final class Reload {
             Object player = OnScreen.presenter();
             View shown = OnScreen.view();
             if (!on() || player == null || shown == null || event == null || !within(shown, event.getRawX(), event.getRawY())) return false;
-            if (!OnScreen.live(player)) return false;
+            if (!live(player)) return false;
             reload(player, shown);
             return true;
         } catch (Throwable error) {
@@ -64,11 +64,32 @@ public final class Reload {
         }
     }
 
-    /** The row in the player's settings (see PlayerMenu): reloads the player on screen. */
+    /** The row in the player's settings (see PlayerMenu): reloads the live stream on screen. */
     static void fromMenu() {
         Object player = OnScreen.presenter();
         View shown = OnScreen.view();
-        if (player != null && shown != null) reload(player, shown);
+        if (player != null && shown != null && live(player)) reload(player, shown);
+    }
+
+    /**
+     * Whether a live stream is on screen, so the row and Clear Stage's tool show: a video reloaded starts over at
+     * 0:00 (QA 1.1.0, R1-24).
+     */
+    static boolean shown() {
+        Object player = OnScreen.presenter();
+        return player != null && live(player);
+    }
+
+    /**
+     * Whether [player] is Twitch's live presenter, by its kind rather than by the length IVS knows: a video still loading
+     * has no length yet, and a live stream that failed before IVS started has no IVS player at all, the moment Reload is
+     * most needed (QA 1.1.0, Q6-V7). The kind is read through the live presenter's stream as the channel memory or the
+     * stream rhythm reads it (a cast that fails for a presenter of another kind), whichever is in the app: a live stream
+     * whose stream has not come yet is still live (Q6-W2). Reload adds no place of its own to find, so a Twitch where
+     * that read is not found keeps Reload, told by the length IVS knows.
+     */
+    static boolean live(Object player) {
+        return OnScreen.live(player);
     }
 
     /** Whether the screen point (x, y) falls on [view]. */

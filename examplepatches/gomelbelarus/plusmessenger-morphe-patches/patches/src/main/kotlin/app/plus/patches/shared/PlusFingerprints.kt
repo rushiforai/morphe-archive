@@ -242,19 +242,6 @@ internal object SafetyNetCheckFingerprint : Fingerprint(
     ),
 )
 
-// ─── Download speed boost ──────────────────────────────────────────────────
-// Lq25.r()V — FileLoadOperation.updateParams: задаёт размер чанка (n:I),
-// flags (o:B, p:B) и maxCdnParts (q:I).
-internal object FileLoadOperationUpdateParamsFingerprint : Fingerprint(
-    definingClass = "Lq25;",
-    name = "r",
-    returnType = "V",
-    filters = listOf(
-        fieldAccess(definingClass = "Lq25;", name = "n", type = "I"),
-        fieldAccess(definingClass = "Lq25;", name = "q", type = "I"),
-    ),
-)
-
 // ─── Remove ads ───────────────────────────────────────────────────────────
 // Lco8.c3()Z — isSponsoredDisabled (читает UserFull.sponsored_enabled).
 internal object IsSponsoredDisabledFingerprint : Fingerprint(

@@ -2,10 +2,15 @@ package dev.jason.gboardpatches.extension.calculator;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -49,7 +54,7 @@ final class GboardCalculatorSuggestionView {
             GboardCalculatorSuggestion.Candidate candidate, Actions actions) {
         FrameLayout host = placement.host;
         Context context = host.getContext();
-        Palette palette = Palette.from(context);
+        Palette palette = Palette.from(context, host);
         LinearLayout root = new LinearLayout(context);
         root.setTag(SUGGESTION_TAG);
         root.setOrientation(LinearLayout.HORIZONTAL);
@@ -261,15 +266,15 @@ final class GboardCalculatorSuggestionView {
         }
     }
 
-    private static final class Palette {
+    static final class Palette {
         // Kept local so gboard-calculator.rve never links against shared extension classes.
         private static final String RAMBLER_PREF_FILE = "rambler_enhancements_prefs";
         private static final String PREF_KEY_AMOLED_DARK_KEYBOARD =
                 "pref_rambler_amoled_dark_keyboard";
 
-        private final int surface;
-        private final int stroke;
-        private final int primaryText;
+        final int surface;
+        final int stroke;
+        final int primaryText;
 
         private Palette(int surface, int stroke, int primaryText) {
             this.surface = surface;
@@ -277,9 +282,12 @@ final class GboardCalculatorSuggestionView {
             this.primaryText = primaryText;
         }
 
-        private static Palette from(Context context) {
-            boolean dark = context != null && (context.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        static Palette from(Context context) {
+            return from(context, null);
+        }
+
+        static Palette from(Context context, View host) {
+            boolean dark = isDarkSurface(context, host);
             if (!dark) {
                 return new Palette(0xfff1f3f4, 0, 0xff202124);
             }
@@ -287,6 +295,107 @@ final class GboardCalculatorSuggestionView {
                 return new Palette(Color.BLACK, 0xff2a2b2e, Color.WHITE);
             }
             return new Palette(0xff303134, 0, Color.WHITE);
+        }
+
+        static boolean isDarkSurface(Context context, View host) {
+            Boolean hostDark = detectDarkHostSurface(host);
+            if (hostDark != null) {
+                return hostDark.booleanValue();
+            }
+            return context != null && (context.getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        }
+
+        static Boolean detectDarkHostSurface(View host) {
+            if (host == null) {
+                return null;
+            }
+            try {
+                Integer surfaceColor = findKeyboardSurfaceColor(host, host, 0);
+                if (surfaceColor == null) {
+                    return null;
+                }
+                return Boolean.valueOf(isDarkColor(surfaceColor.intValue()));
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        static boolean isDarkColor(int argb) {
+            int luma = (299 * Color.red(argb)
+                    + 587 * Color.green(argb)
+                    + 114 * Color.blue(argb)) / 1000;
+            return luma < 128;
+        }
+
+        private static Integer findKeyboardSurfaceColor(View root, View current, int depth) {
+            if (current == null || depth > 8 || current.getVisibility() != View.VISIBLE
+                    || SUGGESTION_TAG.equals(current.getTag())) {
+                return null;
+            }
+            int rootWidth = root.getWidth();
+            int rootHeight = root.getHeight();
+            boolean measured = rootWidth > 0 && rootHeight > 0;
+            if (current instanceof ViewGroup group) {
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    View child = group.getChildAt(i);
+                    if (child == null || child.getVisibility() != View.VISIBLE
+                            || SUGGESTION_TAG.equals(child.getTag())) {
+                        continue;
+                    }
+                    if (measured && (child.getWidth() < Math.round(rootWidth * 0.70f)
+                            || child.getHeight() < Math.round(rootHeight * 0.20f))) {
+                        continue;
+                    }
+                    Integer childColor = findKeyboardSurfaceColor(root, child, depth + 1);
+                    if (childColor != null) {
+                        return childColor;
+                    }
+                }
+            }
+            return extractDrawableColor(current.getBackground(), 0);
+        }
+
+        private static Integer extractDrawableColor(Drawable drawable, int depth) {
+            if (drawable == null || depth > 4 || drawable.getAlpha() < 64) {
+                return null;
+            }
+            if (drawable instanceof ColorDrawable colorDrawable) {
+                int c = colorDrawable.getColor();
+                return Color.alpha(c) >= 64 ? Integer.valueOf(c) : null;
+            }
+            if (drawable instanceof GradientDrawable gradientDrawable) {
+                ColorStateList csl = gradientDrawable.getColor();
+                if (csl != null) {
+                    int c = csl.getDefaultColor();
+                    if (Color.alpha(c) >= 64) {
+                        return Integer.valueOf(c);
+                    }
+                }
+                int[] colors = gradientDrawable.getColors();
+                if (colors != null && colors.length > 0 && Color.alpha(colors[0]) >= 64) {
+                    return Integer.valueOf(colors[0]);
+                }
+                return null;
+            }
+            if (drawable instanceof DrawableWrapper wrapper) {
+                return extractDrawableColor(wrapper.getDrawable(), depth + 1);
+            }
+            if (drawable instanceof LayerDrawable layerDrawable) {
+                for (int i = layerDrawable.getNumberOfLayers() - 1; i >= 0; i--) {
+                    Integer layerColor = extractDrawableColor(
+                            layerDrawable.getDrawable(i), depth + 1);
+                    if (layerColor != null) {
+                        return layerColor;
+                    }
+                }
+                return null;
+            }
+            Drawable current = drawable.getCurrent();
+            if (current != null && current != drawable) {
+                return extractDrawableColor(current, depth + 1);
+            }
+            return null;
         }
 
         private static boolean isAmoledDarkEnabled(Context context) {

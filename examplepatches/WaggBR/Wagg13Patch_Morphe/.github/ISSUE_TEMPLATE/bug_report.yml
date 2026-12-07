@@ -6,12 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        # Wagg13 Morphe Patches — bug report
+        # Patches template bug report
 
         Before creating a new bug report, please keep the following in mind:
 
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/WaggBR/Wagg13Patch_Morphe/issues?q=label%3A%22Bug+report%22).
-        - **Include the app version and where you got the APK from** (APKMirror, Play Store, etc.).
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/MorpheApp/morphe-patches-template/issues?q=is%3Aissue).
   - type: textarea
     attributes:
       label: Bug description

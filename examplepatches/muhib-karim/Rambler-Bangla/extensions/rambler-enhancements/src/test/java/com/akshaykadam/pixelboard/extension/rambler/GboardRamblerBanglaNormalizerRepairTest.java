@@ -1,6 +1,8 @@
 package com.akshaykadam.pixelboard.extension.rambler;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -671,6 +673,93 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
                 assertEquals("Mixed v37.1.0 guard altered: " + guard, guard,
                         GboardRamblerScriptFix.processVoice(guard));
             }
+        } finally {
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
+    @Test
+    public void v3801LiveBanglaAndMixedDictationRegressionsAndZeroFpGuards() {
+        GboardRamblerBanglaLexicon.loadBlockingForTesting();
+        GboardRamblerLoanRepair.loadBlockingForTesting();
+        GboardRamblerBanglaLM.preload();
+        GboardRamblerScriptFix.jvmLayoutKind = 1;
+        GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+        try {
+            // 1. Comma-separated English sentence vocative "man" must convert to ম্যান, never মান
+            String worseMan = GboardRamblerScriptFix.processVoice("This looks much worse, man.");
+            assertTrue("Expected ম্যান in: " + worseMan, worseMan.contains("ম্যান"));
+            assertFalse("Must not turn English 'man' into বাংলা 'মান': " + worseMan,
+                    worseMan.contains(", মান"));
+
+            // 2. Echo/OOV English -tion morphology routes to English G2P (টপশন), never Banglish তপ্তিওন
+            String optTopt = GboardRamblerScriptFix.processVoice("এতো কনফিউজিং option toption দিয়ে কি হইল?");
+            assertTrue("Expected অপশন টপশন in: " + optTopt, optTopt.contains("অপশন টপশন"));
+            assertFalse("Must not produce তপ্তিওন: " + optTopt, optTopt.contains("তপ্তিওন"));
+            assertEquals("এতো কনফিউজিং অপশন টপশন দিয়ে কি হইল?",
+                    GboardRamblerScriptFix.processVoice("এতো কনফিউজিং অপশন তপ্তিওন দিয়ে কি হইল?"));
+
+            // 3. ALL-CAPS short function word UP and phrasal "লোড ইউপি" -> "লোড আপ"
+            String loadUp = GboardRamblerScriptFix.processVoice("trying to load UP");
+            assertTrue("Expected লোড আপ in: " + loadUp, loadUp.contains("লোড আপ"));
+            assertFalse("Must not spell UP as ইউপি: " + loadUp, loadUp.contains("ইউপি"));
+            assertEquals("ট্রায়িং টু লোড আপ।",
+                    GboardRamblerScriptFix.processVoice("ট্রায়িং টু লোড ইউপি।"));
+
+            // 4. English -ngy loanwords (thingy -> থিংগি, never থিংয়)
+            String thingyOut = GboardRamblerScriptFix.processVoice("this Bangla thingy");
+            assertTrue("Expected থিংগি in: " + thingyOut, thingyOut.contains("থিংগি"));
+            assertFalse("Must not produce থিংয়: " + thingyOut, thingyOut.contains("থিংয়"));
+            assertEquals("এই বাংলা থিংগি।",
+                    GboardRamblerScriptFix.processVoice("এই বাংলা থিংয়।"));
+
+            // 5. Context-gated বেতার -> বেটার (comparative / non-radio), 0.00% FP on real radio
+            assertEquals("এখন কি আগের চেয়ে বেটার ইংলিশ বলতেছে নাকি?",
+                    GboardRamblerScriptFix.processVoice("এখন কি আগের চেয়ে বেতার ইংলিশ বলতেছে নাকি?"));
+            assertEquals("বেটার বানানো ভুল আসছে।",
+                    GboardRamblerScriptFix.processVoice("বেতার বানানো ভুল আসছে।"));
+            assertEquals("বাংলাদেশ বেতার কেন্দ্র থেকে অনুষ্ঠান প্রচার হচ্ছে।",
+                    GboardRamblerScriptFix.processVoice("বাংলাদেশ বেতার কেন্দ্র থেকে অনুষ্ঠান প্রচার হচ্ছে।"));
+            assertEquals("বেতার তরঙ্গ অনেক দূর যায়।",
+                    GboardRamblerScriptFix.processVoice("বেতার তরঙ্গ অনেক দূর যায়।"));
+            assertEquals("স্বাধীন বাংলা বেতার ছিল মুক্তিযুদ্ধের কণ্ঠস্বর।",
+                    GboardRamblerScriptFix.processVoice("স্বাধীন বাংলা বেতার ছিল মুক্তিযুদ্ধের কণ্ঠস্বর।"));
+            assertEquals("আমাদের বাসায় একটা বেতার ছিল।",
+                    GboardRamblerScriptFix.processVoice("আমাদের বাসায় একটা বেতার ছিল।"));
+            assertEquals("আগের বেতার এখন বাজে না।",
+                    GboardRamblerScriptFix.processVoice("আগের বেতার এখন বাজে না।"));
+            assertEquals("অনেক বেতার স্টেশন বন্ধ হয়ে গেছে।",
+                    GboardRamblerScriptFix.processVoice("অনেক বেতার স্টেশন বন্ধ হয়ে গেছে।"));
+            assertEquals("চট্টগ্রাম বেতার কাজ করছে না।",
+                    GboardRamblerScriptFix.processVoice("চট্টগ্রাম বেতার কাজ করছে না।"));
+            assertEquals("কলকাতা থেকে বেতার শোনা যেত।",
+                    GboardRamblerScriptFix.processVoice("কলকাতা থেকে বেতার শোনা যেত।"));
+
+            // 6. Real Bangla "মান" and real acronyms (GPU/ML) remain protected
+            assertEquals("আমি মান রাখব।",
+                    GboardRamblerScriptFix.processVoice("আমি মান রাখব।"));
+            String techAcronyms = GboardRamblerScriptFix.processVoice("এই GPU এবং ML ভালো কাজ করে।");
+            assertTrue("Expected জিপিইউ in: " + techAcronyms, techAcronyms.contains("জিপিইউ"));
+            assertTrue("Expected এমএল in: " + techAcronyms, techAcronyms.contains("এমএল"));
+
+            // 7. Mixed mode (abc -> বাংলা): BD progressive verbs like bujhtasi/kortasi must convert to Bangla
+            GboardRamblerScriptFix.jvmLayoutKind = 2;
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "ime_bengali_bangladesh_transliteration");
+            String mixedBujhtasi = GboardRamblerScriptFix.processVoice(
+                    "It doesn't look good and bujhtasi না কেমন কাজ করতেছে, ভালো না খারাপ না কি হচ্ছে।");
+            assertTrue("Expected English prefix preserved in: " + mixedBujhtasi,
+                    mixedBujhtasi.startsWith("It doesn't look good and "));
+            assertFalse("Banglish verb 'bujhtasi' must convert to Bangla: " + mixedBujhtasi,
+                    mixedBujhtasi.contains("bujhtasi"));
+            assertTrue("Expected বুঝতাছি / বুঝতাসি / বুঝতেছি in: " + mixedBujhtasi,
+                    mixedBujhtasi.contains("বুঝতাছি")
+                            || mixedBujhtasi.contains("বুঝতাসি")
+                            || mixedBujhtasi.contains("বুঝতেছি"));
+
+            // Pure-English Mixed guard stays 100% English
+            assertEquals("It looks much worse, man.",
+                    GboardRamblerScriptFix.processVoice("It looks much worse, man."));
         } finally {
             GboardRamblerScriptFix.jvmLayoutKind = 0;
             GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);

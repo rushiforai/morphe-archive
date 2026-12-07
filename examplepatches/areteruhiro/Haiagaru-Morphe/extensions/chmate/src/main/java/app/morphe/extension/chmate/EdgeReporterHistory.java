@@ -47,7 +47,6 @@ public final class EdgeReporterHistory {
     private EdgeReporterHistory() {}
     public static void initialize(Context context) {
         cache = context.getSharedPreferences("haiagaru.edge-reporters", Context.MODE_PRIVATE);
-        metadata(cache);
     }
     public static String historyTitle(long thread, Object board, String title) {
         return title(board, thread, title);

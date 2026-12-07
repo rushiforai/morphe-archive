@@ -9,4 +9,4 @@
 ## Mechanism
 
 - Wraps `androidHapticsEnabled` (`android_haptics_enabled`) via `GuardWithRNFBConfig(..., OP_LOAD_CONST_FALSE)` to turn off vibration feedback across `fireHaptic` and UI press handlers.
-- Opt-in (`default: false`), toggleable in **Locket Patches** (`Restart` required to apply).
+- Enabled by default in Morphe (`default: true`); defaults OFF in **Locket Patches** Settings (`Restart` required to apply).

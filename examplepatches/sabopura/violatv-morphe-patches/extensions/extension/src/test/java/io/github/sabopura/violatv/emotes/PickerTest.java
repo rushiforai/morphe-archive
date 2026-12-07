@@ -75,9 +75,16 @@ public class PickerTest {
     /** A header with a channel's name, as Twitch's channel sets and ViolaTV's sets have. */
     static final class Named {
         final String title;
+        /** The login Twitch writes after the name, as "name (login)", when the name has letters beyond ASCII. */
+        final String login;
 
         Named(String title) {
+            this(title, "");
+        }
+
+        Named(String title, String login) {
             this.title = title;
+            this.login = login;
         }
     }
 
@@ -179,7 +186,7 @@ public class PickerTest {
                     .thenAnswer(call -> Arrays.asList(call.getArgument(0), call.getArgument(1), call.getArgument(2), call.getArgument(3)));
             picker.when(() -> Picker.newCell(anyString(), any(), any(), any(), anyInt(), any()))
                     .thenAnswer(call -> new Cell(call.getArgument(0), call.getArgument(1), call.getArgument(4), call.getArgument(5)));
-            picker.when(() -> Picker.newHeader(anyString(), anyString(), any(), anyBoolean())).thenAnswer(call -> new Named(call.getArgument(1)));
+            picker.when(() -> Picker.newHeader(anyString(), anyString(), any(), anyBoolean())).thenAnswer(call -> new Named(call.getArgument(1), call.getArgument(0)));
             picker.when(() -> Picker.newSet(any(), any())).thenAnswer(call -> new Set(call.getArgument(0), call.getArgument(1)));
             picker.when(() -> Picker.headerOf(any())).thenAnswer(call -> ((Set) call.getArgument(0)).header);
             picker.when(() -> Picker.cellsOf(any())).thenAnswer(call -> ((Set) call.getArgument(0)).cells);
@@ -224,6 +231,8 @@ public class PickerTest {
             assertEquals(Arrays.asList("Twitch's", "cohhcarnage", "Favorites", "7TV · this channel", "FrankerFaceZ · this channel",
                     "BetterTTV · every channel", "Twitch's"), titles(all));
             assertSame(sets.get(2), all.get(6));
+            // ViolaTV's headers give no login, so Twitch never writes one as "Favorites (Favorites)".
+            for (int i = 2; i <= 5; i++) assertEquals("", ((Named) ((Set) all.get(i)).header).login);
             assertEquals(Collections.singletonList("violatv:KEKW u-kekw"), ids(all.get(2)));
             assertEquals(Arrays.asList("violatv:KEKW u-kekw", "violatv:OMEGALUL u-omega"), ids(all.get(5)));
             Cell wave = (Cell) ((Set) all.get(3)).cells.get(0);

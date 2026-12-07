@@ -1,0 +1,27 @@
+name: ⭐ Feature or Version Update
+description: Request a version bump or enhancement for a supported app.
+title: "feat: "
+labels: ["Feature request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # Morphe_Patches Feature / Version Update
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options:
+        - Into the Dead 2 (com.pikpok.dr2.play)
+        - True Surf (com.trueaxis.truesurf)
+        - Swellnet (com.app.swellnet)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Target version, APK source format (APK/XAPK/APKM), and desired behavior.
+    validations:
+      required: true

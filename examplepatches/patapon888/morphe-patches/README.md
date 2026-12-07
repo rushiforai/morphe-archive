@@ -20,7 +20,7 @@ Or download the `.mpp` file from the [latest release](https://github.com/patapon
 | Daydream | `com.google.android.vr.home` | 1.23.190812026 | DuskDream (Daydream) |
 | Daydream Keyboard | `com.google.android.vr.inputmethod` | 1.23.190812016 | DuskDream (Keyboard) |
 | YouTube VR | `com.google.android.apps.youtube.vr` | 1.28.63 | DuskDream (YouTube VR) |
-| Nova Launcher | `com.teslacoilsw.launcher` | 9.0.0 | Enable Prime, Open in bubble (requires root) |
+| Nova Launcher | `com.teslacoilsw.launcher` | 9.0.5 | Enable Prime, Open in bubble (requires root) |
 | Bejeweled Classic | `com.ea.gp.bej3` | 4.0.0 (19300) | Unlock game modes, Remove purchases and ads, Remove boosters, Classic mode layout, Language setting and more |
 | Fruit Ninja Classic | `com.halfbrick.fruitninja` | 3.39.3 (89972000) | Remove Halfbrick+ check, Offline mode, Skip startup video, Remove rating prompts, Disable debug logging, Disable tracking, Loop events |
 

@@ -186,6 +186,49 @@ public final class RamblerSpacebarTrigger {
     }
 
     /**
+     * Toggles Rambler dictation directly using the captured or ModuleManager-loaded
+     * {@code AgenticDictationExtension} instance (used by Voice Orb tap and auto-start).
+     *
+     * @return {@code true} if {@code AgenticDictationExtension} accepted the toggle request.
+     */
+    public static boolean toggleRamblerDictation(Context context) {
+        try {
+            if (context != null) {
+                seedAppContext(context);
+            }
+            Context ctx = context != null ? context : resolveContext(null);
+            Object agentic = resolveAgenticExtension(ctx);
+            if (agentic == null || !invokeIsActive(agentic)) {
+                return false;
+            }
+            return invokeTrigger(agentic);
+        } catch (Throwable err) {
+            logWarningSafely("Failed to toggle Rambler dictation", err);
+            return false;
+        }
+    }
+
+    /**
+     * Returns {@code true} when Rambler's UI state is actively listening or waiting for speech.
+     */
+    public static boolean isRamblerDictationActive(Context context) {
+        try {
+            if (context != null) {
+                seedAppContext(context);
+            }
+            Context ctx = context != null ? context : resolveContext(null);
+            Object agentic = resolveAgenticExtension(ctx);
+            if (agentic == null || !invokeIsActive(agentic)) {
+                return false;
+            }
+            return isActivelyListeningState(readAgenticUiStateName(agentic));
+        } catch (Throwable err) {
+            logWarningSafely("Failed to inspect Rambler dictation active state", err);
+            return false;
+        }
+    }
+
+    /**
      * When Long-press spacebar for Rambler is enabled, clears {@code NO_IME_PICKER}
      * ({@code 0x10000000000L}) in {@code LanguagePickerExtension.getInitialKeyboardState} so
      * single-language keyboards also dispatch Spacebar long-press events.
@@ -262,6 +305,22 @@ public final class RamblerSpacebarTrigger {
                 return false;
             }
             seedAppContext(ctx);
+
+            // Tier 4: Optional Direct Bangladeshi Audio ASR override (OFF by default).
+            // When explicitly enabled, never silently fall through to stock Google Cloud Rambler
+            // on sensitive/incognito fields, missing mic permission, or an active transcription.
+            if (RamblerEnhancementsSettings.readDirectAsrEnabled(ctx)) {
+                android.inputmethodservice.InputMethodService liveIms =
+                        RamblerVoiceOrbRuntime.getActiveInputMethodService();
+                if (liveIms != null) {
+                    RamblerDirectAsrController.Config directCfg =
+                            RamblerEnhancementsSettings.buildDirectAsrControllerConfig(ctx);
+                    RamblerDirectAsrController.toggleOrStart(ctx, liveIms, directCfg);
+                }
+                pendingHoldRelease = false;
+                holdPointerId = MotionEvent.INVALID_POINTER_ID;
+                return true;
+            }
 
             Object agentic = resolveAgenticExtension(ctx);
             if (agentic == null) {
@@ -447,6 +506,9 @@ public final class RamblerSpacebarTrigger {
         Object existing = ref == null ? null : ref.get();
         if (existing != null) {
             return existing;
+        }
+        if (context == null) {
+            return null;
         }
         try {
             ClassLoader loader = context.getClassLoader();

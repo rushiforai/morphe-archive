@@ -35,7 +35,7 @@ private const val PATH_DARK = 0xFF2B4E2BL
 @Suppress("unused")
 val accentPatch = patch(
     name = "Accent color",
-    description = "Your own colour in place of chess.com's green, chosen in Noam's Patches → " +
+    description = "Your own colour in place of chess.com's green, chosen in hyzor's Patches → " +
         "Accent color: buttons, highlights, icons and text of the app.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)

@@ -1795,6 +1795,16 @@
     "integrations": false,
     "disabled": false
   },
+  "identity-crisis": {
+    "patches": "https://git.reseam.app/reseam-community/identity-crisis",
+    "integrations": false,
+    "disabled": false
+  },
+  "cossale-patches": {
+    "patches": "https://git.reseam.app/reseam-community/cossale-patches",
+    "integrations": false,
+    "disabled": false
+  },
   "madkarma-reseam": {
     "patches": "https://github.com/madkarmaa/reseam-patches",
     "integrations": false,
@@ -2062,11 +2072,6 @@
   },
   "nezumi-morphe": {
     "patches": "https://github.com/Nezumi-2711/morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "sudeepcapri-morphe": {
-    "patches": "https://github.com/sudeepcapri/morphe_patch",
     "integrations": false,
     "disabled": false
   },
@@ -5125,11 +5130,6 @@
     "integrations": false,
     "disabled": false
   },
-  "tracker-network-patches": {
-    "patches": "https://github.com/2738720/tracker-network-patches",
-    "integrations": false,
-    "disabled": false
-  },
   "morphe-tradingview": {
     "patches": "https://github.com/zhou13/morphe-tradingview",
     "integrations": false,
@@ -5160,11 +5160,6 @@
     "integrations": false,
     "disabled": false
   },
-  "morphe-patches-39": {
-    "patches": "https://github.com/sonnytf/morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
   "facebook-patches": {
     "patches": "https://github.com/Prophet1218/Facebook-patches",
     "integrations": false,
@@ -5185,8 +5180,23 @@
     "integrations": false,
     "disabled": false
   },
-  "ginarena-patch-2": {
-    "patches": "https://github.com/ginDoki19/GinArena-patch",
+  "zen-morphe-patches": {
+    "patches": "https://github.com/gomelbelarus/zen-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "kazexor-patches": {
+    "patches": "https://github.com/k4z3x0r/kazexor-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-instaprime": {
+    "patches": "https://github.com/2738720/morphe-instaprime",
+    "integrations": false,
+    "disabled": false
+  },
+  "appkiller-patches": {
+    "patches": "https://github.com/Delroy09/appkiller-patches",
     "integrations": false,
     "disabled": false
   }

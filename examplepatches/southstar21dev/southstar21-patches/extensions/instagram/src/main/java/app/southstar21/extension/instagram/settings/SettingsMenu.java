@@ -129,9 +129,14 @@ public final class SettingsMenu {
      * app opens from its icon on iOS, while the profile zooms in a little behind it.
      */
     public static void show(Activity activity, View source) {
+        show(activity, source, "Profile");
+    }
+
+    /** As {@link #show(Activity, View)}, with {@code backLabel} naming the screen it goes back to. */
+    static void show(Activity activity, View source, String backLabel) {
         Settings.init(activity);
         SettingsMenu menu = new SettingsMenu(activity);
-        menu.rootBackLabel = "Profile";
+        menu.rootBackLabel = backLabel;
         if (source != null && source.isAttachedToWindow()) {
             int[] at = new int[2];
             source.getLocationOnScreen(at);

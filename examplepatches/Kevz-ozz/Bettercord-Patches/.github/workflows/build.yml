@@ -57,6 +57,9 @@ jobs:
           if [ -n "$MORPHE_SIGNING_KEY" ]; then
             python3 scripts/sign_bundle.py --verify patches/build/libs/patches-*.mpp
           fi
+          python3 scripts/release_notes.py --check
+          node tests/badge_engine.cjs
+          node tests/feature_hooks.cjs
           node scripts/hbc/runtime_audit.cjs --built
 
       - name: Precompile Bettercord runtime to HBC98 (bootstrap.hbc)

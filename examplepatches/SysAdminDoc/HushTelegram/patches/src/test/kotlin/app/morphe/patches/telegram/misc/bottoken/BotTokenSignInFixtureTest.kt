@@ -99,7 +99,7 @@ class BotTokenSignInFixtureTest {
             fun shapes(stub: String) = stubs.single { it.origName == stub }.controlBody().map { it.shape() }
             assertEquals("$name: login", listOf(listOf(Opcode.CHECK_CAST, sites.viewType), listOf(Opcode.IGET_OBJECT, sites.loginField),
                 listOf(Opcode.RETURN_OBJECT, null)), shapes("login"))
-            assertEquals("$name: mode", listOf(listOf(Opcode.CHECK_CAST, sites.loginType), listOf(Opcode.IGET, sites.modeField),
+            assertEquals("$name: mode", listOf(listOf(Opcode.CHECK_CAST, sites.loginType), listOf(sites.modeRead, sites.modeField),
                 listOf(Opcode.RETURN, null)), shapes("mode"))
             assertEquals("$name: account", listOf(listOf(Opcode.CHECK_CAST, sites.loginType), listOf(Opcode.INVOKE_VIRTUAL, sites.account),
                 listOf(Opcode.MOVE_RESULT, null), listOf(Opcode.RETURN, null)), shapes("account"))
@@ -205,7 +205,7 @@ class BotTokenSignInFixtureTest {
             Case("mode", "the login screen's mode is missing or ambiguous", change = { sites ->
                 val body = sites.constructor.controlBody()
                 for (index in body.indices.reversed()) {
-                    if (body[index].opcode == Opcode.IF_NEZ && body[index - 1].opcode == Opcode.IGET &&
+                    if (body[index].opcode == Opcode.IF_NEZ && body[index - 1].opcode == sites.modeRead &&
                         body[index - 1].origRef() == sites.modeField) sites.constructor.replaceInstruction(index, "nop")
                 }
             }),

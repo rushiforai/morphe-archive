@@ -127,7 +127,8 @@ jobs:
             adb shell pm path "$PACKAGE_NAME" | tee smoke-artifacts/package-path.txt
             grep -F -q "$PACKAGE_NAME" smoke-artifacts/package-path.txt
             adb shell dumpsys package "$PACKAGE_NAME" > smoke-artifacts/package-dump.txt
-            grep -F -q "RamblerEnhancementsActivity" smoke-artifacts/package-dump.txt
+            grep -F -q "dev.abotmaker.ramblerenhancements.RamblerEnhancementsActivity" smoke-artifacts/package-dump.txt
+            grep -F -q "dev.abotmaker.ramblerenhancements.OPEN_SETTINGS" smoke-artifacts/package-dump.txt
             # Launch via monkey: no activity class name needed; exits non-zero if no launchable activity exists.
             adb shell monkey -p "$PACKAGE_NAME" -c android.intent.category.LAUNCHER 1 | tee smoke-artifacts/launch.txt
             grep -F -q "Events injected: 1" smoke-artifacts/launch.txt
@@ -141,9 +142,9 @@ jobs:
             adb shell uiautomator dump /sdcard/window.xml || true
             adb pull /sdcard/window.xml smoke-artifacts/window.xml || true
             adb logcat -d -v threadtime > smoke-artifacts/logcat.txt
-            # Fail only on a fatal crash/ANR tied to this package: FATAL EXCEPTION prints "Process: <package>" on the following line, so match the pair.
-            if grep -A1 "FATAL EXCEPTION" smoke-artifacts/logcat.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME found in logcat" >&2; exit 1; fi
-            if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error for $PACKAGE_NAME found in launch logcat" >&2; exit 1; fi
+            # Fail only on a fatal crash/ANR tied to this package: FATAL EXCEPTION prints "Process: <package>" within the next few lines, so match with -A5.
+            if grep -A5 "FATAL EXCEPTION" smoke-artifacts/logcat.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME found in logcat" >&2; exit 1; fi
+            if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|Verification error|Hard fail|LinkageError|IllegalAccessError|AbstractMethodError|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error for $PACKAGE_NAME found in launch logcat" >&2; exit 1; fi
             if grep -q "ANR in $PACKAGE_NAME" smoke-artifacts/logcat.txt; then echo "ANR for $PACKAGE_NAME found in logcat" >&2; exit 1; fi
             # IME smoke check: Android must register the input-method service and accept enable/select in this disposable AVD. Not proof of OEM Settings UX or dictation.
             adb shell ime list -a > smoke-artifacts/ime-list-before.txt
@@ -164,11 +165,12 @@ jobs:
             sleep 2
             adb shell am start -a android.intent.action.WEB_SEARCH --es query "" >/dev/null 2>&1 || adb shell input keyevent 84 || true
             sleep 4
-            adb shell dumpsys input_method > smoke-artifacts/ime-dump.txt || true
+            adb shell dumpsys input_method > smoke-artifacts/ime-dump.txt
+            grep -F -q "$PACKAGE_NAME" smoke-artifacts/ime-dump.txt
             adb exec-out screencap -p > smoke-artifacts/after-ime.png || true
             adb logcat -d -v threadtime > smoke-artifacts/logcat-after-ime.txt
-            if grep -A1 "FATAL EXCEPTION" smoke-artifacts/logcat-after-ime.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME after IME/ART check" >&2; exit 1; fi
-            if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat-after-ime.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|dex2oat|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error in $PACKAGE_NAME or patched class detected" >&2; exit 1; fi
+            if grep -A5 "FATAL EXCEPTION" smoke-artifacts/logcat-after-ime.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME after IME/ART check" >&2; exit 1; fi
+            if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|Verification error|Hard fail|LinkageError|IllegalAccessError|AbstractMethodError|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat-after-ime.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|dex2oat|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error in $PACKAGE_NAME or patched class detected" >&2; exit 1; fi
             if grep -q "ANR in $PACKAGE_NAME" smoke-artifacts/logcat-after-ime.txt; then echo "ANR for $PACKAGE_NAME after IME check" >&2; exit 1; fi
 
       - name: Upload smoke evidence

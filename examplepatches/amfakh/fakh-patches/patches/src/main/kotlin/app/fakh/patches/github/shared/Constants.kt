@@ -34,6 +34,8 @@ object Constants {
     )
     val HOME_HEADER_TEXT = Feature("fakh_home_title", "Home header text", "Appearance", group = "Home")
     val START_PAGE = Feature("fakh_start_page", "Start page", "Appearance", restart = false, group = "Home")
+    val FONT_SIZE = Feature("fakh_font_size", "Font size", "Appearance", group = "Font")
+    val FONT_STYLE = Feature("fakh_font_style", "Font style", "Appearance", group = "Font")
 
     val NAV_TABS = Feature("fakh_nav_tabs", "Navigation bar tabs", "Navigation bar")
     val HIDE_NAV_BAR_LABELS = Feature(

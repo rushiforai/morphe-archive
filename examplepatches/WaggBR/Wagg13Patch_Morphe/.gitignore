@@ -1,3 +1,7 @@
+### Morphe
+# Private key that signs the patches file
+morphe-signing.key
+
 ### Java template
 # Compiled class file
 *.class
@@ -122,27 +126,13 @@ gradle-app.setting
 # Dependency directories
 node_modules/
 
+# gradle properties, due to Github token
+/gradle.properties
+
 # Ignore IDEA files
 .idea/
 local.properties
+IA-TOOLS-LOCATION.md
 
-# Local AI session logs, instructions, and scratch work
-AGENTS.md
-**/AGENTS.md
-CLAUDE.md
-**/CLAUDE.md
-GEMINI.md
-**/GEMINI.md
-.cursor/
-.cursorrules
-.windsurf/
-.windsurfrules
-.clinerules
-/.opencode-import/
-/.superpowers/
-/scratch/
-/scratch-gradle-info.txt
-/state/
-/.kotlin/
-/META-INF/
-
+# Local dev helper scripts (not part of the repo)
+check_missing.ps1

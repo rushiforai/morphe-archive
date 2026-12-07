@@ -95,6 +95,7 @@ public final class GboardMultiGlideRuntime {
         Runnable autospaceRunnable = null;
         Runnable stockSwipeAutospaceRunnable = null;
         Runnable livePreviewSettleRunnable = null;
+        boolean lastPressWasBackspace = false;
         final KineticaDtwDecoder livePreviewDecoder = new KineticaDtwDecoder();
         final AtomicBoolean liveDecodeInFlight = new AtomicBoolean(false);
         final AtomicInteger liveDecodeGeneration = new AtomicInteger(0);
@@ -328,6 +329,73 @@ public final class GboardMultiGlideRuntime {
     private static List<WordCandidate> lastDecodedCandidates = null;
     private static List<WordCandidate> pendingAdaptiveCommitCandidates = null;
 
+    private static final Object CORRECTION_LOCK = new Object();
+    private static final MultiGlideCorrectionTracker CORRECTION_TRACKER =
+            new MultiGlideCorrectionTracker();
+
+    private static MultiGlideCorrectionTracker.Listener correctionListener(Context context) {
+        final Context appCtx = context != null && context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
+        return event -> GboardMultiGlideCorrectionLogger.logCorrection(appCtx, event);
+    }
+
+    private static MultiGlideGeometry snapshotGeometry(MultiGlideGeometry source) {
+        if (source == null || !source.isValid()) return null;
+        MultiGlideGeometry copy = new MultiGlideGeometry();
+        copy.setKeys(
+                source.allKeysSnapshot(),
+                source.keyWidthPx,
+                source.keyHeightPx,
+                source.hasDedicatedUmlauts());
+        return copy;
+    }
+
+    public static void onTopBarHistoryWordReplaced(String oldWord, String newWord) {
+        if (oldWord == null || oldWord.isEmpty() || newWord == null || newWord.isEmpty()) return;
+        try {
+            Context ctx = cachedContext;
+            if (ctx == null || !GboardMultiGlideCorrectionLogger.isEnabled(ctx)) return;
+            long nowMs = System.currentTimeMillis();
+            synchronized (CORRECTION_LOCK) {
+                CORRECTION_TRACKER.onTopBarHistoryWordReplaced(
+                        oldWord, newWord, nowMs, correctionListener(ctx));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void onTopBarWordSelectedForEdit(
+            String selectedWord,
+            String textBeforeSelection,
+            String textAfterSelection
+    ) {
+        if (selectedWord == null || selectedWord.isEmpty()) return;
+        try {
+            Context ctx = cachedContext;
+            if (ctx == null || !GboardMultiGlideCorrectionLogger.isEnabled(ctx)) return;
+            long nowMs = System.currentTimeMillis();
+            synchronized (CORRECTION_LOCK) {
+                CORRECTION_TRACKER.onTopBarWordSelectedForEdit(
+                        selectedWord, textBeforeSelection, textAfterSelection, nowMs);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void onTopBarJumpToEnd(String textBeforeCursor, String textAfterCursor) {
+        try {
+            Context ctx = cachedContext;
+            if (ctx == null || !GboardMultiGlideCorrectionLogger.isEnabled(ctx)) return;
+            long nowMs = System.currentTimeMillis();
+            synchronized (CORRECTION_LOCK) {
+                CORRECTION_TRACKER.onEditorStateObserved(
+                        textBeforeCursor, textAfterCursor, true, nowMs, correctionListener(ctx));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     static void recordAdaptiveDecodedCandidates(List<WordCandidate> candidates) {
         synchronized (ADAPTIVE_FEEDBACK_LOCK) {
             if (candidates != null && candidates.size() >= 2
@@ -376,6 +444,14 @@ public final class GboardMultiGlideRuntime {
     public static void onTopBarCandidateSelected(String chosenWord) {
         if (chosenWord == null || chosenWord.isEmpty()) return;
         try {
+            Context ctx = cachedContext;
+            if (ctx != null && GboardMultiGlideCorrectionLogger.isEnabled(ctx)) {
+                long nowMs = System.currentTimeMillis();
+                synchronized (CORRECTION_LOCK) {
+                    CORRECTION_TRACKER.onTopBarCandidateSelected(
+                            chosenWord, nowMs, correctionListener(ctx));
+                }
+            }
             List<WordCandidate> active = null;
             synchronized (ADAPTIVE_FEEDBACK_LOCK) {
                 if (pendingAdaptiveCommitCandidates != null) {
@@ -387,7 +463,6 @@ public final class GboardMultiGlideRuntime {
                 lastDecodedCandidates = null;
             }
             if (active == null || active.size() < 2) return;
-            Context ctx = cachedContext;
             if (ctx == null || !GboardMultiGlideSettings.isAdaptiveTuningEnabled(ctx)) return;
 
             WordCandidate winner = active.get(0);
@@ -582,6 +657,32 @@ public final class GboardMultiGlideRuntime {
                     int pid = event.getPointerId(0);
                     float x = event.getX(0);
                     float y = event.getY(0);
+                    boolean correctionEnabled = GboardMultiGlideCorrectionLogger.isEnabled(context);
+                    if (correctionEnabled && session.lastPressWasBackspace) {
+                        String beforeSnap = readTextBeforeCursorSnapshot(handler, context);
+                        long nowMs = System.currentTimeMillis();
+                        synchronized (CORRECTION_LOCK) {
+                            CORRECTION_TRACKER.onBackspaceEditorSnapshot(beforeSnap, nowMs);
+                        }
+                    }
+                    boolean downOnBackspace = session.geometry.isBackspaceKeyAt(x, y);
+                    session.lastPressWasBackspace = downOnBackspace;
+                    if (correctionEnabled && !downOnBackspace && !session.geometry.isOnLetterArea(x, y)) {
+                        boolean downOnSpace = session.geometry.isSpaceKeyAt(x, y);
+                        MultiGlideGeometry.KeySpec hit = session.geometry.findKeyAt(x, y);
+                        boolean isModifierOrNav = !downOnSpace && hit == null
+                                && session.geometry.isNonCharControlKeyAt(x, y);
+                        if (downOnSpace || (!isModifierOrNav
+                                && (hit == null || session.geometry.isPunctuationChar(hit.character)))) {
+                            String beforeSnap = readTextBeforeCursorSnapshot(handler, context);
+                            String afterSnap = readTextAfterCursorSnapshot(handler, context);
+                            long nowMs = System.currentTimeMillis();
+                            synchronized (CORRECTION_LOCK) {
+                                CORRECTION_TRACKER.onEditorStateObserved(
+                                        beforeSnap, afterSnap, true, nowMs, correctionListener(context));
+                            }
+                        }
+                    }
                     MultiGlideWordSession.CapsMode capsMode = readKeyboardCapsMode(handler);
                     session.core.onActionDown(pid, x, y, eventTime, settings, editor, callbacks, capsMode);
                     break;
@@ -686,6 +787,13 @@ public final class GboardMultiGlideRuntime {
                         }
                     }
                     session.core.onActionUp(eventTime, settings, editor, decoder, callbacks);
+                    if (session.lastPressWasBackspace && GboardMultiGlideCorrectionLogger.isEnabled(context)) {
+                        String beforeSnap = readTextBeforeCursorSnapshot(handler, context);
+                        long nowMs = System.currentTimeMillis();
+                        synchronized (CORRECTION_LOCK) {
+                            CORRECTION_TRACKER.onBackspaceEditorSnapshot(beforeSnap, nowMs);
+                        }
+                    }
                     GboardThiccTopBarRuntime.onGestureEndedForLiveGuess(false);
                     break;
                 }
@@ -1598,10 +1706,13 @@ public final class GboardMultiGlideRuntime {
         boolean smartTapSwipeSplitEnabled = (context == null)
                 ? GboardMultiGlideSettings.DEFAULT_SMART_TAP_SWIPE_SPLIT_ENABLED
                 : GboardMultiGlideSettings.readSmartTapSwipeSplitEnabled(context);
+        boolean smartContinuationSplitEnabled = (context == null)
+                ? GboardMultiGlideSettings.DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED
+                : GboardMultiGlideSettings.readSmartContinuationSplitEnabled(context);
         return new MultiGlideWordSession.SettingsSnapshot(
                 enabled, autoSpaceEnabled, autoSpaceDelayMs, combineDelayMs,
                 doubleSpacePeriodEnabled, autoSpaceBeforeWord, tapToMultiGlideDelayMs,
-                backspaceMode, smartTapSwipeSplitEnabled);
+                backspaceMode, smartTapSwipeSplitEnabled, smartContinuationSplitEnabled);
     }
 
     private static boolean readDoubleSpacePeriodEnabled(Context context) {
@@ -1963,6 +2074,15 @@ public final class GboardMultiGlideRuntime {
             }
 
             @Override
+            public void onWholeWordBackspaceDeleted() {
+                if (!GboardMultiGlideCorrectionLogger.isEnabled(context)) return;
+                long nowMs = System.currentTimeMillis();
+                synchronized (CORRECTION_LOCK) {
+                    CORRECTION_TRACKER.onWholeWordBackspaceDeleted(nowMs);
+                }
+            }
+
+            @Override
             public void onWordDecoded(
                     String word,
                     List<String> alternatives,
@@ -1992,6 +2112,48 @@ public final class GboardMultiGlideRuntime {
                         restingDropped,
                         candidates);
                 if (word != null) {
+                    if (GboardMultiGlideCorrectionLogger.isEnabled(context)) {
+                        String currentBefore = readTextBeforeCursorSnapshot(handler, context);
+                        String preWordBaseline = MultiGlideCorrectionTracker.computePreWordBaseline(
+                                currentBefore != null ? currentBefore : baseline, word);
+                        List<String> contextWords =
+                                MultiGlideCorrectionTracker.extractRecentContextWords(preWordBaseline, 3);
+                        int geomHash = session.geometry != null && session.geometry.isValid()
+                                ? GboardMultiGlideTraceLogger.computeGeometryHash(
+                                        session.geometry,
+                                        session.geometryFromNativeLayout,
+                                        session.lastKeyboardWidth,
+                                        session.lastKeyboardHeight,
+                                        activeLangLabel)
+                                : 0;
+                        MultiGlideCorrectionTracker.DecodedWordRecord record =
+                                new MultiGlideCorrectionTracker.DecodedWordRecord(
+                                        System.currentTimeMillis(),
+                                        geomHash,
+                                        snapshotGeometry(session.geometry),
+                                        session.geometryFromNativeLayout,
+                                        session.lastKeyboardWidth,
+                                        session.lastKeyboardHeight,
+                                        activeLangLabel,
+                                        langs,
+                                        word,
+                                        capitalizeFirst,
+                                        session.core.currentWordCapsMode != null
+                                                ? session.core.currentWordCapsMode.name()
+                                                : "AUTO",
+                                        prevWord,
+                                        contextWords,
+                                        preWordBaseline,
+                                        KineticaConstants.BEAM_WIDTH,
+                                        KineticaConstants.GEO_EXPONENT,
+                                        KineticaConstants.FREQ_WEIGHT_FLOOR,
+                                        KineticaConstants.BEAM_FREQ_WEIGHT,
+                                        tokens,
+                                        candidates);
+                        synchronized (CORRECTION_LOCK) {
+                            CORRECTION_TRACKER.onWordDecoded(record, record.tsMs);
+                        }
+                    }
                     recordAdaptiveDecodedCandidates(candidates);
                     GboardThiccTopBarRuntime.recordMultiGlideDecodedWord(word, alternatives);
                     if (context != null && !GboardThiccTopBarSettings.readEnabled(context)) {
@@ -2008,6 +2170,15 @@ public final class GboardMultiGlideRuntime {
                     List<String> alternatives
             ) {
                 onAdaptiveWordCommitted(context, word);
+                if (GboardMultiGlideCorrectionLogger.isEnabled(context)) {
+                    String beforeSnap = readTextBeforeCursorSnapshot(handler, context);
+                    String afterSnap = readTextAfterCursorSnapshot(handler, context);
+                    long nowMs = System.currentTimeMillis();
+                    synchronized (CORRECTION_LOCK) {
+                        CORRECTION_TRACKER.onEditorStateObserved(
+                                beforeSnap, afterSnap, true, nowMs, correctionListener(context));
+                    }
+                }
                 List<LanguagePack> packs = GboardMultiGlideDictionaryManager.getLoadedIfReady(
                         langs, session.geometry.hasDedicatedUmlauts());
                 String commitLang = MultiGlideMultilingualDecoder.resolveCommitLanguage(
@@ -2114,6 +2285,17 @@ public final class GboardMultiGlideRuntime {
         try {
             CharSequence before = ic.getTextBeforeCursor(TEXT_SNAPSHOT_CHARS, 0);
             return before != null ? before.toString() : "";
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String readTextAfterCursorSnapshot(Object handler, Context context) {
+        InputConnection ic = resolveActiveInputConnection(handler, context);
+        if (ic == null) return null;
+        try {
+            CharSequence after = ic.getTextAfterCursor(64, 0);
+            return after != null ? after.toString() : "";
         } catch (Throwable ignored) {
             return null;
         }

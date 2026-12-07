@@ -216,7 +216,7 @@ final class ReelsCategory {
                             + "their faces, the comment shown under a reel and the row of friends who saw it. Comments "
                             + "are still a tap away.")));
             reels.add(toggle(context, Settings.HIDE_REEL_COMMENT_BAR, L10n.t("Hide the comment bar on reposted reels"),
-                    L10n.t("Hides the Add comment bar under a reel you open from a profile's reposts. The comment "
+                    L10n.t("Hides the Add a comment bar under a reel you open from a profile's reposts. The comment "
                             + "button still opens the comments.")));
             reels.add(toggle(context, Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE, L10n.t("Hide the comment bar on all reels"),
                     L10n.t("Hides the Add a comment bar under every reel, including the ones in the Reels tab. The "
@@ -543,6 +543,9 @@ final class ReelsCategory {
             reels.add(toggle(context, Settings.REEL_LINK_TAB_BAR, L10n.t("Keep the tab bar on reel links"),
                     L10n.t("A reel link you open from another app plays on the tab you were on, with the tab bar "
                             + "under it. Back goes back to that tab.")));
+            reels.add(toggle(context, Settings.REEL_SEARCH_TAB_BAR, L10n.t("Keep the tab bar on Search reels"),
+                    L10n.t("A reel you open from Search or Explore plays with the tab bar under it, and its seek "
+                            + "bar sits above the bar.")));
         }
         if (build.contains(PatchFamily.REEL_ORIGIN)) {
             reels.add(toggle(context, Settings.FIND_REEL_ORIGIN, L10n.t("Find the reel you came from"),
@@ -618,6 +621,9 @@ final class ReelsCategory {
                             + "Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. "
                             + "When they close, the reel plays again, unless you'd paused it before. A menu with "
                             + "more than the buttons can show opens as before.")));
+            reels.add(toggle(context, Settings.REEL_NO_LONG_PRESS_MENU, L10n.t("No menu on a long press"),
+                    L10n.t("Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, "
+                            + "and Floating buttons on a long press still shows its buttons when it's on.")));
         }
         if (!reels.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Reels"), SettingsIcons.REELS,

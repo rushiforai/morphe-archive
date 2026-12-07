@@ -2576,7 +2576,8 @@ public class Settings extends BaseSettings {
 
     /**
      * A video reel stays black until its video starts instead of showing its cover picture first (#740,
-     * {@link app.hushgram.extension.instagram.reels.ReelCover}). A cover Instagram puts on top stays. Read as
+     * {@link app.hushgram.extension.instagram.reels.ReelCover}). A cover Instagram puts on top stays, and so
+     * does a photo's or a carousel's playing a song, since that picture is the whole reel (#1028). Read as
      * each reel binds, so no restart. Off to start.
      */
     public static final BooleanSetting HIDE_REEL_COVER =
@@ -5737,6 +5738,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_reel_link_tab_bar", FALSE);
 
     /**
+     * A reel opened from Search or Explore keeps the tab bar under it on accounts whose tab host hides
+     * the bar for anything pushed on a tab (#385, {@link app.hushgram.extension.instagram.reels.ReelLinkTabBar}).
+     * Read each time the host decides on the bar, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting REEL_SEARCH_TAB_BAR =
+            new BooleanSetting("hushgram_reel_search_tab_bar", FALSE);
+
+    /**
      * After {@link #REEL_CAP_COUNT} reels in a session, swiping in Reels stops until Instagram has been
      * in the background for {@link #REEL_CAP_BREAK} minutes
      * ({@link app.hushgram.extension.instagram.reels.ReelScrolling}). Read at each new reel. Off to start.
@@ -6173,6 +6182,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting REEL_LONG_PRESS_BUTTONS =
             new BooleanSetting("hushgram_reel_long_press_buttons", FALSE);
+
+    /**
+     * A long press on a reel no longer opens Instagram's long press sheet (#187,
+     * {@link app.hushgram.extension.instagram.reels.LongPressButtons}). Holding a reel's edge still plays it at 2x,
+     * and with {@link #REEL_LONG_PRESS_BUTTONS} on its buttons still come up. A sheet opened any other way opens as
+     * before. Off to start.
+     */
+    public static final BooleanSetting REEL_NO_LONG_PRESS_MENU =
+            new BooleanSetting("hushgram_reel_no_long_press_menu", FALSE);
 
     /**
      * A reel opened from a post on Home starts with its sound on, through Instagram's own audio

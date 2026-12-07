@@ -246,7 +246,9 @@ public final class RamblerCustomInstructionRules {
      * package name for the matching {@link #applyPerAppCustomInstruction(Bundle)} call.
      */
     public static void captureSessionContext(Object agenticExtension) {
-        if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS || agenticExtension == null) {
+        if ((!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                        && !RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC)
+                || agenticExtension == null) {
             PENDING_SESSION.remove();
             return;
         }
@@ -290,7 +292,10 @@ public final class RamblerCustomInstructionRules {
     public static void applyPerAppCustomInstruction(Bundle bundle) {
         SessionSnapshot snapshot = PENDING_SESSION.get();
         PENDING_SESSION.remove();
-        if (!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS || bundle == null || snapshot == null) {
+        if ((!RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                        && !RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC)
+                || bundle == null
+                || snapshot == null) {
             return;
         }
         try {
@@ -314,11 +319,12 @@ public final class RamblerCustomInstructionRules {
                     + "ক্লিন (clean, never কলিন), কিবোর্ডে (never কিবরদে), কিছুক্ষণ (never কিছু খন), আছে vs আসে, পরে vs পড়ে, "
                     + "modern Bangla Academy spelling (জরুরি, সরকারি, গাড়ি, বাড়ি, কাহিনি, শ্রেণি, স্টেশন, জিনিস, পুরস্কার — not -ী/ষ্ট/ষ; "
                     + "ব্যক্তি, ব্যবহার, ব্যবসা, ব্যবস্থা, ব্যথা without extra া after ্য), standard -ছি/-ছে/-ছো verbs "
-                    + "(বলছি/করছি/খাইছি, never বলসি/করসি), and attached -টা/-টাও/-এ/-এর enclitics (লেখাটা, বারেরটা, এবারেরটাও, ইংলিশে). "
-                    + "Transliterate spoken English loanwords naturally into Bengali Unicode "
-                    + "(e.g., নট never নোট, হান্ড্রেড, পার্সেন্ট, অ্যাকিউরেট, অ্যাকিউরেটলি, ফ্লুয়েন্সি, নাম্বারস, টাইপড, "
-                    + "আউটপুট/আউটপুটে, আর never আরে, টু in English phrases, ইংলিশ, ক্লিয়ারলি, প্রিটি, হোয়াটেভার, ফোনেটিকস, "
-                    + "আন্ডারস্ট্যান্ড, কোম্পানি, কিবোর্ড, ক্লিন). "
+                    + "(বলছি/করছি/খাইছি, never বলসি/করসি), spoken Bangladeshi forms (এটারে, কেমনে, পায় না never পে না, দেয় never ডে, ফালায়, এখন), "
+                    + "and attached -টা/-টাও/-এ/-এর enclitics (লেখাটা, বারেরটা, এবারেরটাও, ইংলিশে). "
+                    + "Keep spoken English words, brands, and technical terms in exact standard English Latin spelling "
+                    + "(e.g., pretty, accurate, improve, conversation, videos, podcast, multiple, powerful, parallel, aggressive, YouTube-এর) "
+                    + "— DO NOT guess literal phonetic Bengali spellings like অ্যাকুরাতে, কনভেরসেতিওন, ইম্প্রুভে, or পদকুস্ত; "
+                    + "Rambler Bangla converts English words into natural Bangladeshi Bengali Unicode deterministically. "
                     + "NEVER output any Romanized Banglish words, broken jofola (ব্য়াপার), or Latin suffixes like -i. "
                     + "Preserve URLs, emails, #hashtags, and @handles verbatim.";
 
@@ -373,18 +379,24 @@ public final class RamblerCustomInstructionRules {
         if (bundle == null || context == null) {
             return;
         }
-        List<Rule> rules = readRules(context);
-        Set<String> disabled = readDisabledApps(context);
+        boolean customInstrEnabled = RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS;
+        List<Rule> rules = customInstrEnabled ? readRules(context) : Collections.emptyList();
+        Set<String> disabled = customInstrEnabled
+                ? readDisabledApps(context)
+                : Collections.emptySet();
         String banglaInstr = buildActiveBanglaScriptInstruction(context);
         if (rules.isEmpty() && disabled.isEmpty() && banglaInstr == null) {
             // Fast path: untouched stock behavior when user has no per-app config and non-Bangla keyboard.
             return;
         }
-        String defaultInstruction = defaultInstructionOverrideForTesting != null
-                ? defaultInstructionOverrideForTesting
-                : RamblerMuseStatsBridge.readCustomInstruction(context);
-        String resolved = resolveEffectiveInstruction(
-                packageName, defaultInstruction, rules, disabled);
+        String resolved = null;
+        if (customInstrEnabled) {
+            String defaultInstruction = defaultInstructionOverrideForTesting != null
+                    ? defaultInstructionOverrideForTesting
+                    : RamblerMuseStatsBridge.readCustomInstruction(context);
+            resolved = resolveEffectiveInstruction(
+                    packageName, defaultInstruction, rules, disabled);
+        }
         String combined;
         if (banglaInstr != null && resolved != null && !resolved.isEmpty()) {
             combined = banglaInstr + "\n" + resolved;

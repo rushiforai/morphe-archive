@@ -53,6 +53,7 @@ val BytecodePatchContext.host: Host
  */
 fun Host.inject(method: MutableMethod, hook: Hook): MutableMethod = when (hook) {
     is Hook.SkipIf -> skipIf(method, hook)
+    is Hook.ReplaceParam -> replaceParam(method, hook)
     is Hook.ReplaceReturn -> replaceReturn(method, hook)
     is Hook.ReplaceResult -> replaceResult(method, hook)
     is Hook.ReplaceCalls -> replaceCalls(method, hook)
@@ -75,15 +76,14 @@ private val CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_INTERFACE, Opcode
 
 private fun Host.replaceCalls(method: MutableMethod, hook: Hook.ReplaceCalls): MutableMethod {
     val target = MethodSignature(hook.target)
-    val sites = method.instructions.withIndex().filter { (_, instruction) ->
-        instruction.opcode in CALLS && ((instruction as ReferenceInstruction).reference as? MethodReference)?.let(target::matches) == true
-    }
-    if (sites.isEmpty()) throw PatchException("${method.describe()} has no call of ${hook.target}")
+    val sites = callSites(method, target, hook)
     val static = sites.first().value.opcode.let { it == Opcode.INVOKE_STATIC || it == Opcode.INVOKE_STATIC_RANGE }
     val argTypes = (if (static) emptyList() else listOf(target.owner)) + target.params
     val valueType = target.returns.takeIf { it != "V" }
-    val call = resolve(hook.ext, argTypes, returns = target.returns, valueType = valueType)
+    val call = resolve(hook.ext, (if (hook.withThis) listOf(method.typeOf(Arg.This, null)) else emptyList()) + argTypes,
+        returns = target.returns, valueType = valueType)
     if (call.castBack) throw PatchException("${hook.ext.name} must return ${target.returns} exactly: a cast would need a register")
+    if (hook.withThis) return replaceCallsWithThis(method, target, hook, argTypes, call)
     for ((index, instruction) in sites.asReversed()) {
         val registers = when (instruction) {
             is FiveRegisterInstruction -> "{" + instruction.registers().joinToString(", ") { "v$it" } + "}"
@@ -96,6 +96,51 @@ private fun Host.replaceCalls(method: MutableMethod, hook: Hook.ReplaceCalls): M
         method.replaceInstruction(index, replacement)
     }
     return method
+}
+
+private fun callSites(method: MutableMethod, target: MethodSignature, hook: Hook.ReplaceCalls): List<IndexedValue<Instruction>> {
+    val sites = method.instructions.withIndex().filter { (_, instruction) ->
+        instruction.opcode in CALLS && ((instruction as ReferenceInstruction).reference as? MethodReference)?.let(target::matches) == true
+    }.filter { hook.at == null || it.index == hook.at }
+    if (sites.isEmpty()) throw PatchException("${method.describe()} has no call of ${hook.target}${hook.at?.let { " at instruction $it" }.orEmpty()}")
+    return sites
+}
+
+/**
+ * [Hook.ReplaceCalls] with the method's receiver first: each call becomes moves of the pristine `this` and the call's
+ * own registers into fresh scratch registers, then one range call of ext; the move-result after it stays. A jump to
+ * the call lands on the first move.
+ */
+private fun Host.replaceCallsWithThis(
+    method: MutableMethod, target: MethodSignature, hook: Hook.ReplaceCalls, argTypes: List<String>, call: Call,
+): MutableMethod {
+    val receiver = method.typeOf(Arg.This, null)
+    val (clone, frame) = withFreshRegisters(method, receiver.width + argTypes.sumOf { it.width })
+    // The clone's prologue moves every instruction down; [Hook.ReplaceCalls.at] counts in the original.
+    for ((index, instruction) in callSites(clone, target, hook.copy(at = hook.at?.plus(frame.prologue))).asReversed()) {
+        val registers = when (instruction) {
+            is FiveRegisterInstruction -> instruction.registers()
+            is RegisterRangeInstruction -> instruction.registers()
+            else -> throw PatchException("${clone.describe()}: instruction $index is not a call")
+        }
+        var from = 0
+        var to = frame.scratch.first
+        val smali = buildString {
+            appendLine("move-object/from16 v$to, v${frame.params.first}")
+            to += receiver.width
+            for (type in argTypes) {
+                appendLine("move${type.suffix}/from16 v$to, v${registers[from]}")
+                from += type.width
+                to += type.width
+            }
+        }
+        if (from != registers.size) throw PatchException("${clone.describe()}: instruction $index passes ${registers.size} registers, not $from")
+        val replacement = compileChecked(call.invoke(frame.scratch.first), clone).single()
+        clone.checkInstruction(replacement, writable = emptySet(), frame = frame)
+        clone.replaceInstruction(index, replacement)
+        clone.injectChecked(index, smali, frame.scratch.toSet(), frame, atControlFlowLabel = true)
+    }
+    return clone
 }
 
 private fun Host.skipIf(method: MutableMethod, hook: Hook.SkipIf): MutableMethod {
@@ -121,6 +166,30 @@ private fun Host.skipIf(method: MutableMethod, hook: Hook.SkipIf): MutableMethod
         appendLine(returnConstant(hook.result, s))
     }
     target.injectChecked(0, smali, frame.scratch.toSet(), frame, "run" to target.getInstruction(0))
+    return target
+}
+
+private fun Host.replaceParam(method: MutableMethod, hook: Hook.ReplaceParam): MutableMethod {
+    val valueType = method.typeOf(Arg.Param(hook.param), valueType = null)
+    val argTypes = hook.args.map { method.typeOf(it, valueType) }
+    val call = resolve(hook.ext, argTypes, returns = valueType, valueType = valueType)
+    val scratchCount = maxOf(argTypes.sumOf { it.width }, valueType.width, 1)
+    val (target, frame) = if (method.p0 >= scratchCount) {
+        method to Frame(scratch = 0 until scratchCount, params = method.p0 until method.registerCount)
+    } else {
+        withFreshRegisters(method, scratchCount)
+    }
+    val dest = (if (frame.protectedOriginal.isEmpty()) target.p0 else frame.protectedOriginal.first) + target.paramOffset(hook.param)
+    val s = frame.scratch.first
+    val smali = buildString {
+        append(frame.copyArgs(target, hook.args, argTypes, value = null))
+        appendLine(call.invoke(s))
+        appendLine("move-result${valueType.suffix} v$s")
+        if (call.castBack) appendLine("check-cast v$s, $valueType")
+        appendLine("move${valueType.suffix}/from16 v$dest, v$s")
+    }
+    val writable = frame.scratch.toSet() + dest + (if (valueType.width == 2) setOf(dest + 1) else emptySet())
+    target.injectChecked(frame.prologue, smali, writable, frame)
     return target
 }
 
@@ -214,10 +283,11 @@ internal class Frame(
 private fun Host.withFreshRegisters(method: MutableMethod, count: Int): Pair<MutableMethod, Frame> {
     val oldCount = method.registerCount
     val oldP0 = method.p0
-    val clone = method.cloneMutable(additionalRegisters = count + (oldCount - oldP0))
-    replaceMethod(method, clone)
+    // Checked before the clone takes the method's place, so a method that can't take the hook stays as it was.
     val scratch = oldCount until oldCount + count
     if (scratch.last > 255) throw PatchException("${method.describe()}: scratch register v${scratch.last} exceeds v255")
+    val clone = method.cloneMutable(additionalRegisters = count + (oldCount - oldP0))
+    replaceMethod(method, clone)
     return clone to Frame(
         scratch = scratch,
         params = clone.p0 until clone.registerCount,

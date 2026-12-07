@@ -1,7 +1,7 @@
 ![HushGram. Keep the moments. Cut the noise.](assets/readme-hero.png)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.0.23-E1306C" alt="Version 0.0.23">
+  <img src="https://img.shields.io/badge/version-0.0.24-E1306C" alt="Version 0.0.24">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
   <img src="https://img.shields.io/badge/Instagram-457.0.0.55.73-E1306C" alt="Instagram 457.0.0.55.73">
@@ -24,7 +24,7 @@ HushGram is a set of [Morphe](https://morphe.software) patches for Instagram on 
 
 Most switches start off, so a freshly patched Instagram looks like Instagram until you turn something on. It's the Instagram member of a small family. [Hushfacebook](https://github.com/SysAdminDoc/Hushfacebook) does the same job for Facebook, and HushGram is built on its foundation.
 
-The latest release is [v0.0.23](https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.23), with 212 patches. Add it to Morphe Manager with [this link](https://morphe.software/add-source?github=SysAdminDoc%2FHushGram).
+The latest release is [v0.0.24](https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.24), with 216 patches. Add it to Morphe Manager with [this link](https://morphe.software/add-source?github=SysAdminDoc%2FHushGram).
 
 What changed in each version is in the [changelog](CHANGELOG.md).
 
@@ -414,6 +414,7 @@ HushGram doesn't collect anything and has no server. It opens connections itself
 - `github.com`, for the link to this page in settings. It opens in your browser, only when you tap it. The Twemoji and Blobmoji packs download from their release pages there.
 - `raw.githubusercontent.com`, where the OpenMoji pack downloads from, only when you pick it.
 - `ko-fi.com`, for the Support HushGram row at the end of settings, again only when you tap it.
+- `help.instagram.com`, for Instagram's page on suspended accounts and appeals. The link sits under If your account gets suspended in settings and opens in your browser when you tap it.
 - `www.instagram.com`, in the link Send downloads to another app hands to the app you pick, in the profile links See who a story mentions opens inside Instagram, and for the VP9 question above.
 
 The diagnostic report stays on your phone until you copy or share it yourself.

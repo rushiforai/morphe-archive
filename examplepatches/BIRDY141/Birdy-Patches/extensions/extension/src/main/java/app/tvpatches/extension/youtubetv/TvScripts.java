@@ -57,6 +57,16 @@ public final class TvScripts {
                 BackgroundPlay.setEnabled("1".equals(message.substring(8).trim()));
             } else if (message.equals("@enterpip")) {
                 PipHelper.enterPipNow();
+            } else if (message.equals("@search")) {
+                PipHelper.sendSearchKey();
+            } else if (message.equals("@home")) {
+                PipHelper.openHome();
+            } else if (message.equals("@nextshort")) {
+                PipHelper.sendDpadDown();
+            } else if (message.equals("@fixlinks_stock")) {
+                PipHelper.openAppLinksSettings(true);
+            } else if (message.equals("@fixlinks_birdy") || message.equals("@fixlinks")) {
+                PipHelper.openAppLinksSettings(false);
             } else if (message.startsWith("@boost ")) {
                 AudioBoostHelper.setBoost("1".equals(message.substring(7).trim()));
             } else if (message.startsWith(NetBridge.REQUEST_PREFIX)) {

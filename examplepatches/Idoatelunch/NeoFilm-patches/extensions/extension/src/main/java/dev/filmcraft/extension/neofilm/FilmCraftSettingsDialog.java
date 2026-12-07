@@ -43,21 +43,6 @@ import java.util.List;
  */
 @SuppressWarnings("unused")
 public final class FilmCraftSettingsDialog {
-    // Exact NeoFilm charcoal & amber palette
-    private static final int COLOR_BG_SCRIM = 0xFF0F0F11;
-    private static final int COLOR_BG_SHEET = 0xFF151518;
-    private static final int COLOR_BG_CARD = 0xFF1C1C1F;
-    private static final int COLOR_BG_INPUT = 0xFF121215;
-    private static final int COLOR_BG_PILL = 0xFF232329;
-    private static final int COLOR_BORDER = 0xFF2C2C33;
-    private static final int COLOR_DIVIDER = 0xFF28282D;
-
-    private static final int COLOR_AMBER = 0xFFFF6D00;
-    private static final int COLOR_AMBER_LIGHT = 0xFFFF9E40;
-    private static final int COLOR_AMBER_BG = 0x26FF6D00;
-    private static final int COLOR_AMBER_BORDER = 0x80FF6D00;
-    private static final int COLOR_GOLD = 0xFFD4AF37;
-
     private static final int COLOR_GREEN_TEXT = 0xFF66D99A;
     private static final int COLOR_GREEN_BG = 0x1F34C759;
     private static final int COLOR_WARN_TEXT = 0xFFFFB74D;
@@ -65,9 +50,7 @@ public final class FilmCraftSettingsDialog {
     private static final int COLOR_DANGER_TEXT = 0xFFFF7B72;
     private static final int COLOR_DANGER_BORDER = 0x77FF6B6B;
 
-    private static final int COLOR_TEXT_PRIMARY = 0xFFF2F2F7;
-    private static final int COLOR_TEXT_SECONDARY = 0xFF9898A0;
-    private static final int COLOR_TEXT_DIM = 0xFF72727A;
+    private static NeoFilmUiTheme activeTheme = NeoFilmUiTheme.LEGACY;
 
     private static final String[] EXPORT_PLACEHOLDERS = new String[] {
         "{date}", "{time}", "{yyyy}", "{MM}", "{dd}",
@@ -93,6 +76,9 @@ public final class FilmCraftSettingsDialog {
         }
 
         try {
+            activeTheme = NeoFilmUiTheme.resolve(uiCtx);
+            final NeoFilmUiTheme t = activeTheme;
+
             final Dialog dialog = new Dialog(uiCtx);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             dialog.setCancelable(true);
@@ -101,11 +87,11 @@ public final class FilmCraftSettingsDialog {
             final float d = uiCtx.getResources().getDisplayMetrics().density;
             final LinearLayout sheetRoot = new LinearLayout(uiCtx);
             sheetRoot.setOrientation(LinearLayout.VERTICAL);
-            sheetRoot.setBackground(roundedRect(COLOR_BG_SHEET, COLOR_BORDER, 18 * d, Math.max(1, Math.round(d))));
+            sheetRoot.setBackground(roundedRect(t.bgSheet, t.border, t.sheetRadiusDp * d, t.strokePx(d)));
 
             // Top header (sticky)
             sheetRoot.addView(buildHeader(uiCtx, d, dialog));
-            sheetRoot.addView(makeHorizontalDivider(uiCtx, d, COLOR_BORDER));
+            sheetRoot.addView(makeHorizontalDivider(uiCtx, d, t.isModern ? t.divider : t.border));
 
             // Scrollable categories container (rebuilt cleanly on reset!)
             final ScrollView scrollView = new ScrollView(uiCtx);
@@ -157,36 +143,42 @@ public final class FilmCraftSettingsDialog {
     }
 
     private static View buildHeader(Context ctx, float d, final Dialog dialog) {
+        NeoFilmUiTheme t = activeTheme;
         LinearLayout header = new LinearLayout(ctx);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(d, 18), dp(d, 14), dp(d, 14), dp(d, 14));
+        if (t.bgHeader != 0) {
+            header.setBackground(t.topRoundedHeader(d));
+        }
 
-        // Distinctive amber FilmCraft emblem box
-        TextView emblem = new TextView(ctx);
-        emblem.setText("◈");
-        emblem.setTextColor(COLOR_AMBER_LIGHT);
-        emblem.setTextSize(17f);
-        emblem.setGravity(Gravity.CENTER);
-        emblem.setBackground(roundedRect(COLOR_AMBER_BG, COLOR_AMBER_BORDER, 9 * d, Math.max(1, Math.round(d))));
-        LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(dp(d, 34), dp(d, 34));
-        emblemLp.setMargins(0, 0, dp(d, 12), 0);
-        header.addView(emblem, emblemLp);
+        if (t.showHeaderEmblem) {
+            // Distinctive amber FilmCraft emblem box (1.6.5 / 1.6.6)
+            TextView emblem = new TextView(ctx);
+            emblem.setText("◈");
+            emblem.setTextColor(t.amberLight);
+            emblem.setTextSize(17f);
+            emblem.setGravity(Gravity.CENTER);
+            emblem.setBackground(roundedRect(t.amberBg, t.amberBorder, 9 * d, t.strokePx(d)));
+            LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(dp(d, 34), dp(d, 34));
+            emblemLp.setMargins(0, 0, dp(d, 12), 0);
+            header.addView(emblem, emblemLp);
+        }
 
         LinearLayout titleCol = new LinearLayout(ctx);
         titleCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(ctx);
         title.setText("FILMCRAFT");
-        title.setTextColor(COLOR_TEXT_PRIMARY);
-        title.setTextSize(15f);
+        title.setTextColor(t.textPrimary);
+        title.setTextSize(t.isModern ? 14f : 15f);
         title.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        title.setLetterSpacing(0.10f);
+        title.setLetterSpacing(t.isModern ? 0.12f : 0.10f);
         titleCol.addView(title);
 
         TextView subtitle = new TextView(ctx);
-        subtitle.setText("CUSTOM PATCHES  •  v" + FilmCraftConfig.FILMCRAFT_VERSION);
-        subtitle.setTextColor(COLOR_TEXT_SECONDARY);
+        subtitle.setText("CUSTOM PATCHES  " + t.separator + "  v" + FilmCraftConfig.FILMCRAFT_VERSION);
+        subtitle.setTextColor(t.textSecondary);
         subtitle.setTextSize(10.5f);
         subtitle.setTypeface(Typeface.MONOSPACE);
         subtitle.setLetterSpacing(0.06f);
@@ -196,17 +188,17 @@ public final class FilmCraftSettingsDialog {
 
         TextView closeBtn = new TextView(ctx);
         closeBtn.setText("✕");
-        closeBtn.setTextColor(COLOR_TEXT_PRIMARY);
-        closeBtn.setTextSize(13f);
+        closeBtn.setTextColor(t.isModern ? 0xFFDCDCE2 : t.textPrimary);
+        closeBtn.setTextSize(t.isModern ? 12f : 13f);
         closeBtn.setGravity(Gravity.CENTER);
-        closeBtn.setBackground(roundedRect(COLOR_BG_PILL, COLOR_BORDER, 8 * d, Math.max(1, Math.round(d))));
+        closeBtn.setBackground(roundedRect(t.bgPill, t.border, t.pillRadiusDp * d, t.strokePx(d)));
         closeBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 dialog.dismiss();
             }
         });
-        header.addView(closeBtn, new LinearLayout.LayoutParams(dp(d, 32), dp(d, 32)));
+        header.addView(closeBtn, new LinearLayout.LayoutParams(dp(d, t.closeBtnSizeDp), dp(d, t.closeBtnSizeDp)));
 
         return header;
     }
@@ -260,14 +252,14 @@ public final class FilmCraftSettingsDialog {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         );
-        hdrLp.setMargins(dp(d, 6), host.getChildCount() == 0 ? 0 : dp(d, 16), dp(d, 4), dp(d, 6));
+        hdrLp.setMargins(dp(d, activeTheme.isModern ? 12 : 6), host.getChildCount() == 0 ? 0 : dp(d, 16), dp(d, 4), dp(d, 6));
 
         TextView label = new TextView(ctx);
         label.setText(title);
-        label.setTextColor(COLOR_TEXT_SECONDARY);
+        label.setTextColor(activeTheme.textSecondary);
         label.setTextSize(11f);
         label.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        label.setLetterSpacing(0.10f);
+        label.setLetterSpacing(activeTheme.isModern ? 0.12f : 0.10f);
         headerRow.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
 
         if (badgeText != null) {
@@ -310,7 +302,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addSliderRow(
             ctx, d, card,
@@ -325,7 +317,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, card,
@@ -340,7 +332,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         // Haptic feedback style segmented selector
         LinearLayout hapticBlock = new LinearLayout(ctx);
@@ -427,11 +419,11 @@ public final class FilmCraftSettingsDialog {
         LinearLayout previewBox = new LinearLayout(ctx);
         previewBox.setOrientation(LinearLayout.VERTICAL);
         previewBox.setPadding(dp(d, 10), dp(d, 8), dp(d, 10), dp(d, 8));
-        previewBox.setBackground(roundedRect(COLOR_BG_INPUT, COLOR_BORDER, 8 * d, Math.max(1, Math.round(d))));
+        previewBox.setBackground(roundedRect(activeTheme.bgInput, activeTheme.border, 8 * d, Math.max(1, Math.round(d))));
 
         TextView previewLabel = new TextView(ctx);
         previewLabel.setText("LIVE EXAMPLE PREVIEW");
-        previewLabel.setTextColor(COLOR_TEXT_DIM);
+        previewLabel.setTextColor(activeTheme.textDim);
         previewLabel.setTextSize(9.5f);
         previewLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         previewLabel.setLetterSpacing(0.08f);
@@ -439,7 +431,7 @@ public final class FilmCraftSettingsDialog {
 
         final TextView previewValue = new TextView(ctx);
         previewValue.setText(ExportFilenameHook.previewFilename(ctx, NeoFilmPrefs.getExportTemplate()));
-        previewValue.setTextColor(COLOR_AMBER_LIGHT);
+        previewValue.setTextColor(activeTheme.amberLight);
         previewValue.setTextSize(12f);
         previewValue.setTypeface(Typeface.MONOSPACE);
         previewValue.setPadding(0, dp(d, 3), 0, 0);
@@ -469,7 +461,7 @@ public final class FilmCraftSettingsDialog {
         // Interactive placeholder chips + compact reference
         TextView refHeader = new TextView(ctx);
         refHeader.setText("PLACEHOLDERS (TAP TO INSERT)");
-        refHeader.setTextColor(COLOR_TEXT_DIM);
+        refHeader.setTextColor(activeTheme.textDim);
         refHeader.setTextSize(9.5f);
         refHeader.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         refHeader.setLetterSpacing(0.06f);
@@ -484,10 +476,10 @@ public final class FilmCraftSettingsDialog {
             final String token = EXPORT_PLACEHOLDERS[i];
             TextView chip = new TextView(ctx);
             chip.setText(token);
-            chip.setTextColor(COLOR_AMBER_LIGHT);
+            chip.setTextColor(activeTheme.amberLight);
             chip.setTextSize(10.5f);
             chip.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            chip.setBackground(roundedRect(COLOR_AMBER_BG, COLOR_AMBER_BORDER, 6 * d, Math.max(1, Math.round(d))));
+            chip.setBackground(roundedRect(activeTheme.amberBg, activeTheme.amberBorder, 6 * d, Math.max(1, Math.round(d))));
             chip.setPadding(dp(d, 8), dp(d, 5), dp(d, 8), dp(d, 5));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -515,14 +507,14 @@ public final class FilmCraftSettingsDialog {
             "{date}=yyyyMMdd  {time}=HHmmss  {yyyy}/{MM}/{dd}  {HH}/{mm}/{ss}\n" +
             "{preset}=active film  {seq}=0001 counter  {source}=CAM/RAW/DARKROOM/EXPORT/COLLAGE  {ts}=epoch ms"
         );
-        refLegend.setTextColor(COLOR_TEXT_DIM);
+        refLegend.setTextColor(activeTheme.textDim);
         refLegend.setTextSize(10f);
         refLegend.setLineSpacing(2 * d, 1.05f);
         refLegend.setPadding(0, dp(d, 6), 0, 0);
         tplBlock.addView(refLegend);
 
         card.addView(tplBlock);
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         // Export album configuration
         LinearLayout albumBlock = new LinearLayout(ctx);
@@ -580,11 +572,11 @@ public final class FilmCraftSettingsDialog {
             final String preset = ALBUM_PRESETS[i];
             TextView pill = new TextView(ctx);
             pill.setText(preset);
-            pill.setTextColor(COLOR_TEXT_PRIMARY);
+            pill.setTextColor(activeTheme.textPrimary);
             pill.setTextSize(10f);
             pill.setTypeface(Typeface.MONOSPACE);
             pill.setGravity(Gravity.CENTER);
-            pill.setBackground(roundedRect(COLOR_BG_PILL, COLOR_BORDER, 6 * d, Math.max(1, Math.round(d))));
+            pill.setBackground(roundedRect(activeTheme.bgPill, activeTheme.border, 6 * d, Math.max(1, Math.round(d))));
             pill.setPadding(dp(d, 6), dp(d, 6), dp(d, 6), dp(d, 6));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
             lp.setMargins(i == 0 ? 0 : dp(d, 6), 0, 0, 0);
@@ -600,7 +592,7 @@ public final class FilmCraftSettingsDialog {
         albumBlock.addView(presetRow, prLp);
 
         card.addView(albumBlock);
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         // JPEG quality slider
         addSliderRow(
@@ -639,7 +631,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, card,
@@ -656,7 +648,7 @@ public final class FilmCraftSettingsDialog {
 
         TextView note = new TextView(ctx);
         note.setText("Saving toggles apply immediately; startup restoration takes effect on next app launch.");
-        note.setTextColor(COLOR_TEXT_DIM);
+        note.setTextColor(activeTheme.textDim);
         note.setTextSize(10.5f);
         note.setPadding(0, dp(d, 6), 0, dp(d, 2));
         card.addView(note);
@@ -678,7 +670,7 @@ public final class FilmCraftSettingsDialog {
         LinearLayout btnRow = new LinearLayout(ctx);
         btnRow.setOrientation(LinearLayout.VERTICAL);
 
-        Button openBtn = createActionButton(ctx, d, "OPEN HARDWARE DIAGNOSTICS", COLOR_AMBER_BG, COLOR_AMBER_BORDER, COLOR_AMBER_LIGHT);
+        Button openBtn = createActionButton(ctx, d, "OPEN HARDWARE DIAGNOSTICS", activeTheme.amberBg, activeTheme.amberBorder, activeTheme.amberLight);
         openBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -690,7 +682,7 @@ public final class FilmCraftSettingsDialog {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
-        Button copyBtn = createActionButton(ctx, d, "COPY HARDWARE REPORT", COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
+        Button copyBtn = createActionButton(ctx, d, "COPY HARDWARE REPORT", activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -733,15 +725,15 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
         subContainer.setAlpha(masterOn ? 1.0f : 0.45f);
         Button profile = createActionButton(ctx, d, "Profile · " + NeoFilmPrefs.profile.label,
-            COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
+            activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
         profile.setOnClickListener(v -> {
             NeoFilmPrefs.AgingProfile[] profiles = NeoFilmPrefs.AgingProfile.values();
             String[] labels = new String[profiles.length];
             for (int i = 0; i < profiles.length; i++) labels[i] = profiles[i].label;
-            new AlertDialog.Builder(ctx).setTitle("Analog profile")
+            new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Analog profile")
                 .setSingleChoiceItems(labels, NeoFilmPrefs.profile.ordinal(), (dialog, index) -> {
                     NeoFilmPrefs.setProfile(ctx, profiles[index]);
                     profile.setText("Profile · " + profiles[index].label);
@@ -768,7 +760,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -783,7 +775,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -798,7 +790,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -813,7 +805,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -828,7 +820,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -863,7 +855,7 @@ public final class FilmCraftSettingsDialog {
             visible -> NeoFilmPrefs.setColorLabVisible(ctx, visible));
         ColorLab.Settings settings = NeoFilmPrefs.getColorLab();
         Button lookButton = createActionButton(ctx, d, "Film look · " + settings.look.label,
-            COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
+            activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
         lookButton.setOnClickListener(view -> {
             ColorLab.Look[] looks = ColorLab.Look.values();
             String[] labels = new String[looks.length];
@@ -871,7 +863,7 @@ public final class FilmCraftSettingsDialog {
                 labels[i] = looks[i].label;
             }
             ColorLab.Settings current = NeoFilmPrefs.getColorLab();
-            new AlertDialog.Builder(ctx).setTitle("Film look")
+            new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Film look")
                 .setSingleChoiceItems(labels, current.look.ordinal(), (dialog, index) -> {
                     NeoFilmPrefs.updateColorLab(ctx, latest -> new ColorLab.Settings(
                         looks[index], latest.strength, latest.warmth, latest.fade));
@@ -899,16 +891,16 @@ public final class FilmCraftSettingsDialog {
                 NeoFilmPrefs.updateColorLab(ctx, current -> new ColorLab.Settings(current.look, current.strength, current.warmth, value));
                 ColorLabSelection.scheduleRefresh();
             });
-        Button save = createActionButton(ctx, d, "Save recipe", COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
+        Button save = createActionButton(ctx, d, "Save recipe", activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
         save.setOnClickListener(view -> showColorLabRecipes(ctx, true, null));
         card.addView(save);
 
-        Button load = createActionButton(ctx, d, "Load recipe", COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
+        Button load = createActionButton(ctx, d, "Load recipe", activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
         load.setOnClickListener(view -> showColorLabRecipes(ctx, false, () -> populateColorLabCard(ctx, d, card)));
         card.addView(load);
 
-        Button reset = createActionButton(ctx, d, "Reset Color Lab settings", COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
-        reset.setOnClickListener(view -> new AlertDialog.Builder(ctx)
+        Button reset = createActionButton(ctx, d, "Reset Color Lab settings", activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
+        reset.setOnClickListener(view -> new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Reset Color Lab settings?")
             .setMessage("Restore the master switch and active controls to their defaults. Saved recipes are kept.")
             .setNegativeButton("Cancel", null)
@@ -931,7 +923,7 @@ public final class FilmCraftSettingsDialog {
             Toast.makeText(ctx, "Save a recipe first", Toast.LENGTH_SHORT).show();
             return;
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
+        AlertDialog.Builder builder = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         ArrayAdapter<Integer> adapter = new ArrayAdapter<Integer>(builder.getContext(),
                 android.R.layout.simple_list_item_2, android.R.id.text1, slots) {
             @Override
@@ -962,7 +954,7 @@ public final class FilmCraftSettingsDialog {
                     if (recipes[slot] == null) {
                         saveRecipe.run();
                     } else {
-                        new AlertDialog.Builder(ctx).setTitle("Replace recipe " + (slot + 1) + "?")
+                        new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle("Replace recipe " + (slot + 1) + "?")
                             .setNegativeButton("Cancel", null)
                             .setPositiveButton("Replace", (confirm, which) -> saveRecipe.run())
                             .show();
@@ -990,10 +982,10 @@ public final class FilmCraftSettingsDialog {
         entitlementBanner.setText(isPro
             ? "ENTITLEMENT: NEOFILM PRO ACTIVE — Free-only mode paused automatically to preserve Pro features."
             : "ENTITLEMENT: FREE — Decluttering unavailable Pro prompts. Restore Purchases remains in About & Support.");
-        entitlementBanner.setTextColor(isPro ? COLOR_GOLD : COLOR_TEXT_SECONDARY);
+        entitlementBanner.setTextColor(isPro ? activeTheme.gold : activeTheme.textSecondary);
         entitlementBanner.setTextSize(10.5f);
         entitlementBanner.setTypeface(Typeface.MONOSPACE);
-        entitlementBanner.setBackground(roundedRect(COLOR_BG_INPUT, COLOR_BORDER, 8 * d, Math.max(1, Math.round(d))));
+        entitlementBanner.setBackground(roundedRect(activeTheme.bgInput, activeTheme.border, 8 * d, Math.max(1, Math.round(d))));
         entitlementBanner.setPadding(dp(d, 10), dp(d, 8), dp(d, 10), dp(d, 8));
         LinearLayout.LayoutParams bannerLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1020,7 +1012,7 @@ public final class FilmCraftSettingsDialog {
             }
         );
 
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
         subContainer.setAlpha(masterOn ? 1.0f : 0.45f);
 
         addToggleRow(
@@ -1035,7 +1027,7 @@ public final class FilmCraftSettingsDialog {
                 }
             }
         );
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -1049,7 +1041,7 @@ public final class FilmCraftSettingsDialog {
                 }
             }
         );
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -1063,7 +1055,7 @@ public final class FilmCraftSettingsDialog {
                 }
             }
         );
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -1077,7 +1069,7 @@ public final class FilmCraftSettingsDialog {
                 }
             }
         );
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -1091,7 +1083,7 @@ public final class FilmCraftSettingsDialog {
                 }
             }
         );
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -1105,7 +1097,7 @@ public final class FilmCraftSettingsDialog {
                 }
             }
         );
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -1119,7 +1111,7 @@ public final class FilmCraftSettingsDialog {
                 }
             }
         );
-        subContainer.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        subContainer.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         addToggleRow(
             ctx, d, subContainer,
@@ -1136,7 +1128,7 @@ public final class FilmCraftSettingsDialog {
 
         TextView note = new TextView(ctx);
         note.setText("Close and reopen screens (or restart NeoFilm) to refresh cached Jetpack Compose lists.");
-        note.setTextColor(COLOR_TEXT_DIM);
+        note.setTextColor(activeTheme.textDim);
         note.setTextSize(10.5f);
         note.setPadding(0, dp(d, 8), 0, dp(d, 2));
         subContainer.addView(note);
@@ -1152,17 +1144,33 @@ public final class FilmCraftSettingsDialog {
     private static LinearLayout buildCompatibilityCard(Context ctx, float d) {
         LinearLayout card = createCard(ctx, d);
         String installed = "Unknown";
-        boolean supported = false;
+        String status = "Unverified";
         try {
             android.content.pm.PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
             installed = info.versionName + " (build " + info.versionCode + ")";
-            supported = "com.zerodev.neofilm".equals(info.packageName)
-                && FilmCraftConfig.COMPATIBLE_NEOFILM_VERSION.equals(info.versionName) && info.versionCode == 52;
+            status = FilmCraftConfig.Target.status(info.packageName, info.versionName, info.versionCode);
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
         addKeyValueRow(ctx, d, card, "Installed NeoFilm", installed);
         addKeyValueRow(ctx, d, card, "FilmCraft version", FilmCraftConfig.FILMCRAFT_VERSION);
-        addKeyValueRow(ctx, d, card, "Supported NeoFilm", FilmCraftConfig.COMPATIBLE_NEOFILM_VERSION + " (build 52)");
-        addKeyValueRow(ctx, d, card, "Compatibility", supported ? "Supported" : "Unverified");
+        for (FilmCraftConfig.Target target : FilmCraftConfig.Target.values()) {
+            addKeyValueRow(
+                ctx,
+                d,
+                card,
+                target.supported ? "Supported NeoFilm" : "Testing candidate",
+                target.version + " (build " + target.code + ")"
+            );
+        }
+        addKeyValueRow(ctx, d, card, "Compatibility", status);
+        addToggleRow(
+            ctx,
+            d,
+            card,
+            "Remind once per version",
+            "After Later, skip repeat optional reminders. NeoFilm provides no security-release classification.",
+            NeoFilmPrefs.remindOnce(),
+            value -> NeoFilmPrefs.setRemindOnce(ctx, value)
+        );
         String repo = "https://github.com/Idoatelunch/NeoFilm-patches";
         addWebLink(ctx, d, card, "NeoFilm on Google Play", "https://play.google.com/store/apps/details?id=com.zerodev.neofilm");
         addWebLink(ctx, d, card, "FilmCraft releases", repo + "/releases");
@@ -1171,7 +1179,7 @@ public final class FilmCraftSettingsDialog {
     }
 
     private static void addWebLink(Context ctx, float d, LinearLayout card, String label, String url) {
-        Button button = createActionButton(ctx, d, label, COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
+        Button button = createActionButton(ctx, d, label, activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
         button.setOnClickListener(v -> {
             try {
                 ctx.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
@@ -1206,7 +1214,7 @@ public final class FilmCraftSettingsDialog {
         }
         TextView patchList = new TextView(ctx);
         patchList.setText(sb.toString());
-        patchList.setTextColor(COLOR_TEXT_SECONDARY);
+        patchList.setTextColor(activeTheme.textSecondary);
         patchList.setTextSize(11.5f);
         patchList.setTypeface(Typeface.MONOSPACE);
         patchList.setLineSpacing(2 * d, 1.12f);
@@ -1214,7 +1222,7 @@ public final class FilmCraftSettingsDialog {
         patchesBlock.addView(patchList);
         card.addView(patchesBlock);
 
-        card.addView(makeHorizontalDivider(ctx, d, COLOR_DIVIDER));
+        card.addView(makeHorizontalDivider(ctx, d, activeTheme.divider));
 
         Button resetBtn = createActionButton(
             ctx, d,
@@ -1243,11 +1251,11 @@ public final class FilmCraftSettingsDialog {
         LinearLayout body = new LinearLayout(ctx);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(d, 18), dp(d, 16), dp(d, 18), dp(d, 14));
-        body.setBackground(roundedRect(COLOR_BG_SHEET, COLOR_BORDER, 14 * d, Math.max(1, Math.round(d))));
+        body.setBackground(roundedRect(activeTheme.bgSheet, activeTheme.border, 14 * d, Math.max(1, Math.round(d))));
 
         TextView heading = new TextView(ctx);
         heading.setText("RESET FILMCRAFT SETTINGS?");
-        heading.setTextColor(COLOR_AMBER_LIGHT);
+        heading.setTextColor(activeTheme.amberLight);
         heading.setTextSize(13.5f);
         heading.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         heading.setLetterSpacing(0.06f);
@@ -1258,7 +1266,7 @@ public final class FilmCraftSettingsDialog {
             "All FilmCraft preferences will return to their Morphe patch-time defaults.\n\n" +
             "Your photos, saved NeoFilm and Color Lab recipes, export counter, and NeoFilm app settings are kept."
         );
-        msg.setTextColor(COLOR_TEXT_SECONDARY);
+        msg.setTextColor(activeTheme.textSecondary);
         msg.setTextSize(12.5f);
         msg.setPadding(0, dp(d, 8), 0, dp(d, 14));
         body.addView(msg);
@@ -1267,12 +1275,12 @@ public final class FilmCraftSettingsDialog {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END);
 
-        final AlertDialog confirm = new AlertDialog.Builder(ctx)
+        final AlertDialog confirm = new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setView(body)
             .setCancelable(true)
             .create();
 
-        Button cancelBtn = createActionButton(ctx, d, "CANCEL", COLOR_BG_PILL, COLOR_BORDER, COLOR_TEXT_PRIMARY);
+        Button cancelBtn = createActionButton(ctx, d, "CANCEL", activeTheme.bgPill, activeTheme.border, activeTheme.textPrimary);
         cancelBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1313,10 +1321,11 @@ public final class FilmCraftSettingsDialog {
     // -------------------------------------------------------------------------
 
     private static LinearLayout createCard(Context ctx, float d) {
+        NeoFilmUiTheme t = activeTheme;
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(roundedRect(COLOR_BG_CARD, COLOR_BORDER, 14 * d, Math.max(1, Math.round(d))));
-        card.setPadding(dp(d, 14), dp(d, 10), dp(d, 14), dp(d, 10));
+        card.setBackground(roundedRect(t.bgCard, t.border, t.cardRadiusDp * d, t.strokePx(d)));
+        card.setPadding(dp(d, t.cardPadHDp), dp(d, t.cardPadVDp), dp(d, t.cardPadHDp), dp(d, t.cardPadVDp));
         return card;
     }
 
@@ -1346,10 +1355,10 @@ public final class FilmCraftSettingsDialog {
         final TextView valueView = new TextView(ctx);
         int clamped = Math.max(minVal, Math.min(maxVal, initialVal));
         valueView.setText(clamped + suffix);
-        valueView.setTextColor(COLOR_AMBER_LIGHT);
+        valueView.setTextColor(activeTheme.amberLight);
         valueView.setTextSize(12f);
         valueView.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        valueView.setBackground(roundedRect(COLOR_AMBER_BG, COLOR_AMBER_BORDER, 6 * d, Math.max(1, Math.round(d))));
+        valueView.setBackground(roundedRect(activeTheme.amberBg, activeTheme.amberBorder, 6 * d, Math.max(1, Math.round(d))));
         valueView.setPadding(dp(d, 8), dp(d, 3), dp(d, 8), dp(d, 3));
         top.addView(valueView);
         row.addView(top);
@@ -1362,10 +1371,10 @@ public final class FilmCraftSettingsDialog {
         seekBar.setMax(maxVal - minVal);
         seekBar.setProgress(clamped - minVal);
         if (seekBar.getProgressDrawable() != null) {
-            seekBar.getProgressDrawable().setColorFilter(COLOR_AMBER, PorterDuff.Mode.SRC_IN);
+            seekBar.getProgressDrawable().setColorFilter(activeTheme.amber, PorterDuff.Mode.SRC_IN);
         }
         if (seekBar.getThumb() != null) {
-            seekBar.getThumb().setColorFilter(COLOR_AMBER_LIGHT, PorterDuff.Mode.SRC_IN);
+            seekBar.getThumb().setColorFilter(activeTheme.amberLight, PorterDuff.Mode.SRC_IN);
         }
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -1452,7 +1461,7 @@ public final class FilmCraftSettingsDialog {
 
         TextView v = new TextView(ctx);
         v.setText(value);
-        v.setTextColor(COLOR_AMBER_LIGHT);
+        v.setTextColor(activeTheme.amberLight);
         v.setTextSize(12f);
         v.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         row.addView(v);
@@ -1461,35 +1470,38 @@ public final class FilmCraftSettingsDialog {
     }
 
     private static void styleSwitch(Switch sw) {
+        NeoFilmUiTheme t = activeTheme;
         int[][] states = new int[][] {
             new int[] { android.R.attr.state_checked },
             new int[] {}
         };
-        sw.setThumbTintList(new ColorStateList(states, new int[] { COLOR_AMBER_LIGHT, 0xFFB0B0B8 }));
-        sw.setTrackTintList(new ColorStateList(states, new int[] { 0x66FF6D00, 0xFF34343C }));
+        sw.setThumbTintList(new ColorStateList(states, new int[] { t.amberLight, t.switchThumbOff }));
+        sw.setTrackTintList(new ColorStateList(states, new int[] { t.switchTrackOn, t.switchTrackOff }));
     }
 
     private static void styleSegmentChip(TextView chip, boolean selected, float d) {
-        chip.setTextColor(selected ? COLOR_AMBER_LIGHT : COLOR_TEXT_SECONDARY);
+        NeoFilmUiTheme t = activeTheme;
+        chip.setTextColor(selected ? t.amberLight : t.textSecondary);
         chip.setBackground(roundedRect(
-            selected ? COLOR_AMBER_BG : COLOR_BG_PILL,
-            selected ? COLOR_AMBER_BORDER : COLOR_BORDER,
-            8 * d,
-            Math.max(1, Math.round(d))
+            selected ? t.amberBg : t.bgPill,
+            selected ? t.amberBorder : t.border,
+            t.pillRadiusDp * d,
+            t.strokePx(d)
         ));
     }
 
     private static EditText makeDarkEditText(Context ctx, float d, String initial, String hint) {
+        NeoFilmUiTheme t = activeTheme;
         EditText edit = new EditText(ctx);
         edit.setText(initial != null ? initial : "");
         edit.setHint(hint);
-        edit.setHintTextColor(COLOR_TEXT_DIM);
-        edit.setTextColor(COLOR_TEXT_PRIMARY);
+        edit.setHintTextColor(t.textDim);
+        edit.setTextColor(t.textPrimary);
         edit.setTextSize(12.5f);
         edit.setTypeface(Typeface.MONOSPACE);
         edit.setSingleLine(true);
         edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        edit.setBackground(roundedRect(COLOR_BG_INPUT, COLOR_BORDER, 8 * d, Math.max(1, Math.round(d))));
+        edit.setBackground(roundedRect(t.bgInput, t.border, t.pillRadiusDp * d, t.strokePx(d)));
         edit.setPadding(dp(d, 10), dp(d, 9), dp(d, 10), dp(d, 9));
         return edit;
     }
@@ -1497,7 +1509,7 @@ public final class FilmCraftSettingsDialog {
     private static TextView makeRowTitle(Context ctx, String text) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
-        tv.setTextColor(COLOR_TEXT_PRIMARY);
+        tv.setTextColor(activeTheme.textPrimary);
         tv.setTextSize(13.5f);
         tv.setTypeface(Typeface.SANS_SERIF, Typeface.BOLD);
         return tv;
@@ -1506,7 +1518,7 @@ public final class FilmCraftSettingsDialog {
     private static TextView makeRowSubtitle(Context ctx, String text) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
-        tv.setTextColor(COLOR_TEXT_SECONDARY);
+        tv.setTextColor(activeTheme.textSecondary);
         tv.setTextSize(11.5f);
         tv.setPadding(0, 3, 0, 0);
         return tv;
@@ -1520,6 +1532,7 @@ public final class FilmCraftSettingsDialog {
         int borderColor,
         int textColor
     ) {
+        NeoFilmUiTheme t = activeTheme;
         Button btn = new Button(ctx);
         btn.setText(label);
         btn.setTextColor(textColor);
@@ -1530,7 +1543,7 @@ public final class FilmCraftSettingsDialog {
         btn.setMinHeight(0);
         btn.setMinimumHeight(dp(d, 40));
         btn.setPadding(dp(d, 14), dp(d, 9), dp(d, 14), dp(d, 9));
-        btn.setBackground(roundedRect(bgColor, borderColor, 9 * d, Math.max(1, Math.round(d))));
+        btn.setBackground(roundedRect(bgColor, borderColor, (t.isModern ? 8f : 9f) * d, t.strokePx(d)));
         return btn;
     }
 
@@ -1539,7 +1552,7 @@ public final class FilmCraftSettingsDialog {
         divider.setBackgroundColor(color);
         divider.setLayoutParams(new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            Math.max(1, Math.round(d))
+            activeTheme.strokePx(d)
         ));
         return divider;
     }

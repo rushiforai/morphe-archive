@@ -24,6 +24,10 @@ SCENES.player = () => {
     ["loop_video_button", I("loop")], ["mute_video_button", I("vol")], ["pip_button_overlay", I("pip")], ["reload_video_button", I("reload")],
     ["save_to_watch_later_button", I("clock")], ["playlist_panel_button", I("plist")], ["play_all_button", I("queue")],
     ["fullscreen_video_scale_button", I("crop")], ["video_delay_button_overlay", `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`], ["external_downloader_overlay_button", I("dl")],
+    // Morphe 2.5's two: Replay slower (ReplayVideoButton) and Ghost mode's button (GhostPlayButton, only while Ghost mode is
+    // on), both PlayerOverlayButton.addButton, in the bottom row left of Fullscreen like the others (Max, Dec 6: turned on,
+    // Show Replay slower button showed its button nowhere in the preview, only in its story)
+    ["replay_video_button", I("restart")], ["ghost_play_player_button", I("ghost")],
   ];
   // (the Video delay button shows the delay itself as its text, VideoDelayDialogButton: String.valueOf(VIDEO_DELAY); Max,
   // Dec 3, engine+ round 1: the preview showed a fixed "ms" and drew nothing for Video delay)
@@ -33,8 +37,10 @@ SCENES.player = () => {
   // left of the top buttons; still so on 21.47), the rest with addPlayerBottomButton in the bottom row, left of Fullscreen
   // (Max, Dec 3, engine+ round 1: found by reading Morphe's code)
   const TOP = new Set(["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]);
-  const on = list.filter(([k]) => shown("morphe_" + k) || (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
-  const off = list.filter(([k]) => !shown("morphe_" + k));
+  // (Ghost mode's button is there only while Ghost mode is on: not offered in the tray without it)
+  const can = k => k !== "ghost_play_player_button" || !!V("morphe_ghost_play_enabled"), has = k => can(k) && shown("morphe_" + k);
+  const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
+  const off = list.filter(([k]) => can(k) && !has(k));
   const pill = off.length && mode === "mod" && !playerAdd
     ? `<button class="traypill" data-tray aria-expanded="${trayOpen}" title="Buttons that are off">${I(trayOpen ? "close" : "plus")}<span>${off.length}</span></button>` : "";
   const tray = trayOpen && off.length && mode === "mod" && !playerAdd
@@ -63,7 +69,7 @@ SCENES.player = () => {
     ${tray}
   </div>`;
 };
-const CUSTOM_KEYS = new Set(["copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "fullscreen_video_scale_button", "video_delay_button_overlay", "external_downloader_overlay_button"].map(k => "morphe_" + k));
+const CUSTOM_KEYS = new Set(["copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "fullscreen_video_scale_button", "video_delay_button_overlay", "external_downloader_overlay_button", "replay_video_button", "ghost_play_player_button"].map(k => "morphe_" + k));
 
 SCENES.endscreen = () => {
   // YouTube's own Autoplay next video decides it (HideEndScreenSuggestedVideoPatch reads YouTube's autoplay check): on,

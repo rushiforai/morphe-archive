@@ -27,6 +27,13 @@ public final class BankImportCore {
      * name, register: the user's short name): linking keeps the user's payee, category and date.
      */
     public static final int REGISTER_DAYS = 7;
+    /**
+     * A notification about a scheduled payment: up to ALERT_EARLY_DAYS before the due date, up to ALERT_LATE_DAYS
+     * after it (holidays and weekends move the booking later, rarely earlier). Wider than MATCH_DAYS because the user
+     * always confirms the offer; bank import keeps MATCH_DAYS.
+     */
+    public static final int ALERT_EARLY_DAYS = 3;
+    public static final int ALERT_LATE_DAYS = 7;
     /** "[bank:<10 hex>]" for booked lines, "[bank:<10 hex>~]" for lines imported while still pending. */
     private static final Pattern MARKER = Pattern.compile("\\[bank:([0-9a-f]{10})(~?)\\]");
 
@@ -517,6 +524,22 @@ public final class BankImportCore {
         }
         d.schedules.addAll(exact);
         d.schedules.addAll(other);
+    }
+
+    /**
+     * Schedules a bank notification may be: the same signed amount on the same account, due at most ALERT_EARLY_DAYS
+     * after or ALERT_LATE_DAYS before the notification, and not entered yet (readSchedules already skips entered
+     * occurrences). Incoming scheduled transfers are left out: they are entered from the account they start in.
+     */
+    public static List<Scheduled> alertSchedules(List<Scheduled> schedules, long amount, String date) {
+        List<Scheduled> out = new ArrayList<>();
+        for (Scheduled s : schedules) {
+            if (s.reverse || s.date == null || s.amount != amount) continue;
+            int late = day(date) - day(s.date);
+            if (late < -ALERT_EARLY_DAYS || late > ALERT_LATE_DAYS) continue;
+            out.add(s);
+        }
+        return out;
     }
 
     /** The original scheduler's id for one occurrence (core.backend.q.c): schedule guid, date, "_0". */

@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.chat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -47,6 +48,7 @@ public class DeletedMessagesTest {
         when(line.length()).thenReturn(text.length());
         when(line.toString()).thenReturn(text);
         when(line.subSequence(anyInt(), anyInt())).thenAnswer(call -> text.subSequence(call.getArgument(0), call.getArgument(1)));
+        when(line.charAt(anyInt())).thenAnswer(call -> text.charAt(call.getArgument(0)));
         when(line.getSpanEnd(name)).thenReturn(nameEnd);
         return line;
     }
@@ -87,6 +89,22 @@ public class DeletedMessagesTest {
     }
 
     @Test
+    public void aLineInARightToLeftLanguageStaysStruckThroughToo() {
+        // Twitch starts it with the right-to-left isolate, and copies it from after that mark.
+        String rtl = "⁧" + "viewer: שלום";
+        SpannedString deleted = line(rtl, name, 7);
+        Switches.set(Features.CHAT_DELETED_MESSAGES, true);
+        assertEquals(rtl.length(), DeletedMessages.nameEnd(deleted, name));
+        SpannableStringBuilder whole = copy(rtl.substring(1));
+        try (MockedConstruction<StrikethroughSpan> strikes = mockConstruction(StrikethroughSpan.class);
+             MockedConstruction<ForegroundColorSpan> dims = mockConstruction(ForegroundColorSpan.class)) {
+            assertSame(whole, DeletedMessages.append(whole, "<message deleted>"));
+            verify(whole).setSpan(eq(strikes.constructed().get(0)), eq(8), eq(rtl.length() - 1), anyInt());
+        }
+        verify(whole, never()).append(any(CharSequence.class));
+    }
+
+    @Test
     public void aClearOfTheWholeChatClearsNoOne() {
         Map<String, String> clearAll = new HashMap<>();
         assertNull(DeletedMessages.clearTag(clearAll, DeletedMessages.CLEARED_USER));
@@ -102,9 +120,23 @@ public class DeletedMessagesTest {
     @Test
     public void aFailureRedrawsAsTwitchWould() {
         Switches.set(Features.CHAT_DELETED_MESSAGES, true);
+        // Twitch's own read is made once, and its error goes on to Twitch.
         SpannedString broken = mock(SpannedString.class);
-        when(broken.getSpanEnd(name)).thenThrow(new IllegalStateException("once")).thenReturn(3);
-        assertEquals(3, DeletedMessages.nameEnd(broken, name));
+        IllegalStateException twitchs = new IllegalStateException("once");
+        when(broken.getSpanEnd(name)).thenThrow(twitchs).thenReturn(3);
+        try {
+            DeletedMessages.nameEnd(broken, name);
+            org.junit.Assert.fail("Twitch's own error is Twitch's");
+        } catch (IllegalStateException thrown) {
+            assertSame(twitchs, thrown);
+        }
+        verify(broken, times(1)).getSpanEnd(name);
+        assertFalse(Guard.failed(Features.CHAT_DELETED_MESSAGES));
+        // A failure of ViolaTV's own redrawing stops the feature, and Twitch gets its end of the name.
+        SpannedString odd = mock(SpannedString.class);
+        when(odd.getSpanEnd(name)).thenReturn(3);
+        when(odd.length()).thenThrow(new IllegalStateException("a newer Twitch"));
+        assertEquals(3, DeletedMessages.nameEnd(odd, name));
         assertTrue(Guard.failed(Features.CHAT_DELETED_MESSAGES));
         Switches.reset();
         Switches.set(Features.CHAT_DELETED_MESSAGES, true);
@@ -113,15 +145,32 @@ public class DeletedMessagesTest {
         org.mockito.Mockito.doThrow(new IllegalStateException("no")).when(failing).setSpan(any(), anyInt(), anyInt(), anyInt());
         DeletedMessages.append(failing, "<message deleted>");
         verify(failing, times(1)).append("<message deleted>");
+        Switches.reset();
+        Switches.set(Features.CHAT_DELETED_MESSAGES, true);
+        int[] asked = {0};
+        IllegalStateException busy = new IllegalStateException("busy");
         Map<String, String> failingTags = new HashMap<String, String>() {
-            int asked;
-
             @Override
             public String get(Object key) {
-                if (asked++ == 0) throw new IllegalStateException("busy");
-                return "1";
+                asked[0]++;
+                throw busy;
             }
         };
-        assertEquals("1", DeletedMessages.clearTag(failingTags, DeletedMessages.CLEARED_USER));
+        try {
+            DeletedMessages.clearTag(failingTags, DeletedMessages.CLEARED_USER);
+            org.junit.Assert.fail("Twitch's own error is Twitch's");
+        } catch (IllegalStateException thrown) {
+            assertSame(busy, thrown);
+        }
+        assertEquals("read once, as without ViolaTV", 1, asked[0]);
+        assertFalse(Guard.failed(Features.CHAT_DELETED_MESSAGES));
+        // A check that fails after the read stops the feature, and Twitch gets the tag as it is.
+        Map<String, String> clearAll = new HashMap<>();
+        clearAll.put(DeletedMessages.CLEARED_USER, "");
+        try (org.mockito.MockedStatic<DeletedMessages> deleted = org.mockito.Mockito.mockStatic(DeletedMessages.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            deleted.when(DeletedMessages::on).thenThrow(new IllegalStateException("a newer Twitch"));
+            assertEquals("", DeletedMessages.clearTag(clearAll, DeletedMessages.CLEARED_USER));
+        }
+        assertTrue(Guard.failed(Features.CHAT_DELETED_MESSAGES));
     }
 }

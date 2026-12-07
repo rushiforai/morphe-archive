@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a new Discord Android patch or QoL improvement for Fifix.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Fifix to do?
+      description: Keep in mind patches can only change the Android client — server-enforced features (like server-side Nitro limits or upload caps) cannot be bypassed.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Extra context or screenshots (optional)

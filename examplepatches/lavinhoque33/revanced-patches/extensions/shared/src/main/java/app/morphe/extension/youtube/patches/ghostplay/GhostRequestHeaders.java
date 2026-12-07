@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -22,8 +22,11 @@ import app.morphe.extension.shared.patches.WebMediaRequest;
 import app.morphe.extension.shared.spoof.InnerTubeRequestBody;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /** Narrowly strips known identifying headers, without reading or logging header values. */
@@ -32,6 +35,7 @@ final class GhostRequestHeaders {
     private static final String NEXT = "/youtubei/v1/next";
     private static final String WATCH = "/youtubei/v1/get_watch";
     private static final String REEL = "/youtubei/v1/reel/reel_item_watch";
+    private static final String SEARCH = "/youtubei/v1/search";
 
     private GhostRequestHeaders() {}
 
@@ -42,6 +46,52 @@ final class GhostRequestHeaders {
         return strip(headers);
     }
 
+    /**
+     * @return If the URL is the native search request of the app, which the account saves to its search history.
+     * Only the exact HTTPS first-party endpoint matches, not a suggestion, music search or lookalike host.
+     */
+    static boolean isSearchRequest(@Nullable String url) {
+        if (url == null) return false;
+
+        // The query and fragment are not needed, and the parser rejects some characters of them.
+        int end = url.length();
+        for (int i = 0; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c == '?' || c == '#') {
+                end = i;
+                break;
+            }
+        }
+        try {
+            URI uri = new URI(url.substring(0, end));
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && uri.getRawUserInfo() == null
+                    && (uri.getPort() == -1 || uri.getPort() == 443)
+                    && isFirstPartyHost(uri.getHost())
+                    && SEARCH.equals(uri.getRawPath());
+        } catch (URISyntaxException ex) {
+            return false;
+        }
+    }
+
+    private static boolean isFirstPartyHost(@Nullable String host) {
+        if (host == null) return false;
+
+        host = host.toLowerCase(Locale.ROOT);
+        return host.equals("youtubei.googleapis.com") || host.equals("youtube.com") || host.endsWith(".youtube.com");
+    }
+
+    /** The account headers of a search are removed only while a Ghost session or timer is active. */
+    static Map<String, String> searchHeaders(Map<String, String> headers, boolean ghostSession) {
+        return ghostSession ? strip(headers) : headers;
+    }
+
+    /** Same as {@link #searchHeaders} for a request that native code starts. */
+    static MediaHttpRequest sanitizeNativeSearch(MediaHttpRequest request) {
+        if (!(request instanceof WebMediaRequest bridge) || !isSearchRequest(bridge.patch_getUrl())) return request;
+        return withoutIdentifyingHeaders(bridge, request);
+    }
+
     static MediaHttpRequest sanitizeNative(MediaHttpRequest request) {
         if (!(request instanceof WebMediaRequest bridge)) return request;
         String url = bridge.patch_getUrl();
@@ -49,8 +99,13 @@ final class GhostRequestHeaders {
         Uri uri = parseTarget(url);
         if (uri == null || !shouldStrip(uri, bridge.patch_getBody())) return request;
 
+        return withoutIdentifyingHeaders(bridge, request);
+    }
+
+    private static MediaHttpRequest withoutIdentifyingHeaders(WebMediaRequest bridge, MediaHttpRequest request) {
         ArrayList<HttpHeader> headers = bridge.patch_getHeaders();
         if (headers == null) return request;
+
         ArrayList<HttpHeader> filtered = null;
         for (int i = 0; i < headers.size(); i++) {
             HttpHeader header = headers.get(i);

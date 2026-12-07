@@ -13,8 +13,40 @@ import java.util.List;
  */
 @SuppressWarnings("unused")
 public final class FilmCraftConfig {
-    public static final String FILMCRAFT_VERSION = "1.3.0";
-    public static final String COMPATIBLE_NEOFILM_VERSION = "1.6.5";
+    public static final String FILMCRAFT_VERSION = dev.filmcraft.extension.BuildConfig.FILMCRAFT_VERSION;
+
+    enum Target {
+        SUPPORTED_165("1.6.5", 52, true),
+        SUPPORTED_166("1.6.6", 53, true),
+        SUPPORTED_171("1.7.1", 55, true);
+
+        final String version;
+        final int code;
+        final boolean supported;
+
+        Target(String version, int code, boolean supported) {
+            this.version = version;
+            this.code = code;
+            this.supported = supported;
+        }
+
+        static String status(String pkg, String version, int code) {
+            if ("com.zerodev.neofilm".equals(pkg)) {
+                for (Target t : values()) {
+                    if (t.version.equals(version) && t.code == code) {
+                        return t.supported ? "Supported" : "Testing candidate";
+                    }
+                }
+            }
+            return "Unverified";
+        }
+    }
+
+    // Field names rewritten from the target Play info constructor by the settings patch.
+    public static String updateAvailabilityField() { return "availability"; }
+    public static String updateStatusField() { return "status"; }
+    public static String flexibleIntentField() { return "flexible"; }
+    public static String updateStartedField() { return "started"; }
 
     private FilmCraftConfig() {
     }

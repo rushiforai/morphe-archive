@@ -52,11 +52,11 @@ public final class NativeHistoryTabsInstrumentation extends Instrumentation {
   Class<?> helper=loader.loadClass("app.morphe.extension.chmate.NativeHistoryTabs");int[] selected={-1};
   Constructor<?> constructor=helper.getDeclaredConstructor(View.class,java.util.function.IntConsumer.class);constructor.setAccessible(true);
   Object binding=constructor.newInstance(bar,(java.util.function.IntConsumer)n->selected[0]=n);
-  Method configure=method(helper,"configure",boolean.class),select=method(helper,"select",int.class);
+  Method configure=method(helper,"configure",List.class),select=method(helper,"select",int.class);
   for(boolean enabled:new boolean[]{false,true,false,true}){
-   configure.invoke(binding,enabled);ok(field(helper,"targets").getBoolean(binding)==enabled,"target option reflected");
-   for(int tab:new int[]{0,2,3,4})select.invoke(binding,tab);
-   if(enabled)select.invoke(binding,1);
+   List<Integer> requested=enabled?Arrays.asList(4,1,0):Arrays.asList(2,0,3,4);
+   configure.invoke(binding,requested);ok(requested.equals(field(helper,"tabs").get(binding)),"tab order reflected");
+   for(int tab:requested)select.invoke(binding,tab);
    bar.measure(View.MeasureSpec.makeMeasureSpec(1080,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(200,View.MeasureSpec.AT_MOST));bar.layout(0,0,1080,bar.getMeasuredHeight());
    ok(bar.getMeasuredHeight()>0,"native toolbar measured");
    View.OnClickListener listener=null;for(Field f:barType.getDeclaredFields())if(f.getType()==View.OnClickListener.class){f.setAccessible(true);if(f.get(bar)!=null)listener=(View.OnClickListener)f.get(bar);}

@@ -393,6 +393,11 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_feed_long_press_menu_title">Tap and hold to open video menu</string>
     <string name="morphe_feed_watch_later_button_summary">A Watch later button is shown on the thumbnails of feed videos. Tapping and holding it opens Save to playlist</string>
     <string name="morphe_feed_watch_later_button_title">Show Watch later button on thumbnails</string>
+    <string name="morphe_mark_as_watched_done">Marked as watched</string>
+    <string name="morphe_mark_as_watched_failed">Could not mark as watched</string>
+    <string name="morphe_mark_as_watched_flyout_action">Mark as watched</string>
+    <string name="morphe_mark_as_watched_flyout_button_summary">Adds Mark as watched to the menu of feed videos. Tapping it adds the video to your watch history without playing it. Not available while signed out, in incognito or Ghost mode, or when watch history is blocked</string>
+    <string name="morphe_mark_as_watched_flyout_button_title">Show Mark as watched in video menus</string>
     <string name="morphe_force_animations_entry_always_off">Always off</string>
     <string name="morphe_force_animations_entry_always_on">Always on</string>
     <string name="morphe_force_animations_entry_default">Default</string>
@@ -404,13 +409,28 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_force_original_audio_summary_on">Using original audio language</string>
     <string name="morphe_force_original_audio_title">Force original audio language</string>
     <string name="morphe_fullscreen_large_seekbar_title">Enable fullscreen large seekbar</string>
+    <string name="morphe_fullscreen_video_alignment_button_summary">Tap to cycle Top, Center, and Bottom in fullscreen</string>
+    <string name="morphe_fullscreen_video_alignment_button_title">Show video alignment button</string>
+    <string name="morphe_fullscreen_video_alignment_entry_bottom">Bottom</string>
+    <string name="morphe_fullscreen_video_alignment_entry_center">Center</string>
+    <string name="morphe_fullscreen_video_alignment_entry_top">Top</string>
+    <string name="morphe_fullscreen_video_alignment_title">Fullscreen video alignment</string>
     <string name="morphe_fullscreen_video_scale_button_fullscreen_only_summary">Hide the video scale button in the portrait player</string>
     <string name="morphe_fullscreen_video_scale_button_fullscreen_only_title">Show only in fullscreen</string>
-    <string name="morphe_fullscreen_video_scale_button_summary">Tap to cycle Default, Stretch, and Zoom</string>
+    <string name="morphe_fullscreen_video_scale_button_summary">Tap to cycle Default, Stretch, Zoom, and Custom once it is set up</string>
     <string name="morphe_fullscreen_video_scale_button_title">Show video scale button</string>
+    <string name="morphe_fullscreen_video_scale_custom_target_entry_percent">Width and height</string>
+    <string name="morphe_fullscreen_video_scale_custom_target_entry_ratio_16_10">16:10 area</string>
+    <string name="morphe_fullscreen_video_scale_custom_target_entry_ratio_3_2">3:2 area</string>
+    <string name="morphe_fullscreen_video_scale_custom_target_title">Custom video shape</string>
+    <string name="morphe_fullscreen_video_scale_entry_custom">Custom (between Default and Stretch)</string>
     <string name="morphe_fullscreen_video_scale_entry_stretch">Stretch (fill screen)</string>
     <string name="morphe_fullscreen_video_scale_entry_zoom">Zoom (crop to fill)</string>
+    <string name="morphe_fullscreen_video_scale_height_summary" formatted="false">How much of the gap between Default and Stretch the video grows in height. 0% keeps the Default height and 100% fills the screen height. Nothing is cropped or zoomed.</string>
+    <string name="morphe_fullscreen_video_scale_height_title">Custom video height</string>
     <string name="morphe_fullscreen_video_scale_title">Fullscreen video scale</string>
+    <string name="morphe_fullscreen_video_scale_width_summary" formatted="false">How much of the gap between Default and Stretch the video grows in width. 0% keeps the Default width and 100% fills the screen width. Nothing is cropped or zoomed.</string>
+    <string name="morphe_fullscreen_video_scale_width_title">Custom video width</string>
     <string name="morphe_hide_aislist_about_summary">"Home and search results are filtered to hide videos from channels flagged by AiSList
 
 Limitations:
@@ -436,6 +456,9 @@ Tap here to open AiSlopList.com and see downloads for other platforms"</string>
     <string name="morphe_hide_auto_dubbed_label_title">Hide \'Auto-dubbed\' label</string>
     <string name="morphe_hide_channel_buttons_summary">Hides buttons such as Subscribe, View Channel, Community, and YouTube Music from channel profiles in search results</string>
     <string name="morphe_hide_channel_buttons_title">Hide channel buttons</string>
+    <string name="morphe_hide_chapters_button_summary_off">Chapters button next to the timestamp is shown</string>
+    <string name="morphe_hide_chapters_button_summary_on">Chapters button next to the timestamp is hidden</string>
+    <string name="morphe_hide_chapters_button_title">Hide Chapters button</string>
     <string name="morphe_hide_comments_gif_button_summary_off">GIF button in the comment box is shown</string>
     <string name="morphe_hide_comments_gif_button_summary_on">GIF button in the comment box is hidden</string>
     <string name="morphe_hide_comments_gif_button_title">Hide GIF button</string>
@@ -445,6 +468,9 @@ Tap here to open AiSlopList.com and see downloads for other platforms"</string>
     <string name="morphe_hide_comments_live_chat_scroll_to_bottom_button_summary_off">Live chat scroll to bottom button is shown</string>
     <string name="morphe_hide_comments_live_chat_scroll_to_bottom_button_summary_on">Live chat scroll to bottom button is hidden</string>
     <string name="morphe_hide_comments_live_chat_scroll_to_bottom_button_title">Hide live chat scroll to bottom button</string>
+    <string name="morphe_hide_comments_visit_the_community_section_summary_off">\'Visit the Community\' section is shown in comments</string>
+    <string name="morphe_hide_comments_visit_the_community_section_summary_on">\'Visit the Community\' section is hidden in comments</string>
+    <string name="morphe_hide_comments_visit_the_community_section_title">Hide \'Visit the Community\' section</string>
     <string name="morphe_hide_courses_menu_title">Hide Courses menu</string>
     <string name="morphe_hide_explore_button_title">Hide Explore button</string>
     <string name="morphe_hide_fashion_menu_title">Hide \'Fashion &amp; Beauty\' menu</string>
@@ -454,6 +480,9 @@ Tap here to open AiSlopList.com and see downloads for other platforms"</string>
     <string name="morphe_hide_get_premium_button_title">Hide \'Get Premium\' button</string>
     <string name="morphe_hide_hype_menu_title">Hide Hype menu</string>
     <string name="morphe_hide_hyped_label_title">Hide Hyped label</string>
+    <string name="morphe_hide_in_this_video_button_summary_off">\'In this video\' button next to the timestamp is shown</string>
+    <string name="morphe_hide_in_this_video_button_summary_on">\'In this video\' button next to the timestamp is hidden</string>
+    <string name="morphe_hide_in_this_video_button_title">Hide \'In this video\' button</string>
     <string name="morphe_hide_invite_to_message_card_summary">Hides the invite card shown in the Notifications tab Messages section</string>
     <string name="morphe_hide_invite_to_message_card_title">Hide \'Invite others to message\' card</string>
     <string name="morphe_hide_learning_menu_title">Hide Learning menu</string>
@@ -488,6 +517,8 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_hide_post_like_dislike_buttons_title">Hide like and dislike buttons</string>
     <string name="morphe_hide_post_share_button_summary">The download button of the post images is drawn next to the share button, so it\'s hidden too</string>
     <string name="morphe_hide_post_share_button_title">Hide share button</string>
+    <string name="morphe_hide_premium_exclusive_videos_summary">Hides videos with the \'Premium\' badge that only YouTube Premium members can play, in the feeds, search results and related videos</string>
+    <string name="morphe_hide_premium_exclusive_videos_title">Hide Premium-exclusive videos</string>
     <string name="morphe_hide_privacy_tos_footer_title">Hide legal and privacy footers</string>
     <string name="morphe_hide_search_ask_summary">Hides the Ask button and its hint in the search field</string>
     <string name="morphe_hide_search_ask_title">Hide Ask in search</string>
@@ -498,6 +529,22 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_hide_stats_hidden_all_reset_title">Reset all time counter?</string>
     <string name="morphe_hide_stats_hidden_all_title">Videos hidden, all time</string>
     <string name="morphe_hide_sync_button_title">Hide \'Sync to video\' button</string>
+    <string name="morphe_hide_videos_by_duration_about_summary">"Home / Subscriptions / Search results are filtered to hide videos by their duration
+
+Limitations:
+• Live streams, Shorts, playlists and mixes are not hidden
+• Videos with an unknown duration are not hidden"</string>
+    <string name="morphe_hide_videos_by_duration_about_title">About duration filtering</string>
+    <string name="morphe_hide_videos_by_duration_category_title">Duration filter</string>
+    <string name="morphe_hide_videos_by_duration_home_title">Hide Home videos by duration</string>
+    <string name="morphe_hide_videos_by_duration_maximum_summary">Videos longer than this are hidden. 0 = no maximum</string>
+    <string name="morphe_hide_videos_by_duration_maximum_title">Maximum duration (minutes)</string>
+    <string name="morphe_hide_videos_by_duration_minimum_summary">Videos shorter than this are hidden. 0 = no minimum</string>
+    <string name="morphe_hide_videos_by_duration_minimum_title">Minimum duration (minutes)</string>
+    <string name="morphe_hide_videos_by_duration_search_title">Hide search results by duration</string>
+    <string name="morphe_hide_videos_by_duration_subscriptions_title">Hide Subscriptions videos by duration</string>
+    <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
+    <string name="morphe_hide_videos_by_duration_toast_broad">Duration filter will hide all videos</string>
     <string name="morphe_hide_youtube_create_menu_title">Hide YouTube Create menu</string>
     <string name="morphe_hide_youtube_kids_menu_title">Hide YouTube Kids menu</string>
     <string name="morphe_hide_youtube_music_menu_title">Hide YouTube Music menu</string>
@@ -702,7 +749,13 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_restore_original_titles_summary">Shows the original video titles, video descriptions and channel descriptions instead of the auto-translated ones</string>
     <string name="morphe_restore_original_titles_title">Restore original titles</string>
     <string name="morphe_ryd_feed_like_count_title">Show feed thumbnail like count</string>
+    <string name="morphe_ryd_feed_counts_position_entry_0">Above the duration</string>
+    <string name="morphe_ryd_feed_counts_position_entry_1">Next to the view count</string>
+    <string name="morphe_ryd_feed_counts_position_entry_2">Middle right</string>
+    <string name="morphe_ryd_feed_counts_position_entry_3">Top left</string>
+    <string name="morphe_ryd_feed_counts_position_title">Feed thumbnail like position</string>
     <string name="morphe_ryd_feed_like_ratio_title">Show feed thumbnail like percentage</string>
+    <string name="morphe_ryd_video_details_dislikes">Dislikes</string>
     <string name="morphe_sanitize_sharing_links_summary_off">Tracking query parameter is not removed from shared links</string>
     <string name="morphe_sanitize_sharing_links_summary_on">Tracking query parameter is removed from shared links</string>
     <string name="morphe_sanitize_sharing_links_title">Sanitize sharing links</string>
@@ -765,6 +818,9 @@ Not used while Unlock queue or Premium-style queue is on"</string>
     <string name="morphe_shorts_icon_style_title">Shorts icon style</string>
     <string name="morphe_skip_live_shorts_summary">Skips live streams that appear in the Shorts feed</string>
     <string name="morphe_skip_live_shorts_title">Skip live Shorts</string>
+    <string name="morphe_enable_shorts_incognito_scrolling_summary">Shows more Shorts while incognito without
+        using your watch history. Shorts ads may still appear even with Hide video ads on</string>
+    <string name="morphe_enable_shorts_incognito_scrolling_title">Enable scrolling in incognito</string>
     <string name="morphe_settings_new_indicator_days_summary">Maximum number of days new settings and options are highlighted. Dots fade after viewing</string>
     <string name="morphe_settings_new_indicator_days_title">Highlight new settings</string>
     <string name="morphe_shorts_download_flyout_title">Download</string>
@@ -920,7 +976,7 @@ If you are a YouTube Premium user, this setting may not be required"</string>
     <string name="morphe_video_delay_button_overlay_summary">Tap and hold to reset the delay to 0 ms</string>
     <string name="morphe_video_delay_button_overlay_title">Show Video delay button</string>
     <string name="morphe_video_delay_dialog_input_hint">Delay in milliseconds</string>
-    <string name="morphe_video_delay_summary">Delays the video to keep it in sync with laggy audio, such as Bluetooth headphones (0-5000 ms)</string>
+    <string name="morphe_video_delay_summary">Delays the video to keep it in sync with laggy audio, such as Bluetooth headphones. A negative value plays the video earlier (-5000 to 5000 ms)</string>
     <string name="morphe_video_delay_title">Video delay</string>
     <string name="morphe_video_effect_title">Video effect</string>
     <string name="morphe_video_effect_entry_none">Off</string>
@@ -1023,6 +1079,8 @@ Tap here to open OpenRouter.ai"</string>
     <string name="morphe_playlist_hide_removal_snackbar_summary">The confirmation is not shown after a video is removed from a playlist</string>
     <string name="morphe_playlist_long_press_drag_title">Long press to reorder playlist videos</string>
     <string name="morphe_playlist_long_press_drag_summary">Touch and hold a video of your playlist to drag it to a new position</string>
+    <string name="morphe_restore_old_playlist_button_title">Restore old playlist button</string>
+    <string name="morphe_restore_old_playlist_button_summary">The bar with the next video opens the playlist below the player, instead of the round button</string>
     <string name="revanced_advanced_video_quality_menu_summary_off">Advanced video quality menu is not shown</string>
     <string name="revanced_advanced_video_quality_menu_summary_on">Advanced video quality menu is shown</string>
     <string name="revanced_advanced_video_quality_menu_title">Show advanced video quality menu</string>
@@ -1317,6 +1375,9 @@ Possible effects include:
     <string name="revanced_disable_precise_seeking_gesture_summary_off">Swipe up on the seekbar to open precise seeking</string>
     <string name="revanced_disable_precise_seeking_gesture_summary_on">Swiping up on the seekbar no longer opens precise seeking</string>
     <string name="revanced_disable_precise_seeking_gesture_title">Disable swipe-up precise seeking</string>
+    <string name="morphe_smooth_seekbar_title">Smooth seekbar</string>
+    <string name="morphe_smooth_seekbar_summary_on">The seekbar progress moves continuously while the video plays</string>
+    <string name="morphe_smooth_seekbar_summary_off">The seekbar progress jumps once per second while the video plays</string>
     <string name="revanced_disable_quic_protocol_summary">"Disables CronetEngine's QUIC protocol"</string>
     <string name="revanced_disable_resuming_miniplayer_summary_off">&lt;b&gt;Continue watching&lt;/b&gt; will resume on app startup.&lt;br&gt;&lt;br&gt;Info:&lt;br&gt;• &lt;b&gt;Continue watching&lt;/b&gt; is the YouTube Premium feature&lt;br&gt;• This setting does not force &lt;b&gt;Continue watching&lt;/b&gt; to be enabled</string>
     <string name="revanced_disable_resuming_miniplayer_summary_on">&lt;b&gt;Continue watching&lt;/b&gt; will not resume on app startup</string>
@@ -2174,7 +2235,7 @@ Info:
     <string name="revanced_shorts_immersive_status_bar_title">Immersive status bar</string>
     <string name="revanced_shorts_immersive_status_bar_summary">Hide the system status bar only while the Shorts player is open. Swipe down from the top to temporarily show it.</string>
     <string name="revanced_shorts_ambient_mode_title">Shorts ambient mode</string>
-    <string name="revanced_shorts_ambient_mode_summary">Fill the empty areas around a Short that does not fill the screen, such as a wide video, with a soft glow in the colors of the video. Uses more battery while a Short plays. Applies to Shorts opened after you change it.</string>
+    <string name="revanced_shorts_ambient_mode_summary">Fill the empty areas around a Short that does not fill the screen, such as a wide video, and the status bar and navigation bars around it, with a soft glow in the colors of the video. Uses more battery while a Short plays. Applies to Shorts opened after you change it.</string>
     <string name="revanced_hide_shorts_floating_button_summary_off">Floating buttons in Shorts pages are shown</string>
     <string name="revanced_hide_shorts_floating_button_summary_on">Floating buttons in Shorts pages are hidden</string>
     <string name="revanced_hide_shorts_floating_button_title">Hide floating buttons</string>
@@ -2519,6 +2580,14 @@ Miniplayer can be dragged off-screen to the left or right"</string>
     <string name="revanced_miniplayer_rounded_corners_summary_off">Corners are square</string>
     <string name="revanced_miniplayer_rounded_corners_summary_on">Corners are rounded</string>
     <string name="revanced_miniplayer_rounded_corners_title">Enable rounded corners</string>
+    <string name="revanced_miniplayer_snap_to_sides_summary_off">Miniplayer snaps to the nearest corner</string>
+    <string name="revanced_miniplayer_snap_to_sides_summary_on">"Miniplayer snaps to the nearest side
+
+Keeps the height where it was dropped, and a fling carries it to the side it points at. Turn on \"Stop auto-move on scroll\" to keep that height while scrolling"</string>
+    <string name="revanced_miniplayer_snap_to_sides_title">Snap to nearest side</string>
+    <string name="revanced_miniplayer_stop_auto_move_on_scroll_summary_off">Miniplayer moves when the navigation bar hides or shows while scrolling</string>
+    <string name="revanced_miniplayer_stop_auto_move_on_scroll_summary_on">Miniplayer stays in place when the navigation bar hides or shows while scrolling</string>
+    <string name="revanced_miniplayer_stop_auto_move_on_scroll_title">Stop auto-move on scroll</string>
     <string name="revanced_miniplayer_type_entry_2">Minimal</string>
     <string name="revanced_miniplayer_type_entry_3">Minimal 2</string>
     <string name="revanced_miniplayer_type_entry_4">Modern 1</string>
@@ -2689,7 +2758,7 @@ Works with YTDLnis and YTindir as the video downloader</string>
     <string name="revanced_offline_use_youtube_player_summary_on">"Downloads open on the video page of YouTube, with comments, SponsorBlock and player buttons. Needs an internet connection, otherwise the built-in player opens"</string>
     <string name="revanced_offline_use_youtube_player_summary_off">Downloads open in the built-in player</string>
     <string name="revanced_offline_download_options_title">Download options</string>
-    <string name="revanced_offline_download_options_summary">Codecs, quality range, folders, file names and thumbnails of the built-in downloader</string>
+    <string name="revanced_offline_download_options_summary">Codecs, quality range, folders, file names, thumbnails and watch history of the built-in downloader</string>
     <string name="revanced_offline_category_formats">Formats</string>
     <string name="revanced_offline_category_quality">Quality range</string>
     <string name="revanced_offline_category_folders">Folders</string>
@@ -2730,6 +2799,10 @@ Works with YTDLnis and YTindir as the video downloader</string>
     <string name="revanced_offline_save_thumbnail_title">Save thumbnail with downloads</string>
     <string name="revanced_offline_save_thumbnail_summary_on">Every download also saves the thumbnail of the video to the thumbnail folder</string>
     <string name="revanced_offline_save_thumbnail_summary_off">Only the downloaded video or audio is saved</string>
+    <string name="revanced_offline_category_watch_history">Watch history</string>
+    <string name="morphe_mark_downloads_as_watched_title">Mark downloads as watched</string>
+    <string name="morphe_mark_downloads_as_watched_summary_on">"A video is added to your YouTube watch history when its download is saved. Not done when signed out, in incognito mode, in Ghost mode or while watch history is blocked"</string>
+    <string name="morphe_mark_downloads_as_watched_summary_off">Downloaded videos are not added to your watch history</string>
     <string name="revanced_open_offline_library_title">Open offline library</string>
     <string name="revanced_open_offline_library_summary">Videos downloaded with the built-in downloader</string>
     <string name="revanced_offline_notification_channel_downloads">Video downloads</string>
@@ -4001,7 +4074,7 @@ Authorization is required to request translation with live voices for videos tha
     <string name="morphe_ghost_play_enabled_title">Enable Ghost mode</string>
     <string name="morphe_ghost_play_enabled_summary">Make Ghost mode available. You stay signed in for other actions</string>
     <string name="morphe_ghost_play_mode_active_title">Ghost mode active</string>
-    <string name="morphe_ghost_play_mode_active_summary">Use Ghost mode for videos you watch in this session</string>
+    <string name="morphe_ghost_play_mode_active_summary">Use Ghost mode for videos you watch in this session. Searches are not saved to your account\'s search history</string>
     <string name="morphe_ghost_play_persist_mode_title">Remember Ghost mode across restarts</string>
     <string name="morphe_ghost_play_persist_mode_summary">Keep the session switch on when you reopen YouTube</string>
     <string name="morphe_ghost_play_toolbar_button_title">Show Ghost mode in the toolbar</string>
@@ -4016,6 +4089,20 @@ Authorization is required to request translation with live voices for videos tha
     <string name="morphe_ghost_play_auto_shorts_summary">Automatically use Ghost mode when watching Shorts</string>
     <string name="morphe_ghost_play_auto_search_title">Use Ghost mode for search results</string>
     <string name="morphe_ghost_play_auto_search_summary">Automatically use Ghost mode for videos opened from search</string>
+    <string name="morphe_ghost_play_external_links_title">Videos opened from other apps</string>
+    <string name="morphe_ghost_play_external_links_entry_normal">Open normally</string>
+    <string name="morphe_ghost_play_external_links_entry_ask">Ask every time</string>
+    <string name="morphe_ghost_play_external_links_entry_ghost">Always open in Ghost mode</string>
+    <string name="morphe_ghost_play_external_links_open_ghost">Open in Ghost mode</string>
+    <string name="morphe_ghost_play_external_links_open_ghost_hint">Does not affect watch history or recommendations</string>
+    <string name="morphe_ghost_play_external_links_open_normally_hint">Saved to your watch history as usual</string>
+    <string name="morphe_ghost_play_external_links_remember">Remember my choice</string>
+    <string name="morphe_ghost_play_external_links_remembered_toast">Saved. You can change this in the Ghost mode settings</string>
+    <string name="morphe_ghost_play_external_links_no_details">Could not load the video details</string>
+    <string name="morphe_ghost_play_external_links_share_title">Add to the share menu</string>
+    <string name="morphe_ghost_play_external_links_share_summary">Open a YouTube link that you share from another app with the choice above</string>
+    <string name="morphe_ghost_play_share_label">Open YouTube link</string>
+    <string name="morphe_ghost_play_share_no_link_toast">No YouTube link found in the shared text</string>
     <string name="morphe_ghost_play_manage_channels_title">Auto-ghost channels</string>
     <string name="morphe_ghost_play_manage_channels_summary">Choose channels whose videos always play in Ghost mode</string>
     <string name="morphe_ghost_play_manage_channels_summary_count">%d channels configured — tap to search, inspect, or remove</string>

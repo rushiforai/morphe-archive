@@ -1,14 +1,17 @@
 package io.github.sabopura.violatv.playback
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import io.github.sabopura.violatv.TWITCH
@@ -32,6 +35,8 @@ import io.github.sabopura.violatv.targets.playerVideoView
 import io.github.sabopura.violatv.targets.videoLongPress
 import io.github.sabopura.violatv.targets.videoDebugPanel
 import io.github.sabopura.violatv.targets.playerCues
+import io.github.sabopura.violatv.targets.playerPresenter
+import io.github.sabopura.violatv.targets.livePresenters
 import io.github.sabopura.violatv.targets.backgroundAudioSetting
 import io.github.sabopura.violatv.targets.constantBefore
 import io.github.sabopura.violatv.targets.descriptor
@@ -40,16 +45,25 @@ import io.github.sabopura.violatv.targets.find
 import io.github.sabopura.violatv.targets.inTwitch
 import io.github.sabopura.violatv.targets.streamDestination
 import io.github.sabopura.violatv.targets.firstCall
+import io.github.sabopura.violatv.targets.firstStaticCall
 import io.github.sabopura.violatv.targets.firstReturnedConstant
 import io.github.sabopura.violatv.targets.playerMetadata
 import io.github.sabopura.violatv.targets.qualityByName
 import io.github.sabopura.violatv.targets.resultAfterLiteral
 import io.github.sabopura.violatv.targets.recommendationDispatch
+import io.github.sabopura.violatv.targets.autoplaySetting
+import io.github.sabopura.violatv.targets.clipAutoAdvance
+import io.github.sabopura.violatv.targets.clipOptions
+import io.github.sabopura.violatv.targets.disableAutoplay
+import io.github.sabopura.violatv.targets.nativeClipAutoAdvance
+import io.github.sabopura.violatv.targets.callersOf
+import io.github.sabopura.violatv.targets.count
 import io.github.sabopura.violatv.targets.savedQuality
 import io.github.sabopura.violatv.targets.savedQualityState
 import io.github.sabopura.violatv.targets.senderOf
 import io.github.sabopura.violatv.targets.streamStats
 import io.github.sabopura.violatv.targets.theatreRoute
+import io.github.sabopura.violatv.targets.playerShrink
 
 private const val VOD_CHAPTERS = "Lio/github/sabopura/violatv/playback/VodChapters;"
 private const val CLIP_DOWNLOAD = "Lio/github/sabopura/violatv/playback/ClipDownload;"
@@ -70,19 +84,67 @@ private const val VIDEO_STATS = "Lio/github/sabopura/violatv/playback/VideoStats
 private const val PLAYER_EVENTS = "Lio/github/sabopura/violatv/playback/PlayerEvents;"
 private const val NATIVE_PLAYER = "Lio/github/sabopura/violatv/playback/NativePlayer;"
 private const val BACKGROUND_AUDIO = "Lio/github/sabopura/violatv/playback/BackgroundAudio;"
+private const val AUDIO_ONLY = "Lio/github/sabopura/violatv/playback/AudioOnly;"
 private const val NEXT_VIDEO = "Lio/github/sabopura/violatv/playback/NextVideo;"
+private const val AUTOPLAY = "Lio/github/sabopura/violatv/playback/Autoplay;"
+private const val CLIP_AUTO_ADVANCE = "clips_feed_auto_advance_enabled"
 private const val DEFAULT_QUALITY = "Lio/github/sabopura/violatv/playback/DefaultQuality;"
 private const val LATENCY = "Lio/github/sabopura/violatv/playback/Latency;"
 private const val RAIDS = "Lio/github/sabopura/violatv/playback/Raids;"
+private const val KEEP_PLACE = "Lio/github/sabopura/violatv/playback/KeepPlace;"
+private const val BACK_CLOSE = "Lio/github/sabopura/violatv/playback/BackClose;"
+private const val EVEN_SOUND = "Lio/github/sabopura/violatv/playback/EvenSound;"
+private const val MUTED_PARTS = "Lio/github/sabopura/violatv/playback/MutedParts;"
+private const val CHANNEL_MEMORY = "Lio/github/sabopura/violatv/playback/ChannelMemory;"
+private const val HIDE_LENGTH = "Lio/github/sabopura/violatv/playback/HideLength;"
+private const val STREAM_RHYTHM = "Lio/github/sabopura/violatv/playback/StreamRhythm;"
 
 /** Amazon IVS, the player Twitch plays with, keeps its names. */
 private const val IVS_PLAYER = "Lcom/amazonaws/ivs/player/Player;"
 private const val IVS_MEDIA_PLAYER = "Lcom/amazonaws/ivs/player/MediaPlayer;"
 private const val IVS_QUALITY = "Lcom/amazonaws/ivs/player/Quality;"
+private const val IVS_BUILDER = "Lcom/amazonaws/ivs/player/MediaPlayer\$Builder;"
+private const val IVS_SESSION_CONFIG = "Lcom/amazonaws/ivs/player/SessionConfig;"
+private const val IVS_RECOVERY = "Lcom/amazonaws/ivs/player/Player\$NetworkRecoveryMode;"
+private const val WEAK_NETWORK = "Lio/github/sabopura/violatv/playback/WeakNetwork;"
+private const val MULTIVIEW_PLAYER = "Lio/github/sabopura/violatv/playback/MultiviewPlayer;"
+private const val MULTIVIEW_SCREEN = "Lio/github/sabopura/violatv/playback/MultiviewScreen;"
+private const val COLLAB_IVS = "Lio/github/sabopura/violatv/playback/CollabIvs;"
+/** Twitch's stream model keeps its name and getters. */
+private const val STREAM_MODEL = "Ltv/twitch/android/models/streams/StreamModel;"
+private const val STREAM_MODEL_BASE = "Ltv/twitch/android/models/streams/StreamModelBase;"
 
 /** A view's send of an event to its presenter. RxViewDelegate keeps its name; its method is renamed. */
 private const val VIEW_EVENT = "Ltv/twitch/android/core/mvp/viewdelegate/RxViewDelegate;"
 private const val VIEW_EVENT_TYPE = "Ltv/twitch/android/core/mvp/viewdelegate/ViewDelegateEvent;"
+
+/** A video presenter's seek to a place in milliseconds: seekTo(I) of the one interface the presenter takes on that has it. */
+private fun BytecodePatchContext.vodSeek(): String {
+    val presenter = classDefBy(find(vodPresenter).method.definingClass)
+    val seeker = presenter.interfaces.map { classDefBy(it) }.singleOrNull { type ->
+        type.methods.any { it.name == "seekTo" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
+    } ?: throw PatchException("the video presenter has no single interface with seekTo")
+    return "${seeker.type}->seekTo(I)V"
+}
+
+/**
+ * The live presenter's stream: the live presenter is the one kind of the player presenters' base class that holds a
+ * stream (StreamModel keeps its name), in its one StreamModel field.
+ */
+private fun BytecodePatchContext.liveStream(): String {
+    val lives = livePresenters()
+    val live = lives.singleOrNull() ?: throw PatchException("${lives.size} player presenters hold a stream")
+    val stream = classDefBy(live).fields.single { it.type == STREAM_MODEL && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    return "$live->${stream.name}:$STREAM_MODEL"
+}
+
+/** A video presenter's video: the one VodModel field the presenter holds. */
+private fun BytecodePatchContext.vodVideo(): String {
+    val presenter = classDefBy(find(vodPresenter).method.definingClass)
+    val video = presenter.fields.singleOrNull { it.type == VOD_MODEL && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        ?: throw PatchException("the video presenter holds no single video")
+    return "${presenter.type}->${video.name}:$VOD_MODEL"
+}
 
 @Suppress("unused")
 val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description = Group.PLAYBACK.description) {
@@ -201,6 +263,8 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             // press on the video goes to the one gesture listener that reads where the finger is.
             usesSharedHooks(Registry.playerHooks.id)
             hook(find(videoLongPress).method, Hook.SkipIf(Ext(RELOAD, "longPress"), listOf(Arg.This, Arg.Param(0)), Result.Void))
+            // A live stream is told by its presenter through the channel memory's or the stream rhythm's read of it, when
+            // one of them is in the app: Reload adds no place of its own, so a Twitch where that read fails keeps Reload.
         }
 
         // These work through the player's shared hooks alone (the player on screen, its tick, the settings sheet).
@@ -229,22 +293,35 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             // in the overlay's touch; the media session seeks through one (milliseconds, origin) call; the stream
             // screen's container (a kept class) takes touches in its interception and its own touch.
             usesSharedHooks(Registry.playerHooks.id)
-            // The seek by an amount is the (I, origin) call right after the 30000: the session also seeks to a place.
-            val session = find(mediaSessionSeek).method
-            val instructions = session.implementation!!.instructions.toList()
-            val origin = instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            // The seek by an amount is the (I, origin) call right after the 30000: the session also seeks to a place. The
+            // rewind's seek is the same call after its -10000, in the fast forward's method or one beside it; each method
+            // names its button (FORWARD_BUTTON, BACK_BUTTON) as the seek's origin.
+            val forward = find(mediaSessionSeek).method
+            fun seeksAfter(method: MutableMethod, origin: String, literal: Long): List<String> {
+                val instructions = method.implementation?.instructions?.toList().orEmpty()
+                return instructions.indices.filter { (instructions[it] as? WideLiteralInstruction)?.wideLiteral == literal }
+                    .mapNotNull { at ->
+                        instructions.drop(at).mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                            .firstOrNull { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I", origin) }
+                    }
+                    .map { it.descriptor() }
+            }
+            val origin = forward.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
                 .firstOrNull { it.name == "FORWARD_BUTTON" }?.type
                 ?: throw PatchException("the media session names no FORWARD_BUTTON")
-            val seeks = instructions.indices.filter { (instructions[it] as? WideLiteralInstruction)?.wideLiteral == 30_000L }
-                .mapNotNull { at ->
-                    instructions.drop(at).mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                        .firstOrNull { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I", origin) }
-                }
-                .map { it.descriptor() }.distinct()
+            val seeks = seeksAfter(forward, origin, 30_000L).distinct()
             val seek = seeks.singleOrNull() ?: throw PatchException("the media session seeks in ${seeks.size} ways")
+            fun names(method: MutableMethod, button: String) = method.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? FieldReference)?.let { field -> field.type == origin && field.name == button } == true
+            } == true
+            val sessions = mutableClassDefBy(forward.definingClass).methods.filter {
+                (names(it, "FORWARD_BUTTON") && seek in seeksAfter(it, origin, 30_000L)) || (names(it, "BACK_BUTTON") && seek in seeksAfter(it, origin, -10_000L))
+            }
+            if (sessions.none { names(it, "BACK_BUTTON") && seek in seeksAfter(it, origin, -10_000L) }) throw PatchException("the media session has no rewind beside its fast forward")
+            if (sessions.size > 2) throw PatchException("the media session seeks by an amount in ${sessions.size} methods")
             bridge(Ext(GESTURES, "seekBy"), seek)
             hook(find(videoSeekTouch).method, Hook.ReplaceCalls("Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;", Ext(GESTURES, "step")))
-            hook(session, Hook.ReplaceCalls(seek, Ext(GESTURES, "media")))
+            for (session in sessions) hook(session, Hook.ReplaceCalls(seek, Ext(GESTURES, "media")))
             val draggable = mutableClassDefBy(DRAGGABLE)
             val theatre = mutableClassDefBy(THEATRE_CONTAINER)
             val intercept = draggable.methods.singleOrNull { it.name == "onInterceptTouchEvent" && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT) }
@@ -259,15 +336,9 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             // The row lives in the player's settings sheet and reads the player on screen (shared hooks). A video's
             // presenter holds its video in its one VodModel field and seeks through its video interface's seekTo(ms).
             usesSharedHooks(Registry.playerHooks.id)
-            val presenter = classDefBy(find(vodPresenter).method.definingClass)
-            val video = presenter.fields.singleOrNull { it.type == VOD_MODEL && !AccessFlags.STATIC.isSet(it.accessFlags) }
-                ?: throw PatchException("the video presenter holds no single video")
-            val seeker = presenter.interfaces.map { classDefBy(it) }.singleOrNull { type ->
-                type.methods.any { it.name == "seekTo" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("I") }
-            } ?: throw PatchException("the video presenter has no single interface with seekTo")
-            bridge(Ext(VOD_CHAPTERS, "videoOf"), "${presenter.type}->${video.name}:$VOD_MODEL")
+            bridge(Ext(VOD_CHAPTERS, "videoOf"), vodVideo())
             bridge(Ext(VOD_CHAPTERS, "idOf"), "$VOD_MODEL->getId()Ljava/lang/String;")
-            bridge(Ext(VOD_CHAPTERS, "seekTo"), "${seeker.type}->seekTo(I)V")
+            bridge(Ext(VOD_CHAPTERS, "seekTo"), vodSeek())
             bridge(Ext(VOD_CHAPTERS, "positionOf"), "$IVS_PLAYER->getPosition()J")
         }
 

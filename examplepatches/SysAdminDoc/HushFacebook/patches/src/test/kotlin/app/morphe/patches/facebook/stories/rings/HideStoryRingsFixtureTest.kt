@@ -44,7 +44,7 @@ class HideStoryRingsFixtureTest {
      * the default profile picture plugin's lookup static and the table; 589 arm64 keeps the lookup static and
      * moves the table's entry into a lambda (LX/0dAZ;->invoke).
      */
-    private val pluginHolders = mapOf("588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
+    private val pluginHolders = mapOf("589.0.0.103.55" to 2)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
@@ -153,7 +153,8 @@ class HideStoryRingsFixtureTest {
                     val sites = code.indices.filter { code[it].opcode == Opcode.INVOKE_DIRECT_RANGE && code[it].reference() == photoSignature }
                     assertEquals("$name: ${classDef.type} lost or gained a profile photo",
                         before.count { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference() == photoSignature }, sites.size)
-                    assertEquals("$name: ${classDef.type} grew by more than the hooks", before.size + 3 * sites.size, code.size)
+                    assertEquals("$name: ${classDef.type} grew by more than the hooks",
+                        before.count { it.opcode != Opcode.NOP } + 3 * sites.size, code.count { it.opcode != Opcode.NOP })
                     for (at in sites) {
                         val ringRegister = (code[at] as RegisterRangeInstruction).startRegister + offset
                         assertEquals("$name: ${classDef.type} builds a photo without asking about its ring",

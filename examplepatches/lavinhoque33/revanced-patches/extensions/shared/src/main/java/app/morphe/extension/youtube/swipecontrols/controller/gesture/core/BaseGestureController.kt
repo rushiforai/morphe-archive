@@ -236,10 +236,11 @@ abstract class BaseGestureController(
      */
     protected fun applySwipeAction(from: MotionEvent, distanceX: Double, distanceY: Double): Boolean {
         val direction = currentSwipe
-        val action = swipeActionAt(from.toPoint(), direction)
+        val origin = from.toPoint()
+        val action = swipeActionAt(origin, direction)
         if (action == SwipeZoneAction.OFF) return false
 
-        controller.overlay.selectGestureStyle(direction)
+        controller.overlay.selectGestureStyle(direction, controller.zones.startSideAt(origin))
         applySwipe(action, direction, distanceX, distanceY)
         return true
     }

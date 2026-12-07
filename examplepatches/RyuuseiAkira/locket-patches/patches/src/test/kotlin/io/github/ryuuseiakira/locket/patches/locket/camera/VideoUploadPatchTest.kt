@@ -5,6 +5,7 @@ package io.github.ryuuseiakira.locket.patches.locket.camera
 
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
 import io.github.ryuuseiakira.locket.patches.locket.gold.unlockGoldPatch
+import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
 import io.github.ryuuseiakira.locket.patches.shared.Constants
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import io.github.ryuuseiakira.locket.patches.shared.SyntheticFunction
@@ -28,8 +29,9 @@ class VideoUploadPatchTest {
         assertEquals(Constants.CATEGORY_CAMERA_MEDIA, videoUploadPatch.category)
         assertEquals(1, videoUploadPatch.compatibility?.size)
         assertEquals("com.locket.Locket", videoUploadPatch.compatibility?.single()?.packageName)
-        assertEquals(2, videoUploadPatch.dependencies.size)
+        assertEquals(3, videoUploadPatch.dependencies.size)
         assertTrue(spoofSignaturePatch in videoUploadPatch.dependencies)
+        assertTrue(locketSettingsMenuPatch in videoUploadPatch.dependencies)
         assertTrue(unlockGoldPatch in videoUploadPatch.dependencies)
         val sizeOption = videoUploadPatch.options["maxVideoSizeMiB"]
         assertEquals(512, sizeOption.default)
@@ -269,13 +271,13 @@ class VideoUploadPatchTest {
 
         val functions = mutableListOf(
             SyntheticFunction(nameId = id(""), code = useCameraRollInitCode, frameSize = 13, readCacheCount = 1, flags = 0x05),
-            SyntheticFunction(nameId = id("?anon_0_"), code = openCameraRollCode, frameSize = 20, readCacheCount = 2, flags = 0x0e),
+            SyntheticFunction(nameId = id("?anon_0_"), code = openCameraRollCode, frameSize = 20, readCacheCount = 2, flags = 0x06),
             SyntheticFunction(nameId = id("Home"), code = homeCode, frameSize = 20, readCacheCount = 1, flags = 0x05),
             SyntheticFunction(nameId = id(""), code = onSuccessCode, frameSize = 13, readCacheCount = 4, flags = onSuccessFlags),
             SyntheticFunction(nameId = id(""), code = wrapperCode, frameSize = 12, readCacheCount = 1, flags = 0x05),
             SyntheticFunction(nameId = id(""), code = factoryCode, frameSize = 12, readCacheCount = 1, flags = 0x06),
             SyntheticFunction(nameId = id(""), code = genWrapperCode, frameSize = 12, readCacheCount = 1, flags = 0x06),
-            SyntheticFunction(nameId = id("?anon_0_"), code = genBodyCode, frameSize = 12, readCacheCount = 1, flags = 0x0e),
+            SyntheticFunction(nameId = id("?anon_0_"), code = genBodyCode, frameSize = 12, readCacheCount = 1, flags = 0x06),
             SyntheticFunction(nameId = id("onRecordingFinished"), code = byteArrayOf(HbcOpcodes.OP_RET, 0), frameSize = 12, readCacheCount = 1, flags = 0x05),
             SyntheticFunction(nameId = id("extraGuard"), code = byteArrayOf(HbcOpcodes.OP_LOAD_CONST_FALSE, 0, HbcOpcodes.OP_RET, 0), frameSize = 10, readCacheCount = 1, flags = 0x05),
         )

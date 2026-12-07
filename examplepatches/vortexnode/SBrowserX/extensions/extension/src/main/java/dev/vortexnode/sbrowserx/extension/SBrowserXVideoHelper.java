@@ -1991,6 +1991,55 @@ public final class SBrowserXVideoHelper {
         } catch (Throwable ignored) {}
     }
 
+    private static final java.util.WeakHashMap<Object, Boolean> sBrightnessAppliedControllers = new java.util.WeakHashMap<>();
+    private static volatile boolean sApplyingSavedBrightness = false;
+
+    public static void onBrightnessOverridden(Object controller, int brightness) {
+        if (controller == null || sApplyingSavedBrightness || brightness < 0) return;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx != null && SBrowserXPrefs.isVaRememberBrightnessEnabled(ctx)) {
+                SBrowserXPrefs.setVaSavedBrightness(ctx, brightness);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void onMainControllerViewInitialized(final Object mainController) {
+        if (mainController == null) return;
+        try {
+            synchronized (sBrightnessAppliedControllers) {
+                if (sBrightnessAppliedControllers.containsKey(mainController)) return;
+                sBrightnessAppliedControllers.put(mainController, Boolean.TRUE);
+            }
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null || !SBrowserXPrefs.isVaRememberBrightnessEnabled(ctx)) return;
+            final int saved = SBrowserXPrefs.getVaSavedBrightness(ctx);
+            if (saved < 0) return;
+
+            final java.lang.ref.WeakReference<Object> ctrlRef = new java.lang.ref.WeakReference<>(mainController);
+            sMainHandler.postDelayed(() -> {
+                Object ctrl = ctrlRef.get();
+                if (ctrl == null) return;
+                try {
+                    Context c2 = SBrowserXPrefs.getAppContext();
+                    if (c2 == null || !SBrowserXPrefs.isVaRememberBrightnessEnabled(c2)) return;
+                    int maxB = 255;
+                    try {
+                        Object maxObj = ctrl.getClass().getMethod("getMaxBrightnessSetting").invoke(ctrl);
+                        if (maxObj instanceof Integer && (Integer) maxObj > 0) maxB = (Integer) maxObj;
+                    } catch (Throwable ignored) {}
+                    int clamped = Math.max(0, Math.min(maxB, saved));
+                    sApplyingSavedBrightness = true;
+                    try {
+                        ctrl.getClass().getMethod("setBrightness", int.class).invoke(ctrl, clamped);
+                    } finally {
+                        sApplyingSavedBrightness = false;
+                    }
+                } catch (Throwable ignored) {}
+            }, 150L);
+        } catch (Throwable ignored) {}
+    }
+
     private static Object getFieldRecursive(Object target, String fieldName) {
         Class<?> cls = target.getClass();
         while (cls != null) {

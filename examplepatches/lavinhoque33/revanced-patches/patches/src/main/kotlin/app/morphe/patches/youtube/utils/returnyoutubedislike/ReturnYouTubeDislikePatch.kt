@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -70,6 +71,8 @@ import app.morphe.patches.youtube.utils.patch.PatchList.RETURN_YOUTUBE_DISLIKE
 import app.morphe.patches.youtube.utils.playservice.is_18_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_07_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
+import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
+import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.rollingNumberTextViewAnimationUpdateFingerprint
 import app.morphe.patches.youtube.utils.rollingNumberTextViewFingerprint
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
@@ -98,6 +101,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXTENSION_RYD_CLASS_DESCRIPTOR =
     "$UTILS_PATH/ReturnYouTubeDislikePatch;"
+
+private const val EXTENSION_VIDEO_DETAILS_CLASS_DESCRIPTOR =
+    "$UTILS_PATH/ReturnYouTubeDislikeVideoDetailsPatch;"
 
 private val returnYouTubeDislikeRollingNumberPatch = bytecodePatch(
     description = "returnYouTubeDislikeRollingNumberPatch"
@@ -322,6 +328,8 @@ val returnYouTubeDislikePatch = bytecodePatch(
         lazilyConvertedElementHookPatch,
         // Finds the feed video cards for the like counts on their thumbnails.
         feedVideoCardsHookPatch,
+        // Adds the dislikes row of the video description, from the element that has its likes row.
+        elementProtoParserHookPatch,
     )
 
     execute {
@@ -384,6 +392,9 @@ val returnYouTubeDislikePatch = bytecodePatch(
         hookPlayerResponseVideoId("$EXTENSION_RYD_CLASS_DESCRIPTOR->preloadVideoId(Ljava/lang/String;Z)V")
 
         // endregion
+
+        // Adds the dislikes to the 'Video details' of the video description.
+        hookElement("$EXTENSION_VIDEO_DETAILS_CLASS_DESCRIPTOR->addDislikesRow([B)[B")
 
         if (is_20_07_or_greater) {
             // Turn off a/b flag that enables new code for creating litho spans.

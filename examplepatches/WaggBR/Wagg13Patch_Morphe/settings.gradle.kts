@@ -1,4 +1,4 @@
-rootProject.name = "Wagg13Patch_Morphe"
+rootProject.name = "morphe-patches-template"
 
 pluginManagement {
     repositories {
@@ -17,15 +17,11 @@ pluginManagement {
 }
 
 plugins {
-    id("app.morphe.patches") version "1.3.4"
+    id("app.morphe.patches") version "2.1.2"
 }
 
-settings {
+configure<app.morphe.patches.gradle.SettingsExtension> {
     extensions {
-        defaultNamespace = "app.morphe.extension"
-
-        // Must resolve to an absolute path (not relative),
-        // otherwise the extensions in subfolders will fail to find the proguard config.
-        proguardFiles(rootProject.projectDir.resolve("extensions/extension/proguard-rules.pro").toString())
+        proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
     }
 }

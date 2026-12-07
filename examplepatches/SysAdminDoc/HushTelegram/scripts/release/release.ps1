@@ -363,9 +363,9 @@ switch ($Stage) {
         Invoke-Step 'The release facts precheck' {
             & (Join-Path $scripts 'validate-release-facts.ps1') -Root $Root -SkipDescriptionTestCount -AllowPublishedIndexLag -SkipTestResults
         }
-        # The index stage's published asset check holds the release to the source census too, and by
-        # then HEAD has to be the published commit, so a stale census found there costs a rebuild and a
-        # second walk (0.0.21). Refreshing the ledger is a commit, so it belongs before the build.
+        # The index stage's published asset check holds the release to the source ledger too, so a broken
+        # ledger found there costs a rebuild and a second walk (0.0.21). A census past two weeks only shows
+        # in the summary below; refresh it with scripts/audit-telegram-sources.ps1 after the release.
         $sourceGate = Test-SourceReleaseGate -Root $Root
         if (-not $sourceGate.Valid) { throw "The release can't go out on this source census: $($sourceGate.Reason)" }
         Write-Step $sourceGate.Summary

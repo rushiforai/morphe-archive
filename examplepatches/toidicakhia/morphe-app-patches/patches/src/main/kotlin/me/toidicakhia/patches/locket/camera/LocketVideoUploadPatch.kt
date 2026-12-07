@@ -71,8 +71,9 @@ private val ON_RECORDING_FINISHED_FACTORY_SITE = (
  * selected asset as `MediaTypes.cameraRollImage`. Three edits are needed:
  *
  * - the picker asks for `MediaTypeOptions.All`;
- * - the selected asset's `type` is copied onto the callback payload as
- *   `fileType`, and the pre-transcode size limit is raised;
+ * - the payload keeps its stock `cameraRollImage` type, the selected asset's
+ *   `type` is copied onto it as `fileType`, and the pre-transcode size limit
+ *   is raised;
  * - Home's `onSuccess` closure is relocated with a video branch. A video's
  *   `file://` URI is stripped and passed to the app's own
  *   `onRecordingFinished`, which crops it with Media3, shows the video
@@ -149,8 +150,9 @@ val locketVideoUploadPatch = resourcePatch(
         )
         replacementMessage.copyInto(bytecode, tooLargeMessageOffset)
 
-        // 3. Copy the picked asset's type onto the callback payload, so the
-        // relocated onSuccess can tell videos from photos.
+        // 3. Keep the stock cameraRollImage type and also copy the picked
+        // asset's type onto the callback payload as fileType. The stock type is
+        // what photo handling keys on, so dropping it breaks gallery photos.
         val payloadOffset = bytecode.uniqueOffset(
             CAMERA_ROLL_PAYLOAD_SITE,
             "Locket's camera-roll payload construction"
@@ -180,12 +182,14 @@ val locketVideoUploadPatch = resourcePatch(
             throw PatchException("Locket's camera-roll picker has no free inline-cache slot.")
         }
         val payloadReplacement = HermesBytecodeBuilder().apply {
+            // payload.type = MediaTypes.cameraRollImage; stock photo handling
+            // checks this value before showing the cropper and generating the
+            // upload thumbnail.
             loadConstString(typeRegister, cameraRollImageId)
+            putNewOwnById(payloadRegister, typeRegister, typeId)
+            // payload.fileType = asset.type; only the video branch uses this.
             getById(typeRegister, assetRegister, payloadCacheIndex, typeId)
             putNewOwnById(payloadRegister, typeRegister, fileTypeId)
-            // Fill the original 20-byte window.
-            mov(typeRegister, typeRegister)
-            loadConstUndefined(typeRegister)
         }.build()
         if (payloadReplacement.size != CAMERA_ROLL_PAYLOAD_SITE.size) {
             throw PatchException(

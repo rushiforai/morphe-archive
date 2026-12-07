@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Trains Rambler Bangla's Pure-Java Linear-Chain Viterbi Code-Switch Tagger (BN vs EN)
+Trains Rambler Bangla's Pure-Java Linear-Chain Viterbi Code-Switch Tagger (BN vs EN, RBCS v2 pipeline)
 on Google Colab and exports compact int8 weights to GboardRamblerCodeSwitchData.java.
 
 Solves Mixed-Mode (`abc -> বাংলা`) ambiguous homograph & code-switching disambiguation:
@@ -18,15 +18,19 @@ Model format (`RBCS` v1, <=35 KB gzip, <=0.10 MB heap, <0.12 ms/utt, 0 allocatio
   - Top-1500 ambiguous/high-frequency lexical log-odds table (UTF-8 sorted token -> int8 weight)
   Trained with 5x asymmetric penalty on pure-English false positives so Pure English stays 100% untouched.
 """
+from __future__ import annotations
+
 import argparse
 import base64
 from collections import Counter
 import gzip
+import json
 import math
 import pathlib
 import random
 import re
 import struct
+import unicodedata
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from scipy.sparse import lil_matrix, csr_matrix
@@ -42,6 +46,11 @@ BANGLISH_JAVA = (
     / "extensions/rambler-enhancements/src/main/java/com/akshaykadam/pixelboard/extension/rambler"
     / "GboardRamblerBanglishData.java"
 )
+TIER1_JAVA = (
+    REPO
+    / "extensions/rambler-enhancements/src/main/java/com/akshaykadam/pixelboard/extension/rambler"
+    / "GboardRamblerTier1.java"
+)
 ENG_JAVA = (
     REPO
     / "extensions/rambler-enhancements/src/main/java/com/akshaykadam/pixelboard/extension/rambler"
@@ -49,10 +58,13 @@ ENG_JAVA = (
 )
 
 MAGIC = b"RBCS"
-VERSION = 1
+VERSION = 1  # Keep binary format v1 for drop-in compatibility with GboardRamblerCodeSwitchModel.java
 NUM_CHAR_BUCKETS = 8192
 MAX_LEX_ENTRIES = 1500
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z']*")
+MIXED_TOK_RE = re.compile(r"[\u0980-\u09FF\u200C\u200D]+|[A-Za-z][A-Za-z']*")
+BN_SCRIPT_RE = re.compile(r"^[\u0980-\u09FF\u200C\u200D]+$")
+YOUTUBE_CODEMIX_WEIGHT = 3.5
 
 # Curated EN/BN collision & context words that appear in both languages with different meanings.
 COLLISION_WORDS = [
@@ -174,6 +186,243 @@ def load_banglish_words() -> set[str]:
             if w.isalpha() and 2 <= len(w) <= 20:
                 words.add(w)
     return words
+
+
+def load_tier1_banglish() -> dict[str, str]:
+    """Load core Tier-1 Romanized Banglish -> Bengali pairs from GboardRamblerTier1.java."""
+    if not TIER1_JAVA.is_file():
+        return {}
+    src = TIER1_JAVA.read_text(encoding="utf-8")
+    out: dict[str, str] = {}
+    for m in re.finditer(r'(?:\\n|")([a-z]+)\\t([^\\n"]+)', src):
+        rom = m.group(1).strip().lower()
+        bn = unicodedata.normalize("NFC", m.group(2).strip())
+        if rom.isalpha() and 2 <= len(rom) <= 20 and bn:
+            out[rom] = bn
+    return out
+
+
+def load_bn_to_roman_map(en_set: set[str]) -> dict[str, str]:
+    """Invert Tier-1 + GboardRamblerBanglishData (roman -> Bangla) for Bengali-script code-mix ingestion."""
+    bn_to_rom: dict[str, str] = {}
+    for rom, bn in load_tier1_banglish().items():
+        prev = bn_to_rom.get(bn)
+        if prev is None or (prev in en_set and rom not in en_set):
+            bn_to_rom[bn] = rom
+    raw = decode_java_gzip_chunks(BANGLISH_JAVA, "gzipBase64Chunks").decode("utf-8")
+    for line in raw.splitlines():
+        if "\t" not in line:
+            continue
+        rom_raw, bn_raw = line.split("\t", 1)
+        rom = rom_raw.strip().lower()
+        bn = unicodedata.normalize("NFC", bn_raw.strip())
+        if not (rom.isalpha() and 2 <= len(rom) <= 20) or not bn:
+            continue
+        prev = bn_to_rom.get(bn)
+        if prev is None:
+            bn_to_rom[bn] = rom
+        elif prev in en_set and rom not in en_set:
+            bn_to_rom[bn] = rom
+    return bn_to_rom
+
+
+_CORE_BANGLISH_MARKERS = frozenset((
+    "ami", "amar", "tumi", "tomar", "amra", "amader", "tara", "tader", "apni", "apnar",
+    "bhai", "apu", "ekta", "ekhon", "ajke", "kalke", "kintu", "tahole", "karon", "jonno",
+    "theke", "sathe", "moddhe", "bhalo", "valo", "korbo", "korchi", "korche", "koro",
+    "bolo", "dekhi", "dekho", "jabo", "ashbo", "parbo", "hoyeche", "chilo", "ache",
+    "nai", "nei", "shobai", "kichu", "onek", "beshi", "ektu",
+))
+_EN_BRAND_OOV = frozenset((
+    "youtube", "colab", "gemini", "chatgpt", "github", "whatsapp", "facebook",
+    "instagram", "tiktok", "discord", "linkedin", "android", "gboard", "podcast",
+    "podcasts", "bkash", "nagad", "foodpanda",
+))
+
+
+_BN_ROMAN_FALLBACK = {
+    "অ": "o", "আ": "a", "ই": "i", "ঈ": "i", "উ": "u", "ঊ": "u", "ঋ": "ri",
+    "এ": "e", "ঐ": "oi", "ও": "o", "ঔ": "ou",
+    "ক": "k", "খ": "kh", "গ": "g", "ঘ": "gh", "ঙ": "ng",
+    "চ": "ch", "ছ": "chh", "জ": "j", "ঝ": "jh", "ঞ": "n",
+    "ট": "t", "ঠ": "th", "ড": "d", "ঢ": "dh", "ণ": "n",
+    "ত": "t", "থ": "th", "দ": "d", "ধ": "dh", "ন": "n",
+    "প": "p", "ফ": "ph", "ব": "b", "ভ": "bh", "ম": "m",
+    "য": "j", "র": "r", "ল": "l", "শ": "sh", "ষ": "sh", "স": "s", "হ": "h",
+    "ড়": "r", "ঢ়": "r", "য়": "y", "ৎ": "t", "ং": "ng", "ঃ": "h", "ঁ": "",
+    "া": "a", "ি": "i", "ী": "i", "ু": "u", "ূ": "u", "ৃ": "ri",
+    "ে": "e", "ৈ": "oi", "ো": "o", "ৌ": "ou", "্": "",
+}
+
+
+def _romanize_bn_fallback(word: str) -> str:
+    out = "".join(_BN_ROMAN_FALLBACK.get(ch, "") for ch in unicodedata.normalize("NFC", word))
+    return out[:20] if out else "bn"
+
+
+def _parse_cm_label(val) -> int | None:
+    if isinstance(val, bool):
+        return 1 if val else 0
+    if isinstance(val, int) and val in (0, 1):
+        return val
+    if isinstance(val, str):
+        lo = val.strip().lower()
+        if lo in ("0", "en", "eng", "english"):
+            return 0
+        if lo in ("1", "bn", "ben", "bangla", "bengali", "banglish"):
+            return 1
+    return None
+
+
+def load_youtube_codemix(
+    path: pathlib.Path,
+    en_set: set[str],
+    bn_set: set[str],
+    coll_set: set[str],
+    bn_to_roman: dict[str, str],
+    max_lines: int = 50000,
+) -> list[tuple[list[str], list[int]]]:
+    """Ingest real Bangladeshi Bangla+English code-mixed JSONL/JSONL.GZ utterances.
+
+    Supports:
+      - Pre-labeled token lists: `{"tokens": [...], "labels": [0/1 or "en"/"bn"]}`
+      - Token-label pairs: `{"pairs": [["ami", 1], ["podcast", 0]]}`
+      - Mixed Bengali+ASCII or Romanized text: `{"text"|"sentence"|"transcript"|"utterance"|"romanized": "..."}`
+    Pure-ASCII English sentences without unambiguous Bangla context are skipped so the
+    5x pure-English FP guard is strictly preserved.
+    """
+    sequences: list[tuple[list[str], list[int]]] = []
+    bn_all = bn_set | _CORE_BANGLISH_MARKERS | set(bn_to_roman.values())
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8", errors="ignore") as fh:
+        for raw_line in fh:
+            if len(sequences) >= max_lines:
+                break
+            line = raw_line.strip()
+            if not line:
+                continue
+            obj = None
+            if line.startswith("{"):
+                try:
+                    obj = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(obj, dict):
+                    continue
+            else:
+                obj = {"text": line}
+
+            # 1. Pre-labeled tokens + labels or pairs
+            if isinstance(obj.get("tokens"), list) and isinstance(obj.get("labels"), list):
+                raw_toks = obj["tokens"]
+                raw_labs = obj["labels"]
+                if len(raw_toks) == len(raw_labs):
+                    toks, labs = [], []
+                    for rt, rl in zip(raw_toks, raw_labs):
+                        y = _parse_cm_label(rl)
+                        if y is None or not isinstance(rt, str):
+                            continue
+                        rt_nfc = unicodedata.normalize("NFC", rt.strip())
+                        if BN_SCRIPT_RE.match(rt_nfc):
+                            rom = bn_to_roman.get(rt_nfc) or _romanize_bn_fallback(rt_nfc)
+                            toks.append(rom)
+                            labs.append(1)
+                        else:
+                            m = WORD_RE.search(rt_nfc.lower())
+                            if m:
+                                toks.append(m.group(0))
+                                labs.append(y)
+                    if 2 <= len(toks) <= 24:
+                        sequences.append((toks, labs))
+                    continue
+
+            if isinstance(obj.get("pairs"), list):
+                toks, labs = [], []
+                for item in obj["pairs"]:
+                    if not isinstance(item, (list, tuple)) or len(item) != 2:
+                        continue
+                    rt, rl = item
+                    y = _parse_cm_label(rl)
+                    if y is None or not isinstance(rt, str):
+                        continue
+                    rt_nfc = unicodedata.normalize("NFC", rt.strip())
+                    if BN_SCRIPT_RE.match(rt_nfc):
+                        toks.append(bn_to_roman.get(rt_nfc) or _romanize_bn_fallback(rt_nfc))
+                        labs.append(1)
+                    else:
+                        m = WORD_RE.search(rt_nfc.lower())
+                        if m:
+                            toks.append(m.group(0))
+                            labs.append(y)
+                if 2 <= len(toks) <= 24:
+                    sequences.append((toks, labs))
+                continue
+
+            # 2. Raw text (mixed Bengali-script + ASCII English, or Romanized code-mixed)
+            text = None
+            for key in ("text", "sentence", "transcript", "utterance", "romanized", "banglish"):
+                val = obj.get(key)
+                if isinstance(val, str) and val.strip():
+                    text = unicodedata.normalize("NFC", val.strip())
+                    break
+            if not text:
+                continue
+
+            raw_items = MIXED_TOK_RE.findall(text)
+            if len(raw_items) < 2 or len(raw_items) > 24:
+                continue
+            has_bn_script = any(BN_SCRIPT_RE.match(it) for it in raw_items)
+            toks, labs = [], []
+            if has_bn_script:
+                for it in raw_items:
+                    if BN_SCRIPT_RE.match(it):
+                        rom = bn_to_roman.get(it) or _romanize_bn_fallback(it)
+                        toks.append(rom)
+                        labs.append(1)
+                    else:
+                        w = it.lower()
+                        if w in bn_set and w not in en_set and w not in coll_set:
+                            toks.append(w)
+                            labs.append(1)
+                        else:
+                            toks.append(w)
+                            labs.append(0)
+                if 2 <= len(toks) <= 24 and any(y == 1 for y in labs):
+                    sequences.append((toks, labs))
+            else:
+                low_items = [it.lower() for it in raw_items]
+                pure_bn_flags = [
+                    ((w in bn_all and w not in en_set and w not in coll_set) or w in _CORE_BANGLISH_MARKERS)
+                    for w in low_items
+                ]
+                pure_en_flags = [
+                    ((w in en_set and w not in bn_all and w not in coll_set) or w in _EN_BRAND_OOV)
+                    for w in low_items
+                ]
+                if not any(pure_bn_flags):
+                    # Guard: never relabel pure-ASCII English sentences lacking unambiguous BN tokens
+                    continue
+                for idx_w, w in enumerate(low_items):
+                    if pure_bn_flags[idx_w]:
+                        labs.append(1)
+                    elif pure_en_flags[idx_w]:
+                        labs.append(0)
+                    elif w not in en_set:
+                        # OOV Latin token inside confirmed Romanized Bangla clause (e.g. shunchi/boltesi)
+                        labs.append(1)
+                    else:
+                        left_en = idx_w > 0 and pure_en_flags[idx_w - 1]
+                        right_en = idx_w + 1 < len(low_items) and pure_en_flags[idx_w + 1]
+                        if left_en and right_en:
+                            labs.append(0)
+                        elif w in bn_all and not (left_en or right_en):
+                            labs.append(1)
+                        else:
+                            labs.append(0)
+                    toks.append(w)
+                if 2 <= len(toks) <= 24 and any(y == 1 for y in labs):
+                    sequences.append((toks, labs))
+    return sequences
 
 
 def load_english_words() -> set[str]:
@@ -393,6 +642,12 @@ def emit_java(out_path: pathlib.Path, gz_bytes: bytes, lex_count: int, dev_acc: 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus-dir", default="/content/bn_corpora")
+    ap.add_argument(
+        "--youtube-codemix",
+        default=None,
+        help="Optional real BD Bangla+English code-mixed JSONL/JSONL.GZ (weight 3.5)",
+    )
+    ap.add_argument("--youtube-codemix-max", type=int, default=50000)
     ap.add_argument("--en-lines", type=int, default=80000)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -474,7 +729,24 @@ def main() -> None:
                 labs.append(0 if slot in {"fix", "test", "phone", "problem", "check"} else 1)
         dataset.append((toks, labs, 2.0))
 
-    # 4. Curated hard collision disambiguation examples (high weight so every ambiguous pattern is nailed!)
+    # 4. Real Bangladeshi Bangla+English code-mixed corpus (fayez94 ASR + YouTube spoken, weight 3.5)
+    if args.youtube_codemix:
+        yt_cm_path = pathlib.Path(args.youtube_codemix)
+        if not yt_cm_path.is_file():
+            raise FileNotFoundError(f"Missing --youtube-codemix file: {yt_cm_path}")
+        bn_to_roman = load_bn_to_roman_map(en_set)
+        yt_cm_seqs = load_youtube_codemix(
+            yt_cm_path, en_set, bn_set, coll_set, bn_to_roman, max_lines=args.youtube_codemix_max
+        )
+        for toks, labs in yt_cm_seqs:
+            dataset.append((toks, labs, YOUTUBE_CODEMIX_WEIGHT))
+        print(
+            f"Loaded {len(yt_cm_seqs)} real BD code-mixed sequences (weight={YOUTUBE_CODEMIX_WEIGHT}) "
+            f"from {yt_cm_path}",
+            flush=True,
+        )
+
+    # 5. Curated hard collision disambiguation examples (high weight so every ambiguous pattern is nailed!)
     for seq in CURATED_MIXED_EXAMPLES:
         toks = [t for t, _ in seq]
         labs = [y for _, y in seq]

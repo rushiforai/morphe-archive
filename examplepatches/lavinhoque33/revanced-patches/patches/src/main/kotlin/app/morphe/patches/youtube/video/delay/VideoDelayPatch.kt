@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3867
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.video.delay
@@ -116,8 +116,8 @@ val videoDelayPatch = bytecodePatch(
 
         setExtensionIsPatchIncluded(EXTENSION_CLASS_DESCRIPTOR)
 
-        // Video frames are released when the audio clock reaches their timestamp,
-        // so reporting an earlier audio position holds every frame back by the same amount.
+        // Video frames are released against the audio clock; an earlier reported position holds them back,
+        // while a later position advances the video relative to the audio.
         // Both audio renderers are hooked, as the player uses either depending on the audio codec.
         listOf(
             MediaCodecAudioRendererPositionFingerprint,

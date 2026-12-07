@@ -26,6 +26,7 @@ import app.morphe.util.branchTarget
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
 import app.morphe.util.one
+import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -182,12 +183,20 @@ internal fun BytecodePatchContext.resolvePopularAppsSites(): PopularAppsSites {
         body[emptyBranch + 2].isFieldRead(Opcode.IGET_BOOLEAN, finished, owner) && body[emptyBranch + 3].opcode == Opcode.IF_NEZ,
         "the empty popular list no longer checks loading and then whether it is finished")
     val empty = body.branchTarget(emptyBranch + 3, ::refuse)
-    shape(body[empty].opcode == Opcode.CONST_4 && (body[empty] as NarrowLiteralInstruction).narrowLiteral == 0,
-        "a finished, empty popular list no longer clears the section's footer flag")
-    val footerFlag = body[empty].namedRegisters()[0]
-    shape(body.getOrNull(empty + 1)?.let { it.opcode == Opcode.IF_EQZ && it.namedRegisters() == listOf(footerFlag) } == true,
+    // Up to 13.3 a finished, empty list clears the footer flag first. 13.4's R8 lands on the flag's
+    // test itself, since nothing on the way has set it.
+    val clears = body[empty].opcode == Opcode.CONST_4 && (body[empty] as NarrowLiteralInstruction).narrowLiteral == 0
+    val flagTest = body.getOrNull(if (clears) empty + 1 else empty)
+    shape(clears || flagTest?.opcode == Opcode.IF_EQZ, "a finished, empty popular list no longer clears the section's footer flag")
+    shape(flagTest?.let { it.opcode == Opcode.IF_EQZ && (!clears || it.namedRegisters() == body[empty].namedRegisters()) } == true,
         "the section's footer no longer depends on what the popular list added")
     shape(read < emptyBranch && emptyBranch < empty, "the popular section is no longer laid out in order")
+    // The hidden section jumps from the read straight there, so Telegram's own way there may not
+    // write anything read from there on, the footer flag included.
+    val live = RegisterLiveness.of(section).liveInto(empty)
+    shape(((read..test) + (emptyBranch..emptyBranch + 3)).none { at -> body[at].opcode.setsRegister() &&
+        body[at].namedRegisters().first().let { it in live || body[at].opcode.setsWideRegister() && it + 1 in live } },
+        "the way to a finished, empty popular list writes what the section reads after it")
     return PopularAppsSites(load, section, read, empty, test)
 }
 

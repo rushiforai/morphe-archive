@@ -70,7 +70,8 @@ public final class GboardRamblerEnglishG2P {
     };
 
     private static final String[] EN_DERIV_SUFFIXES = new String[] {
-            "able", "ible", "ment", "ness", "less", "wise", "ware", "hood", "ship"
+            "able", "ible", "ment", "ness", "less", "wise", "ware", "hood", "ship",
+            "ally", "ful", "ous", "ive", "ity", "ist", "ize", "ise", "ly"
     };
 
     private static final String[] COMP_INFL_SUFFIXES = new String[] {
@@ -118,6 +119,32 @@ public final class GboardRamblerEnglishG2P {
                 || findCompoundedInflection(lo, englishSet) != null
                 || findDerivationalPrefixSplit(lo, englishSet) != null
                 || findDerivationalSuffixSplit(lo, englishSet) != null;
+    }
+
+    /**
+     * Returns true if an unseen lowercase token carries unmistakable English-only Latinate
+     * morphology (e.g. {@code toption}, {@code shoption}, {@code monetization}) that never occurs
+     * in Romanized Bengali, so it routes through English G2P instead of letter-by-letter Banglish.
+     */
+    public static boolean looksLikeEnglishMorphology(String lo) {
+        if (!isAsciiLower(lo) || lo.length() < 6 || isAttestedBanglish(lo)
+                || GboardRamblerSentenceLang.BN_DIGRAPH.matcher(lo).find()) {
+            return false;
+        }
+        return lo.endsWith("tion")
+                || lo.endsWith("tions")
+                || lo.endsWith("sion")
+                || lo.endsWith("sions")
+                || lo.endsWith("cious")
+                || lo.endsWith("tious")
+                || lo.endsWith("ment")
+                || lo.endsWith("ments")
+                || lo.endsWith("ness")
+                || (lo.length() >= 7 && (lo.endsWith("able") || lo.endsWith("ible")))
+                || lo.endsWith("izing")
+                || lo.endsWith("ising")
+                || lo.endsWith("ized")
+                || lo.endsWith("ised");
     }
 
     /**
@@ -204,6 +231,15 @@ public final class GboardRamblerEnglishG2P {
             case "ware": return "\u0993\u09af\u09bc\u09cd\u09af\u09be\u09b0"; // ওয়্যার
             case "hood": return "\u09b9\u09c1\u09a1"; // হুড
             case "ship": return "\u09b6\u09bf\u09aa"; // শিপ
+            case "ally": return "\u09cd\u09af\u09be\u09b2\u09bf"; // ্যালি
+            case "ful": return "\u09ab\u09c1\u09b2"; // ফুল
+            case "ous": return "\u09be\u09b8"; // াস (falls back to আস)
+            case "ive": return "\u09bf\u09ad"; // িভ (falls back to ইভ)
+            case "ity": return "\u09bf\u099f\u09bf"; // িটি (falls back to ইটি)
+            case "ist": return "\u09bf\u09b8\u09cd\u099f"; // িস্ট (falls back to ইস্ট)
+            case "ize":
+            case "ise": return "\u09be\u0987\u099c"; // াইজ (falls back to আইজ)
+            case "ly": return "\u09b2\u09bf"; // লি
             default: return null;
         }
     }
@@ -213,11 +249,31 @@ public final class GboardRamblerEnglishG2P {
             return null;
         }
         char last = leftBn.charAt(leftBn.length() - 1);
-        if ("\u09c7\u09ac\u09b2".equals(rightBn) && !isBnConsonantChar(last)) {
+        boolean endsCons = isBnConsonantChar(last);
+        if ("\u09c7\u09ac\u09b2".equals(rightBn) && !endsCons) {
             return leftBn + "\u098f\u09ac\u09b2";
         }
-        if ("\u09bf\u09ac\u09b2".equals(rightBn) && !isBnConsonantChar(last)) {
+        if ("\u09bf\u09ac\u09b2".equals(rightBn) && !endsCons) {
             return leftBn + "\u0987\u09ac\u09b2";
+        }
+        if ("\u09cd\u09af\u09be\u09b2\u09bf".equals(rightBn)
+                && (!endsCons || last == '\u09bc' || last == '\u09dc' || last == '\u09dd' || last == '\u09df')) {
+            return leftBn + "\u0985\u09cd\u09af\u09be\u09b2\u09bf";
+        }
+        if ("\u09be\u09b8".equals(rightBn) && !endsCons) {
+            return leftBn + "\u09af\u09bc\u09be\u09b8";
+        }
+        if ("\u09bf\u09ad".equals(rightBn) && !endsCons) {
+            return leftBn + "\u0987\u09ad";
+        }
+        if ("\u09bf\u099f\u09bf".equals(rightBn) && !endsCons) {
+            return leftBn + "\u0987\u099f\u09bf";
+        }
+        if ("\u09bf\u09b8\u09cd\u099f".equals(rightBn) && !endsCons) {
+            return leftBn + "\u0987\u09b8\u09cd\u099f";
+        }
+        if ("\u09be\u0987\u099c".equals(rightBn) && !endsCons) {
+            return leftBn + "\u0986\u0987\u099c";
         }
         return leftBn + rightBn;
     }
@@ -964,6 +1020,13 @@ public final class GboardRamblerEnglishG2P {
                     continue;
                 }
                 if ("NG".equals(p.code)) {
+                    if (srcWord != null && srcWord.endsWith("ngy")
+                            && idx + 2 == m && phones.get(idx + 1).isVowel) {
+                        sb.append("\u0982\u0997"); // ংগ so trailing -y attaches cleanly (thingy -> থিংগি)
+                        prevConsonant = true;
+                        prevVowel = false;
+                        continue;
+                    }
                     sb.append("\u0982"); // ং
                     prevConsonant = false;
                     prevVowel = false;

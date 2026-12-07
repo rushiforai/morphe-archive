@@ -50,6 +50,19 @@ jobs:
           subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
+      - name: Sync stable release to dev
+        if: github.ref == 'refs/heads/main' && steps.release.outputs.new_release_published == 'true'
+        run: |
+          git fetch origin main dev
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          sync_worktree=$(mktemp -d "$RUNNER_TEMP/morphe-dev-sync.XXXXXX")
+          git worktree add --detach "$sync_worktree" origin/dev
+          trap 'git worktree remove --force "$sync_worktree"' EXIT
+          git show origin/main:.github/scripts/sync_release_to_dev.py | (cd "$sync_worktree" && python3 - origin/main)
+          dev_tip=$(git -C "$sync_worktree" rev-parse HEAD)
+          git push origin "$dev_tip:refs/heads/dev"
+
       # Always verify compilation when semantic-release did not publish a release.
       # This covers non-main/dev branches, chore commits, docs commits, etc.
       - name: Verify project compiles

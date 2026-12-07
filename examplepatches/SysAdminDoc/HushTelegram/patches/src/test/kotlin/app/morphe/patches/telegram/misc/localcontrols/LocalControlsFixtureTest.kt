@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.loadsInt
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstruction
@@ -187,6 +188,57 @@ class LocalControlsFixtureTest {
         }
     }
 
+    @Test fun `the administrators list asks Telegram for a chat's admins through stubs every build verifies`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            assertEquals(build.name, emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
+            val stubs = context.tgMutableClassDefBy(ADMIN_LIST).methods.associateBy { it.origName }
+            // channels.getParticipants for the chat's input channel, with the admins filter, from the first, 200 at most.
+            val request = stubs.getValue("request").controlBody()
+            assertEquals(build.name, listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+                Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.IPUT_OBJECT, Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.IPUT_OBJECT,
+                Opcode.CONST_4, Opcode.IPUT, Opcode.CONST_16, Opcode.IPUT, Opcode.RETURN_OBJECT), request.map { it.opcode })
+            assertEquals("Lorg/telegram/messenger/MessagesController;->getInputChannel(J)$AL_INPUT_CHANNEL", request[2].controlRef())
+            assertEquals(AL_REQUEST, request[4].controlRef())
+            assertEquals("$AL_REQUEST->channel:$AL_INPUT_CHANNEL", request[6].controlRef())
+            assertEquals(AL_ADMINS, request[7].controlRef())
+            assertEquals("$AL_REQUEST->filter:$AL_FILTER", request[9].controlRef())
+            assertEquals("$AL_REQUEST->offset:I", request[11].controlRef())
+            assertEquals(200L, (request[12] as WideLiteralInstruction).wideLiteral)
+            assertEquals("$AL_REQUEST->limit:I", request[13].controlRef())
+            // Sent the way Delete account sends its request, with Telegram's own callback type.
+            val send = stubs.getValue("sendRequest").controlBody()
+            assertEquals("Lorg/telegram/tgnet/ConnectionsManager;->sendRequest(Lorg/telegram/tgnet/TLObject;${AL_CALLBACK}I)I",
+                send.single { it.opcode == Opcode.INVOKE_VIRTUAL }.controlRef())
+            assertEquals(AL_CALLBACK, stubs.getValue("requestDelegate").controlBody().first().controlRef())
+            assertEquals("$AL_ERROR->text:Ljava/lang/String;", stubs.getValue("errorText").controlBody()[1].controlRef())
+            // Reading the chat, its details and a user asks Telegram for nothing.
+            for (read in listOf("chat", "chatFull", "user")) {
+                val body = stubs.getValue(read).controlBody()
+                assertTrue("${build.name} $read", body.any { it.call()?.origName == read.replaceFirstChar(Char::uppercaseChar).let { name -> "get$name" } })
+                assertTrue("${build.name} $read", body.none { it.call()?.origName == "sendRequest" })
+            }
+            flags(context, ID_FLAGS, true)
+        }
+    }
+
+    @Test fun `profile IDs go in without the administrators list when the participants request has no filter`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            context.tgMutableClassDefBy(AL_REQUEST).fields.removeAll { it.origName == "filter" }
+            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(context) }
+            assertEquals("${build.name}: $warnings", 1, warnings.size)
+            assertTrue("${build.name}: $warnings", "without the administrators list" in warnings.single())
+            val stubs = context.tgMutableClassDefBy(ADMIN_LIST).methods.associateBy { it.origName }
+            for (stub in listOf("chat", "chatFull", "user", "request", "requestDelegate", "errorText")) {
+                assertEquals("${build.name} $stub keeps answering null", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT),
+                    stubs.getValue(stub).controlBody().map { it.opcode })
+            }
+            flags(context, ID_FLAGS - "adminList", true)
+            flags(context, listOf("adminList"), false)
+        }
+    }
+
     @Test fun `profile IDs go in without Special contacts when its hooks have nowhere to go`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
@@ -279,7 +331,7 @@ class LocalControlsFixtureTest {
                         assertEquals(case, before[bound - 1].namedRegisters(), after[bound].namedRegisters())
                         assertEquals(case, JD_CELL_HOOK, after[bound + 1].controlRef())
                         val cast = (bound downTo 0).first { before[it].opcode == Opcode.CHECK_CAST &&
-                            (before[it] as ReferenceInstruction).reference.toString().startsWith("Lorg/telegram/ui/Cells/") }
+                            (before[it] as ReferenceInstruction).reference.toString().inTelegramPackage("Lorg/telegram/ui/Cells/") }
                         assertEquals(case, listOf(before[cast].namedRegisters().first()), after[bound + 1].namedRegisters())
                         assertTrue(case, plan.cells.any { it.definingClass == (before[cast] as ReferenceInstruction).reference.toString() })
                     }
@@ -674,7 +726,8 @@ class LocalControlsFixtureTest {
         // The menu is identified by its overflow icon/store, rather than any obfuscated name.
         val create = profile.methods.single { it.origName == "createView" }.controlBody()
         val icon = create.indexOfFirst { it.controlRef() == OVERFLOW_ICON }
-        val boundMenu = if (icon >= 0) create[icon + 5].controlField()!!.type else {
+        // The store sits five after the icon in 13.1 and four in 13.4.
+        val boundMenu = if (icon >= 0) (icon + 4..icon + 5).first { create[it].opcode == Opcode.IPUT_OBJECT }.let { create[it].controlField()!!.type } else {
             // 13.2 adds the overflow item through a helper of the menu that loads the icon itself.
             val calls = create.indices.filter { at -> create[at].opcode == Opcode.INVOKE_VIRTUAL &&
                 create[at].call()?.parameterTypes?.isEmpty() == true && create.getOrNull(at + 2)?.opcode == Opcode.IPUT_OBJECT }
@@ -688,7 +741,8 @@ class LocalControlsFixtureTest {
         // Use normal paste also reads the entities method Mention by ID hooks. LocaleController holds the
         // getString(int) wrapper whose forwarded call 13.2 inlined into the profile's Send Gram title.
         result.putAll(FixtureDex.classes(build, setOf(boundMenu, "Lorg/telegram/messenger/R\$drawable;", "Lorg/telegram/messenger/MediaDataController;",
-            "Lorg/telegram/messenger/LocaleController;", LN_STORAGE, LN_CONTACTS, "Lorg/telegram/tgnet/ConnectionsManager;") + PROFILE_DC_TYPES + JD_TYPES + setOf(FD_MESSAGE, FD_TL_MESSAGE, FD_FWD_HEADER)))
+            "Lorg/telegram/messenger/LocaleController;", LN_STORAGE, LN_CONTACTS, "Lorg/telegram/tgnet/ConnectionsManager;") + PROFILE_DC_TYPES + JD_TYPES + setOf(FD_MESSAGE, FD_TL_MESSAGE, FD_FWD_HEADER) +
+            ADMIN_LIST_TYPES))
         // Rename on this phone's mentions, with only the methods that make one: the rest of the chat
         // screen's classes would hand the other patches here places whose own classes this slice leaves out.
         for (host in mentionHosts(build)) result.putIfAbsent(host.type, ImmutableClassDef(host.type, host.accessFlags, host.superclass,
@@ -698,7 +752,7 @@ class LocalControlsFixtureTest {
         val menuLine = generateSequence(result.getValue(boundMenu)) { menu -> menu.superclass?.let { result[it] } }.toList()
         val rows = menuLine.flatMap { it.methods }.filter { it.controlShape(listOf("I", "I", "Ljava/lang/String;"), it.returnType) ||
             it.controlShape(listOf("I", "I", "Ljava/lang/CharSequence;"), it.returnType) }
-            .map { it.returnType }.filter { it.startsWith("Lorg/telegram/") }.toSet()
+            .map { it.returnType }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
         result.putAll(FixtureDex.classes(build, rows))
         loadAncestors(build, result)
         return result.values.map(ImmutableClassDef::of)
@@ -729,7 +783,7 @@ class LocalControlsFixtureTest {
 
     private fun loadAncestors(build: File, result: MutableMap<String, ClassDef>) {
         while (true) {
-            val ancestors = result.values.flatMap { listOfNotNull(it.superclass) + it.interfaces }.filter { it.startsWith("Lorg/telegram/") && it !in result }.toSet()
+            val ancestors = result.values.flatMap { listOfNotNull(it.superclass) + it.interfaces }.filter { it.inTelegramPackage("Lorg/telegram/") && it !in result }.toSet()
             if (ancestors.isEmpty()) break
             val found = FixtureDex.classes(build, ancestors)
             assertEquals("${build.name}: declared Telegram ancestor classes", ancestors, found.keys)
@@ -804,7 +858,7 @@ class LocalControlsFixtureTest {
     companion object {
         private val HOSTS = mutableMapOf<String, SoftReference<List<ClassDef>>>()
         private val PASTE_FLAGS = listOf("normalPaste", "composePlainPaste", "captionPlainPaste")
-        private val ID_FLAGS = listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates")
+        private val ID_FLAGS = listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates", "adminList")
         private val REACTION_FLAGS = listOf("disableDoubleTapReactions", "chatDoubleTapReaction", "previewDoubleTapReaction")
         private const val OVERFLOW_ICON = "Lorg/telegram/messenger/R\$drawable;->ic_ab_other:I"
         private const val COPY_ICON = "drawable/msg_copy"

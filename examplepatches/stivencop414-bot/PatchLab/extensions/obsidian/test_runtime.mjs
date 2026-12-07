@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+const runtimePath = path.resolve("patches/src/main/resources/app/morphe/patches/obsidian/web/patchlab-runtime.js");
+const code = fs.readFileSync(runtimePath, "utf8");
+
+// Minimal browser + native bridge mock for automated runtime verification
+const storage = new Map();
+const httpCalls = [];
+let oauthRefreshCalls = 0;
+
+const sandbox = {
+  console,
+  setTimeout: (fn, ms) => { const t = setTimeout(fn, ms); if (t.unref) t.unref(); return t; },
+  clearTimeout,
+  performance: { now: () => Date.now() },
+  app: {
+    vault: {
+      getName: () => "TestVault",
+      getMarkdownFiles: () => [],
+      getAllLoadedFiles: () => [],
+      getAbstractFileByPath: () => null,
+      on() {}
+    },
+    workspace: {},
+    metadataCache: { resolvedLinks: {}, unresolvedLinks: {} },
+    commands: { addCommand() {} }
+  },
+  localStorage: {
+    getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+    setItem: (k, v) => storage.set(k, String(v)),
+    removeItem: (k) => storage.delete(k)
+  },
+  document: {
+    readyState: "complete",
+    documentElement: { classList: { toggle() {}, add() {}, remove() {} }, style: { setProperty() {} } },
+    body: { classList: { toggle() {}, add() {}, remove() {} }, appendChild() {} },
+    createElement: () => ({
+      className: "",
+      textContent: "",
+      innerHTML: "",
+      style: {},
+      setAttribute() {},
+      addEventListener() {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      remove() {}
+    }),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener() {}
+  },
+  MutationObserver: class MutationObserver {
+    observe() {}
+    disconnect() {}
+  },
+  innerWidth: 412,
+  CustomEvent: class CustomEvent {
+    constructor(type, init) { this.type = type; this.detail = init?.detail; }
+  },
+  addEventListener() {},
+  dispatchEvent() {},
+  atob: (b) => Buffer.from(b, "base64").toString("binary"),
+  btoa: (s) => Buffer.from(s, "binary").toString("base64")
+};
+sandbox.window = sandbox;
+
+sandbox.PatchLabNative = {
+  getEnvironmentInfo: () => JSON.stringify({ ok: true, data: { compiledFeatures: {}, prefs: {}, server: {} } }),
+  setPrefBool: () => JSON.stringify({ ok: true, data: true }),
+  setPrefString: () => JSON.stringify({ ok: true, data: true }),
+  setPrefLong: () => JSON.stringify({ ok: true, data: true }),
+  hasSecret: () => JSON.stringify({ ok: true, data: true }),
+  consumePendingNativeEvent: () => JSON.stringify({ ok: true, data: "" }),
+  ensureFreshOAuthToken: (reqId, provider) => {
+    oauthRefreshCalls++;
+    setImmediate(() => {
+      sandbox.__patchlabOnOAuthRefresh(reqId, JSON.stringify({ ok: true, refreshed: true, status: { provider, connected: true, email: "user@example.com" } }));
+    });
+    return JSON.stringify({ ok: true, data: reqId });
+  },
+  httpRequest: (reqId, specJson) => {
+    const spec = JSON.parse(specJson);
+    httpCalls.push(spec);
+    let resp = { ok: true, status: 200, body: "{}" };
+
+    if (spec.url.includes("googleapis.com/drive/v3/about")) {
+      resp.body = JSON.stringify({ user: { emailAddress: "user@example.com", displayName: "Test User" } });
+    } else if (spec.method === "POST" && spec.url.includes("googleapis.com/drive/v3/files?fields=id,name")) {
+      const body = JSON.parse(spec.body);
+      resp.body = JSON.stringify({ id: "fld_" + body.name, name: body.name });
+    } else if (spec.url.includes("googleapis.com/drive/v3/files?q=")) {
+      const q = decodeURIComponent(spec.url);
+      if (q.includes("mimeType='application/vnd.google-apps.folder'") && q.includes("'root'")) {
+        resp.body = JSON.stringify({ files: [{ id: "fld_existing", name: "ExistingFolder" }] });
+      } else if (q.includes("mimeType='application/vnd.google-apps.folder'")) {
+        resp.body = JSON.stringify({ files: [] });
+      } else if (q.includes("'fld_vault'")) {
+        resp.body = JSON.stringify({
+          files: [
+            { id: "f1", name: "Welcome.md", mimeType: "text/markdown", md5Checksum: "aaa" },
+            { id: "sub1", name: "Daily", mimeType: "application/vnd.google-apps.folder" }
+          ]
+        });
+      } else if (q.includes("'sub1'")) {
+        resp.body = JSON.stringify({
+          files: [{ id: "f2", name: "2026-12-06.md", mimeType: "text/markdown", md5Checksum: "bbb" }]
+        });
+      }
+    } else if (spec.url.includes("upload/drive/v3/files?uploadType=multipart")) {
+      resp.body = JSON.stringify({ id: "uploaded_nested" });
+    } else if (spec.url.includes("graph.microsoft.com/v1.0/me/drive/root/children") && spec.method === "POST") {
+      const body = JSON.parse(spec.body);
+      resp.body = JSON.stringify({ id: "od_" + body.name, name: body.name, folder: {} });
+    } else if (spec.url.includes("graph.microsoft.com/v1.0/me/drive/root/children")) {
+      resp.body = JSON.stringify({ value: [{ id: "od1", name: "Notes", folder: {} }] });
+    } else if (spec.url.includes("api.github.com/user/repos") && spec.method === "POST") {
+      const body = JSON.parse(spec.body);
+      resp.body = JSON.stringify({ full_name: "tester/" + body.name, default_branch: "main", private: !!body.private });
+    } else if (spec.url.includes("api.github.com/user/repos")) {
+      resp.body = JSON.stringify([{ full_name: "tester/vault-one", default_branch: "main", private: true }]);
+    }
+
+    setImmediate(() => sandbox.__patchlabOnHttpResult(reqId, JSON.stringify(resp)));
+    return JSON.stringify({ ok: true, data: reqId });
+  }
+};
+
+vm.runInNewContext(code, sandbox);
+const PL = sandbox.PatchLab;
+assert.ok(PL, "PatchLab namespace should initialize");
+
+// 1. Security checks
+assert.throws(() => PL.sanitizePath("../etc/passwd"), (e) => /Unsafe vault path/.test(String(e)));
+assert.equal(PL.redact("Authorization: Bearer sk-1234567890abcdef"), "Authorization: Bearer [REDACTED]");
+assert.equal(PL.AI.isExcludedFromRag("notes/a.md", "Secret #private note"), true);
+
+// 2. Google Drive interactive folder browse, create, recursive listing, and nested subfolder upload
+PL.setPref("sync_gdrive_folder_id", "fld_vault");
+const gdrive = new PL.Sync.GoogleDriveProvider();
+
+const acct = await gdrive.getAccountInfo();
+assert.equal(acct.email, "user@example.com");
+
+const rootFolders = await gdrive.listFolders("root");
+assert.equal(rootFolders.length, 1);
+assert.equal(rootFolders[0].name, "ExistingFolder");
+
+const createdFolder = await gdrive.createFolder("ObsidianVault", "root");
+assert.equal(createdFolder.id, "fld_ObsidianVault");
+
+const recursiveFiles = await gdrive.listRemote();
+assert.deepEqual(Array.from(recursiveFiles, (f) => f.path).sort(), ["Daily/2026-12-06.md", "Welcome.md"]);
+
+await gdrive.upload("Projects/Sub/Idea.md", "# Idea");
+const createdDirs = httpCalls
+  .filter((c) => c.method === "POST" && c.url.includes("drive/v3/files?fields=id,name"))
+  .map((c) => JSON.parse(c.body).name);
+assert.ok(createdDirs.includes("Projects") && createdDirs.includes("Sub"), "Nested Drive subfolders must be created automatically");
+
+const uploadCall = httpCalls.find((c) => c.url.includes("uploadType=multipart"));
+assert.ok(uploadCall && uploadCall.body.includes('"name":"Idea.md"') && uploadCall.body.includes('"parents":["fld_Sub"]'));
+
+// 3. OneDrive folder browse & create
+const onedrive = new PL.Sync.OneDriveProvider();
+const odFolders = await onedrive.listFolders("");
+assert.equal(odFolders[0].name, "Notes");
+const odCreated = await onedrive.createFolder("ObsidianVault", "");
+assert.equal(odCreated.path, "ObsidianVault");
+
+// 3b. GitHub repo browse & private repo creation
+const gh = new PL.Sync.GitHubSyncProvider();
+const repos = await gh.listRepos();
+assert.equal(repos[0].fullName, "tester/vault-one");
+const newRepo = await gh.createRepo("my-obsidian-vault", true);
+assert.equal(newRepo.fullName, "tester/my-obsidian-vault");
+assert.equal(newRepo.isPrivate, true);
+
+assert.ok(oauthRefreshCalls >= 5, "OAuth auto-refresh must be invoked prior to Drive/OneDrive calls");
+
+// 4. MCP Read-Only write guard
+await assert.rejects(() => PL.McpServer.executeTool("create_note", { path: "x.md", content: "hi" }, true), (e) => /Read-Only/.test(String(e)));
+
+console.log(`ALL PATCHLAB RUNTIME TESTS PASSED (oauthRefreshes=${oauthRefreshCalls}, httpCalls=${httpCalls.length})`);

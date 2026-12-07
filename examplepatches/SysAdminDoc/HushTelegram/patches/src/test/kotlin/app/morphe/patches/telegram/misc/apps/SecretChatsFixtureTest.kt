@@ -37,11 +37,12 @@ class SecretChatsFixtureTest {
             site.apply()
             val after = entry(context).implementation!!.instructions.filter { it.opcode != Opcode.NOP }
             val refs = after.map { it.origRef() }
-            assertEquals("$where: iget of the chat first", Opcode.IGET_OBJECT, after[0].opcode)
-            assertEquals("$where: instance-of", Opcode.INSTANCE_OF, after[1].opcode)
+            assertEquals("$where: the update copied low first", Opcode.MOVE_OBJECT_FROM16, after[0].opcode)
+            assertEquals("$where: iget of the chat", Opcode.IGET_OBJECT, after[1].opcode)
+            assertEquals("$where: instance-of", Opcode.INSTANCE_OF, after[2].opcode)
             assertTrue("$where: asks the extension", refs.contains(SECRET_REFUSE))
-            assertEquals("$where: returns when told to ignore", Opcode.RETURN_VOID, after[6].opcode)
-            assertEquals("$where: stock body whole below the check", before.filter { it != Opcode.NOP }, after.drop(6 + 1).map { it.opcode })
+            assertEquals("$where: returns when told to ignore", Opcode.RETURN_VOID, after[7].opcode)
+            assertEquals("$where: stock body whole below the check", before.filter { it != Opcode.NOP }, after.drop(7 + 1).map { it.opcode })
         }
     }
 

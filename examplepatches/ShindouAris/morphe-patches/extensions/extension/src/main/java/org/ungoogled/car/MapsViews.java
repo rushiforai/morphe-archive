@@ -57,48 +57,6 @@ final class MapsViews {
         return null;
     }
 
-    /**
-     * How far [rect] (the overlay, window coordinates) must move to clear the cards and panels of the car UI; null
-     * when there is no room, as under the search screen. In its own column it goes below the cards of the top half
-     * (the search bar, the turn card and its "then" line, a place card) and above those of the bottom half (the trip
-     * card). When that column is full, as on a small screen, it tries the columns beside the cards, nearest first.
-     * Cards are views with a background of their own, short of the whole window; the map is drawn by GL.
-     */
-    static android.graphics.Point dodge(int width, int height, List<Rect> cards, Rect rect, int gap) {
-        if (rect == null || width == 0 || height == 0) return new android.graphics.Point();
-        List<Integer> lefts = new ArrayList<>();
-        lefts.add(rect.left);
-        for (Rect card : cards) {
-            lefts.add(card.right + gap);
-            lefts.add(card.left - gap - rect.width());
-        }
-        lefts.sort((a, b) -> Integer.compare(Math.abs(a - rect.left), Math.abs(b - rect.left)));
-        for (int left : lefts) {
-            if (left < 0 || left + rect.width() > width) continue;
-            Integer top = column(height, cards, rect, left, gap);
-            if (top != null) return new android.graphics.Point(left - rect.left, top - rect.top);
-        }
-        return null;
-    }
-
-    /** Where [rect] goes down to at [left], clear of the cards; null if it does not fit there. */
-    private static Integer column(int height, List<Rect> cards, Rect rect, int left, int gap) {
-        int right = left + rect.width();
-        int half = height / 2;
-        int top = rect.top, floor = height;
-        for (Rect card : cards) {
-            if (card.right <= left || card.left >= right) continue;
-            if (card.top < half) top = Math.max(top, card.bottom + gap);
-            else floor = Math.min(floor, card.top - gap);
-        }
-        if (top + rect.height() > floor) return null;
-        Rect moved = new Rect(left, top, right, top + rect.height());
-        for (Rect card : cards) {
-            if (Rect.intersects(card, moved)) return null;
-        }
-        return top;
-    }
-
     /** The cards on screen. */
     static List<Rect> cards(View root) {
         if (root == null || root.getWidth() == 0 || root.getHeight() == 0) return Collections.emptyList();

@@ -37,6 +37,9 @@ public final class LocketRuntime {
     private static final String QR_SCANNER_KEY = "android_qr_code_config";
     /** True shows the uploaded file size while sending. */
     private static final String UPLOAD_DEBUG_KEY = "android_upload_debug";
+    /** The RC JSON consumed by the quick-reaction row. */
+    private static final String QUICK_REACTION_KEY = "quick_reaction_params";
+    private static final String[] STOCK_REACTIONS = {"💛", "🔥", "😂", "👍", "💀"};
 
     private LocketRuntime() {
     }
@@ -170,5 +173,42 @@ public final class LocketRuntime {
         }
 
         values.put(UPLOAD_DEBUG_KEY, LocketSettings.isUploadDebugActive());
+    }
+
+    /**
+     * Replaces the Remote Config quick-reaction JSON with the chosen emoji
+     * first. The row asks for five defaults, so a short list would fall back
+     * to Locket's hardcoded emojis.
+     */
+    public static void addQuickReactionConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+        String selected = LocketSettings.getDefaultReaction();
+        if (LocketSettings.isPaused() || selected == null || selected.isEmpty()) {
+            return;
+        }
+
+        StringBuilder reactions = new StringBuilder("[");
+        int added = 0;
+        for (int i = -1; i < STOCK_REACTIONS.length && added < 5; i++) {
+            String emoji = i < 0 ? selected : STOCK_REACTIONS[i];
+            if (i >= 0 && emoji.equals(selected)) {
+                continue;
+            }
+            if (added > 0) {
+                reactions.append(',');
+            }
+            reactions.append('"').append(emoji).append('"');
+            added++;
+        }
+        reactions.append(']');
+
+        values.put(
+                QUICK_REACTION_KEY,
+                "{\"default_reactions\":" + reactions +
+                        ",\"suggestions_enabled\":true,\"time_weight\":0.4," +
+                        "\"frequency_weight\":0.6,\"default_bonus_count\":6}"
+        );
     }
 }

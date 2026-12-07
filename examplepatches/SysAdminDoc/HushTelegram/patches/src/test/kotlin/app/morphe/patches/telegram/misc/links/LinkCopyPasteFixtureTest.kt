@@ -10,6 +10,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.util.names.inTelegramPackage
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -56,7 +57,7 @@ internal fun copyPasteHosts(build: File): List<ClassDef> {
     }.associateByTo(linkedMapOf()) { it.origType }
     while (true) {
         val ancestors = found.values.flatMap { listOfNotNull(it.origSuperclass) + it.origInterfaces }
-            .filter { it.startsWith("Lorg/telegram/") && it !in found }.toSet()
+            .filter { it.inTelegramPackage("Lorg/telegram/") && it !in found }.toSet()
         if (ancestors.isEmpty()) break
         val more = FixtureDex.classes(build, ancestors)
         assertEquals("${build.name}: declared Telegram ancestor classes", ancestors, more.keys)

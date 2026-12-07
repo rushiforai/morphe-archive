@@ -21,6 +21,7 @@ import app.morphe.patches.telegram.misc.translate.OutsideTranslateFixtureTest
 import app.morphe.patches.telegram.misc.translate.outsideTranslatePatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origRef
@@ -65,13 +66,13 @@ class MyMessagesFixtureTest {
                     m.controlBody().mapNotNull { it.controlString() }.let { "open_search" in it && "selectType" in it }
             }
             val opened = lists.flatMap { it.methods }.flatMap { m -> m.controlBody().mapNotNull { it.call() } }
-                .filter { it.name == "<init>" && it.definingClass.startsWith("Lorg/telegram/ui/") }.map { it.definingClass }.toSet()
+                .filter { it.name == "<init>" && it.definingClass.inTelegramPackage("Lorg/telegram/ui/") }.map { it.definingClass }.toSet()
             val loaded = (lists + FixtureDex.classes(build, opened + ADMIN_FIXED).values).distinctBy { it.type }.toMutableList()
-            var next = loaded.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet() - loaded.map { it.type }.toSet()
+            var next = loaded.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet() - loaded.map { it.type }.toSet()
             while (next.isNotEmpty()) {
                 val more = FixtureDex.classes(build, next).values
                 loaded += more
-                next = more.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet() - loaded.map { it.type }.toSet()
+                next = more.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet() - loaded.map { it.type }.toSet()
             }
             loaded.map(ImmutableClassDef::of)
         }
@@ -82,12 +83,12 @@ class MyMessagesFixtureTest {
             val name = build.name
             val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
             val site = context.resolveMyMessages()
-            if (name.contains("-73469")) {
+            if (name.contains("-74079")) {
                 // Read from the build's own instant search: open the search, press the member button, pick the member.
-                assertEquals("Lorg/telegram/ui/on;", site.chat)
-                assertEquals("Lorg/telegram/ui/on;->Oa(Ljava/lang/String;)V", site.openSearch.toString())
-                assertEquals("Lorg/telegram/ui/on;->i3:Landroid/widget/ImageView;", site.searchButton.toString())
-                assertEquals("Lorg/telegram/ui/on;->Db($chat$user)V", site.searchUser.toString())
+                assertEquals("Lrr1;", site.chat)
+                assertEquals("Lrr1;->Ba(Ljava/lang/String;)V", site.openSearch.toString())
+                assertEquals("Lrr1;->i3:Landroid/widget/ImageView;", site.searchButton.toString())
+                assertEquals("Lrr1;->vb($chat$user)V", site.searchUser.toString())
             }
             assertEquals("$name: the member button", "Landroid/widget/ImageView;", site.searchButton.type)
             val shownBefore = ImmutableMethod.of(site.header.visibility).controlBody()
@@ -141,10 +142,10 @@ class MyMessagesFixtureTest {
 
     /** Admin tools opens the screens Telegram's own member lists open, the way they open them. */
     private fun BytecodePatchContext.assertAdminTools(name: String, site: MyMessagesSite, admin: AdminToolsSite) {
-        if (name.contains("-73469")) {
-            assertEquals("Lorg/telegram/ui/gr;", admin.members)
-            assertEquals("Lorg/telegram/ui/qb;", admin.log)
-            assertEquals("Lorg/telegram/ui/ag0;", admin.links)
+        if (name.contains("-74079")) {
+            assertEquals("Lid2;", admin.members)
+            assertEquals("Lsc1;", admin.log)
+            assertEquals("Lkf6;", admin.links)
             assertEquals("m0", admin.linksInfo.name)
             assertEquals(listOf("J", "I", "J"), admin.linksParameters)
             assertEquals(0, admin.linksChatId)
@@ -256,7 +257,7 @@ class MyMessagesFixtureTest {
             assertEquals("${build.name}: the switch stays off", status.map { it.opcode },
                 context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "myMessages" }.controlBody().map { it.opcode })
             val stubs = context.tgMutableClassDefBy(MY_MESSAGES).methods.filter { it.origName in setOf("hasHeader", "group", "search") }
-            assertTrue("${build.name}: the stubs keep their stock bodies", stubs.all { m -> m.controlBody().none { it.controlRef()?.startsWith("Lorg/telegram/") == true } })
+            assertTrue("${build.name}: the stubs keep their stock bodies", stubs.all { m -> m.controlBody().none { it.controlRef()?.inTelegramPackage("Lorg/telegram/") == true } })
         }
     }
 }

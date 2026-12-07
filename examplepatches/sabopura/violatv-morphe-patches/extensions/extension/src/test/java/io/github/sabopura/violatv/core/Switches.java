@@ -11,6 +11,7 @@ public final class Switches {
     /** Defaults for every switch, no failures, default choices and checks, and empty lists. */
     public static void reset() {
         Arrays.fill((boolean[]) read(Guard.class, "FAILED"), false);
+        Arrays.fill((String[]) read(Guard.class, "ERROR"), null);
         write(Settings.class, "enabled", Features.DEFAULT_ON.clone());
         write(Settings.class, "chosen", Features.CHOICE_DEFAULT.clone());
         write(Settings.class, "lists", new String[Features.LIST_COUNT][0]);
@@ -25,6 +26,17 @@ public final class Switches {
         write(Settings.class, "enabled", values);
     }
 
+    /** Pauses ViolaTV or carries on, the switches as they are. */
+    public static void pause(boolean on) {
+        write(Settings.class, "paused", on);
+    }
+
+    /** [feature] as if self-repair never stopped it. */
+    public static void unfail(int feature) {
+        ((boolean[]) read(Guard.class, "FAILED"))[feature] = false;
+        ((String[]) read(Guard.class, "ERROR"))[feature] = null;
+    }
+
     /** Ticks [check] or not, the others as they are. */
     public static void tick(int check, boolean on) {
         boolean[] values = ((boolean[]) read(Settings.class, "checked")).clone();
@@ -37,6 +49,13 @@ public final class Switches {
         String[] values = ((String[]) read(Settings.class, "chosen")).clone();
         values[choice] = value;
         write(Settings.class, "chosen", values);
+    }
+
+    /** Keeps [words] in [list], the others as they are; a new array, as saving a list from the settings makes. */
+    public static void list(int list, String... words) {
+        String[][] values = ((String[][]) read(Settings.class, "lists")).clone();
+        values[list] = words.clone();
+        write(Settings.class, "lists", values);
     }
 
     private static Object read(Class<?> owner, String name) {

@@ -7,7 +7,7 @@ import app.ayufa.patches.simeji.shared.returnVoidIfEnabled
 
 private const val APPSFLYER_STATISTIC_CLASS =
     "Ljp/baidu/simeji/ad/statistic/AppsflyerStatistic;"
-private const val NEW_STATISTIC_CLASS = "LW3/e;"
+private const val NEW_STATISTIC_CLASS = "Lw5/e;"
 
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(

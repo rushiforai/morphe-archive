@@ -747,7 +747,7 @@ class SharedPermissionsFixtureTest {
         val APP_COMMUNICATION_GUARDS = mapOf("589.0.0.103.55" to 48)
 
         /** Loads of an own authority per build, counted off the fixtures with a separate dex scan. */
-        val AUTHORITY_LOADS = mapOf("588.0.0.42.55" to 13, "589.0.0.103.55" to 13)
+        val AUTHORITY_LOADS = mapOf("589.0.0.103.55" to 13)
 
         /**
          * Own authority suffixes Facebook puts after BuildConstants' name, per build, from a dex probe
@@ -756,12 +756,6 @@ class SharedPermissionsFixtureTest {
          * the attribution id pattern.
          */
         val BUILT_AUTHORITIES = mapOf(
-            "588.0.0.42.55" to sortedSetOf(
-                ".liteprovider.FirstPartyUserValuesLiteProvider", ".provider.CacheProvider",
-                ".provider.ContactsConnectionsProvider", ".provider.DeferredDeeplinkProvider",
-                ".provider.FirstPartyUserValuesProvider", ".provider.ThreadsTixuDeferredDeeplinkProvider",
-                ".provider.UserValuesProvider", "content://%s.provider.AttributionIdProvider",
-            ),
             "589.0.0.103.55" to sortedSetOf(
                 ".liteprovider.FirstPartyUserValuesLiteProvider", ".provider.CacheProvider",
                 ".provider.ContactsConnectionsProvider", ".provider.DeferredDeeplinkProvider",
@@ -780,11 +774,6 @@ class SharedPermissionsFixtureTest {
          * BuildConstants.
          */
         val OTHER_PREFIX_AUTHORITIES = mapOf(
-            "588.0.0.42.55" to sortedSetOf(
-                ".contacts", ".experiments", ".hatch.chat.files", ".hatch.files", ".identity.feo2.api", ".messages",
-                ".provider.AccessLibraryContentProvider", ".provider.PhotosProvider", ".provider.PlatformProvider",
-                ".provider.phoneid", ".securefileprovider", ".tam-attachment", ".threads_properties",
-            ),
             "589.0.0.103.55" to sortedSetOf(
                 ".contacts", ".experiments", ".hatch.chat.files", ".hatch.files", ".identity.feo2.api", ".messages",
                 ".provider.AccessLibraryContentProvider", ".provider.PhotosProvider", ".provider.PlatformProvider",
@@ -805,8 +794,11 @@ class SharedPermissionsFixtureTest {
          * (`LX/0zCl;->A0G`, 2026-11-20).
          */
         val REMOTE_VIEWS_LOADS = mapOf(
-            "588.0.0.42.55" to mapOf("arm64-v8a" to 2, "armeabi-v7a" to 2, "arm64-v8a-minapi28-storeless" to 1),
-            "589.0.0.103.55" to mapOf("arm64-v8a" to 1),
+            "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to 1,
+                "armeabi-v7a" to 1,
+                "arm64-v8a-minapi28-storeless" to 1,
+            ),
         )
 
         /**
@@ -816,9 +808,11 @@ class SharedPermissionsFixtureTest {
          * (2026-11-20).
          */
         val REMOTE_VIEWS_HELPER_CALLERS = mapOf(
-            "588.0.0.42.55" to
-                mapOf("arm64-v8a" to 21, "armeabi-v7a" to 21, "arm64-v8a-minapi28-storeless" to 27),
-            "589.0.0.103.55" to mapOf("arm64-v8a" to 26),
+            "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to 26,
+                "armeabi-v7a" to 26,
+                "arm64-v8a-minapi28-storeless" to 19,
+            ),
         )
 
         val REMOTE_VIEWS = REMOTE_VIEWS_INIT.substringBefore("->")
@@ -831,19 +825,20 @@ class SharedPermissionsFixtureTest {
          * 588's Android 9 build outlines it too, into `LX/003P;->A00` (2026-11-20).
          */
         val LITERAL_LOADERS = mapOf(
-            "588.0.0.42.55" to mapOf(
+            "589.0.0.103.55" to mapOf(
                 "arm64-v8a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
                 "armeabi-v7a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
                 "arm64-v8a-minapi28-storeless" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
             ),
-            "589.0.0.103.55" to mapOf("arm64-v8a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1)),
         )
 
         /** Methods calling the format's helper, per build and fixture bundle (587, read 2026-11-13; 588 Android 9, 2026-11-20). */
         val FORMAT_HELPER_CALLERS = mapOf(
-            "588.0.0.42.55" to
-                mapOf("arm64-v8a" to 4, "armeabi-v7a" to 4, "arm64-v8a-minapi28-storeless" to 4),
-            "589.0.0.103.55" to mapOf("arm64-v8a" to 4),
+            "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to 4,
+                "armeabi-v7a" to 4,
+                "arm64-v8a-minapi28-storeless" to 4,
+            ),
         )
 
         /**
@@ -859,19 +854,22 @@ class SharedPermissionsFixtureTest {
          * (2026-11-20).
          */
         val OWN_PACKAGE_CALL_LOADS = mapOf(
-            "588.0.0.42.55" to mapOf("arm64-v8a" to 18, "armeabi-v7a" to 18, "arm64-v8a-minapi28-storeless" to 18),
-            "589.0.0.103.55" to mapOf("arm64-v8a" to 19),
+            "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to 19,
+                "armeabi-v7a" to 19,
+                "arm64-v8a-minapi28-storeless" to 18,
+            ),
         )
 
         /** Of those, the ones in Firebase's notification code. */
-        val FIREBASE_LOADS = mapOf("588.0.0.42.55" to 9, "589.0.0.103.55" to 9)
+        val FIREBASE_LOADS = mapOf("589.0.0.103.55" to 9)
 
         /**
          * getPackageName() overrides answering Facebook's package for the running app, per build: the
          * in-app browser's renderer connection (arm64 585 LX/0BpS, 2026-11-02). Meta's app table, the
          * other override loading it, answers from a switch and keeps it.
          */
-        val OWN_PACKAGE_NAME_ANSWERS = mapOf("588.0.0.42.55" to 1, "589.0.0.103.55" to 1)
+        val OWN_PACKAGE_NAME_ANSWERS = mapOf("589.0.0.103.55" to 1)
 
         /** The in-app browser's renderer service, named next to the package it runs in. */
         const val SANDBOXED_PROCESS_SERVICE = "com.facebook.browser.helium.content.SandboxedProcessService"
@@ -911,27 +909,22 @@ class SharedPermissionsFixtureTest {
          * Android 9 build does, like 585's (2026-11-10). 587's phone builds have the hint back, at
          * their own index per ABI, and name the other four apart per ABI (2026-11-13). 588's phone builds
          * keep the hint and the other four, the hint at one index on both ABIs (2026-11-18). 588's Android 9 build keeps all five under its own names
-         * and indexes (2026-11-20).
+         * and indexes (2026-11-20). 589's phone builds share one set of names and indexes across both
+         * ABIs, and its Android 9 build keeps all five under its own (2026-12-05).
          */
         val STOCK_OWNERS = mapOf(
-            "588.0.0.42.55" to mapOf(
-                "arm64-v8a" to listOf(
-                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@133:",
-                    "LX/0L2x;->A00@581:", "LX/0b7q;->A00@44:", "LX/0wRG;->A00@22:", "LX/0Uui;->openForumShareLink\$${FORUM_LINK}@58:",
-                ),
-                "armeabi-v7a" to listOf(
-                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@133:",
-                    "LX/0L2t;->A00@581:", "LX/0b7q;->A00@44:", "LX/0wRF;->A00@22:", "LX/0Uui;->openForumShareLink\$${FORUM_LINK}@58:",
-                ),
-                "arm64-v8a-minapi28-storeless" to listOf(
-                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@139:",
-                    "LX/0nU8;->A00@575:", "LX/0WRp;->A00@44:", "LX/0kDO;->A00@24:", "LX/0In5;->openForumShareLink\$${FORUM_LINK}@58:",
-                ),
-            ),
             "589.0.0.103.55" to mapOf(
                 "arm64-v8a" to listOf(
                     "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
-                    "LX/0QEq;->A00@567:", "LX/0QJm;->A00@42:", "LX/0xye;->A00@7:", "LX/0eew;->openForumShareLink\$${FORUM_LINK}@57:",
+                    "LX/0QBw;->A00@576:", "LX/0QHW;->A00@42:", "LX/0yCj;->A00@24:", "LX/0Nyc;->openForumShareLink\$${FORUM_LINK}@58:",
+                ),
+                "armeabi-v7a" to listOf(
+                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
+                    "LX/0QBw;->A00@576:", "LX/0QHW;->A00@42:", "LX/0yCj;->A00@24:", "LX/0Nyc;->openForumShareLink\$${FORUM_LINK}@58:",
+                ),
+                "arm64-v8a-minapi28-storeless" to listOf(
+                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@137:",
+                    "LX/0hF7;->A00@573:", "LX/0PaT;->A00@42:", "LX/0Q9H;->A00@26:", "LX/0kuY;->openForumShareLink\$${FORUM_LINK}@58:",
                 ),
             ),
         )
@@ -949,8 +942,11 @@ class SharedPermissionsFixtureTest {
          * hint out again (2026-11-13).
          */
         val SETS_REAL_FACEBOOK = mapOf(
-            "588.0.0.42.55" to mapOf("arm64-v8a" to 1, "armeabi-v7a" to 1, "arm64-v8a-minapi28-storeless" to 1),
-            "589.0.0.103.55" to mapOf("arm64-v8a" to 1),
+            "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to 1,
+                "armeabi-v7a" to 1,
+                "arm64-v8a-minapi28-storeless" to 1,
+            ),
         )
     }
 }

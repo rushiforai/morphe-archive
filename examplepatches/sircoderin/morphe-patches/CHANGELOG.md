@@ -1,3 +1,21 @@
+## [1.3.5](https://github.com/sircoderin/morphe-patches/compare/v1.3.4...v1.3.5) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **spotify:** restore Home scroll position on Spotify 9.2.8 ([ba08b4f](https://github.com/sircoderin/morphe-patches/commit/ba08b4fc95e68166a4e5e67a23e8521bf10fc287))
+
+## [1.3.5-dev.1](https://github.com/sircoderin/morphe-patches/compare/v1.3.4...v1.3.5-dev.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **spotify:** restore Home scroll position on Spotify 9.2.8 ([ba08b4f](https://github.com/sircoderin/morphe-patches/commit/ba08b4fc95e68166a4e5e67a23e8521bf10fc287))
+
+## [1.3.4](https://github.com/sircoderin/morphe-patches/compare/v1.3.3...v1.3.4) (2026-12-06)
+
+### 🚀 Updated App Support
+
+* **spotify:** support Spotify 9.2.8.2978 ([fef93dd](https://github.com/sircoderin/morphe-patches/commit/fef93ddb26ecaece34f47d77bb355f89c8dd8443))
+
 ## [1.3.3](https://github.com/sircoderin/morphe-patches/compare/v1.3.2...v1.3.3) (2026-12-02)
 
 ### 🚀 Updated App Support

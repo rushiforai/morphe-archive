@@ -2,7 +2,7 @@
  * Copyright 2026 PrathxmOp
  * https://github.com/PrathxmOp/Prathxm-Patches
  *
- * Ported into Noam's chess.com patches (GPL-3.0).
+ * Ported into hyzor's chess.com patches (GPL-3.0).
  */
 
 package dev.hyzor.patches.chesscom.misc.clone
@@ -13,7 +13,7 @@ import app.morphe.patcher.patch.patch
 import dev.hyzor.patches.chesscom.shared.Constants
 import org.w3c.dom.Element
 
-private const val SUFFIX = "noam"
+private const val SUFFIX = "hyzor"
 
 @Suppress("unused")
 val clonePatch = patch(

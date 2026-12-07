@@ -18,16 +18,20 @@ internal object BotGroupToStringFingerprint : Fingerprint(
     strings = listOf("BotGroup(uuid="),
 )
 
-/** toString() of the redesigned Home's toolbar state for a signed-in player. */
+/**
+ * toString() of the redesigned Home's toolbar state for a signed-in player. 4.10.33 renamed the
+ * diamond flag to the paywall icon (`shouldShowPaywallIcon`); the second string is the one that
+ * tells the logged-in variant from the guest one.
+ */
 internal object HomeToolbarStateToStringFingerprint : Fingerprint(
     name = "toString",
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
-    strings = listOf("LoggedIn(userAvatarUrl=", ", shouldShowDiamond="),
+    strings = listOf("LoggedIn(userAvatarUrl=", ", shouldShowPaywallIcon="),
 )
 
 /**
- * SessionStore.K(): the account's PremiumStatus tier, read from the session's premium_status
+ * SessionStore.F(): the account's PremiumStatus tier, read from the session's premium_status
  * field. Every tier check in the app (c() = "has any premium tier", x() = isAtLeastGold, and
  * any screen that reads the tier directly) goes through this one default method, which
  * SharedPreferencesSessionStore does not override.

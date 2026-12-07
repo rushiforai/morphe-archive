@@ -23,10 +23,11 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import patch  # noqa: E402
+import slot  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-# While a measurement holds the phone, run.py's phone gates leave it alone.
-PHONE_LOCK = ROOT / "build" / "gates" / "phone.lock"
+# While a measurement holds the phone (its slot, gates/slot.py), run.py's phone gates leave it alone.
+PHONE_LOCK = slot.path(slot.PHONE)
 TOOL_CLASSES = ROOT / "patches" / "build" / "classes" / "kotlin" / "tools"
 SDK = pathlib.Path(os.environ.get("ANDROID_HOME", pathlib.Path(os.environ["LOCALAPPDATA"]) / "Android" / "Sdk"))
 ADB = str(SDK / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb"))

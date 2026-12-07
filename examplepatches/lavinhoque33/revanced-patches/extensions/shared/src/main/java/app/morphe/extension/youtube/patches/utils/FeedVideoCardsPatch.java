@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-10-29
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -69,8 +70,10 @@ import kotlin.Unit;
 public final class FeedVideoCardsPatch {
 
     // The Watch later button of Feed video actions is hidden on cards whose video plays in the feed.
+    // Mark as watched finds the video that the menu button of a card belongs to.
     private static final boolean ENABLED = FeedViewCountPatch.ENABLED || FeedEngagementCountsPatch.ENABLED
-            || Settings.FEED_WATCH_LATER_BUTTON.get() || PostImageDownloadPatch.ENABLED;
+            || Settings.FEED_WATCH_LATER_BUTTON.get() || PostImageDownloadPatch.ENABLED
+            || Settings.MARK_AS_WATCHED_FLYOUT_BUTTON.get();
 
     /**
      * A card must be as wide as a card of a grid of up to three columns, such as the feed in landscape.

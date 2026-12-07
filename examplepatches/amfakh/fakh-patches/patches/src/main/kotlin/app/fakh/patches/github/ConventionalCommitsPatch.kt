@@ -10,9 +10,11 @@ import app.fakh.patches.shared.methodsWith
 import app.fakh.patches.shared.register
 import app.fakh.patches.github.shared.Constants.CONVENTIONAL_COMMITS
 import app.fakh.patches.github.shared.Constants.COMPATIBILITY_GITHUB
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
@@ -53,6 +55,59 @@ private const val MAP = "Ljava/util/Map;"
 
 private const val FROM_HTML = "Landroid/text/Html;->fromHtml($STRING" +
     "ILandroid/text/Html\$ImageGetter;Landroid/text/Html\$TagHandler;)Landroid/text/Spanned;"
+
+/**
+ * The app's ResourcesCompat.getFont. The app is obfuscated, so neither the class nor
+ * the method name is stable; match the 7-argument overload by signature, then take
+ * the 2-argument overload from the same class. Font patches hook this method.
+ */
+private object ResourcesCompatGetFontFingerprint : Fingerprint(
+    returnType = "Landroid/graphics/Typeface;",
+    custom = { method, _ ->
+        AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameters.size == 7 &&
+            method.parameters[0].type == "Landroid/content/Context;" &&
+            method.parameters[1].type == "I" &&
+            method.parameters[2].type == "Landroid/util/TypedValue;" &&
+            method.parameters[3].type == "I" &&
+            method.parameters[5].type == "Z" &&
+            method.parameters[6].type == "Z"
+    },
+)
+
+/**
+ * Points the extension's pill font at the app's ResourcesCompat.getFont, so font
+ * patches that hook that method also reach the pill image. R8 renames its class and
+ * method, so discover them from the 7-argument overload's signature instead of
+ * hardcoding the obfuscated names.
+ */
+private fun installAppTypefaceBridge() {
+    val base = ResourcesCompatGetFontFingerprint.method
+    val target = mutableClassDefBy(base.definingClass).methods.firstOrNull { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.returnType == "Landroid/graphics/Typeface;" &&
+            method.parameterTypes.map(CharSequence::toString) ==
+            listOf("Landroid/content/Context;", "I")
+    } ?: throw PatchException("Could not find ResourcesCompat.getFont.")
+
+    val bridge = mutableClassDefBy(CONVENTIONAL).methods.firstOrNull { method ->
+        method.name == "appTypeface" &&
+            method.parameterTypes.map(CharSequence::toString) ==
+            listOf("Landroid/content/Context;", "I")
+    } ?: throw PatchException("Could not find the app typeface bridge.")
+
+    val implementation = bridge.implementation
+        ?: throw PatchException("The app typeface bridge has no implementation.")
+    bridge.removeInstructions(0, implementation.instructions.size)
+    bridge.addInstructions(
+        0,
+        """
+            invoke-static {p0, p1}, ${target.definingClass}->${target.name}(Landroid/content/Context;I)Landroid/graphics/Typeface;
+            move-result-object v0
+            return-object v0
+        """.trimIndent(),
+    )
+}
 
 /** A place where a text view is given a title, right after reading it from its model. */
 private data class TitleView(val type: String, val signature: String, val index: Int, val text: Int)
@@ -620,6 +675,7 @@ val conventionalCommitsPatch = patch(
 
     execute {
         register(CONVENTIONAL_COMMITS)
+        installAppTypefaceBridge()
         val title = modelPrinting("EmojiInlineContent(annotatedText=")
         val commit = modelPrinting("SimpleCommit(id=").type
         val row = modelPrinting("ListItemCommit(messageHeadline=")

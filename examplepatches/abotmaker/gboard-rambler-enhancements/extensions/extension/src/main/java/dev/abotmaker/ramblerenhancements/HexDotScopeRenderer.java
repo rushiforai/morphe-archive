@@ -110,8 +110,10 @@ public final class HexDotScopeRenderer {
         }
 
         try {
+            float commitBloom = sim.getCommitBloom();
+            float commitLiftPx = sim.getCommitLiftDp() * density;
             float centerX = bounds.left + widthPx * 0.5f;
-            float centerY = bounds.top + heightPx * 0.5f;
+            float centerY = bounds.top + heightPx * 0.5f + commitLiftPx;
             float colHalf = (cols - 1.0f) * 0.5f;
             float rowHalf = (rows - 1.0f) * 0.5f;
 
@@ -127,7 +129,7 @@ public final class HexDotScopeRenderer {
                             leadingInsetDp,
                             trailingInsetDp,
                             isDark,
-                            sim.getGlow(),
+                            Math.min(1.0f, sim.getGlow() + 0.45f * commitBloom),
                             sim.getLive(),
                             sim.getCool(),
                             glowScale,
@@ -141,8 +143,9 @@ public final class HexDotScopeRenderer {
                             (frameBase[0] + frameCore[0]) * 0.5f,
                             (frameBase[1] + frameCore[1]) * 0.5f,
                             (frameBase[2] + frameCore[2]) * 0.5f);
-                    float outerStrength = (isDark ? 0.11f : 0.055f) * glowScale * effectiveOpacity;
-                    float innerStrength = (isDark ? 0.16f : 0.08f) * glowScale * effectiveOpacity;
+                    float glowBoost = 1.0f + 0.55f * commitBloom;
+                    float outerStrength = (isDark ? 0.11f : 0.055f) * glowScale * glowBoost * effectiveOpacity;
+                    float innerStrength = (isDark ? 0.16f : 0.08f) * glowScale * glowBoost * effectiveOpacity;
                     float outerGlowR = pitchPx * 2.15f;
                     float innerGlowR = pitchPx * 1.15f;
 
@@ -229,11 +232,16 @@ public final class HexDotScopeRenderer {
                     float sizeMix = HexDotScopeSimulation.smoothstep(0.03f, 0.20f, power);
                     float dotRadiusPx = (0.25f + 0.17f * (float) Math.pow(power, 0.6))
                             * (1.0f + (freshScale - 1.0f) * sizeMix)
+                            * (1.0f + 0.14f * commitBloom * power)
                             * pitchPx
                             * (iosHalo ? (1.0f + 0.35f * blur) : 1.0f);
 
-                    float coreMix = HexDotScopeSimulation.clamp(power * power * 1.1f, 0.0f, 0.9f)
-                            * (0.3f + 0.7f * fresh);
+                    float coreMix = HexDotScopeSimulation.clamp(
+                            HexDotScopeSimulation.clamp(power * power * 1.1f, 0.0f, 0.9f)
+                                    * (0.3f + 0.7f * fresh)
+                                    + 0.38f * commitBloom * power,
+                            0.0f,
+                            1.0f);
                     float r = frameBase[0] + (frameCore[0] - frameBase[0]) * coreMix;
                     float g = frameBase[1] + (frameCore[1] - frameBase[1]) * coreMix;
                     float b = frameBase[2] + (frameCore[2] - frameBase[2]) * coreMix;

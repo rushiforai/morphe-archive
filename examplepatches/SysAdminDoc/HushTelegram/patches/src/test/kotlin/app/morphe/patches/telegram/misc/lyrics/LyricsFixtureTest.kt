@@ -18,6 +18,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.voice.MEDIA_CONTROLLER
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origRef
 import app.morphe.util.names.tgMutableClassDefBy
@@ -51,7 +52,7 @@ class LyricsFixtureTest {
         val rows = FixtureDex.classesWhere(build, { true }) { m -> m.controlBody().any { it.controlRef() == MUSIC_AUTHOR } }
         val near = menus.flatMap { cls ->
             cls.fields.map { it.type } + cls.methods.flatMap { m -> m.controlBody().mapNotNull { it.call()?.definingClass } }
-        }.filter { it.startsWith("Lorg/telegram/ui/") }
+        }.filter { it.inTelegramPackage("Lorg/telegram/ui/") }
         menus + rows + FixtureDex.classes(build, near.toSet() + setOf(SAVE_MUSIC, MEDIA_CONTROLLER,
             "Lorg/telegram/messenger/MessageObject;", "Lorg/telegram/messenger/UserConfig;",
             "Lorg/telegram/tgnet/TLRPC\$Document;", "Lorg/telegram/tgnet/TLRPC\$InputDocument;",
@@ -67,12 +68,12 @@ class LyricsFixtureTest {
             val context = PatchContexts.of(hosts(build))
             val menu = context.resolveLyricsMenu()
             val dates = context.resolveSongDates(menu.player)
-            if (name.contains("-73469")) {
-                assertEquals("Lorg/telegram/ui/Components/i8;", menu.player)
-                assertEquals("Lorg/telegram/ui/Components/c7;", menu.method.definingClass)
-                assertEquals("Lorg/telegram/ui/Components/h70;", menu.item.definingClass)
+            if (name.contains("-74079")) {
+                assertEquals("Lb30;", menu.player)
+                assertEquals("Lq10;", menu.method.definingClass)
+                assertEquals("Laq5;", menu.item.definingClass)
                 assertEquals("l", menu.item.name)
-                assertEquals("Lorg/telegram/ui/Cells/w;", dates.rows.map { it.first.definingClass }.distinct().single())
+                assertEquals("Lc30;", dates.rows.map { it.first.definingClass }.distinct().single())
             }
             val menuBefore = ImmutableMethod.of(menu.method).code()
             val savingBefore = ImmutableMethod.of(dates.saving).code()

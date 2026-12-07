@@ -21,6 +21,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Debug
@@ -42,13 +43,18 @@ import android.widget.TextView
 import android.widget.Toast
 import com.facebook.react.bridge.Promise
 import org.json.JSONObject
+import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.lang.ref.WeakReference
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -210,7 +216,12 @@ object Diagnostics {
     private fun javaReport(thread: Thread, error: Throwable): String {
         var root = error
         var depth = 0
-        while (root.cause != null && root.cause !== root && depth < 20) { root = root.cause!!; depth++ }
+        while (depth < 20) {
+            val next = root.cause ?: break
+            if (next === root) break
+            root = next
+            depth++
+        }
         val where = if (root.stackTrace.size > 0) root.stackTrace[0].toString() else ""
         val out = java.lang.StringBuilder(64 * 1024)
         header(out, if (isJavaScript(error)) "JavaScript error" else "Java crash")
@@ -997,6 +1008,9 @@ object Diagnostics {
             "trim" -> Thread(object : Runnable { override fun run() {
                 try { promise.resolve(trimMemory(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             } }, "bettercord-trim").start()
+            "upload" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(uploadPublicImage(c, argument ?: "")) } catch (error: Throwable) { promise.reject("BETTERCORD_UPLOAD", error.message ?: error.toString()) }
+            } }, "bettercord-rpc-upload").start()
             "screenshare" -> {
                 try { promise.resolve(screenshareState(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             }
@@ -1215,5 +1229,135 @@ object Diagnostics {
         out.append("java.lang.IllegalStateException: This is a preview. Nothing crashed.\n  at app.bettercord.diag.Diagnostics.preview(Diagnostics.kt)\n")
         details(out)
         return out.toString()
+    }
+
+    private fun readImageBytes(c: Context, rawUri: String): ByteArray {
+        val trimmed = (rawUri as java.lang.String).trim()
+        if (trimmed.length == 0) throw IllegalArgumentException("Empty image URI")
+        var stream: InputStream? = null
+        try {
+            if ((trimmed as java.lang.String).startsWith("content://")) {
+                stream = c.contentResolver.openInputStream(Uri.parse(trimmed))
+            } else {
+                var path = trimmed
+                if ((path as java.lang.String).startsWith("file://")) path = path.substring(7)
+                else if ((path as java.lang.String).startsWith("file:/")) path = path.substring(5)
+                var file = File(path)
+                if (!file.isFile) {
+                    val decoded = try { URLDecoder.decode(path, "UTF-8") } catch (_: Throwable) { path }
+                    file = File(decoded)
+                }
+                stream = if (file.isFile) FileInputStream(file) else c.contentResolver.openInputStream(Uri.parse(trimmed))
+            }
+            if (stream == null) throw IllegalStateException("Cannot open selected image")
+            val cap = 15 * 1024 * 1024
+            val out = ByteArrayOutputStream(32 * 1024)
+            val buf = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val n = stream.read(buf)
+                if (n <= 0) break
+                total += n
+                if (total > cap) throw IllegalStateException("Image too large (max 15 MB)")
+                out.write(buf, 0, n)
+            }
+            if (total == 0) throw IllegalStateException("Selected image file is empty")
+            return out.toByteArray()
+        } finally {
+            try { stream?.close() } catch (_: Throwable) { }
+        }
+    }
+
+    private fun postMultipart(
+        endpoint: String,
+        extraKey: String?,
+        extraVal: String?,
+        fileField: String,
+        fileName: String,
+        mime: String,
+        bytes: ByteArray
+    ): String {
+        val boundary = "----BettercordRPC" + java.lang.Long.toHexString(System.currentTimeMillis())
+        val conn = URL(endpoint).openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.connectTimeout = 15000
+        conn.readTimeout = 30000
+        conn.doOutput = true
+        conn.useCaches = false
+        conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        conn.setRequestProperty("User-Agent", "Bettercord-Android/1.0")
+        conn.setRequestProperty("Accept", "*/*")
+        try {
+            val sb = java.lang.StringBuilder()
+            if (extraKey != null && extraVal != null) {
+                sb.append("--").append(boundary).append("\r\n")
+                sb.append("Content-Disposition: form-data; name=\"").append(extraKey).append("\"\r\n\r\n")
+                sb.append(extraVal).append("\r\n")
+            }
+            sb.append("--").append(boundary).append("\r\n")
+            sb.append("Content-Disposition: form-data; name=\"").append(fileField)
+                .append("\"; filename=\"").append(fileName).append("\"\r\n")
+            sb.append("Content-Type: ").append(mime).append("\r\n\r\n")
+            val headBytes = (sb.toString() as java.lang.String).getBytes(StandardCharsets.UTF_8)
+            val tailStr = "\r\n--" + boundary + "--\r\n"
+            val tailBytes = (tailStr as java.lang.String).getBytes(StandardCharsets.UTF_8)
+            val bodyLen = headBytes.size.toLong() + bytes.size.toLong() + tailBytes.size.toLong()
+            conn.setFixedLengthStreamingMode(bodyLen)
+            val out = BufferedOutputStream(conn.outputStream, 16384)
+            try {
+                out.write(headBytes)
+                out.write(bytes)
+                out.write(tailBytes)
+                out.flush()
+            } finally {
+                try { out.close() } catch (_: Throwable) { }
+            }
+            val code = conn.responseCode
+            val stream = if (code >= 400) conn.errorStream else conn.inputStream
+            val body = if (stream != null) try { readAll(stream, 64 * 1024) } finally { try { stream.close() } catch (_: Throwable) { } } else ""
+            if (code < 200 || code >= 300) throw IllegalStateException("HTTP $code")
+            return body
+        } finally {
+            try { conn.disconnect() } catch (_: Throwable) { }
+        }
+    }
+
+    private fun uploadPublicImage(c: Context, rawArg: String): String {
+        val req = JSONObject(rawArg)
+        val uri = req.optString("uri", "")
+        val rawName = req.optString("name", "image.png")
+        val safeName = (rawName as java.lang.String).replaceAll("[^A-Za-z0-9._-]", "_")
+        val mime = req.optString("mime", "image/png")
+        val bytes = readImageBytes(c, uri)
+        val errs = java.lang.StringBuilder()
+
+        // 1. Primary host: pomf2.lain.la (direct image/* CDN URLs, no Cloudflare 412 blocks)
+        try {
+            val rawJson = postMultipart("https://pomf2.lain.la/upload.php", null, null, "files[]", safeName, mime, bytes)
+            val obj = JSONObject(rawJson)
+            val arr = obj.optJSONArray("files")
+            val first = if (arr != null && arr.length() > 0) arr.optJSONObject(0) else null
+            val url = first?.optString("url", "") ?: ""
+            if ((url as java.lang.String).startsWith("https://")) {
+                return JSONObject().put("url", url).put("host", "pomf2.lain.la").toString()
+            }
+            errs.append("pomf2: invalid response")
+        } catch (t: Throwable) {
+            errs.append("pomf2: ").append(t.message ?: t.javaClass.simpleName)
+        }
+
+        // 2. Fallback host: catbox.moe (works in regions/networks where catbox allows direct uploads)
+        try {
+            val rawUrl = postMultipart("https://catbox.moe/user/api.php", "reqtype", "fileupload", "fileToUpload", safeName, mime, bytes)
+            val clean = (rawUrl as java.lang.String).trim()
+            if ((clean as java.lang.String).startsWith("https://")) {
+                return JSONObject().put("url", clean).put("host", "catbox.moe").toString()
+            }
+            errs.append("; catbox: invalid response")
+        } catch (t: Throwable) {
+            errs.append("; catbox: ").append(t.message ?: t.javaClass.simpleName)
+        }
+
+        throw IllegalStateException(errs.toString())
     }
 }

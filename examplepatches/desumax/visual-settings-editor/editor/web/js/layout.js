@@ -275,6 +275,52 @@ function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) 
 // lenses that bend only in motion run from Light glass up (a phone that quietly dropped a level keeps them)
 const LENS_MOTION = { band: 9, amount: 4.5 }; // the motion lens: a band of 9 px at the glass edge, words moved by at most 4.5 px (1.5 times the first, Max, Nov 30: "more intense"; twice melted the words)
 const LENS_WHEEL = { band: 9, amount: 8.5 }; // the wheel: the numbers pulled well into the pill's top and bottom edges (Max, Dec 2: "increase text warping": 3, then 4.5, 7, 10% more, 7.7, and 10% more, 8.5); it bends only while turning, so a resting number stays readable
+// ---- what the glass writes to the page is drawing, not content (liquid.js, lensCopyOf) ----
+// The glass writes to the page every frame of a press: its bubble inside the part, the lens copies right after it,
+// its classes, the look it takes off the part (lqUnpick) and the probes that read a plain look (also the glass wheel's and the unlock doors' lens copies, lensCopyOf). None of it changes
+// what the page shows as content, so code that watches the page for changes (list.js: titles fitted again, cards
+// counted as changed) must skip it, and code that reads a part's markup or siblings must read it without it. Max,
+// Dec 6: pressing the sub-options pill of Player controls background made the list fit its title again every frame
+// (the title's markup held the glass), and the pill's place depended on it being its line's last child (the lens copy
+// follows it): the pill jumped between three places under the finger and the tap was lost.
+const GLASS_LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"]; // (the look liquid.js takes off a part)
+const GLASS_NODES = ".lqbub, .lenscopy";
+const GLASS_CLASSES = new Set(["lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat", "lqcopy"]);
+const GLASS_ANY = GLASS_NODES + ", " + [...GLASS_CLASSES].map(c => "." + c).join(", ");
+const glassStyled = new WeakSet(); // parts whose inline style the glass writes (liquid.js lqUnpick, the settled look)
+const glassLookProp = k => GLASS_LOOK_PROPS.includes(k) || /^border-(top|right|bottom|left)-color$/.test(k);
+const glassNode = n => !!n && (n._lqProbe || (n.nodeType === 1 && n.matches(GLASS_NODES)));
+function glassStyleMap(css) { const d = document.createElement("i"); d.setAttribute("style", css || ""); const m = new Map();
+  for (let i = 0; i < d.style.length; i++) { const k = d.style[i]; m.set(k, d.style.getPropertyValue(k) + "!" + d.style.getPropertyPriority(k)); } return m; }
+// a mutation record of the glass alone (the record's target as it is now: a later change by other code is kept)
+function glassOwns(r) {
+  const t = r.target, el = t.nodeType === 1 ? t : t.parentElement;
+  if (el && el.closest(GLASS_NODES)) return true;
+  if (r.type === "childList") return [...r.addedNodes, ...r.removedNodes].every(glassNode);
+  if (r.type !== "attributes") return false;
+  if (r.attributeName === "class") {
+    const a = new Set((r.oldValue || "").split(/\s+/).filter(Boolean)), b = new Set(t.classList);
+    for (const c of a) if (!b.has(c) && !GLASS_CLASSES.has(c)) return false;
+    for (const c of b) if (!a.has(c) && !GLASS_CLASSES.has(c)) return false;
+    return true;
+  }
+  if (r.attributeName === "style" && glassStyled.has(t)) {
+    const a = glassStyleMap(r.oldValue), b = glassStyleMap(t.getAttribute("style"));
+    for (const k of new Set([...a.keys(), ...b.keys()])) if (a.get(k) !== b.get(k) && !glassLookProp(k)) return false;
+    return true;
+  }
+  return false;
+}
+// an element's markup as it is without the glass (the bubble, lens copies, the glass's classes and the look it took
+// off a part): the same during a press as before it
+function glassPlain(el) {
+  if (!el.querySelector(GLASS_ANY)) return el.innerHTML;
+  const c = el.cloneNode(true), src = [...el.querySelectorAll("*")], dst = [...c.querySelectorAll("*")];
+  src.forEach((o, i) => { const d = dst[i]; if (o._lqSaved != null) { if (o._lqSaved) d.setAttribute("style", o._lqSaved); else d.removeAttribute("style"); }
+    if (d.classList.length) { GLASS_CLASSES.forEach(k => d.classList.remove(k)); if (!d.classList.length) d.removeAttribute("class"); } });
+  c.querySelectorAll(GLASS_NODES).forEach(e => e.remove());
+  return c.innerHTML;
+}
 const motionLensOK = () => theme === "glass" && +($("phone").dataset.gt || 0) >= 1;
 // A text-only copy of a control laid exactly over it (its sibling, same classes, so every rule still matches), with
 // every fill, border and shadow cleared: only words and icons. The control's own words are hidden (.lensing) while
@@ -358,7 +404,7 @@ function liquidSoon() {
 // list and the tabs, the top bar, and dialogs, the menu and the snackbar opening. The live preview is left
 // out on purpose: its animations change the page many times a second and never hold glass.
 {
-  const mo = new MutationObserver(liquidSoon), A = ["aria-pressed", "aria-selected", "aria-checked", "data-at"];
+  const mo = new MutationObserver(l => { if (!l.every(glassOwns)) liquidSoon(); }), A = ["aria-pressed", "aria-selected", "aria-checked", "data-at"];
   ["list", "tabs", "pickGrid"].forEach(id => { const e = $(id); if (e) mo.observe(e, { childList: true, subtree: true, attributes: true, attributeFilter: A }); });
   const bar = document.querySelector(".appbar"); if (bar) mo.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: A });
   // again once it has faded in or out; only for a class that really changed (the top bar's code wrote the
@@ -567,8 +613,9 @@ window.addEventListener("resize", () => { if (window.innerWidth > 860) applyDevi
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { theme, setTheme, UI_DESIGNS, applyTheme, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, uiNo, uiPick,
-  glassLowEnd, layoutPos, lensMap, lensSplit, lensInstance, LENS_MOTION, LENS_WHEEL, motionLensOK, lensCopyOf,
-  liquidSync, liquidSoon, glassSample, applyAppColors, applyLayout, DEVICES, device_, setDevice_, applyDevice };
+  glassLowEnd, layoutPos, lensMap, lensSplit, lensInstance, LENS_MOTION, LENS_WHEEL, GLASS_LOOK_PROPS, glassStyled,
+  glassOwns, glassPlain, motionLensOK, lensCopyOf, liquidSync, liquidSoon, glassSample, applyAppColors, applyLayout,
+  DEVICES, device_, setDevice_, applyDevice };
 expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESIGNS, applyTheme: () => applyTheme,
   glassTier: () => glassTier, glassCap: () => glassCap, glassForced: () => glassForced,
   GLASS_CAP_KEY: () => GLASS_CAP_KEY, GLASS_WIN_KEY: () => GLASS_WIN_KEY, GLASS_UP_KEY: () => GLASS_UP_KEY,
@@ -582,19 +629,23 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   LENS_KEEP: () => LENS_KEEP, lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd,
   lensFilter: () => lensFilter, LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap,
   lensSplit: () => lensSplit, lensInstN: () => lensInstN, lensInstance: () => lensInstance,
-  LENS_MOTION: () => LENS_MOTION, LENS_WHEEL: () => LENS_WHEEL, motionLensOK: () => motionLensOK,
-  lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf, lensClear: () => lensClear,
-  liquidSync: () => liquidSync, liquidSoon: () => liquidSoon, GLASS_WINDOWS: () => GLASS_WINDOWS,
-  GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS, GLASS_CRAWL: () => GLASS_CRAWL,
-  GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN, GLASS_FLAG_OF: () => GLASS_FLAG_OF,
-  GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch, glassVisit: () => glassVisit,
-  glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample, glassJudge: () => glassJudge,
-  setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick,
-  ytDark: () => ytDark, setYtTheme: () => setYtTheme, ytThemeChanged: () => ytThemeChanged,
-  renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift, sink: () => sink, mixHex: () => mixHex,
-  GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS, youAccent: () => youAccent,
-  applyAppColors: () => applyAppColors, applyLayout: () => applyLayout, DEVICES: () => DEVICES, device_: () => device_,
-  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
+  LENS_MOTION: () => LENS_MOTION, LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS,
+  GLASS_NODES: () => GLASS_NODES, GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY,
+  glassStyled: () => glassStyled, glassLookProp: () => glassLookProp, glassNode: () => glassNode,
+  glassStyleMap: () => glassStyleMap, glassOwns: () => glassOwns, glassPlain: () => glassPlain,
+  motionLensOK: () => motionLensOK, lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf,
+  lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
+  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS,
+  GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN,
+  GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch,
+  glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample,
+  glassJudge: () => glassJudge, setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY,
+  ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
+  ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
+  sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
+  youAccent: () => youAccent, applyAppColors: () => applyAppColors, applyLayout: () => applyLayout,
+  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
+  applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),
@@ -603,7 +654,8 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   glassLowEnd: v => (glassLowEnd = v), glassSlowWarn: v => (glassSlowWarn = v), layoutPos: v => (layoutPos = v),
   glassArtPlace: v => (glassArtPlace = v), lensN: v => (lensN = v), lensR: v => (lensR = v), lensSd: v => (lensSd = v),
   lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v), lensSplit: v => (lensSplit = v),
-  lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v), lensCopyOf: v => (lensCopyOf = v),
+  lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v), glassStyleMap: v => (glassStyleMap = v),
+  glassOwns: v => (glassOwns = v), glassPlain: v => (glassPlain = v), lensCopyOf: v => (lensCopyOf = v),
   lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v), lensClear: v => (lensClear = v),
   liquidSync: v => (liquidSync = v), liquidSoon: v => (liquidSoon = v), glassWatch: v => (glassWatch = v),
   glassVisit: v => (glassVisit = v), glassBusyPhone: v => (glassBusyPhone = v), glassSample: v => (glassSample = v),

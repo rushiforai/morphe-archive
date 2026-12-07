@@ -1,135 +1,117 @@
 package io.github.bryceaspringfield.morphe.patches.reddit
 
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.getReference
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import io.github.bryceaspringfield.morphe.patches.reddit.Constants.COMPATIBILITY_REDDIT
-import org.w3c.dom.Node
 import java.util.logging.Logger
 
+private const val SUBREDDITS_CLASS = "Lio/github/bryceaspringfield/morphe/extension/reddit/Subreddits;"
+private const val RESOURCES = "Landroid/content/res/Resources;"
+private const val CONTEXT = "Landroid/content/Context;"
 private val subredditsLogger = Logger.getLogger("SaySubredditsPatch")
 
-/** The values folders renamed: English (the default) and every Spanish one. */
-private val RENAMED_FOLDERS = Regex("""res/values(-es(-r[A-Z]{2})?|-b\+es\+\d+)?/(strings|plurals|arrays)\.xml""")
-
-/** A Spanish feminine word before comunidad, and its masculine form before subreddit. */
-private val SPANISH_BEFORE = mapOf(
-    "la" to "el", "las" to "los", "una" to "un", "unas" to "unos", "varias" to "varios", "esta" to "este", "estas" to "estos",
-    "esa" to "ese", "esas" to "esos", "aquella" to "aquel", "otra" to "otro", "otras" to "otros",
-    "ninguna" to "ningún", "alguna" to "algún", "algunas" to "algunos", "nuestra" to "nuestro",
-    "nuestras" to "nuestros", "vuestra" to "vuestro", "nueva" to "nuevo", "nuevas" to "nuevos", "toda" to "todo",
-    "todas" to "todos", "misma" to "mismo", "mismas" to "mismos", "propia" to "propio", "propias" to "propios",
-    "primera" to "primer", "última" to "último", "cuya" to "cuyo", "dicha" to "dicho",
-    "tu" to "tu", "tus" to "tus", "su" to "su", "sus" to "sus", "mi" to "mi", "mis" to "mis",
+private val FRAMEWORK_CONTEXTS = setOf(
+    CONTEXT, "Landroid/content/ContextWrapper;", "Landroid/view/ContextThemeWrapper;", "Landroid/app/Activity;",
+    "Landroid/app/Application;", "Landroid/app/Service;", "Landroid/app/IntentService;",
 )
 
-/** Words after comunidad that agree with it, besides participles (-ada, -ida). */
-private val SPANISH_AFTER = mapOf(
-    "pública" to "público", "públicas" to "públicos", "nueva" to "nuevo", "nuevas" to "nuevos",
-    "propia" to "propio", "activa" to "activo", "activas" to "activos", "favorita" to "favorito",
-    "favoritas" to "favoritos", "seleccionada" to "seleccionado", "aptas" to "aptos", "apta" to "apto",
-    "nsfw" to "nsfw", "misma" to "mismo", "mismas" to "mismos", "oficial" to "oficial",
+private val RESOURCE_READERS = mapOf(
+    "getString(I)" to "Ljava/lang/String;",
+    "getString(I[Ljava/lang/Object;)" to "Ljava/lang/String;",
+    "getText(I)" to "Ljava/lang/CharSequence;",
+    "getQuantityString(II)" to "Ljava/lang/String;",
+    "getQuantityString(II[Ljava/lang/Object;)" to "Ljava/lang/String;",
+    "getQuantityText(II)" to "Ljava/lang/CharSequence;",
+    "getStringArray(I)" to "[Ljava/lang/String;",
 )
 
-/** Verbs between comunidad and a participle agreeing with it ("la comunidad está restringida"). */
-private val SPANISH_LINKS = setOf("está", "están", "es", "son", "fue", "fueron", "será", "estará", "ha", "han", "sido", "sea", "queda", "quedó", "parece", "no", "ya")
+private val CONTEXT_READERS = mapOf(
+    "getString(I)" to "Ljava/lang/String;",
+    "getString(I[Ljava/lang/Object;)" to "Ljava/lang/String;",
+    "getText(I)" to "Ljava/lang/CharSequence;",
+)
 
-/** Words ending in -ada or -ida which are nouns or pronouns, never a participle. */
-private val NOT_PARTICIPLES = setOf("nada", "cada", "vida", "salida", "medida", "partida", "llegada", "entrada", "comida", "ida", "nadie")
-
-private val SPANISH_NOUN = Regex("""\b([Cc]omunidad|COMUNIDAD)(es|ES)?\b""")
-private val ENGLISH_NOUN = Regex("""\b([Cc]ommunit|COMMUNIT)(y|ies|Y|IES)\b""")
-
-private fun sameCase(model: String, word: String) = when {
-    model.length > 1 && model == model.uppercase() -> word.uppercase()
-    model.firstOrNull()?.isUpperCase() == true -> word.replaceFirstChar { it.uppercase() }
-    else -> word
-}
-
-private fun english(text: String) = ENGLISH_NOUN.replace(text) { m ->
-    val plural = m.groupValues[2].lowercase() == "ies"
-    sameCase(m.value, if (plural) "subreddits" else "subreddit")
-}
-
-/** Renames comunidad to subreddit, with the words agreeing with it turned masculine. */
-internal fun spanishSubreddits(text: String): String {
-    if (!SPANISH_NOUN.containsMatchIn(text)) return text
-    val words = Regex("""[\p{L}]+|[^\p{L}]+""").findAll(text).map { it.value }.toMutableList()
-    for (i in words.indices) {
-        val noun = SPANISH_NOUN.matchEntire(words[i]) ?: continue
-        val plural = noun.groupValues[2].isNotEmpty()
-        words[i] = sameCase(words[i], if (plural) "subreddits" else "subreddit")
-        // The determiners before the noun, nearest first: "todas las", "esta nueva".
-        var j = i - 2
-        while (j >= 0 && words[j + 1].isBlank()) {
-            val masculine = SPANISH_BEFORE[words[j].lowercase()] ?: break
-            words[j] = sameCase(words[j], masculine)
-            j -= 2
-        }
-        // De el and a el contract to del and al.
-        val article = i - 2
-        if (article >= 2 && words[article].lowercase() == "el" && words[article - 1].isBlank()) {
-            val preposition = words[article - 2].lowercase()
-            if (preposition == "de" || preposition == "a") {
-                words[article - 2] = sameCase(words[article - 2], if (preposition == "de") "del" else "al")
-                words[article] = ""
-                words[article - 1] = ""
-            }
-        }
-        // The participles and adjectives after it, across linking verbs.
-        var k = i + 2
-        while (k < words.size && words[k - 1].isBlank()) {
-            val word = words[k].lowercase()
-            val masculine = SPANISH_AFTER[word] ?: when {
-                word in NOT_PARTICIPLES -> null
-                Regex("""\p{L}{2,}[ai]das?""").matches(word) ->
-                    if (word.endsWith("s")) word.dropLast(2) + "os" else word.dropLast(1) + "o"
-                else -> null
-            }
-            if (masculine != null) {
-                words[k] = sameCase(words[k], masculine)
-                k += 2
-            } else if (word in SPANISH_LINKS) {
-                k += 2
-            } else break
-        }
+private val saySubredditsFlagPatch = resourcePatch {
+    execute {
+        get("res/raw/morphe_say_subreddits.txt", copy = false).apply { parentFile.mkdirs() }.writeText("on\n")
     }
-    return words.joinToString("")
 }
 
 @Suppress("unused")
-val saySubredditsPatch = resourcePatch(
+val saySubredditsPatch = bytecodePatch(
     name = "Say subreddits",
-    description = "Renames communities to subreddits throughout Reddit's own text, in English and Spanish, " +
-            "and in the keyword filter's settings.",
-    default = false,
+    description = "Adds a switch, off until turned on in Settings > Morphe, which renames communities to subreddits " +
+            "throughout Reddit's own text, in English and Spanish, and in the keyword filter's settings. " +
+            "",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)
+    dependsOn(keywordFilterSettingsPatch, saySubredditsFlagPatch)
 
     execute {
-        var changed = 0
-        val paths = decode("res/values*/strings.xml", "res/values*/plurals.xml", "res/values*/arrays.xml")
-            .filter { RENAMED_FOLDERS.matches(it) }
-        paths.forEach { path ->
-            val spanish = "-es" in path || "+es+" in path
-            document(path).use { document ->
-                fun walk(node: Node) {
-                    if (node.nodeType == Node.TEXT_NODE) {
-                        val text = node.nodeValue ?: return
-                        val renamed = if (spanish) spanishSubreddits(text) else english(text)
-                        if (renamed != text) {
-                            node.nodeValue = renamed
-                            changed++
-                        }
-                        return
+        val superclasses = HashMap<String, String?>()
+        classDefForEach { superclasses[it.type] = it.superclass }
+        val contexts = HashSet(FRAMEWORK_CONTEXTS)
+        superclasses.keys.forEach { type ->
+            val seen = ArrayList<String>()
+            var current: String? = type
+            while (current != null && current !in contexts && current in superclasses) {
+                seen.add(current)
+                current = superclasses[current]
+            }
+            if (current in contexts) contexts.addAll(seen)
+        }
+
+        fun replacement(instruction: Instruction): ImmutableMethodReference? {
+            if (instruction.opcode != Opcode.INVOKE_VIRTUAL && instruction.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
+            val method = instruction.getReference<MethodReference>() ?: return null
+            val receiver = when (method.definingClass) {
+                RESOURCES -> RESOURCES
+                in contexts -> CONTEXT
+                else -> return null
+            }
+            val key = method.name + "(" + method.parameterTypes.joinToString("") + ")"
+            val returns = (if (receiver == RESOURCES) RESOURCE_READERS else CONTEXT_READERS)[key] ?: return null
+            if (method.returnType != returns) return null
+            return ImmutableMethodReference(SUBREDDITS_CLASS, method.name, listOf(receiver) + method.parameterTypes.map { it.toString() }, returns)
+        }
+
+        val found = mutableListOf<ClassDef>()
+        classDefForEach { classDef ->
+            if (classDef.type.startsWith("Lio/github/bryceaspringfield/")) return@classDefForEach
+            if (classDef.methods.any { m -> m.implementation?.instructions?.any { replacement(it) != null } == true }) found.add(classDef)
+        }
+        var replaced = 0
+        found.forEach { classDef ->
+            mutableClassDefBy(classDef).methods.forEach { method ->
+                if (method.implementation == null) return@forEach
+                method.instructions.toList().forEachIndexed { index, instruction ->
+                    val target = replacement(instruction) ?: return@forEachIndexed
+                    if (instruction is RegisterRangeInstruction) {
+                        method.replaceInstruction(index, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE,
+                            instruction.startRegister, instruction.registerCount, target))
+                    } else {
+                        val call = instruction as FiveRegisterInstruction
+                        method.replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, call.registerCount,
+                            call.registerC, call.registerD, call.registerE, call.registerF, call.registerG, target))
                     }
-                    val children = node.childNodes
-                    for (i in 0 until children.length) walk(children.item(i))
+                    replaced++
                 }
-                walk(document.documentElement)
             }
         }
-        // A flag the extension reads to rename its own settings text too. A new values entry gets no resource ID
-        // from the patcher, while a new raw file does.
-        get("res/raw/morphe_say_subreddits.txt", copy = false).apply { parentFile.mkdirs() }.writeText("on\n")
-        subredditsLogger.info("Say subreddits: renamed $changed texts in ${paths.size} files")
+        if (replaced == 0) subredditsLogger.warning("Could not find Reddit's string reads; Say subreddits renames only the filter's text")
+        else subredditsLogger.info("Say subreddits: routed $replaced string reads in ${found.size} classes")
     }
 }

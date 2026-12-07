@@ -31,6 +31,7 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.branchTarget
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -68,6 +69,8 @@ private const val CONFIG_GET = "Lorg/telegram/messenger/AppGlobalConfig\$ConfigB
 // 13.2 inlines get(): the flag's handler, cast to its Internal, and that handler's value.
 private const val CONFIG_BOOLEAN_INTERNAL = "Lorg/telegram/messenger/AppGlobalConfig\$ConfigBoolean\$Internal;"
 private const val CONFIG_BOOLEAN_VALUE = "$CONFIG_BOOLEAN_INTERNAL->value:Z"
+// 13.4 keeps the value on ConfigBoolean itself, and get() inlines to a read of it.
+private const val CONFIG_BOOLEAN_OWN_VALUE = "Lorg/telegram/messenger/AppGlobalConfig\$ConfigBoolean;->value:Z"
 private const val WALLET_ROW = 25
 // The chat list's menu, found by the entries Telegram adds before Wallet with the same add.
 internal val MENU_NEIGHBORS = listOf("NewGroup", "SavedMessages").map { "Lorg/telegram/messenger/R\$string;->$it:I" }
@@ -244,9 +247,10 @@ internal fun BytecodePatchContext.resolveCommerceHooks(): CommercePlan {
     val hooks = mutableMapOf<CommerceTarget, List<CommerceEdit>>()
     val titles = titleCall()
 
-    val settings =methods(Mention.anyReference(SETTINGS_SALES)).filter { method ->
-        method.origReturnType == "V" && AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.parameterTypes.map { it.toString() } == listOf(method.definingClass, ARRAY_LIST) &&
+    // Since 13.4 the Settings screen fills its row list in a method of its own, no longer a static one handed the screen.
+    val settings = methods(Mention.anyReference(SETTINGS_SALES)).filter { method ->
+        method.origReturnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameterTypes.map { it.toString() } == listOf(ARRAY_LIST) &&
             SETTINGS_SALES.any { resource -> method.instructions().any { it.reference() == resource } }
     }.unique("Settings sales row builder")
     if (settings != null) {
@@ -304,9 +308,9 @@ internal fun BytecodePatchContext.resolveCommerceHooks(): CommercePlan {
     }
 
     // Telegram 13.0's attach menu: the button binder is the one bound by position that labels a
-    // button Wallet.
+    // button Wallet. 13.4's button grid also labels Wallet in its onMeasure(II), which binds no holder.
     val binder = methods(Mention.reference(WALLET_LABEL)).filter { method -> method.origReturnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-        method.parameterTypes.size == 2 && method.parameterTypes[1].toString() == "I" &&
+        method.parameterTypes.size == 2 && method.parameterTypes[0].toString().startsWith("L") && method.parameterTypes[1].toString() == "I" &&
         method.instructions().any { it.reference() == WALLET_LABEL }
     }.unique("attach menu button binder")
     if (binder != null) hooks[CommerceTarget.ATTACH_WALLET] = attachWalletEdits(mutable(binder), ::methods, ::mutable)
@@ -319,8 +323,8 @@ internal fun BytecodePatchContext.resolveCommerceHooks(): CommercePlan {
     }.unique("chat list menu with Wallet")
     if (menu != null) hooks[CommerceTarget.MENU_WALLET] = listOf(menuWalletEdit(mutable(menu), titles))
 
-    // Send Gram, found by the kept types around it: the profile's menu builder, the static popup a
-    // TON address link's style opens, and the message menu builder that fills three lists.
+    // Send Gram, found by the kept types around it: the profile's menu builder, the chat's popup a
+    // TON address link's style opens (static before 13.4), and the message menu builder that fills three lists.
     val sendGram = methods(Mention.reference(SEND_GRAM)).filter { method -> method.instructions().any { it.reference() == SEND_GRAM } }
     val profileGram = sendGram.filter { it.origDefiningClass == PROFILE_ACTIVITY && it.hasShape(listOf("Z"), "V") }
         .unique("profile menu with Send Gram")
@@ -330,7 +334,7 @@ internal fun BytecodePatchContext.resolveCommerceHooks(): CommercePlan {
             method.instructions().let { body -> PROFILE_GIFT_ITEMS.all { label -> body.any { it.reference() == label } } }
     }.unique("profile menu with Send a Gift")
     if (giftMenu != null) hooks[CommerceTarget.PROFILE_GIFT_MENU] = profileGiftMenuEdits(mutable(giftMenu))
-    val addressGram = sendGram.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.lastOrNull()?.toString() == LINK_STYLE }
+    val addressGram = sendGram.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.lastOrNull()?.toString() == LINK_STYLE }
         .unique("TON address popup with Send Gram")
     if (addressGram != null) {
         // The popup's own items stay: Copy address is the one every TON address gets.
@@ -430,19 +434,36 @@ private fun attachWalletEdits(binder: MutableMethod, methods: (Mention) -> List<
     val position = binder.parameterRegisterNumber(1)
     val field = read?.reference()
     val number = read?.namedRegisters()?.firstOrNull()
+    val compared = bound[label - 1].takeIf { it.opcode == Opcode.IF_NE }?.namedRegisters()
+    val held = compared?.singleOrNull { it != number }
+    // 13.4's R8 copies the position into a low register on entry, and the label compares that copy.
+    val copy = held?.takeIf { it != position }?.let { register ->
+        ControlFlow.of(binder).writesReaching(label - 1, register).singleOrNull()?.takeIf { at ->
+            at >= 0 && bound[at].opcode in MOVES && bound[at].namedRegisters() == listOf(register, position)
+        }
+    }
     shape(read?.opcode == Opcode.IGET && field != null && field.startsWith("${binder.definingClass}->") && field.endsWith(":I") &&
-        bound[label - 1].opcode == Opcode.IF_NE && number != null && number != position &&
-        bound[label - 1].namedRegisters().sorted() == listOf(position, number).sorted(),
+        number != null && number != position && compared != null && compared.size == 2 && number in compared && held != null &&
+        (held == position || copy != null),
         "attach menu no longer labels Wallet by its own button number")
     try {
-        binder.requireParameterIntact(PATCH, 1, listOf(label - 1))
+        binder.requireParameterIntact(PATCH, 1, listOf(copy ?: (label - 1)))
     } catch (overwritten: PatchException) {
         shape(false, "attach menu button position is overwritten before Wallet's label")
     }
-    // Only a class that mentions the field can read or write it.
+    // Only a class that mentions the field can read or write it. Every read must be one that labels a
+    // button Wallet when the number matches (13.4's grid measures the labels the same way), so an
+    // unnumbered Wallet just never matches.
     val touching = methods(Mention.reference(field!!))
-    shape(touching.sumOf { method -> method.instructions().count { it.opcode == Opcode.IGET && it.reference() == field } } == 1,
-        "attach menu Wallet number is read outside its binder")
+    val labelsOnly = touching.all { method ->
+        val code = method.instructions()
+        code.indices.filter { code[it].opcode == Opcode.IGET && code[it].reference() == field }.all { at ->
+            val read = code[at].namedRegisters().first()
+            code.getOrNull(at + 1)?.opcode == Opcode.IF_NE && read in code[at + 1].namedRegisters() &&
+                code.getOrNull(at + 2)?.reference() == WALLET_LABEL
+        }
+    }
+    shape(labelsOnly, "attach menu Wallet number is read outside its binder")
     val writers = touching.filter { method -> method.instructions().any { it.opcode == Opcode.IPUT && it.reference() == field } }
     shape(writers.size == 1 && writers.single().origDefiningClass == binder.origDefiningClass &&
         writers.single().hasShape(emptyList(), "V"), "attach menu Wallet number has no single numbering pass")
@@ -505,10 +526,12 @@ private fun menuWalletEdit(method: MutableMethod, titles: TitleCall): CommerceEd
     val entry = gate + 1..add
     val exit = add + 1
     // One straight run from the branch to the add, and the instruction after it is where the menu
-    // also arrives without Wallet, so the jump takes a path Telegram already takes.
+    // also arrives without Wallet, so the jump takes a path Telegram already takes. Plus Messenger
+    // 13.4.3 ends the entry with a goto to that meeting point instead.
+    val meet = if (body[exit].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) flow.normal[exit].single() else exit
     shape(entry.all { flow.normal[it] == listOf(it + 1) && flow.exceptional[it].isEmpty() } &&
         body.indices.none { at -> at != gate && at !in entry && flow.normal[at].any { it in entry } } &&
-        exit < skip && body.indices.any { at -> at !in gate..add && exit in flow.normal[at] },
+        exit < skip && body.indices.any { at -> at !in gate..add && at != exit && meet in flow.normal[at] },
         "chat list menu Wallet entry has another way in or out")
     shape(available <= 255, "chat list menu Wallet answer is out of a branch's reach")
     return CommerceEdit(method, gate + 1,
@@ -551,7 +574,8 @@ private fun mergedConfigGet(getter: MethodReference, flagType: String): Boolean 
 /**
  * The if-eqz that decides on the walletAvailable value read at [read], with nothing else in
  * between: through ConfigBoolean.get() (13.2's merged one included) and its result, or, where 13.2
- * inlines get(), through the flag's handler cast to its Internal and that handler's value. Plus
+ * inlines get(), through the flag's handler cast to its Internal and that handler's value (13.4 keeps
+ * the value on the flag itself, so its inlined get() reads that field alone). Plus
  * Messenger loads the next entry's number into another register between the value and its branch,
  * and that constant may sit there too. Null for any other shape.
  */
@@ -565,6 +589,12 @@ internal fun walletGate(body: List<Instruction>, read: Int): Int? {
         body.getOrNull(read + 2)?.opcode == Opcode.MOVE_RESULT &&
         body.getOrNull(called)?.opcode == Opcode.IF_EQZ && body[called].namedRegisters() == body[read + 2].namedRegisters()
     ) return called
+    val own = body.getOrNull(read + 1)
+    if (own?.opcode == Opcode.IGET_BOOLEAN && own.reference() == CONFIG_BOOLEAN_OWN_VALUE && own.namedRegisters().getOrNull(1) == flag) {
+        val held = own.namedRegisters().first()
+        val branch = read + 2 + (if (body.getOrNull(read + 2)?.let { it.opcode in GATE_CONSTANTS && it.namedRegisters().single() != held } == true) 1 else 0)
+        return branch.takeIf { body.getOrNull(it)?.opcode == Opcode.IF_EQZ && body[it].namedRegisters() == listOf(held) }
+    }
     val handler = body.getOrNull(read + 1)
     val cast = body.getOrNull(read + 2)
     val value = body.getOrNull(read + 3)
@@ -621,7 +651,7 @@ private fun settingsEdits(method: MutableMethod, titles: TitleCall): List<Commer
         "Settings sales rows do not share one factory and destination")
     val rows = destinations.single()
     val alias = body.indices.filter { body[it].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
-        body[it].namedRegisters() == listOf(rows, method.parameterRegisterNumber(1)) }.unique("Settings destination parameter alias")
+        body[it].namedRegisters() == listOf(rows, method.parameterRegisterNumber(0)) }.unique("Settings destination parameter alias")
     shape(alias != null && body.indices.none { it != alias && body[it].writes(rows) }, "Settings destination is overwritten")
     return edits + walletEdits(method, factories.single(), rows)
 }
@@ -769,7 +799,9 @@ private fun profileEdits(method: MutableMethod, gifts: Int, hasTab: String, clea
     val cached = body.indices.filter { index -> body[index].reference() == hasTab &&
         body[index].namedRegisters().size == 2 && constantBefore(body, index, body[index].namedRegisters()[1]) == gifts
     }.unique("cached Gifts presence comparison") ?: throw PatchException("$PATCH: no cached Gifts presence comparison (before editing)")
-    shape(body.getOrNull(cached + 1)?.opcode == Opcode.MOVE_RESULT && body.getOrNull(cached + 2)?.opcode == Opcode.IF_EQ,
+    // Since 13.4 a mismatch jumps to the rebuild count (if-ne), and a match goes on to check the
+    // emoji hash, which a hidden tab skips since it reads the same visibility.
+    shape(body.getOrNull(cached + 1)?.opcode == Opcode.MOVE_RESULT && body.getOrNull(cached + 2)?.opcode == Opcode.IF_NE,
         "cached Gifts presence no longer compares its stock visibility")
     val exists = body[cached + 1].namedRegisters().single()
     val operands = body[cached + 2].namedRegisters()

@@ -300,19 +300,29 @@ private fun barHook(method: MutableMethod): StoryHook {
         return registers.firstOrNull() == self && (instructions[at].opcode !in MOVES || registers[1] !in listOf(self, visible)) &&
             loadsLiteral(instructions, predecessors, at, value)
     }
-    shape(merge.size == 7 && stores[1] == first + 8 &&
-        merge[0].opcode == Opcode.IGET_BOOLEAN && merge[0].field() == instructions[stores[1]].field() &&
+    val readsStored = merge.size >= 6 && merge[0].opcode == Opcode.IGET_BOOLEAN && merge[0].field() == instructions[stores[1]].field() &&
         merge[0].namedRegisters()[0] !in listOf(self, visible) &&
-        merge[1].opcode == Opcode.IF_NEZ && merge[1].namedRegisters() == listOf(self) &&
-        flow.normal[first + 2].toSet() == setOf(first + 3, first + 7) &&
-        merge[2].opcode == Opcode.IF_EQZ && merge[2].namedRegisters() == listOf(visible) &&
-        flow.normal[first + 3].toSet() == setOf(first + 4, first + 5) &&
-        merge[3].opcode in GOTOS && flow.normal[first + 4] == listOf(first + 7) &&
-        setsSelfTo(first + 5, 0) &&
-        merge[5].opcode in GOTOS && flow.normal[first + 6] == listOf(stores[1]) &&
-        setsSelfTo(first + 7, 1) &&
-        instructions[stores[1]].namedRegisters()[0] == self,
-        "cached story bar no longer derives its combined visibility from the guarded values")
+        merge[1].opcode == Opcode.IF_NEZ && merge[1].namedRegisters() == listOf(self) && instructions[stores[1]].namedRegisters()[0] == self
+    // 13.3: if-eqz on the peer value past a goto to the 1; 13.4's R8 tests it with if-nez straight to the 1.
+    val merged = readsStored && when (merge.size) {
+        7 -> stores[1] == first + 8 &&
+            flow.normal[first + 2].toSet() == setOf(first + 3, first + 7) &&
+            merge[2].opcode == Opcode.IF_EQZ && merge[2].namedRegisters() == listOf(visible) &&
+            flow.normal[first + 3].toSet() == setOf(first + 4, first + 5) &&
+            merge[3].opcode in GOTOS && flow.normal[first + 4] == listOf(first + 7) &&
+            setsSelfTo(first + 5, 0) &&
+            merge[5].opcode in GOTOS && flow.normal[first + 6] == listOf(stores[1]) &&
+            setsSelfTo(first + 7, 1)
+        6 -> stores[1] == first + 7 &&
+            flow.normal[first + 2].toSet() == setOf(first + 3, first + 6) &&
+            merge[2].opcode == Opcode.IF_NEZ && merge[2].namedRegisters() == listOf(visible) &&
+            flow.normal[first + 3].toSet() == setOf(first + 4, first + 6) &&
+            setsSelfTo(first + 4, 0) &&
+            merge[4].opcode in GOTOS && flow.normal[first + 5] == listOf(stores[1]) &&
+            setsSelfTo(first + 6, 1)
+        else -> false
+    }
+    shape(merged, "cached story bar no longer derives its combined visibility from the guarded values")
 
     val unguarded = mutableSetOf<Int>()
     val pending = ArrayDeque<Int>()

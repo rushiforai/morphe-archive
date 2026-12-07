@@ -92,6 +92,7 @@ public class PatchFamilyTest {
         Settings.SPECIAL_CONTACTS.resetToDefault();
         Settings.LOCAL_NAMES.resetToDefault();
         Settings.COPY_PROFILE_NAME.resetToDefault();
+        Settings.ADMIN_LIST.resetToDefault();
         Settings.DISABLE_DOUBLE_TAP_REACTIONS.resetToDefault();
         Settings.HIDE_REACTION_ROWS.resetToDefault();
         Settings.HIDE_REACTION_PICKER.resetToDefault();
@@ -146,6 +147,8 @@ public class PatchFamilyTest {
         Settings.STICKER_PANEL_SIZE.resetToDefault();
         Settings.IGNORE_MUTED_MENTIONS.resetToDefault();
         Settings.HIDE_BLOCKED_IN_GROUPS.resetToDefault();
+        Settings.IGNORE_LIST.resetToDefault();
+        Settings.IGNORED_USERS.resetToDefault();
         Settings.HIDE_BY_KEYWORD.resetToDefault();
         Settings.HIDE_FEATURES_AND_INVITE.resetToDefault();
         Settings.MESSAGE_MENU_REPEAT.resetToDefault();
@@ -217,6 +220,9 @@ public class PatchFamilyTest {
         Settings.MESSAGE_MENU_BOOKMARKS.resetToDefault();
         Settings.MESSAGE_MENU_EDIT_COPY.resetToDefault();
         Settings.LINK_PREVIEW_PHOTO.resetToDefault();
+        Settings.VIEW_JSON.resetToDefault();
+        Settings.HIDE_PICKED.resetToDefault();
+        Settings.PICKED_FILTERS.resetToDefault();
         Settings.SELECT_BETWEEN.resetToDefault();
         Settings.SELECTION_SCREENSHOT.resetToDefault();
         Settings.SELECT_ALL.resetToDefault();
@@ -509,7 +515,7 @@ public class PatchFamilyTest {
         PatchFamily family = PatchFamily.MESSAGE_MENU_REPEAT;
         assertEquals("Add Repeat to the message menu", family.patchName);
         assertEquals(Arrays.asList(Settings.MESSAGE_MENU_REPEAT, Settings.MESSAGE_MENU_COPY_PHOTO, Settings.MESSAGE_MENU_DETAILS,
-                Settings.MESSAGE_MENU_QUICK_FORWARD, Settings.MESSAGE_MENU_COPY_PROTECTED, Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.MESSAGE_MENU_FORWARD_COPY, Settings.MESSAGE_MENU_FAST_FORWARD, Settings.MESSAGE_MENU_FORWARD_SAVED, Settings.MESSAGE_MENU_SAVE_COVER, Settings.MESSAGE_MENU_SAVE_ART, Settings.MESSAGE_MENU_CLEAR_CACHE, Settings.MESSAGE_MENU_HIDE, Settings.MESSAGE_MENU_PLAIN_FORWARD, Settings.MESSAGE_MENU_DELETE_FOR_THEM, Settings.MESSAGE_MENU_BOOKMARKS, Settings.MESSAGE_MENU_EDIT_COPY, Settings.ALLOW_SCREENSHOTS, Settings.SECRET_CHAT_SCREENSHOTS, Settings.TIMED_MEDIA_SCREENSHOTS, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECT_ALL, Settings.SELECTION_HIDE, Settings.ALSO_DELETE_CHECKED, Settings.LINK_PREVIEW_PHOTO), family.switches);
+                Settings.MESSAGE_MENU_QUICK_FORWARD, Settings.MESSAGE_MENU_COPY_PROTECTED, Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.MESSAGE_MENU_FORWARD_COPY, Settings.MESSAGE_MENU_FAST_FORWARD, Settings.MESSAGE_MENU_FORWARD_SAVED, Settings.MESSAGE_MENU_SAVE_COVER, Settings.MESSAGE_MENU_SAVE_ART, Settings.MESSAGE_MENU_CLEAR_CACHE, Settings.MESSAGE_MENU_HIDE, Settings.MESSAGE_MENU_PLAIN_FORWARD, Settings.MESSAGE_MENU_DELETE_FOR_THEM, Settings.MESSAGE_MENU_BOOKMARKS, Settings.MESSAGE_MENU_EDIT_COPY, Settings.ALLOW_SCREENSHOTS, Settings.SECRET_CHAT_SCREENSHOTS, Settings.TIMED_MEDIA_SCREENSHOTS, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECT_ALL, Settings.SELECTION_HIDE, Settings.ALSO_DELETE_CHECKED, Settings.LINK_PREVIEW_PHOTO, Settings.VIEW_JSON, Settings.HIDE_PICKED), family.switches);
         for (BooleanSetting setting : family.switches) {
             assertFalse(setting.key, setting.defaultValue);
             assertFalse(setting.key, setting.rebootApp);
@@ -518,13 +524,14 @@ public class PatchFamilyTest {
                 PatchFamily.Capability.SCREENSHOTS, PatchFamily.Capability.TIMED_SCREENSHOTS, PatchFamily.Capability.SELECT_BETWEEN, PatchFamily.Capability.SELECTION_SCREENSHOT, PatchFamily.Capability.SELECT_ALL,
                 PatchFamily.Capability.SHARED_MEDIA_SELECT_ALL,
                 PatchFamily.Capability.HIDE_FOR_ME, PatchFamily.Capability.SELECTION_HIDE, PatchFamily.Capability.ALSO_DELETE_CHECKED, PatchFamily.Capability.BOOKMARKS,
-                PatchFamily.Capability.PHOTO_EDIT, PatchFamily.Capability.LINK_PREVIEW_PHOTO),
+                PatchFamily.Capability.PHOTO_EDIT, PatchFamily.Capability.LINK_PREVIEW_PHOTO, PatchFamily.Capability.VIEW_JSON),
                 family.expectedCapabilities());
         assertEquals("timedScreenshots", PatchFamily.Capability.TIMED_SCREENSHOTS.statusMethod);
         assertEquals("hideForMe", PatchFamily.Capability.HIDE_FOR_ME.statusMethod);
         assertEquals("bookmarks", PatchFamily.Capability.BOOKMARKS.statusMethod);
         assertEquals("photoEdit", PatchFamily.Capability.PHOTO_EDIT.statusMethod);
         assertEquals("linkPreviewPhoto", PatchFamily.Capability.LINK_PREVIEW_PHOTO.statusMethod);
+        assertEquals("viewJson", PatchFamily.Capability.VIEW_JSON.statusMethod);
         assertEquals("alsoDeleteChecked", PatchFamily.Capability.ALSO_DELETE_CHECKED.statusMethod);
         assertOnItsPage(family);
     }
@@ -544,7 +551,9 @@ public class PatchFamilyTest {
     public void hideBlockedInGroupsHasItsOwnOffByDefaultSwitchThatAppliesAtOnce() {
         PatchFamily family = PatchFamily.HIDE_BLOCKED_IN_GROUPS;
         assertEquals("Hide blocked users in groups", family.patchName);
-        assertEquals(Collections.singletonList(Settings.HIDE_BLOCKED_IN_GROUPS), family.switches);
+        assertEquals(Arrays.asList(Settings.HIDE_BLOCKED_IN_GROUPS, Settings.IGNORE_LIST), family.switches);
+        assertFalse(Settings.IGNORE_LIST.defaultValue);
+        assertFalse(Settings.IGNORE_LIST.rebootApp);
         assertFalse(Settings.HIDE_BLOCKED_IN_GROUPS.defaultValue);
         assertFalse(Settings.HIDE_BLOCKED_IN_GROUPS.rebootApp);
         assertTrue(family.expectedCapabilities().isEmpty());
@@ -1335,14 +1344,14 @@ public class PatchFamilyTest {
         expected.put(PatchFamily.NORMAL_PASTE, EnumSet.of(PatchFamily.Capability.COMPOSE_PLAIN_PASTE, PatchFamily.Capability.CAPTION_PLAIN_PASTE, PatchFamily.Capability.MENTION_BY_ID));
         expected.put(PatchFamily.SHOW_LOCAL_IDS, EnumSet.of(PatchFamily.Capability.PROFILE_LOCAL_IDS, PatchFamily.Capability.SPECIAL_CONTACTS,
                 PatchFamily.Capability.REGISTRATION_DATE, PatchFamily.Capability.MEMBER_JOIN_DATES, PatchFamily.Capability.FORWARD_DATES,
-                PatchFamily.Capability.LOCAL_NAMES, PatchFamily.Capability.PROFILE_NAME_PRESS));
+                PatchFamily.Capability.LOCAL_NAMES, PatchFamily.Capability.PROFILE_NAME_PRESS, PatchFamily.Capability.ADMIN_LIST));
         expected.put(PatchFamily.DISABLE_DOUBLE_TAP_REACTIONS, EnumSet.of(PatchFamily.Capability.CHAT_DOUBLE_TAP_REACTION, PatchFamily.Capability.PREVIEW_DOUBLE_TAP_REACTION, PatchFamily.Capability.REACTION_ROWS, PatchFamily.Capability.REACTION_PICKER, PatchFamily.Capability.REACTION_SELECTION, PatchFamily.Capability.EMOJI_PACK_NOTE));
         PatchFamily.inBuildForTests = expected.keySet();
         for (Map.Entry<PatchFamily, Set<PatchFamily.Capability>> entry : expected.entrySet()) {
             PatchFamily family = entry.getKey();
             assertEquals(entry.getValue(), family.expectedCapabilities());
-            // Show user and chat IDs carries switches for the profile's data center, registration month, member join dates, forward dates, Special contacts, Rename on this phone and Copy profile names, and Use normal paste one for mentions.
-            assertEquals(family == PatchFamily.SHOW_LOCAL_IDS ? 8 : family == PatchFamily.NORMAL_PASTE ? 2 : family == PatchFamily.DISABLE_DOUBLE_TAP_REACTIONS ? 4 : 1, family.switches.size());
+            // Show user and chat IDs carries switches for the profile's data center, registration month, member join dates, forward dates, Special contacts, Rename on this phone, Copy profile names and the administrators list, and Use normal paste one for mentions.
+            assertEquals(family == PatchFamily.SHOW_LOCAL_IDS ? 9 : family == PatchFamily.NORMAL_PASTE ? 2 : family == PatchFamily.DISABLE_DOUBLE_TAP_REACTIONS ? 4 : 1, family.switches.size());
             // Double-tap reactions also carries the reaction row and picker switches.
             for (BooleanSetting setting : family.switches) assertFalse(setting.key, setting.defaultValue);
             for (PatchFamily.Capability only : entry.getValue()) {

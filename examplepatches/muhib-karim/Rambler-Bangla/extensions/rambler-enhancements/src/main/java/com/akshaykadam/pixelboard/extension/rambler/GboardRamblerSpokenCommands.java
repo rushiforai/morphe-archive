@@ -70,9 +70,21 @@ public final class GboardRamblerSpokenCommands {
     private GboardRamblerSpokenCommands() {
     }
 
-    /** Applies spoken formatting &amp; inline edit commands with Bangla aliases enabled. */
+    /** Applies spoken formatting &amp; inline edit commands with Bangla aliases and line breaks enabled. */
     public static String apply(String text) {
-        return apply(text, true);
+        return apply(text, true, true);
+    }
+
+    /**
+     * Applies precision-guarded spoken formatting and inline edit commands with line breaks enabled.
+     *
+     * @param text                 dictated text
+     * @param banglaAliasesEnabled whether Bengali command phrases ({@code নতুন লাইন},
+     *                             {@code নেক্সট লাইন}, {@code নতুন প্যারাগ্রাফ},
+     *                             {@code শেষ শব্দ মুছো}) are active alongside English commands
+     */
+    public static String apply(String text, boolean banglaAliasesEnabled) {
+        return apply(text, banglaAliasesEnabled, true);
     }
 
     /**
@@ -82,19 +94,26 @@ public final class GboardRamblerSpokenCommands {
      * @param banglaAliasesEnabled whether Bengali command phrases ({@code নতুন লাইন},
      *                             {@code নেক্সট লাইন}, {@code নতুন প্যারাগ্রাফ},
      *                             {@code শেষ শব্দ মুছো}) are active alongside English commands
+     * @param allowLineBreaks      whether {@code new line} / {@code new paragraph} breaks are
+     *                             permitted (pass {@code false} for search bars / single-line inputs;
+     *                             inline {@code delete last word} remains active)
      */
-    public static String apply(String text, boolean banglaAliasesEnabled) {
+    public static String apply(String text, boolean banglaAliasesEnabled, boolean allowLineBreaks) {
         if (text == null || text.isEmpty()) {
             return text;
         }
         String out = text;
 
-        // 1. Inline "delete last word" / "শেষ শব্দ মুছো" first so deleted words never affect layout
-        if (containsIgnoreCase(out, "delete")) {
-            out = applyDeleteLastWord(out, EN_DELETE_LAST_WORD);
+        // 1. Inline "delete last word" / "শেষ শব্দ মুছো" first in natural left-to-right document order
+        //    so deleted words never affect layout and mixed EN+BN delete commands never interfere.
+        boolean hasEnDel = containsIgnoreCase(out, "delete");
+        boolean hasBnDel = banglaAliasesEnabled && (out.contains("মুছো") || out.contains("ডিলিট"));
+        if (hasEnDel || hasBnDel) {
+            out = applyDeleteLastWord(out, banglaAliasesEnabled);
         }
-        if (banglaAliasesEnabled && (out.contains("মুছো") || out.contains("ডিলিট"))) {
-            out = applyDeleteLastWord(out, BN_DELETE_LAST_WORD);
+
+        if (!allowLineBreaks) {
+            return out;
         }
 
         // 2. New paragraph ("\n\n") before new line ("\n")
@@ -165,18 +184,31 @@ public final class GboardRamblerSpokenCommands {
         return sb.toString();
     }
 
-    private static String applyDeleteLastWord(String text, Pattern pattern) {
+    private static String applyDeleteLastWord(String text, boolean banglaAliasesEnabled) {
         String current = text;
-        // Guard iteration count to avoid any pathological loop
+        // Guard iteration count to avoid any pathological loop; scan EN + BN triggers left-to-right.
         for (int guard = 0; guard < 16; guard++) {
-            Matcher m = pattern.matcher(current);
-            if (!m.find()) {
+            int cmdStart = -1;
+            int cmdEnd = -1;
+            if (containsIgnoreCase(current, "delete")) {
+                Matcher en = EN_DELETE_LAST_WORD.matcher(current);
+                if (en.find()) {
+                    cmdStart = en.start();
+                    cmdEnd = en.end();
+                }
+            }
+            if (banglaAliasesEnabled && (current.contains("মুছো") || current.contains("ডিলিট"))) {
+                Matcher bn = BN_DELETE_LAST_WORD.matcher(current);
+                if (bn.find() && (cmdStart < 0 || bn.start() < cmdStart)) {
+                    cmdStart = bn.start();
+                    cmdEnd = bn.end();
+                }
+            }
+            if (cmdStart < 0) {
                 break;
             }
-            int cmdStart = m.start();
-            int cmdEnd = m.end();
 
-            // Check optional trailing punctuation right after the command ("শেষ শব্দ মুছো।" -> keep '।' if nothing follows)
+            // Check optional trailing punctuation right after the command ("শেষ শব্দ মুছো।" -> preserve '.')
             char trailingSentPunct = 0;
             int afterCmd = cmdEnd;
             if (afterCmd < current.length()
@@ -221,13 +253,15 @@ public final class GboardRamblerSpokenCommands {
 
             StringBuilder rebuilt = new StringBuilder(prefix.length() + tail.length() + 4);
             rebuilt.append(prefix);
-            if (tail.isEmpty()) {
-                if (trailingSentPunct != 0 && !prefix.isEmpty() && isWordChar(prefix.charAt(prefix.length() - 1))) {
-                    rebuilt.append(trailingSentPunct);
-                }
-            } else {
-                if (!prefix.isEmpty()
-                        && !isWhitespaceChar(prefix.charAt(prefix.length() - 1))
+            if (trailingSentPunct != 0
+                    && !prefix.isEmpty()
+                    && isWordChar(prefix.charAt(prefix.length() - 1))
+                    && (tail.isEmpty() || !isClosingOrPunct(tail.charAt(0)))) {
+                rebuilt.append(trailingSentPunct);
+            }
+            if (!tail.isEmpty()) {
+                if (rebuilt.length() > 0
+                        && !isWhitespaceChar(rebuilt.charAt(rebuilt.length() - 1))
                         && !isClosingOrPunct(tail.charAt(0))) {
                     rebuilt.append(' ');
                 }

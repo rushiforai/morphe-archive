@@ -155,9 +155,23 @@ private fun List<Instruction>.conditionSpotsAt(at: Int): List<ScreenshotSpot>? {
         asked.definingClass != field.definingClass || asked.parameterTypes.isNotEmpty() || asked.returnType != "Z") return null
     val answer = getOrNull(at + 3)?.takeIf { it.opcode == Opcode.MOVE_RESULT }?.register() ?: return null
     val branch = getOrNull(at + 4) ?: return null
-    if (branch.opcode != Opcode.IF_EQZ || branch.register() != answer) return null
+    if (branch.register() != answer || returnsWhenTaken(at + 4) != (branch.opcode == Opcode.IF_NEZ)) return null
     return listOf(ScreenshotSpot(at + 1, read.registerA, SCREENSHOTS_SECRET, ENCRYPTED_CHAT),
         ScreenshotSpot(at + 4, answer, SCREENSHOTS_PROTECTED))
+}
+
+/**
+ * What the `if-eqz` or `if-nez` at [at] returns when it jumps: true or false from a `const/4; return`
+ * landing, or null for any other branch or landing. 13.3 jumps to `return false` on a zero answer,
+ * 13.4 to `return true` on a non-zero one; both make the answer the condition itself.
+ */
+private fun List<Instruction>.returnsWhenTaken(at: Int): Boolean? {
+    if (this[at].opcode != Opcode.IF_EQZ && this[at].opcode != Opcode.IF_NEZ) return null
+    val landing = landingOf(at) ?: return null
+    val value = getOrNull(landing) as? NarrowLiteralInstruction ?: return null
+    val done = getOrNull(landing + 1) ?: return null
+    if (value.opcode != Opcode.CONST_4 || done.opcode != Opcode.RETURN || done.register() != value.register()) return null
+    return when (value.narrowLiteral) { 0 -> false; 1 -> true; else -> null }
 }
 
 /**

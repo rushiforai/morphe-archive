@@ -65,18 +65,17 @@ class DownloadReelFixtureTest {
 
     /** What the block did on each ABI: how far in front of the assembly call it went, its first scratch register, and where it read the helper's six values (session, scoped context, player, story, buttons, markers); then where the render's layout flag is handed to the extension, and its register (#316). Both 588 phone ABIs lay the render out alike (read 2026-11-18): the builder is the render, the block goes in where the button loop exits into the straight run to the assembly call, and v2 to v7 are each written after it before anything reads them (v6 and v7 only past the call). */
     private val expected = mapOf(
-        "588.0.0.42.55 arm64-v8a" to "before=39 scratch=2 sources=[71, 1, 33, 11, 23, 21] layout=240 v8",
-        "588.0.0.42.55 armeabi-v7a" to "before=39 scratch=2 sources=[71, 1, 33, 11, 23, 21] layout=240 v8",
-        // 588's Android 9 build reads the player from its copy (v31) and the layout flag in the builder.
-        "588.0.0.42.55 arm64-v8a-minapi28-storeless" to "before=43 scratch=1 sources=[68, 10, 31, 14, 23, 21] layout=193 v7",
-        // 589's render (LX/09Mw;->A18, read 2026-12-02): the loop exits at 510 into the run to the
-        // assembly call at 550, v2 to v7 are written at 513 to 518 before anything reads them, the
-        // player comes from its field copy (v31) and the layout flag meets at 227 in v6.
-        "589.0.0.103.55 arm64-v8a" to "before=40 scratch=2 sources=[100, 8, 31, 12, 23, 21] layout=227 v6",
+        // 589's render (read 2026-12-02 on build 707827143, 2026-12-05 on 707827137 and 707827136): the
+        // loop exits into the run to the assembly call 40 instructions on, v2 to v7 are written before
+        // anything reads them, the player comes from its field copy and the layout flag meets at 228 in v6.
+        "589.0.0.103.55 arm64-v8a" to "before=40 scratch=2 sources=[102, 8, 33, 12, 23, 21] layout=228 v6",
+        "589.0.0.103.55 armeabi-v7a" to "before=40 scratch=2 sources=[102, 8, 33, 12, 23, 21] layout=228 v6",
+        // 589's Android 9 build (707827135, read 2026-12-05) gives the block its six scratch registers from v31.
+        "589.0.0.103.55 arm64-v8a-minapi28-storeless" to "before=37 scratch=31 sources=[99, 5, 30, 12, 23, 21] layout=229 v7",
     )
 
     /** How many values the More sheet's builder hands its row helper first thing: 589's lookup takes the user session too. */
-    private val rowValues = mapOf("588.0.0.42.55" to 6, "589.0.0.103.55" to 7)
+    private val rowValues = mapOf("589.0.0.103.55" to 7)
 
     /** A render of the same Litho method as [render]: its name, its one scoped parameter and its return type. */
     private fun rendersLike(method: Method, render: Method) = method.name == render.name &&

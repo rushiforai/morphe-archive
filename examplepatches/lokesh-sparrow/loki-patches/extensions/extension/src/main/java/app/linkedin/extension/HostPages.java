@@ -262,6 +262,17 @@ final class HostPages {
                 LokiSwitches.set(context, "amoled_black", on);
             }
         }, true);
+        page.toggle("Material You", "Dark mode takes the neutral colours Android derives from your wallpaper "
+                + "instead of Splitwise's greys. Android 12 and newer. With AMOLED black also on, backgrounds stay "
+                + "black and cards take the wallpaper's tone. Restart Splitwise to apply.", new SettingsActivity.Toggle() {
+            public boolean get() {
+                return LokiSwitches.get(context, "material_you");
+            }
+
+            public void set(boolean on) {
+                LokiSwitches.set(context, "material_you", on);
+            }
+        }, false);
         return page;
     }
 

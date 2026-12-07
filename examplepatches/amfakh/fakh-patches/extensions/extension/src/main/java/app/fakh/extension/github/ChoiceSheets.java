@@ -59,6 +59,8 @@ final class ChoiceSheets {
     static final String PIN_RECENT_BRANCHES = BranchOrder.RECENT_FEATURE;
     static final String FILE_ICON_THEME = "fakh_file_icon_theme";
     static final String START_PAGE = StartPage.KEY;
+    static final String FONT_SIZE = FontSize.KEY;
+    static final String FONT_STYLE = FontStyle.KEY;
     /** The row of the Theme page, which stands for the rows of every theme patch. */
     static final String THEME = "fakh_theme";
     private static final int[] RECENT_COUNTS = {0, 3, 5, 10, 15};
@@ -84,7 +86,8 @@ final class ChoiceSheets {
     static boolean opens(String key) {
         return NAV_TABS.equals(key) || NAV_POSITION.equals(key) || DOWNLOAD_LOCATION.equals(key)
                 || OVERRIDE_TAB_WIDTH.equals(key) || HOME_HEADER_TEXT.equals(key) || PIN_RECENT_BRANCHES.equals(key)
-                || THEME.equals(key) || START_PAGE.equals(key);
+                || THEME.equals(key) || START_PAGE.equals(key) || FONT_SIZE.equals(key)
+                || FONT_STYLE.equals(key);
     }
 
     /** The Settings fragment, which the sheets are shown from. */
@@ -105,6 +108,8 @@ final class ChoiceSheets {
             else if (HOME_HEADER_TEXT.equals(key)) openHomeHeaderText();
             else if (PIN_RECENT_BRANCHES.equals(key)) openRecentBranches();
             else if (START_PAGE.equals(key)) openStartPage();
+            else if (FONT_SIZE.equals(key)) openFontSize();
+            else if (FONT_STYLE.equals(key)) openFontStyle();
             else if (THEME.equals(key)) PatchMenu.openPage(from, THEME_PAGE);
             else openPosition();
         } catch (RuntimeException error) {
@@ -906,6 +911,57 @@ final class ChoiceSheets {
                 colors[2], rows, null);
     }
 
+    /** The sheet of the text size: a percentage of the system's, chosen with a tap, which also closes it. */
+    private static void openFontSize() {
+        Activity from = activity.get();
+        if (from == null) return;
+        int[] colors = colors(from);
+        String[] labels = new String[FontSize.PERCENTS.length];
+        int chosen = 0;
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = FontSize.choice(FontSize.PERCENTS[i]);
+            if (FontSize.PERCENTS[i] == FontSize.percent()) chosen = i;
+        }
+        TabSheet[] sheet = new TabSheet[1];
+        View rows = TabSheet.radioRows(from, labels, chosen, colors[1], colors[3], colors[2], index -> {
+            boolean changed = FontSize.PERCENTS[index] != FontSize.percent();
+            Features.setText(FONT_SIZE, String.valueOf(FontSize.PERCENTS[index]));
+            if (sheet[0] != null) sheet[0].close();
+            if (!changed) return;
+            refreshSummary(FONT_SIZE);
+            MaterialYou.showRestartBar(from);
+        });
+        sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr("Font size"),
+                I18n.tr("The size of the text in the app, compared to your system font size."), colors[0], colors[1],
+                colors[2], rows, null);
+    }
+
+    /** The sheet of the font style: the app's own font or the system's, chosen with a tap, which also closes it. */
+    private static void openFontStyle() {
+        Activity from = activity.get();
+        if (from == null) return;
+        int[] colors = colors(from);
+        String[] styles = {FontStyle.DEFAULT, FontStyle.SYSTEM};
+        String[] labels = new String[styles.length];
+        int chosen = 0;
+        for (int i = 0; i < styles.length; i++) {
+            labels[i] = FontStyle.choice(styles[i]);
+            if (styles[i].equals(FontStyle.style())) chosen = i;
+        }
+        TabSheet[] sheet = new TabSheet[1];
+        View rows = TabSheet.radioRows(from, labels, chosen, colors[1], colors[3], colors[2], index -> {
+            boolean changed = !styles[index].equals(FontStyle.style());
+            Features.setText(FONT_STYLE, styles[index]);
+            if (sheet[0] != null) sheet[0].close();
+            if (!changed) return;
+            refreshSummary(FONT_STYLE);
+            MaterialYou.showRestartBar(from);
+        });
+        sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr("Font style"),
+                I18n.tr("The font of the text in the app. Code keeps its monospace font."), colors[0], colors[1],
+                colors[2], rows, null);
+    }
+
     /** The sheet of how many recently pushed branches the branch picker lists first. */
     private static void openRecentBranches() {
         Activity from = activity.get();
@@ -941,6 +997,8 @@ final class ChoiceSheets {
         if (PIN_RECENT_BRANCHES.equals(key)) return recent(BranchOrder.recentCount());
         if (THEME.equals(key)) return ThemePage.summary();
         if (START_PAGE.equals(key)) return StartPage.choice(StartPage.page());
+        if (FONT_SIZE.equals(key)) return FontSize.choice(FontSize.percent());
+        if (FONT_STYLE.equals(key)) return FontStyle.choice(FontStyle.style());
         if (HOME_HEADER_TEXT.equals(key)) {
             String mode = HomeHeaderText.mode();
             if (HomeHeaderText.MODE_NAME.equals(mode)) return I18n.tr("Name");

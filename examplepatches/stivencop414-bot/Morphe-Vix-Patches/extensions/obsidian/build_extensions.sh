@@ -51,7 +51,10 @@ fi
   done
 } > "${RES_OUT}/web/patchlab-runtime.js"
 
-echo "[3/3] Validating JS syntax..."
+echo "[3/3] Validating JS syntax & running runtime verification tests..."
 node --check "${RES_OUT}/web/patchlab-preboot.js"
 node --check "${RES_OUT}/web/patchlab-runtime.js"
+if [[ -f "${ROOT_DIR}/extensions/obsidian/test_runtime.mjs" ]]; then
+  (cd "${ROOT_DIR}" && node extensions/obsidian/test_runtime.mjs)
+fi
 echo "Done: ${RES_OUT}/patchlab-obsidian-ext.dex + web runtime ready."

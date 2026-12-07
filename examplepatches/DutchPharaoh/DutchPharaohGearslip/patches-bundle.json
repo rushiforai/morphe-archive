@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-06T08:30:19",
+  "description": "## [1.13.3](https://github.com/DutchPharaoh/DutchPharaohGearslip/compare/v1.13.2...v1.13.3) (2026-12-06)\n\n### 🐛 Bug Fixes\n\n* Publish the dashboard turn data resend (v1.13.2's release failed on a GitHub timeout) ([b330afd](https://github.com/DutchPharaoh/DutchPharaohGearslip/commit/b330afd260600f96fde31d4094408022fee77e35))",
+  "download_url": "https://github.com/DutchPharaoh/DutchPharaohGearslip/releases/download/v1.13.3/patches-1.13.3.mpp",
+  "signature_download_url": "",
+  "version": "1.13.3"
+}

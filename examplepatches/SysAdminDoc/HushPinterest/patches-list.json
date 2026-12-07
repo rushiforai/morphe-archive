@@ -1,5 +1,5 @@
 {
-  "version": "v0.0.15",
+  "version": "v0.0.16",
   "appNames": {
     "com.pinterest": "Pinterest"
   },
@@ -1049,7 +1049,7 @@
     },
     {
       "name": "Hide header buttons",
-      "description": "Hides the small icon buttons at the end of the top bar. Back buttons, text buttons and account controls stay. Good for a cleaner top bar. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Hides the small icon buttons at the end of the top bar. Back buttons, text buttons and account controls stay. Good for a cleaner top bar. A second switch takes the Creator Hub button and board suggestions off your profile. Both start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
@@ -1085,7 +1085,7 @@
     },
     {
       "name": "Hide navigation buttons",
-      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Starts off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. Starts off. Turn them on in HushPinterest settings > Interface.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
@@ -1193,7 +1193,7 @@
     },
     {
       "name": "Hide pop-up banners",
-      "description": "Closes pop-up banners such as \"Shop recommended merchants\" the way their X does, so Pinterest records that you dismissed them. A second switch hides the bar at the top that says you're offline, then back online. Both start off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Closes pop-up banners such as \"Shop recommended merchants\" the way their X does, so Pinterest records that you dismissed them. A second switch hides the bar at the top that says you're offline, then back online. A third turns down Pinterest's how-to tips, the first-time tours it shows again and the \"Invite collaborators\" pop-up after you save. All start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -1337,7 +1337,7 @@
     },
     {
       "name": "Hide shopping and product pins",
-      "description": "Hides shoppable pins, shopping stories, featured boards and the Shop the look section under a pin. Good if you want to browse ideas, not products. Starts off. Turn it on in HushPinterest settings > Feed.",
+      "description": "Hides shoppable pins, shopping stories, other people's shop boards and the Shop the look section under a pin. Your own boards stay. A second switch hides pins tagged Paid link. Good if you want to browse ideas, not products. Both start off. Turn them on in HushPinterest settings > Feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [

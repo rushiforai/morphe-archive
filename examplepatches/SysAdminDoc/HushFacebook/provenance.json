@@ -35,6 +35,13 @@
       "changes": "Written for Hushfacebook from Facebook 582: one check for each way a build reads a MobileConfig flag (straight from the config, through a static helper, or through a helper that casts its argument to the config first), shared by the patches that hook a flag read."
     },
     {
+      "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/shared/PatcherMath.kt"],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Hushfacebook for issue #685: powers, roots, atan2, a finite check and fixed decimals built from StrictMath.exp, StrictMath.log, comparisons and arithmetic, for patch code that runs in Morphe Manager's 32-bit ARM JVM, whose interpreter gets java.lang.Math's pow, sqrt, abs(double) and the rest wrong."
+    },
+    {
       "paths": ["patches/src/main/kotlin/app/morphe/patches/facebook/layout/theme/StyleableTokens.kt"],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
@@ -658,6 +665,17 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "Ported from HushGram's MetaSees: the red ring with an ! in the leading icon's place and the red last line painted onto a marked switch's summary as the row binds, kept when the description goes behind the ?, with the switch's own summary and search text left as they were. The key list is Hushfacebook's own, read from each switch's hook: held-back seen, typing, read, analytics, sensor, screenshot, link history and search history records, the chat connection without calls, game ad requests held back or answered, larger uploads, query values changed for this account, other feeds, orders, date ranges and results tabs asked for, and reply and translation requests nobody tapped for. HushGram's extras key for a row with no setting is gone, since every marked Hushfacebook row has its own switch, and the dark looks take their own brighter red."
+    },
+    {
+      "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/navigation/FeedReach.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "28c5df9ecb77b19f77e170861b419d8a29fe5883",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Ported from HushGram's GlassReach, which runs the feed up behind the status bar under its glass header: the view holding the list pulled up by the status bar's height with the list padded by the same so the first post stays put, every parent from it up to the window's top kept from clipping with each one's clip box opened that far up and every other child cut off at its parent's top, the hold that lets go when the screen moves and rests a while when the host puts the margin or padding back, and the put-back that leaves alone whatever the host changed since. Facebook 588 has no glass header, so the view to pull is found from the top bar's holder down through the tab pager into Home's page on screen, only while Facebook's strip fills the status bar's gap. See-through bars' TranslucentBars asks it each frame and makes that strip clear over the posts or frosts it from them, the status bar icons are set for what shows behind them, and the switch (Settings.FEED_BEHIND_STATUS_BAR, under Appearance) is off while paused."
     },
     {
       "paths": [

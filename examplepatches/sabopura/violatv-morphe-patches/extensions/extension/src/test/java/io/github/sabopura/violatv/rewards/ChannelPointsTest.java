@@ -12,7 +12,6 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 
 import org.junit.After;
 import org.junit.Before;
@@ -29,6 +28,7 @@ public class ChannelPointsTest {
     private static final Object LAMBDA = new Object();
     private static final Object PROVIDER = new Object();
     private final List<String> claimed = new ArrayList<>();
+    private static final long[] now = {1_000};
 
     @Before
     @After
@@ -37,9 +37,8 @@ public class ChannelPointsTest {
         failed.setAccessible(true);
         Arrays.fill((boolean[]) failed.get(null), false);
         switches(Features.DEFAULT_ON.clone());
-        Field done = ChannelPoints.class.getDeclaredField("CLAIMED");
-        done.setAccessible(true);
-        ((Set<?>) done.get(null)).clear();
+        io.github.sabopura.violatv.core.RetryTest.forget(ChannelPoints.CLAIMED);
+        io.github.sabopura.violatv.core.Retry.clock = () -> now[0];
         claimed.clear();
     }
 
@@ -70,6 +69,18 @@ public class ChannelPointsTest {
         updates(false, new CommunityPointsModel("a"), new CommunityPointsModel("a"), new CommunityPointsModel(null),
                 new CommunityPointsModel(""), new CommunityPointsModel("b"));
         assertEquals(Arrays.asList("a", "b"), claimed);
+    }
+
+    @Test
+    public void aBonusStillOfferedAfterAWaitIsClaimedAgain() {
+        updates(false, new CommunityPointsModel("a"));
+        // The claim was lost on a weak network: the chest stays, and Twitch repeats its offer.
+        now[0] += io.github.sabopura.violatv.core.Retry.FIRST_MILLIS - 1;
+        updates(false, new CommunityPointsModel("a"));
+        assertEquals(Arrays.asList("a"), claimed);
+        now[0] += 1;
+        updates(false, new CommunityPointsModel("a"));
+        assertEquals(Arrays.asList("a", "a"), claimed);
     }
 
     @Test

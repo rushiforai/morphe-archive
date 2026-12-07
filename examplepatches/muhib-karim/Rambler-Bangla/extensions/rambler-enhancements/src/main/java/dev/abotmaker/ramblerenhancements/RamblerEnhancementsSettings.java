@@ -36,6 +36,13 @@ import java.util.Set;
 public final class RamblerEnhancementsSettings {
     private static final String TAG = "RamblerEnhancements";
     public static final String PREF_FILE = "rambler_enhancements_prefs";
+    /** Shared store owned by GboardPatchesSettings (holds Rambler Auto Stop silence timeout). */
+    public static final String GBOARD_PATCHES_PREF_FILE = "gboard_patches_settings";
+    public static final String PREF_KEY_RAMBLER_AUTO_STOP_SECONDS =
+            "pref_rambler_auto_stop_seconds";
+    public static final int RAMBLER_AUTO_STOP_OFF = 0;
+    public static final int MIN_RAMBLER_AUTO_STOP_SECONDS = 1;
+    public static final int MAX_RAMBLER_AUTO_STOP_SECONDS = 59;
 
     public static final String PREF_KEY_USE_DICTIONARY_WORDS =
             "pref_rambler_use_dictionary_words";
@@ -86,6 +93,12 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_amoled_dark_keyboard";
     public static final String PREF_KEY_CLIPBOARD_DRAG_REORDER =
             "pref_rambler_clipboard_drag_reorder";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_ENABLED =
+            "pref_rambler_row_swipe_undo_enabled";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_MODE =
+            "pref_rambler_row_swipe_undo_mode";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS =
+            "pref_rambler_row_swipe_undo_rows";
     public static final String PREF_KEY_HIDE_LAUNCHER_ICON =
             "pref_rambler_hide_launcher_icon";
     public static final String PREF_KEY_AUTO_CHECK_UPDATES =
@@ -114,6 +127,46 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_spoken_edit_bangla_aliases";
     public static final String PREF_KEY_BANGLA_ITN_ENABLED =
             "pref_rambler_bangla_itn_enabled";
+    public static final String PREF_KEY_VOICE_ORB_TOOLBAR =
+            "rambler_voice_orb_toolbar_enabled";
+    public static final String PREF_KEY_VOICE_ORB_AUTO_START =
+            "rambler_voice_orb_auto_start";
+    public static final String PREF_KEY_VOICE_ORB_ACTION_KEYS =
+            "rambler_voice_orb_action_keys";
+    public static final String PREF_KEY_NATIVE_VOICE_TOOLBAR =
+            "rambler_native_voice_toolbar_enabled";
+    public static final String PREF_KEY_AUTO_COLLAPSE_ON_MIC =
+            "rambler_auto_collapse_on_mic";
+    public static final String PREF_KEY_DIRECT_TO_VOICE_TOOLBAR =
+            "rambler_direct_to_voice_toolbar";
+    // Tier 3B — Optional Neural GER / BYOK AI post-commit cleanup (OFF by default; API key CE-only)
+    public static final String PREF_KEY_BYOK_CLEANUP_ENABLED =
+            "pref_rambler_byok_cleanup_enabled";
+    public static final String PREF_KEY_BYOK_PROVIDER =
+            "pref_rambler_byok_provider";
+    public static final String PREF_KEY_BYOK_MODEL =
+            "pref_rambler_byok_model";
+    public static final String PREF_KEY_BYOK_ENDPOINT =
+            "pref_rambler_byok_endpoint";
+    public static final String PREF_KEY_BYOK_TIMEOUT_MS =
+            "pref_rambler_byok_timeout_ms";
+    public static final String PREF_KEY_BYOK_API_KEY =
+            "pref_rambler_byok_api_key_ce";
+    // Tier 4 — Optional Direct Bangladeshi Audio ASR engine (OFF by default; API key CE-only)
+    public static final String PREF_KEY_DIRECT_ASR_ENABLED =
+            "pref_rambler_direct_asr_enabled";
+    public static final String PREF_KEY_DIRECT_ASR_MODE =
+            "pref_rambler_direct_asr_mode";
+    public static final String PREF_KEY_DIRECT_ASR_MODEL =
+            "pref_rambler_direct_asr_model";
+    public static final String PREF_KEY_DIRECT_ASR_ENDPOINT =
+            "pref_rambler_direct_asr_endpoint";
+    public static final String PREF_KEY_DIRECT_ASR_PACK_ID =
+            "pref_rambler_direct_asr_pack_id";
+    public static final String PREF_KEY_DIRECT_ASR_API_KEY =
+            "pref_rambler_direct_asr_api_key_ce";
+    public static final String PREF_KEY_V3801_DEFAULTS_MIGRATED =
+            "pref_rambler_v3801_defaults_migrated";
     public static final String LAUNCHER_ACTIVITY_CLASS =
             "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
 
@@ -123,7 +176,13 @@ public final class RamblerEnhancementsSettings {
             PREF_KEY_CURSOR_EDITING_ENABLED,
             PREF_KEY_RESELECT_AFTER_EDIT,
             PREF_KEY_APP_CONTEXT_ENABLED,
-            PREF_KEY_AUTO_PARALLEL_RETRY
+            PREF_KEY_AUTO_PARALLEL_RETRY,
+            PREF_KEY_VOICE_ORB_TOOLBAR,
+            PREF_KEY_VOICE_ORB_AUTO_START,
+            PREF_KEY_VOICE_ORB_ACTION_KEYS,
+            PREF_KEY_NATIVE_VOICE_TOOLBAR,
+            PREF_KEY_AUTO_COLLAPSE_ON_MIC,
+            PREF_KEY_DIRECT_TO_VOICE_TOOLBAR
     };
 
     public static final boolean DEFAULT_USE_DICTIONARY_WORDS = true;
@@ -156,6 +215,14 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_DICTATION_HAPTICS_ENABLED = false;
     public static final boolean DEFAULT_AMOLED_DARK_KEYBOARD = false;
     public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
+    public static final boolean DEFAULT_ROW_SWIPE_UNDO_ENABLED = false;
+    public static final String ROW_SWIPE_MODE_UNDO_REDO = "undo_redo";
+    public static final String ROW_SWIPE_MODE_DELETE_WORD = "delete_word";
+    public static final String DEFAULT_ROW_SWIPE_UNDO_MODE = ROW_SWIPE_MODE_UNDO_REDO;
+    public static final String ROW_SWIPE_ROWS_BOTH = "both";
+    public static final String ROW_SWIPE_ROWS_SECOND_ONLY = "row2";
+    public static final String ROW_SWIPE_ROWS_THIRD_ONLY = "row3";
+    public static final String DEFAULT_ROW_SWIPE_UNDO_ROWS = ROW_SWIPE_ROWS_BOTH;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
     public static final boolean DEFAULT_AUTO_CHECK_UPDATES = true;
     /**
@@ -172,6 +239,15 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_SPOKEN_EDIT_COMMANDS_ENABLED = true;
     public static final boolean DEFAULT_SPOKEN_EDIT_BANGLA_ALIASES = true;
     public static final boolean DEFAULT_BANGLA_ITN_ENABLED = true;
+    public static final boolean DEFAULT_VOICE_ORB_TOOLBAR = false;
+    public static final boolean DEFAULT_VOICE_ORB_AUTO_START = true;
+    public static final boolean DEFAULT_VOICE_ORB_ACTION_KEYS = true;
+    public static final boolean DEFAULT_NATIVE_VOICE_TOOLBAR = false;
+    public static final boolean DEFAULT_AUTO_COLLAPSE_ON_MIC = false;
+    public static final boolean DEFAULT_DIRECT_TO_VOICE_TOOLBAR = false;
+    public static final boolean DEFAULT_BYOK_CLEANUP_ENABLED = false;
+    public static final boolean DEFAULT_DIRECT_ASR_ENABLED = false;
+    public static final String DEFAULT_DIRECT_ASR_PACK_ID = "sherpa-whisper-small-bn-bd-int8";
 
     private static final ThreadLocal<Boolean> IN_GBOARD_PREFS_LOOKUP = new ThreadLocal<Boolean>();
     private static volatile GboardPrefsBridge cachedGboardBridge;
@@ -334,7 +410,20 @@ public final class RamblerEnhancementsSettings {
      * never written to or read from unencrypted DE storage.
      */
     public static SharedPreferences preferencesCredentialOnlyOrNull(Context context) {
-        if (context == null) {
+        return openCredentialOnlyPreferencesOrNull(context, PREF_FILE);
+    }
+
+    /**
+     * Opens the credential-encrypted {@code gboard_patches_settings} store ONLY (never DE),
+     * sharing the exact preference store read by {@code GboardRamblerAutoStopRuntime}.
+     */
+    public static SharedPreferences gboardPatchesPreferencesCredentialOnlyOrNull(Context context) {
+        return openCredentialOnlyPreferencesOrNull(context, GBOARD_PATCHES_PREF_FILE);
+    }
+
+    private static SharedPreferences openCredentialOnlyPreferencesOrNull(
+            Context context, String prefFile) {
+        if (context == null || prefFile == null || prefFile.isEmpty()) {
             return null;
         }
         Context app = context.getApplicationContext();
@@ -351,11 +440,11 @@ public final class RamblerEnhancementsSettings {
             if (um != null && !um.isUserUnlocked()) {
                 return null;
             }
-            return base.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+            return base.getSharedPreferences(prefFile, Context.MODE_PRIVATE);
         } catch (IllegalStateException directBootLocked) {
             return null;
         } catch (Throwable throwable) {
-            logWarningSafely("Failed to open credential-only Rambler preferences", throwable);
+            logWarningSafely("Failed to open credential-only preferences: " + prefFile, throwable);
             return null;
         }
     }
@@ -370,7 +459,13 @@ public final class RamblerEnhancementsSettings {
                 || PREF_KEY_CURSOR_EDITING_ENABLED.equals(key)
                 || PREF_KEY_RESELECT_AFTER_EDIT.equals(key)
                 || PREF_KEY_APP_CONTEXT_ENABLED.equals(key)
-                || PREF_KEY_AUTO_PARALLEL_RETRY.equals(key);
+                || PREF_KEY_AUTO_PARALLEL_RETRY.equals(key)
+                || PREF_KEY_VOICE_ORB_TOOLBAR.equals(key)
+                || PREF_KEY_VOICE_ORB_AUTO_START.equals(key)
+                || PREF_KEY_VOICE_ORB_ACTION_KEYS.equals(key)
+                || PREF_KEY_NATIVE_VOICE_TOOLBAR.equals(key)
+                || PREF_KEY_AUTO_COLLAPSE_ON_MIC.equals(key)
+                || PREF_KEY_DIRECT_TO_VOICE_TOOLBAR.equals(key);
     }
 
     public static boolean readUseDictionaryWords(Context context) {
@@ -423,6 +518,44 @@ public final class RamblerEnhancementsSettings {
             return MIN_CUSTOM_SESSION_SECONDS;
         }
         return Math.min(seconds, MAX_CUSTOM_SESSION_SECONDS);
+    }
+
+    public static boolean isValidRamblerAutoStopSeconds(int seconds) {
+        return seconds == RAMBLER_AUTO_STOP_OFF
+                || (seconds >= MIN_RAMBLER_AUTO_STOP_SECONDS
+                && seconds <= MAX_RAMBLER_AUTO_STOP_SECONDS);
+    }
+
+    /**
+     * Reads Rambler silence auto-stop timeout (0 = Off, 1..59 seconds) from the shared
+     * {@code gboard_patches_settings} store read by {@code GboardRamblerAutoStopRuntime}.
+     */
+    public static int readRamblerAutoStopSeconds(Context context) {
+        SharedPreferences prefs = gboardPatchesPreferencesCredentialOnlyOrNull(context);
+        if (prefs == null) {
+            return RAMBLER_AUTO_STOP_OFF;
+        }
+        try {
+            Object raw = prefs.getAll().get(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS);
+            int seconds;
+            if (raw instanceof Number) {
+                Number number = (Number) raw;
+                long value = number.longValue();
+                if (value != number.doubleValue()
+                        || value < RAMBLER_AUTO_STOP_OFF
+                        || value > MAX_RAMBLER_AUTO_STOP_SECONDS) {
+                    return RAMBLER_AUTO_STOP_OFF;
+                }
+                seconds = (int) value;
+            } else if (raw instanceof String) {
+                seconds = Integer.parseInt(((String) raw).trim());
+            } else {
+                return RAMBLER_AUTO_STOP_OFF;
+            }
+            return isValidRamblerAutoStopSeconds(seconds) ? seconds : RAMBLER_AUTO_STOP_OFF;
+        } catch (Throwable ignored) {
+            return RAMBLER_AUTO_STOP_OFF;
+        }
     }
 
     public static boolean readStripTrailingPeriod(Context context) {
@@ -670,6 +803,21 @@ public final class RamblerEnhancementsSettings {
         return ok;
     }
 
+    public static boolean writeRamblerAutoStopSeconds(Context context, int seconds) {
+        if (!isValidRamblerAutoStopSeconds(seconds)) {
+            return false;
+        }
+        SharedPreferences prefs = gboardPatchesPreferencesCredentialOnlyOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        try {
+            return prefs.edit().putInt(PREF_KEY_RAMBLER_AUTO_STOP_SECONDS, seconds).commit();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static boolean writeStripTrailingPeriod(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_STRIP_TRAILING_PERIOD, enabled);
     }
@@ -770,6 +918,69 @@ public final class RamblerEnhancementsSettings {
         return writeDedicatedBoolean(context, PREF_KEY_TOOLBAR_BUTTON_ENABLED, enabled);
     }
 
+    public static boolean readVoiceOrbToolbarEnabled(Context context) {
+        return readCredentialBoolean(
+                context, PREF_KEY_VOICE_ORB_TOOLBAR, DEFAULT_VOICE_ORB_TOOLBAR);
+    }
+
+    public static void writeVoiceOrbToolbarEnabled(Context context, boolean enabled) {
+        writeCredentialBoolean(context, PREF_KEY_VOICE_ORB_TOOLBAR, enabled);
+    }
+
+    public static boolean readVoiceOrbAutoStart(Context context) {
+        return readCredentialBoolean(
+                context, PREF_KEY_VOICE_ORB_AUTO_START, DEFAULT_VOICE_ORB_AUTO_START);
+    }
+
+    public static void writeVoiceOrbAutoStart(Context context, boolean enabled) {
+        writeCredentialBoolean(context, PREF_KEY_VOICE_ORB_AUTO_START, enabled);
+    }
+
+    public static boolean readVoiceOrbActionKeys(Context context) {
+        return readCredentialBoolean(
+                context, PREF_KEY_VOICE_ORB_ACTION_KEYS, DEFAULT_VOICE_ORB_ACTION_KEYS);
+    }
+
+    public static void writeVoiceOrbActionKeys(Context context, boolean enabled) {
+        writeCredentialBoolean(context, PREF_KEY_VOICE_ORB_ACTION_KEYS, enabled);
+    }
+
+    public static boolean readNativeVoiceToolbarEnabled(Context context) {
+        return readCredentialBoolean(
+                context, PREF_KEY_NATIVE_VOICE_TOOLBAR, DEFAULT_NATIVE_VOICE_TOOLBAR);
+    }
+
+    public static void writeNativeVoiceToolbarEnabled(Context context, boolean enabled) {
+        if (writeCredentialBoolean(context, PREF_KEY_NATIVE_VOICE_TOOLBAR, enabled)) {
+            RamblerFlagRuntime.seedApplicationContext(context);
+            RamblerFlagRuntime.refreshLiveFlags();
+        }
+    }
+
+    public static boolean readAutoCollapseOnMic(Context context) {
+        return readCredentialBoolean(
+                context, PREF_KEY_AUTO_COLLAPSE_ON_MIC, DEFAULT_AUTO_COLLAPSE_ON_MIC);
+    }
+
+    public static void writeAutoCollapseOnMic(Context context, boolean enabled) {
+        if (writeCredentialBoolean(context, PREF_KEY_AUTO_COLLAPSE_ON_MIC, enabled)) {
+            RamblerFlagRuntime.seedApplicationContext(context);
+            RamblerFlagRuntime.refreshLiveFlags();
+        }
+    }
+
+    public static boolean readDirectToVoiceToolbar(Context context) {
+        return readCredentialBoolean(
+                context, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, DEFAULT_DIRECT_TO_VOICE_TOOLBAR);
+    }
+
+    public static void writeDirectToVoiceToolbar(Context context, boolean enabled) {
+        if (writeCredentialBoolean(context, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, enabled)) {
+            RamblerFlagRuntime.seedApplicationContext(context);
+            RamblerFlagRuntime.refreshLiveFlags();
+        }
+    }
+
     public static boolean writeSpacebarLongPressRamblerEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_SPACEBAR_LONG_PRESS_RAMBLER, enabled);
     }
@@ -807,6 +1018,327 @@ public final class RamblerEnhancementsSettings {
         return writeDedicatedBoolean(context, PREF_KEY_CLIPBOARD_DRAG_REORDER, enabled);
     }
 
+    public static boolean readRowSwipeUndoEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, DEFAULT_ROW_SWIPE_UNDO_ENABLED);
+    }
+
+    public static boolean writeRowSwipeUndoEnabled(Context context, boolean enabled) {
+        boolean saved = writeDedicatedBoolean(context, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, enabled);
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
+        return saved;
+    }
+
+    // -------------------------------------------------------------------------
+    // Tier 3B: Optional Neural GER / BYOK AI Post-Commit Cleanup (API key CE-only)
+    // -------------------------------------------------------------------------
+
+    public static boolean readByokCleanupEnabled(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_BYOK_CLEANUP_ENABLED, DEFAULT_BYOK_CLEANUP_ENABLED);
+    }
+
+    public static boolean writeByokCleanupEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_BYOK_CLEANUP_ENABLED, enabled);
+    }
+
+    public static String readByokProvider(Context context) {
+        String p = readDedicatedString(context, PREF_KEY_BYOK_PROVIDER, RamblerByokCleanupEngine.PROVIDER_GEMINI);
+        return RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(p)
+                ? RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT
+                : RamblerByokCleanupEngine.PROVIDER_GEMINI;
+    }
+
+    public static boolean writeByokProvider(Context context, String provider) {
+        String norm = RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider)
+                ? RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT
+                : RamblerByokCleanupEngine.PROVIDER_GEMINI;
+        return writeDedicatedString(context, PREF_KEY_BYOK_PROVIDER, norm);
+    }
+
+    public static String readByokModel(Context context) {
+        String fallback = RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(readByokProvider(context))
+                ? RamblerByokCleanupEngine.DEFAULT_OPENAI_COMPAT_MODEL
+                : RamblerByokCleanupEngine.DEFAULT_GEMINI_MODEL;
+        String stored = readDedicatedString(context, PREF_KEY_BYOK_MODEL, "");
+        return stored == null || stored.trim().isEmpty() ? fallback : stored.trim();
+    }
+
+    public static boolean writeByokModel(Context context, String model) {
+        return writeDedicatedString(context, PREF_KEY_BYOK_MODEL, model == null ? "" : model.trim());
+    }
+
+    public static String readByokEndpoint(Context context) {
+        return readDedicatedString(context, PREF_KEY_BYOK_ENDPOINT, "");
+    }
+
+    public static boolean writeByokEndpoint(Context context, String endpoint) {
+        return writeDedicatedString(context, PREF_KEY_BYOK_ENDPOINT, endpoint == null ? "" : endpoint.trim());
+    }
+
+    public static int readByokTimeoutMs(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return RamblerByokCleanupEngine.DEFAULT_READ_TIMEOUT_MS;
+        }
+        try {
+            int val = prefs.getInt(PREF_KEY_BYOK_TIMEOUT_MS, RamblerByokCleanupEngine.DEFAULT_READ_TIMEOUT_MS);
+            return Math.max(500, Math.min(15000, val));
+        } catch (Throwable ignored) {
+            return RamblerByokCleanupEngine.DEFAULT_READ_TIMEOUT_MS;
+        }
+    }
+
+    public static boolean writeByokTimeoutMs(Context context, int timeoutMs) {
+        int clamped = Math.max(500, Math.min(15000, timeoutMs));
+        try {
+            SharedPreferences prefs = preferencesOrNull(context);
+            return prefs != null && prefs.edit().putInt(PREF_KEY_BYOK_TIMEOUT_MS, clamped).commit();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Reads the Tier 3B API key strictly from Credential-Encrypted (CE) storage; never backed up. */
+    public static String readByokApiKey(Context context) {
+        return readCredentialString(context, PREF_KEY_BYOK_API_KEY, "");
+    }
+
+    /** Writes the Tier 3B API key strictly to Credential-Encrypted (CE) storage; never backed up. */
+    public static boolean writeByokApiKey(Context context, String apiKey) {
+        return writeCredentialString(context, PREF_KEY_BYOK_API_KEY, apiKey == null ? "" : apiKey.trim());
+    }
+
+    public static RamblerByokCleanupEngine.Config buildByokCleanupConfig(Context context) {
+        boolean enabled = readByokCleanupEnabled(context);
+        String provider = readByokProvider(context);
+        String apiKey = readByokApiKey(context);
+        String model = readByokModel(context);
+        String endpoint = RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider)
+                ? readByokEndpoint(context)
+                : "";
+        int timeoutMs = readByokTimeoutMs(context);
+        return new RamblerByokCleanupEngine.Config(enabled, provider, apiKey, model, endpoint, timeoutMs);
+    }
+
+    // -------------------------------------------------------------------------
+    // Tier 4: Optional Direct Bangladeshi Audio ASR Engine (API key CE-only)
+    // -------------------------------------------------------------------------
+
+    public static boolean readDirectAsrEnabled(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_DIRECT_ASR_ENABLED, DEFAULT_DIRECT_ASR_ENABLED);
+    }
+
+    public static boolean writeDirectAsrEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_DIRECT_ASR_ENABLED, enabled);
+    }
+
+    public static String readDirectAsrMode(Context context) {
+        String mode = readDedicatedString(
+                context, PREF_KEY_DIRECT_ASR_MODE, RamblerDirectAsrEngine.MODE_GEMINI_AUDIO);
+        if (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode)
+                || RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(mode)) {
+            return mode;
+        }
+        return RamblerDirectAsrEngine.MODE_GEMINI_AUDIO;
+    }
+
+    public static boolean writeDirectAsrMode(Context context, String mode) {
+        String norm = (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode)
+                || RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(mode))
+                ? mode
+                : RamblerDirectAsrEngine.MODE_GEMINI_AUDIO;
+        return writeDedicatedString(context, PREF_KEY_DIRECT_ASR_MODE, norm);
+    }
+
+    public static String readDirectAsrModel(Context context) {
+        String mode = readDirectAsrMode(context);
+        String fallback = RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode)
+                ? RamblerDirectAsrEngine.DEFAULT_WHISPER_MODEL
+                : RamblerDirectAsrEngine.DEFAULT_GEMINI_AUDIO_MODEL;
+        String stored = readDedicatedString(context, PREF_KEY_DIRECT_ASR_MODEL, "");
+        return stored == null || stored.trim().isEmpty() ? fallback : stored.trim();
+    }
+
+    public static boolean writeDirectAsrModel(Context context, String model) {
+        return writeDedicatedString(context, PREF_KEY_DIRECT_ASR_MODEL, model == null ? "" : model.trim());
+    }
+
+    public static String readDirectAsrEndpoint(Context context) {
+        return readDedicatedString(context, PREF_KEY_DIRECT_ASR_ENDPOINT, "");
+    }
+
+    public static boolean writeDirectAsrEndpoint(Context context, String endpoint) {
+        return writeDedicatedString(context, PREF_KEY_DIRECT_ASR_ENDPOINT, endpoint == null ? "" : endpoint.trim());
+    }
+
+    public static String readDirectAsrPackId(Context context) {
+        String stored = readDedicatedString(context, PREF_KEY_DIRECT_ASR_PACK_ID, DEFAULT_DIRECT_ASR_PACK_ID);
+        return stored == null || stored.trim().isEmpty() ? DEFAULT_DIRECT_ASR_PACK_ID : stored.trim();
+    }
+
+    public static boolean writeDirectAsrPackId(Context context, String packId) {
+        return writeDedicatedString(context, PREF_KEY_DIRECT_ASR_PACK_ID, packId == null ? "" : packId.trim());
+    }
+
+    /** Reads the Tier 4 ASR API key strictly from Credential-Encrypted (CE) storage; never backed up. */
+    public static String readDirectAsrApiKey(Context context) {
+        String key = readCredentialString(context, PREF_KEY_DIRECT_ASR_API_KEY, "");
+        if ((key == null || key.isEmpty())
+                && RamblerDirectAsrEngine.MODE_GEMINI_AUDIO.equals(readDirectAsrMode(context))
+                && RamblerByokCleanupEngine.PROVIDER_GEMINI.equals(readByokProvider(context))) {
+            return readByokApiKey(context);
+        }
+        return key == null ? "" : key;
+    }
+
+    /** Writes the Tier 4 ASR API key strictly to Credential-Encrypted (CE) storage; never backed up. */
+    public static boolean writeDirectAsrApiKey(Context context, String apiKey) {
+        return writeCredentialString(context, PREF_KEY_DIRECT_ASR_API_KEY, apiKey == null ? "" : apiKey.trim());
+    }
+
+    public static boolean hasUsableByokConfig(Context context) {
+        if (context == null) {
+            return false;
+        }
+        String key = readByokApiKey(context);
+        if (key != null && !key.isEmpty()) {
+            return true;
+        }
+        if (RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(readByokProvider(context))) {
+            return isLoopbackUrl(readByokEndpoint(context));
+        }
+        return false;
+    }
+
+    public static boolean hasUsableDirectAsrConfig(Context context) {
+        if (context == null) {
+            return false;
+        }
+        String mode = readDirectAsrMode(context);
+        if (RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(mode)) {
+            if (!RamblerDirectAsrModelManager.hasNativeRuntimeSupport(context)) {
+                return false;
+            }
+            RamblerDirectAsrModelManager.ModelPackDescriptor pack =
+                    RamblerDirectAsrModelManager.findPackById(readDirectAsrPackId(context));
+            return pack != null && RamblerDirectAsrModelManager.isPackInstalled(context, pack);
+        }
+        String key = readDirectAsrApiKey(context);
+        if (key != null && !key.isEmpty()) {
+            return true;
+        }
+        if (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode)) {
+            return isLoopbackUrl(readDirectAsrEndpoint(context));
+        }
+        return false;
+    }
+
+    private static boolean isLoopbackUrl(String rawUrl) {
+        if (rawUrl == null || rawUrl.trim().isEmpty()) {
+            return false;
+        }
+        String trimmed = rawUrl.trim();
+        return trimmed.toLowerCase(java.util.Locale.US).startsWith("http://")
+                && RamblerByokCleanupEngine.isAllowedEndpoint(trimmed);
+    }
+
+    /**
+     * One-time v38.0.1 upgrade migration (runs only once CE storage is unlocked):
+     * <ul>
+     *   <li>Turns off Gboard's experimental Native Voice Toolbar ("Seamless voice typing")
+     *       flags that were defaulted ON in v37.3.0–v38.0.0.</li>
+     *   <li>Turns off unconfigured optional Cloud AI cleanup / Direct Audio ASR toggles when
+     *       no API key or local runtime is configured, immediately restoring normal Spacebar
+     *       long-press Rambler+ dictation.</li>
+     * </ul>
+     */
+    public static boolean migrateV3801DefaultsIfNeeded(Context context) {
+        if (context == null || !isCredentialStorageUnlocked(context)) {
+            return false;
+        }
+        if (readCredentialBoolean(context, PREF_KEY_V3801_DEFAULTS_MIGRATED, false)) {
+            return false;
+        }
+        boolean ok = true;
+        ok &= writeCredentialBoolean(context, PREF_KEY_NATIVE_VOICE_TOOLBAR, false);
+        ok &= writeCredentialBoolean(context, PREF_KEY_AUTO_COLLAPSE_ON_MIC, false);
+        ok &= writeCredentialBoolean(context, PREF_KEY_DIRECT_TO_VOICE_TOOLBAR, false);
+        if (readByokCleanupEnabled(context) && !hasUsableByokConfig(context)) {
+            ok &= writeByokCleanupEnabled(context, false);
+        }
+        if (readDirectAsrEnabled(context) && !hasUsableDirectAsrConfig(context)) {
+            ok &= writeDirectAsrEnabled(context, false);
+        }
+        if (ok) {
+            writeCredentialBoolean(context, PREF_KEY_V3801_DEFAULTS_MIGRATED, true);
+        }
+        RamblerFlagRuntime.seedApplicationContext(context);
+        RamblerFlagRuntime.refreshLiveFlags();
+        return ok;
+    }
+
+    public static RamblerDirectAsrController.Config buildDirectAsrControllerConfig(Context context) {
+        String mode = readDirectAsrMode(context);
+        String apiKey = readDirectAsrApiKey(context);
+        String model = readDirectAsrModel(context);
+        String endpoint = readDirectAsrEndpoint(context);
+        String packId = readDirectAsrPackId(context);
+        RamblerDirectAsrEngine.AsrConfig asrCfg;
+        if (RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(mode)) {
+            asrCfg = RamblerDirectAsrEngine.AsrConfig.forOnDeviceSherpa(packId);
+        } else if (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(mode)) {
+            asrCfg = RamblerDirectAsrEngine.AsrConfig.forWhisperApi(
+                    endpoint, apiKey, model, RamblerDirectAsrEngine.DEFAULT_WHISPER_LANGUAGE, 15000);
+        } else {
+            asrCfg = RamblerDirectAsrEngine.AsrConfig.forGeminiAudio(apiKey, model, 15000);
+        }
+        RamblerByokCleanupEngine.Config byokCfg = readByokCleanupEnabled(context)
+                ? buildByokCleanupConfig(context)
+                : null;
+        return new RamblerDirectAsrController.Config(asrCfg, 60, true, byokCfg);
+    }
+
+    public static String normalizeRowSwipeUndoMode(String mode) {
+        if (ROW_SWIPE_MODE_DELETE_WORD.equals(mode)) {
+            return ROW_SWIPE_MODE_DELETE_WORD;
+        }
+        return ROW_SWIPE_MODE_UNDO_REDO;
+    }
+
+    public static String readRowSwipeUndoMode(Context context) {
+        return normalizeRowSwipeUndoMode(readDedicatedString(
+                context, PREF_KEY_ROW_SWIPE_UNDO_MODE, DEFAULT_ROW_SWIPE_UNDO_MODE));
+    }
+
+    public static boolean writeRowSwipeUndoMode(Context context, String mode) {
+        boolean saved = writeDedicatedString(
+                context, PREF_KEY_ROW_SWIPE_UNDO_MODE, normalizeRowSwipeUndoMode(mode));
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
+        return saved;
+    }
+
+    public static String normalizeRowSwipeUndoRows(String rows) {
+        if (ROW_SWIPE_ROWS_SECOND_ONLY.equals(rows)) {
+            return ROW_SWIPE_ROWS_SECOND_ONLY;
+        }
+        if (ROW_SWIPE_ROWS_THIRD_ONLY.equals(rows)) {
+            return ROW_SWIPE_ROWS_THIRD_ONLY;
+        }
+        return ROW_SWIPE_ROWS_BOTH;
+    }
+
+    public static String readRowSwipeUndoRows(Context context) {
+        return normalizeRowSwipeUndoRows(readDedicatedString(
+                context, PREF_KEY_ROW_SWIPE_UNDO_ROWS, DEFAULT_ROW_SWIPE_UNDO_ROWS));
+    }
+
+    public static boolean writeRowSwipeUndoRows(Context context, String rows) {
+        boolean saved = writeDedicatedString(
+                context, PREF_KEY_ROW_SWIPE_UNDO_ROWS, normalizeRowSwipeUndoRows(rows));
+        RamblerRowSwipeRuntime.invalidateSettingsCache();
+        return saved;
+    }
+
     public static boolean readHideLauncherIcon(Context context) {
         if (context != null) {
             try {
@@ -829,25 +1361,25 @@ public final class RamblerEnhancementsSettings {
     }
 
     public static boolean setLauncherIconHidden(Context context, boolean hide) {
-        boolean saved = writeDedicatedBoolean(context, PREF_KEY_HIDE_LAUNCHER_ICON, hide);
         if (context == null) {
-            return saved;
+            return false;
         }
         try {
             PackageManager pm = context.getPackageManager();
-            if (pm != null) {
-                ComponentName cn = new ComponentName(context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
-                int newState = hide
-                        ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                        : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-                pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
-                return true;
+            if (pm == null) {
+                return false;
             }
+            ComponentName cn = new ComponentName(context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
+            int newState = hide
+                    ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+            pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
+            writeDedicatedBoolean(context, PREF_KEY_HIDE_LAUNCHER_ICON, hide);
+            return true;
         } catch (Throwable err) {
             logWarningSafely("Failed to update launcher icon visibility", err);
             return false;
         }
-        return saved;
     }
 
     public static boolean readAutoCheckUpdates(Context context) {
@@ -896,6 +1428,48 @@ public final class RamblerEnhancementsSettings {
                     .commit();
         } catch (Throwable err) {
             logWarningSafely("Failed to persist typing baseline WPM", err);
+            return false;
+        }
+    }
+
+    private static boolean readCredentialBoolean(Context context, String key, boolean fallback) {
+        SharedPreferences prefs = preferencesCredentialOnlyOrNull(context);
+        Boolean val = readBooleanOrNull(prefs, key);
+        return val != null ? val.booleanValue() : fallback;
+    }
+
+    private static boolean writeCredentialBoolean(Context context, String key, boolean value) {
+        try {
+            SharedPreferences prefs = preferencesCredentialOnlyOrNull(context);
+            return prefs != null && prefs.edit().putBoolean(key, value).commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to persist setting " + key, err);
+            return false;
+        }
+    }
+
+    private static String readCredentialString(Context context, String key, String fallback) {
+        SharedPreferences prefs = preferencesCredentialOnlyOrNull(context);
+        if (prefs == null) {
+            return fallback;
+        }
+        try {
+            if (!prefs.contains(key)) {
+                return fallback;
+            }
+            String value = prefs.getString(key, fallback);
+            return value == null ? fallback : value;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean writeCredentialString(Context context, String key, String value) {
+        try {
+            SharedPreferences prefs = preferencesCredentialOnlyOrNull(context);
+            return prefs != null && prefs.edit().putString(key, value == null ? "" : value).commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to persist credential setting " + key, err);
             return false;
         }
     }

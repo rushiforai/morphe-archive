@@ -2,14 +2,14 @@
 
 **Patch name:** `Volume zoom & self-timer` · **Default:** `ON` · **In-App Settings:** `Live` (under **CAMERA & MEDIA**)
 
-Repurposes the hardware Volume Up / Down keys on the live camera viewfinder into zoom controls (or lets you switch live back to stock shutter or normal Android media volume), and adds a live customizable `1–60 s` camera self-timer with an animated viewfinder countdown HUD.
+Makes the hardware Volume Up / Down keys on the live camera viewfinder configurable (**Stock shutter** by default, with live switching to custom zoom stops, smooth `±0.5×` zoom, or normal Android media volume), and adds a live customizable `1–60 s` camera self-timer with an animated viewfinder countdown HUD.
 
 ## How it works
 
 1. **Volume rocker (`VolumeButtonModule.handleKeyEvent` + `useVolumeKeys` + `Home`):**
-   - **Zoom stops (custom)** *(default)* — Volume Up / Down steps through your configured `Extended zoom tap stops` (e.g. `0.5× ↔ 1× ↔ 2× ↔ 3×`, clamped to `[device.minZoom, device.maxZoom]`) via `zoom.set(withTiming(target, { duration: 150 }))`, keeping both the Nitro camera lens and Locket's zoom pill in sync.
+   - **Stock shutter** *(default)* — Preserves stock Locket tap-photo / hold-video volume shutter behavior until you choose another mode.
+   - **Zoom stops (custom)** — Volume Up / Down steps through your configured `Extended zoom tap stops` (e.g. `0.5× ↔ 1× ↔ 2× ↔ 3×`, clamped to `[device.minZoom, device.maxZoom]`) via `zoom.set(withTiming(target, { duration: 150 }))`, keeping both the Nitro camera lens and Locket's zoom pill in sync.
    - **Smooth zoom (±0.5×)** — Volume Up / Down steps zoom smoothly by `±0.5×` (supports holding the key to keep stepping).
-   - **Stock shutter** — Restores stock Locket tap-photo / hold-video volume shutter behavior.
    - **System volume** — Stops Locket from consuming volume keys so Android controls media volume normally.
 2. **Camera self-timer (`CaptureSendButton` + `Home` + `LocketBridgeDispatcher` + `LocketGridDrawable`):**
    - Works in both **Photo mode** and **Video mode** (tap-to-record):
@@ -23,6 +23,6 @@ Repurposes the hardware Volume Up / Down keys on the live camera viewfinder into
 
 | Option | Type | Default | Apply | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `volumeKeyAction` / **Volume rocker action** | Preset choice | `zoom_stops` | **Live** | `Zoom stops (custom)`, `Smooth zoom (±0.5×)`, `Stock shutter`, or `System volume` |
+| `volumeKeyAction` / **Volume rocker action** | Preset choice | `shutter` (`Stock shutter`) | **Live** | `Stock shutter`, `Zoom stops (custom)`, `Smooth zoom (±0.5×)`, or `System volume` |
 | `selfTimerSec` / **Camera self-timer** | Integer (`0–60 s`) | `0` (`Off`) | **Live** | Presets (`Off`, `2 s`, `3 s`, `5 s`, `10 s`, `15 s`) or any custom whole-second countdown (`1–60 s`) |
 | `showTimerQuickToggle` / **Viewfinder timer button** | Boolean | `true` | **Live** | Show or hide the self-timer icon inside the collapsible `^` viewfinder drawer |

@@ -189,15 +189,26 @@ val gboardRamblerAutoStopPatch = bytecodePatch(
 
         val level = mutable.methods.firstOrNull { it.isLevel() } ?: throw PatchException("Gboard: voice level not found")
         val levelRegs = level.implementation!!.registerCount
-        if (levelRegs - 2 < 2 || levelRegs - 1 > 15) throw PatchException("Gboard: voice level registers out of range")
-        level.addInstructions(
-            0,
-            """
+        val levelLocals = levelRegs - 2
+        // The level arrives in p1, which can sit above v15 in a larger build and cannot be encoded in a 35c invoke.
+        // A local copy is used when the method has room for one; otherwise the argument is passed as it is.
+        val levelCall = when {
+            levelLocals >= 3 -> """
+                move-object/from16 v0, p0
+                iget-object v0, v0, ${manager.smali()}
+                move/from16 v1, p1
+                iget-boolean v2, v0, ${rambler.smali()}
+                iget-object v0, v0, $timerRef
+                invoke-static {v0, v2, v1}, Lapp/loki/extension/GboardRambler;->level(Ljava/lang/Object;ZI)V
+            """.trimIndent()
+            levelLocals == 2 && levelRegs - 1 <= 15 -> """
                 iget-object v0, p0, ${manager.smali()}
                 iget-boolean v1, v0, ${rambler.smali()}
                 iget-object v0, v0, $timerRef
                 invoke-static {v0, v1, p1}, Lapp/loki/extension/GboardRambler;->level(Ljava/lang/Object;ZI)V
-            """.trimIndent(),
-        )
+            """.trimIndent()
+            else -> throw PatchException("Gboard: voice level registers out of range (locals=$levelLocals, registers=$levelRegs)")
+        }
+        level.addInstructions(0, levelCall)
     }
 }

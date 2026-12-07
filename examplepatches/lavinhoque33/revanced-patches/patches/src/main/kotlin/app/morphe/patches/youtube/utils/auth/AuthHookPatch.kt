@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.utils.auth
@@ -16,6 +17,7 @@ import app.morphe.patches.shared.misc.request.hookBuildRequest
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.playservice.is_21_02_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
+import app.morphe.util.Utils.printWarn
 import app.morphe.util.findFieldFromToString
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
@@ -39,6 +41,10 @@ val authHookPatch = bytecodePatch(
                     findFieldFromToString(IS_INCOGNITO_STRING)
                 )
             }
+
+        if (!hookWatchedAccount(EXTENSION_AUTH_UTILS_CLASS_DESCRIPTOR, pageIdField, incognitoField)) {
+            printWarn("Mark as watched is unavailable: could not track the selected YouTube account.")
+        }
 
         val pageIdFingerprints = mutableListOf(getPageIdFingerprint(pageIdField))
 

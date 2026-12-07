@@ -22,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.junit.Assert.assertEquals
@@ -143,7 +144,11 @@ class ChatListTitlePressFixtureTest {
             body.getOrNull(logo + 1)?.takeIf { logo >= 0 && it.opcode == Opcode.INVOKE_STATIC }
                 ?.let { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
         }.toSet()
-        return (check + readers + FixtureDex.classes(build, loaders).values).distinctBy { it.type }
+        // 13.4 types the title's right drawable as a Drawable subclass of its own, which the holiday look checks is one.
+        val drawables = readers.flatMap { it.methods }.filter { it.origName == "getTextStartX" }.flatMap { method ->
+            method.body().mapNotNull { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.type } }
+            .filter { it.startsWith("L") && !it.startsWith("Landroid/") && !it.startsWith("Ljava/") }.toSet()
+        return (check + readers + FixtureDex.classes(build, loaders + drawables).values).distinctBy { it.type }
     }
 
     private fun contextFor(build: File): BytecodePatchContext = PatchContexts.of(ExtensionDex.classes() + owners(build))

@@ -59,6 +59,8 @@ public final class SideMenu {
 
         default void turnTo(Object screen, int page) { SideMenu.turnTo(screen, page); }
 
+        default boolean contactsPage(Object screen) { return MainTabs.contactsShown(screen); }
+
         default void accounts(Object screen, View anchor) { SideMenu.accounts(screen, anchor); }
 
         default void hushSettings(Activity activity) { SettingsEntry.openFromNative(activity); }
@@ -182,8 +184,8 @@ public final class SideMenu {
                 opener.start(activity, action(activity, NEW_MESSAGE));
                 break;
             case CONTACTS:
-                // With the Contacts tab gone its page stays out of the way, and the contact list opens on its own.
-                if (MainTabs.on()) opener.start(activity, action(activity, NEW_MESSAGE));
+                // With the Contacts tab gone, or News in its place, the contact list opens on its own.
+                if (MainTabs.on() || !opener.contactsPage(screen)) opener.start(activity, action(activity, NEW_MESSAGE));
                 else opener.turnTo(screen, MainTabs.CONTACTS);
                 break;
             case CALLS:

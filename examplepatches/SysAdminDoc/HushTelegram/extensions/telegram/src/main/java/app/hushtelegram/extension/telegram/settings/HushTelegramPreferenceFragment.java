@@ -108,12 +108,14 @@ import app.hushtelegram.extension.telegram.misc.HiddenAccounts;
 import app.hushtelegram.extension.telegram.misc.GhostChats;
 import app.hushtelegram.extension.telegram.misc.HiddenChats;
 import app.hushtelegram.extension.telegram.misc.HiddenMessages;
+import app.hushtelegram.extension.telegram.misc.IgnoredUsers;
 import app.hushtelegram.extension.telegram.misc.KeepAlive;
 import app.hushtelegram.extension.telegram.misc.KeepDeleted;
 import app.hushtelegram.extension.telegram.misc.KeepEdits;
 import app.hushtelegram.extension.telegram.misc.LaunchFolder;
 import app.hushtelegram.extension.telegram.misc.ListBackground;
 import app.hushtelegram.extension.telegram.misc.OutsideTranslate;
+import app.hushtelegram.extension.telegram.misc.PickedFilters;
 import app.hushtelegram.extension.telegram.misc.ProxyOrder;
 import app.hushtelegram.extension.telegram.misc.RecordChats;
 import app.hushtelegram.extension.telegram.misc.VoiceChanger;
@@ -218,6 +220,10 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     static final String FORWARDING_RULES_ROW = "action_forwarding_rules";
     /** The Tracked people row's key. The people themselves are kept by {@link SpecialContacts}, one list for each account. */
     static final String SPECIAL_CONTACTS_ROW = "action_special_contacts";
+    /** The Ignored users row's key. The people themselves are saved under {@link Settings#IGNORED_USERS}. */
+    static final String IGNORED_USERS_ROW = "action_ignored_users";
+    /** The Hidden stickers and sources row's key. What it lists is saved under {@link Settings#PICKED_FILTERS}. */
+    static final String PICKED_FILTERS_ROW = "action_picked_filters";
 
     /** Thrown by the next initialize() and then cleared: how a test reaches the recovery page. */
     static volatile RuntimeException failNextInitialization;
@@ -322,6 +328,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         // Back from a profile where someone was tracked, the row counts them.
         Preference tracked = findPreference(SPECIAL_CONTACTS_ROW);
         if (tracked != null) tracked.setSummary(SpecialContacts.summary());
+        // And back from one where someone was ignored, so does this one.
+        Preference ignored = findPreference(IGNORED_USERS_ROW);
+        if (ignored != null) ignored.setSummary(IgnoredUsers.summary());
+        // And back from a chat where a sticker or source was hidden.
+        Preference picked = findPreference(PICKED_FILTERS_ROW);
+        if (picked != null) picked.setSummary(PickedFilters.summary());
     }
 
     @Override
@@ -1038,9 +1050,18 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                             + "camera tile. A chat picks this up the next time you open it."))));
         }
         if (build.contains(PatchFamily.HIDE_BLOCKED_IN_GROUPS)) {
-            on(pages, PatchFamily.HIDE_BLOCKED_IN_GROUPS).addPreference(toggle(context, Settings.HIDE_BLOCKED_IN_GROUPS, L10n.t("Hide blocked users in groups"),
+            PreferenceCategory page = on(pages, PatchFamily.HIDE_BLOCKED_IN_GROUPS);
+            page.addPreference(toggle(context, Settings.HIDE_BLOCKED_IN_GROUPS, L10n.t("Hide blocked users in groups"),
                     PatchFamily.HIDE_BLOCKED_IN_GROUPS.coverageSummary(L10n.t("Messages from people you've blocked are left out of groups and supergroups you "
                             + "open, and don't notify you. Nothing is deleted. Private chats and channel posts stay as they are."))));
+            // People go on the ignore list from their profile's menu, which only Show user and chat IDs adds to.
+            if (PatchFamily.Capability.PROFILE_LOCAL_IDS.installed()) {
+                page.addPreference(toggle(context, Settings.IGNORE_LIST, L10n.t("Ignore list for groups"),
+                        PatchFamily.HIDE_BLOCKED_IN_GROUPS.coverageSummary(L10n.t("A person's profile menu gets Ignore in groups. What they "
+                                + "write in groups and supergroups is left out, with their media, joins and quotes in replies, and it "
+                                + "doesn't notify you. Nobody is blocked or told, and the list stays on this phone."))));
+                page.addPreference(ignoredUsersRow(context));
+            }
         }
         if (build.contains(PatchFamily.HIDE_BY_KEYWORD)) {
             PreferenceCategory page = on(pages, PatchFamily.HIDE_BY_KEYWORD);
@@ -1113,6 +1134,15 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("Adds Hide for me to a message. It leaves the chat on this phone only, with nothing sent to Telegram, "
                                 + "so everyone else still sees it. Turn this off and hidden messages show again.")));
                 on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(showHiddenRow(context));
+                // The items read the message through View JSON's stub and leave it out through Hide for me's.
+                if (PatchFamily.Capability.VIEW_JSON.installed()) {
+                    on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(toggle(context, Settings.HIDE_PICKED,
+                            L10n.t("Hide stickers and forwards you pick"),
+                            L10n.t("A message's menu in groups and channels gets Hide this sticker, GIF or media, Hide this sticker "
+                                    + "pack and Hide forwards from this source. What you pick is left out of every group and channel on "
+                                    + "this phone, from the next time a chat opens. Your own messages stay, and nothing is sent to Telegram.")));
+                    on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(pickedFiltersRow(context));
+                }
                 if (build.contains(PatchFamily.KEEP_DELETED_MESSAGES)) {
                     on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(toggle(context, Settings.MESSAGE_MENU_DELETE_FOR_THEM,
                             L10n.t("Add Delete for them to the message menu"),
@@ -1145,6 +1175,13 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("When the link preview above the message box has a picture, its menu gets Send photo. The picture "
                                 + "goes to the chat with what you typed as its caption, and the preview is removed. Text too long for "
                                 + "a caption stays in the box.")));
+            }
+            if (PatchFamily.Capability.VIEW_JSON.installed()) {
+                on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(toggle(context, Settings.VIEW_JSON,
+                        L10n.t("Add View JSON to message and profile menus"),
+                        L10n.t("A message's menu gets View JSON, and so does the menu on a person's, bot's, group's or channel's profile when "
+                                + "Show user and chat IDs is in. It shows the Telegram data this phone holds for it, IDs, flags, entities, "
+                                + "media and rights included, with a search box, Copy and Share as a .json file.")));
             }
             if (PatchFamily.Capability.SELECT_BETWEEN.installed()) {
                 on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(toggle(context, Settings.SELECT_BETWEEN, L10n.t("Select between"),
@@ -1695,6 +1732,13 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                             ? L10n.t("Long press the name at the top of a person's, bot's, group's or channel's profile to copy it. "
                                     + "The profile's menu gets Copy name too.")
                             : L10n.t("A profile's menu gets Copy name, which copies the name of a person, bot, group or channel.")));
+            if (PatchFamily.Capability.ADMIN_LIST.installed()) {
+                on(pages, PatchFamily.SHOW_LOCAL_IDS).addPreference(toggle(context, Settings.ADMIN_LIST, L10n.t("Show a group's or channel's administrators"),
+                        L10n.t("A group's or channel's profile menu gets Administrators, with the count, even when you aren't an "
+                                + "admin there. It lists each admin with their title, and tapping one shows the admin rights "
+                                + "Telegram reports for them. Telegram is asked for the list when you open it. Some chats only "
+                                + "share it with their admins.")));
+            }
         }
         if (build.contains(PatchFamily.HOLIDAY_LOOK)) {
             on(pages, PatchFamily.HOLIDAY_LOOK).addPreference(toggle(context, Settings.HOLIDAY_LOOK, L10n.t("New Year look all year"),
@@ -2074,6 +2118,18 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("A link you copy in Telegram, or paste into the message box, loses the same tracking tags. "
                                 + "Only text that is one link and nothing else is changed.")));
             }
+            if (PatchFamily.Capability.SENT_LINK_TRACKING.installed()) {
+                links.addPreference(toggle(context, Settings.CLEAN_SENT_LINKS, L10n.t("Clean links in messages you send"),
+                        L10n.t("Links in a message you send lose their tracking tags before it goes out, links hidden behind "
+                                + "words too. Bold, italics and other formatting stay where they were.")));
+            }
+            links.addPreference(toggle(context, Settings.CLEARURLS_RULES, L10n.t("Use the ClearURLs list"),
+                    L10n.t("Wherever links are cleaned, the ClearURLs rule list picks which tags go. It knows the tracking "
+                            + "tags of about 200 sites and leaves the rest of a link alone. The list is built into this app "
+                            + "and never downloaded.")));
+            links.addPreference(toggle(context, Settings.UNWRAP_REDIRECTS, L10n.t("Skip redirect links"),
+                    L10n.t("Wherever links are cleaned, a link that only bounces you through a tracker, like Google's or "
+                            + "YouTube's, becomes the address it leads to.")));
             if (PatchFamily.Capability.SKIP_AUTOLOGIN.installed()) {
                 links.addPreference(toggle(context, Settings.SKIP_AUTOLOGIN, L10n.t("No automatic sign-in on Telegram's sites"),
                         L10n.t("Telegram adds a sign-in token for your account to links to some of its own websites. With this on, "
@@ -3423,6 +3479,74 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         show(new AlertDialog.Builder(context)
                 .setTitle(L10n.t("Tracked people"))
                 .setItems(labels, (dialog, which) -> showSpecialHistory(context, row, people.get(which)))
+                .setNegativeButton(L10n.t("Close"), null));
+    }
+
+    /** The ignore list: the row counts the people on it, and a tap lists them. */
+    private Preference ignoredUsersRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(IGNORED_USERS_ROW);
+        row.setTitle(L10n.t("Ignored users"));
+        row.setPersistent(false);
+        row.setSummary(IgnoredUsers.summary());
+        row.setOnPreferenceClickListener(p -> {
+            showIgnoredUsers(context, p);
+            return true;
+        });
+        return row;
+    }
+
+    /** Everyone on the ignore list, the most recently added first. A tap takes that person off at once and says so. */
+    void showIgnoredUsers(Context context, Preference row) {
+        if (SettingsLock.refuses()) return;
+        List<IgnoredUsers.Entry> people = IgnoredUsers.entries();
+        row.setSummary(IgnoredUsers.summary());
+        if (people.isEmpty()) {
+            Utils.showToastLong(L10n.t("Nobody ignored yet"));
+            return;
+        }
+        CharSequence[] labels = new CharSequence[people.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = people.get(i).label;
+        show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Tap someone to stop ignoring them"))
+                .setItems(labels, (dialog, which) -> {
+                    Utils.showToastShort(IgnoredUsers.unignore(people.get(which).id));
+                    row.setSummary(IgnoredUsers.summary());
+                })
+                .setNegativeButton(L10n.t("Close"), null));
+    }
+
+    /** What Hide this sticker and the items beside it picked: the row counts them, and a tap lists them. */
+    private Preference pickedFiltersRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(PICKED_FILTERS_ROW);
+        row.setTitle(L10n.t("Hidden stickers and sources"));
+        row.setPersistent(false);
+        row.setSummary(PickedFilters.summary());
+        row.setOnPreferenceClickListener(p -> {
+            showPickedFilters(context, p);
+            return true;
+        });
+        return row;
+    }
+
+    /** Everything picked to hide, the most recent first. A tap shows that one again at once and says so. */
+    void showPickedFilters(Context context, Preference row) {
+        if (SettingsLock.refuses()) return;
+        List<PickedFilters.Entry> entries = PickedFilters.entries();
+        row.setSummary(PickedFilters.summary());
+        if (entries.isEmpty()) {
+            Utils.showToastLong(L10n.t("Nothing hidden yet"));
+            return;
+        }
+        CharSequence[] labels = new CharSequence[entries.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = PickedFilters.describe(entries.get(i));
+        show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Tap one to show it again"))
+                .setItems(labels, (dialog, which) -> {
+                    Utils.showToastShort(PickedFilters.remove(entries.get(which)));
+                    row.setSummary(PickedFilters.summary());
+                })
                 .setNegativeButton(L10n.t("Close"), null));
     }
 

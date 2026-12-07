@@ -1,6 +1,6 @@
 # Attribution and licensing
 
-Rambler Bangla v37.2.0 is a unified **GNU GPL v3.0** Morphe patch suite for Gboard 18.5.4+.
+Rambler Bangla v38.0.1 is a unified **GNU GPL v3.0** Morphe patch suite for Gboard 18.5.4+.
 It builds on, integrates, modifies, and explicitly credits the following open-source projects
 in full compliance with their respective source licenses (GNU GPL v3.0 Sections 5a/5b/7c, Apache-2.0,
 MIT, MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD):

@@ -1,0 +1,146 @@
+{
+  "_comment": "Hand-verified moves for dispatcher labels with no path/entry in data/modmap.json. Each one was confirmed against the pristine 355.10 bundle: the target file is the module the hook names, and the export it hooks exists there. scripts/relocate_hook_ids.py applies these last and reports anything left over.",
+  "by_id": {
+    "81": {
+      "to": 4921,
+      "why": "AssetSourceResolver family: resolveAssetSource default + asset registry (icon packs)"
+    },
+    "84": {
+      "to": 4921,
+      "why": "same module family as 81; hookAssetRegistryModule reads the registry off it"
+    },
+    "328": {
+      "to": 4921,
+      "why": "same module family as 81; hookImageModule wraps Image"
+    },
+    "589": {
+      "to": 575,
+      "why": "tokens/native.tsx exports SemanticColor; 589 is now an empty shim"
+    },
+    "590": {
+      "to": 578,
+      "why": "experiment-definitions.tsx holds _private.SemanticColorExperiments; 590 is an empty shim"
+    },
+    "591": {
+      "to": 579,
+      "why": "raw-color-definitions.tsx holds _private.RawColors; 591 is an empty shim"
+    },
+    "584": {
+      "to": 20778,
+      "why": "Flux dispatcher the runtime subscribes to for every event-driven feature"
+    },
+    "1128": {
+      "to": 2029,
+      "why": "packages/i18n/index exports intl+t; 1128 is an empty shim"
+    },
+    "1266": {
+      "to": 20143,
+      "why": "lib/IdGenerator.tsx, same module as 1128"
+    },
+    "1417": {
+      "to": 1414,
+      "why": "utils/AvatarUtils.tsx (native copy is a re-export)"
+    },
+    "7320": {
+      "to": 7946,
+      "why": "the only module exporting Clipboard"
+    },
+    "8892": {
+      "to": 7653,
+      "why": "utils/MaskedLinkUtils.tsx, the only exporter of handleClick"
+    },
+    "11373": {
+      "to": 12688,
+      "why": "the only module exporting openUrl"
+    },
+    "18575": {
+      "to": 19201,
+      "why": "useCanSetVoiceChannelStatus.tsx exports both canSetVoiceChannelStatus names"
+    },
+    "1987": {
+      "to": 2106,
+      "why": "AvatarDecorationUtils.tsx, the only exporter of isAvatarDecorationExpired"
+    },
+    "4961": {
+      "to": 5264,
+      "why": "BurstReactionEffectUtils.tsx, the only exporter of useBurstReactionAnimationSource"
+    },
+    "11625": {
+      "to": 12983,
+      "why": "useScreenshareUtils.tsx exports tryStartScreenShare and startStream both"
+    },
+    "13095": {
+      "to": 14576,
+      "why": "TypingIndicator.tsx, the only exporter of useTypingUserIdsForDisplay"
+    },
+    "6520": {
+      "to": 6782,
+      "why": "modules/stickers/StickersUtils.tsx, the only exporter of shouldAnimateSticker"
+    },
+    "10167": {
+      "to": 11342,
+      "why": "gif_picker/native/GIFPickerUtils.tsx, the only exporter of useFavoriteGIFsMobile"
+    },
+    "1498": {
+      "to": 1495,
+      "why": "utils/native/ImageUtils.tsx, the only exporter of getMobileOptimizedSrc"
+    },
+    "5060": {
+      "to": 10082,
+      "why": "ProductCatalog.tsx, the only exporter of canUserUse"
+    },
+    "8178": {
+      "to": 8846,
+      "why": "utils/UploadUtils.tsx, the only exporter of getAttachmentPayload"
+    },
+    "7446": {
+      "to": 8137,
+      "why": "actions/RelationshipActionCreators.tsx (removeFriend/removeRelationship live here)",
+      "hard": {
+        "removeFriend": 8137,
+        "removeRelationship": 8137
+      }
+    },
+    "9037": {
+      "to": 6907,
+      "why": "actions/GuildActionCreators.tsx (leaveGuild/deleteGuild live here)",
+      "hard": {
+        "leaveGuild": 6907,
+        "deleteGuild": 6907,
+        "deleteGuild2": 6907
+      }
+    },
+    "6862": {
+      "to": 6907,
+      "why": "actions/GuildActionCreators.tsx, same module as 9037",
+      "hard": {
+        "deleteGuild": 6907
+      }
+    },
+    "14665": {
+      "to": 14665,
+      "why": "downsampleWaveform.tsx is still at 14665; only the component export shape changed"
+    },
+    "11654": {
+      "to": 11654,
+      "why": "voice volume boost: the only remaining candidate is the same module family; left in place"
+    },
+    "14083": {
+      "to": 14083,
+      "why": "no canUseAllAppIcons export exists in 355.10; the app-icons gate moved to canUsePremiumAppIcons (10081)"
+    },
+    "10": {
+      "to": 10,
+      "why": "AppStartPerformance is still at 10 (only mark/markAndLog moved shape)"
+    },
+    "10107": {
+      "to": 12633,
+      "why": "LongPressMessageActionSheet is the message menu in 355.10; 10107 is now an asset record"
+    },
+    "5941": {
+      "to": 5542,
+      "why": "ActionSheetActionCreators/showActionSheet; 5941 is an empty shim"
+    }
+  },
+  "select_modules": {}
+}

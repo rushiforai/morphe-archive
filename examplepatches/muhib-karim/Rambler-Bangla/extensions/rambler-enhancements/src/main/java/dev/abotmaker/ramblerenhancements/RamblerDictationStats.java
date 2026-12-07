@@ -7,6 +7,7 @@ import android.util.Log;
 
 import org.json.JSONObject;
 
+import java.text.BreakIterator;
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -617,18 +618,74 @@ public final class RamblerDictationStats {
     }
 
     public static String[] last7DayLabels(long referenceWallMs) {
+        return last7DayLabels(referenceWallMs, Locale.getDefault());
+    }
+
+    static String[] last7DayLabels(long referenceWallMs, Locale locale) {
+        Locale effectiveLocale = locale != null ? locale : Locale.getDefault();
         String[] labels = new String[ROLLING_WINDOW_DAYS];
-        SimpleDateFormat fmt = new SimpleDateFormat("EEE", Locale.getDefault());
+        boolean isBengali = "bn".equals(effectiveLocale.getLanguage());
+        SimpleDateFormat fmt = isBengali ? null : new SimpleDateFormat("EEE", effectiveLocale);
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(referenceWallMs);
         for (int i = ROLLING_WINDOW_DAYS - 1; i >= 0; i--) {
-            String day = fmt.format(cal.getTime());
-            labels[i] = (day == null || day.isEmpty())
-                    ? ""
-                    : day.substring(0, 1).toUpperCase(Locale.getDefault());
+            if (isBengali) {
+                labels[i] = bengaliShortWeekday(cal.get(Calendar.DAY_OF_WEEK));
+            } else {
+                String day = fmt.format(cal.getTime());
+                labels[i] = (day == null || day.isEmpty())
+                        ? ""
+                        : firstGraphemeCluster(day, effectiveLocale).toUpperCase(effectiveLocale);
+            }
             cal.add(Calendar.DAY_OF_YEAR, -1);
         }
         return labels;
+    }
+
+    static String firstGraphemeCluster(String text, Locale locale) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        Locale loc = locale != null ? locale : Locale.getDefault();
+        BreakIterator bi = BreakIterator.getCharacterInstance(loc);
+        bi.setText(text);
+        int end = bi.next();
+        if (end == BreakIterator.DONE || end <= 0) {
+            end = text.offsetByCodePoints(0, 1);
+        }
+        while (end < text.length()) {
+            int cp = text.codePointAt(end);
+            int type = Character.getType(cp);
+            if (type == Character.NON_SPACING_MARK
+                    || type == Character.COMBINING_SPACING_MARK
+                    || type == Character.ENCLOSING_MARK) {
+                end += Character.charCount(cp);
+            } else {
+                break;
+            }
+        }
+        return text.substring(0, end);
+    }
+
+    private static String bengaliShortWeekday(int dayOfWeek) {
+        switch (dayOfWeek) {
+            case Calendar.SUNDAY:
+                return "\u09B0\u09AC\u09BF";
+            case Calendar.MONDAY:
+                return "\u09B8\u09CB\u09AE";
+            case Calendar.TUESDAY:
+                return "\u09AE\u0999\u09CD\u0997\u09B2";
+            case Calendar.WEDNESDAY:
+                return "\u09AC\u09C1\u09A7";
+            case Calendar.THURSDAY:
+                return "\u09AC\u09C3\u09B9\u0983";
+            case Calendar.FRIDAY:
+                return "\u09B6\u09C1\u0995\u09CD\u09B0";
+            case Calendar.SATURDAY:
+                return "\u09B6\u09A8\u09BF";
+            default:
+                return "";
+        }
     }
 
     /** Counts words across both space-delimited scripts and CJK scripts. */

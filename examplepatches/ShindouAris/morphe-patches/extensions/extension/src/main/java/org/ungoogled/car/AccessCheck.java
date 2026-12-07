@@ -99,6 +99,10 @@ public final class AccessCheck {
             result.onResult(wazeInstalled(app) != null ? NO_DATA_API : NOT_INSTALLED);
             return;
         }
+        if (WazeModSource.VIETMAP.equals(host)) {
+            result.onResult(VietmapWidget.allowed(app) ? ALLOWED : NOT_ALLOWED);
+            return;
+        }
         ask(app, WazeModSource.bind(host), binder -> {
             IWazeModData api = IWazeModData.Stub.asInterface(binder);
             try {

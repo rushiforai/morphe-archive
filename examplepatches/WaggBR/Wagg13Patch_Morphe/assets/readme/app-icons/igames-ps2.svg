@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="IGAMES PS2 icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7E57C2"/><stop offset="1" stop-color="#283593"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<path d="M24 27h24c5 0 8 4 9 9l2 10c1 5-4 8-8 5l-6-5H27l-6 5c-4 3-9 0-8-5l2-10c1-5 4-9 9-9z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M22 34v12M16 40h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="47" cy="36" r="2.8" fill="#fff"/><circle cx="53" cy="42" r="2.8" fill="#fff"/>
+</svg>

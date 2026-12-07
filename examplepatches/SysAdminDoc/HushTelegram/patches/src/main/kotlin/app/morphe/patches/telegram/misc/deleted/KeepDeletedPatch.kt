@@ -91,6 +91,8 @@ private const val STATIC_LAYOUT = "Landroid/text/StaticLayout;-><init>($CHAR_SEQ
 
 private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+private val WIDE_MOVES = setOf(Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16)
+private val TAIL_MOVES = MOVE_OBJECTS + WIDE_MOVES + setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
 private val INVOKE_DIRECTS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
 
 @Suppress("unused")
@@ -376,7 +378,9 @@ private fun redLabel(bubble: ClassDef, measure: Method): RedLabel {
 /** What the extension reaches by name, with the class and member each one lives on. */
 private class Api(val owner: String, val name: String, val parameters: String, val result: String, val static: Boolean = false,
     /** The same parameters as a build where R8 reordered them, which the extension also calls. */
-    val reordered: String? = null)
+    val reordered: String? = null,
+    /** The public field a getter returns, which the extension reads where R8 dropped the getter (13.4). */
+    val field: String? = null)
 
 /** The push deletion's parameters: dialog, IDs and channel, or with the IDs last where R8 moved them (13.2). */
 private val PUSH_PARAMETERS = listOf("J", LIST, "J")
@@ -403,6 +407,8 @@ private const val USER_CONFIG = "Lorg/telegram/messenger/UserConfig;"
 private const val CHAT_OBJECT = "Lorg/telegram/messenger/ChatObject;"
 internal const val NOTIFICATIONS = "Lorg/telegram/messenger/NotificationsController;"
 internal const val NOTIFICATION_CLEANUP = "removeDeletedMessagesFromNotifications"
+/** The sparse array's put: 13.3's R8 moved the value first, 13.4's keeps androidx's (long, Object). */
+private val SPARSE_PUTS = listOf(listOf(OBJECT, "J"), listOf("J", OBJECT))
 
 private val API = listOf(
     Api(BASE_CONTROLLER, "getMessagesStorage", "", STORAGE),
@@ -415,8 +421,8 @@ private val API = listOf(
     Api(MESSAGES_CONTROLLER, "getInstance", "I", MESSAGES_CONTROLLER, static = true),
     Api(STORAGE, "getChat", "J", TL_CHAT),
     Api(CHAT_OBJECT, "isChannel", TL_CHAT, "Z", static = true),
-    Api(STORAGE, "getStorageQueue", "", QUEUE),
-    Api(STORAGE, "getDatabase", "", DATABASE),
+    Api(STORAGE, "getStorageQueue", "", QUEUE, field = "storageQueue"),
+    Api(STORAGE, "getDatabase", "", DATABASE, field = "database"),
     // R8 turned the queue's boolean answer into void in 13.2; the extension reads either.
     Api(QUEUE, "postRunnable", "Ljava/lang/Runnable;", "V"),
     Api(DATABASE, "queryFinalized", "Ljava/lang/String;[Ljava/lang/Object;", CURSOR),
@@ -486,6 +492,8 @@ private fun BytecodePatchContext.requireTelegramNames() {
             it.origName == api.name && it.origParameterTypes.joinToString("").let { p -> p == api.parameters || p == api.reordered } &&
                 it.origReturnType == api.result &&
                 AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) == api.static
+        } || owner != null && AccessFlags.PUBLIC.isSet(owner.accessFlags) && api.field != null && owner.fields.any {
+            it.origName == api.field && it.origType == api.result && AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
         }, "${api.owner}->${api.name} is no longer a public method Keep deleted messages can call")
     }
     for ((owner, name, type) in FIELDS) {
@@ -715,7 +723,8 @@ internal fun BytecodePatchContext.requireRedraw(bubble: ClassDef, measure: Metho
  * A message handed back after its update was taken still needs the notification cleanup the update
  * loop would have run. That cleanup takes androidx's LongSparseArray, which R8 renames, so the
  * extension takes the type from the cleanup's signature and fills it with the one public
- * (Object, long) put the type has. The update loop fills its own deleted lists with that same put.
+ * (Object, long) or (long, Object) put the type has. The update loop fills its own deleted lists
+ * with that same put.
  *
  * @return the renamed sparse array type
  */
@@ -730,13 +739,13 @@ internal fun BytecodePatchContext.requireNotificationCleanup(updates: Method): S
     val sparseType = cleanups.single().parameterTypes[0].toString()
     val sparse = tgClassDefByOrNull(sparseType)
     val puts = sparse?.methods?.filter {
-        it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT, "J") && it.origReturnType == "V" &&
+        it.parameterTypes.map(CharSequence::toString) in SPARSE_PUTS && it.origReturnType == "V" &&
             AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
-    }.orEmpty()
+    }?.toList().orEmpty()
     controlShape(sparse != null && AccessFlags.PUBLIC.isSet(sparse.accessFlags) && puts.size == 1 && sparse.methods.any {
         it.origName == "<init>" && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags)
     }, "the notification cleanup's sparse array no longer has one public put and a public empty constructor")
-    val put = "$sparseType->${puts.single().name}(${OBJECT}J)V"
+    val put = "$sparseType->${puts.single().name}(${puts.single().parameterTypes.joinToString("")})V"
     controlShape(updates.controlBody().any { it.controlRef() == put },
         "the update loop no longer fills its deleted lists with the sparse array's put")
     return sparseType
@@ -744,8 +753,8 @@ internal fun BytecodePatchContext.requireNotificationCleanup(updates: Method): S
 
 /**
  * One branch of the update loop. It casts the update to its own type, adds the update's message IDs
- * to the list kept for that chat, and ends with a move that stores the collected lists and a jump
- * back to the loop. The hook goes in front of the work, and taking the update jumps to those
+ * to the list kept for that chat, and ends with moves that carry the loop's registers, the last one
+ * storing the collected lists, and a jump back to the loop. The hook goes in front of the work, and taking the update jumps to those
  * trailing moves with the collected lists as they were.
  */
 private fun resolveBranch(method: MutableMethod, updateType: String, messagesField: String, hook: String): DeleteBranch {
@@ -761,17 +770,25 @@ private fun resolveBranch(method: MutableMethod, updateType: String, messagesFie
             it.registerCount == 2 && it.registerD == read
         }, "$updateType's messages aren't added to the collected list right away")
     val jump = (addAll + 1 until body.size).firstOrNull { body[it].opcode in GOTOS }
-    controlShape(jump != null && jump - addAll in 2..4, "$updateType's branch doesn't end in a jump back to the loop")
+    // 13.4's R8 also carries the loop's own numbers and longs across the jump, so the tail runs to six moves.
+    controlShape(jump != null && jump - addAll in 2..8, "$updateType's branch doesn't end in a jump back to the loop")
     val tail = (addAll + 1 until jump!!).map { body[it] }
-    controlShape(tail.all { it.opcode in MOVE_OBJECTS }, "$updateType's branch does more than store the collected lists after adding")
+    controlShape(tail.all { it.opcode in TAIL_MOVES } && tail.last().opcode in MOVE_OBJECTS,
+        "$updateType's branch does more than store the collected lists after adding")
     val last = tail.last() as TwoRegisterInstruction
     val dest = last.registerA
     val source = last.registerB
-    controlShape(source <= 255 && source != dest, "$updateType's branch stores the collected lists in registers a hook can't restore")
+    // Each earlier trailing move reads, and writes, its register and a long's upper half too.
+    fun TwoRegisterInstruction.span(register: Int) = if (opcode in WIDE_MOVES) setOf(register, register + 1) else setOf(register)
+    val earlier = tail.dropLast(1).map { it as TwoRegisterInstruction }
+    val needed = earlier.flatMap { it.span(it.registerB) }.toSet()
+    val carried = earlier.flatMap { it.span(it.registerA) }.toSet()
+    // The hook writes the source and jumps to the first move, so no earlier move may read or replace it.
+    controlShape(source <= 255 && source != dest && source !in needed && source !in carried && dest !in carried,
+        "$updateType's branch stores the collected lists in registers a hook can't restore")
     controlShape((cast + 1 until iget).any { (body[it].opcode == Opcode.IF_NEZ) && (body[it] as OneRegisterInstruction).registerA == dest },
         "$updateType's branch doesn't create the collected lists when there are none")
     // Whatever the earlier trailing moves read has to be what it was before the branch's own work.
-    val needed = tail.dropLast(1).map { (it as TwoRegisterInstruction).registerB }.toSet()
     val spoiled = (cast + 1..addAll).filter { i ->
         val written = (body[i] as? OneRegisterInstruction)?.registerA
         body[i].opcode.setsRegister() && written != null && (written in needed || (body[i].opcode.setsWideRegister() && written + 1 in needed))

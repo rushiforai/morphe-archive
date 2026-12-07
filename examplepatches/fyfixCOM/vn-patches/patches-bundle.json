@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-04T06:00:06",
-  "description": "## [1.2.0](https://github.com/fyfixCOM/vn-patches/compare/v1.1.0...v1.2.0) (2026-12-04)\n\n### ✨ New Features\n\n* **vn:** add Hide export nags patch ([b324aa0](https://github.com/fyfixCOM/vn-patches/commit/b324aa0958b6eda313ec23f9cc26dd1c7ebf426c))\n* **vn:** add Hide projects ads patch ([ccc4202](https://github.com/fyfixCOM/vn-patches/commit/ccc4202d581b39e2e37babf23f52af91d825b09b))\n* **vn:** obfuscation-resilient premium unlock via PremiumServiceImpl and FORCE_PRO gates ([40134a9](https://github.com/fyfixCOM/vn-patches/commit/40134a99ceca8cef52cfe991df8754a4147d92ad))\n\n### 🐛 Bug Fixes\n\n* **build:** pass GITHUB_TOKEN to Gradle for GitHub Packages resolution ([6c72d62](https://github.com/fyfixCOM/vn-patches/commit/6c72d625d3eaf198af6f7abb0a952abbe23c1081))\n\n### 🚀 Updated App Support\n\n* **vn:** declare 2.20.0, 2.22.1 and 2.26.2 targets plus version-unpinned fallback ([6ae8719](https://github.com/fyfixCOM/vn-patches/commit/6ae8719ed685a1826c92b974df13048a21e77b66))",
-  "download_url": "https://github.com/fyfixCOM/vn-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-06T18:56:46",
+  "description": "## [1.3.0](https://github.com/fyfixCOM/vn-patches/compare/v1.2.1...v1.3.0) (2026-12-06)\n\n### ✨ New Features\n\n* **vn:** disable in-app update prompts ([bc98582](https://github.com/fyfixCOM/vn-patches/commit/bc985826df9f3654b681c837a1a8cfec0b90c551)), closes [#5](https://github.com/fyfixCOM/vn-patches/issues/5) [#5](https://github.com/fyfixCOM/vn-patches/issues/5)\n* **vn:** remove the Made with VN ending card ([da09d0d](https://github.com/fyfixCOM/vn-patches/commit/da09d0d5e945c7f2c2978b0152aee0b25c146a04)), closes [#4](https://github.com/fyfixCOM/vn-patches/issues/4) [#4](https://github.com/fyfixCOM/vn-patches/issues/4)",
+  "download_url": "https://github.com/fyfixCOM/vn-patches/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": "",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

@@ -295,6 +295,9 @@ public class Settings extends SharedYouTubeSettings {
             new Setting.SliderConfig(8, 96, 4, "dp"), parentsAll(parent(NAVIGATION_BAR_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
     public static final BooleanSetting MINIPLAYER_GLASS = new BooleanSetting(
             "morphe_music_miniplayer_glass", FALSE, true);
+    public static final BooleanSetting MINIPLAYER_GLASS_MERGE_NAVIGATION_BAR = new BooleanSetting(
+            "morphe_music_miniplayer_glass_merge_navigation_bar", FALSE, false,
+            parentsAll(parent(NAVIGATION_BAR_GLASS), parent(MINIPLAYER_GLASS), parentInverted(HIDE_NAVIGATION_BAR)));
     public static final IntegerSetting MINIPLAYER_GLASS_OPACITY = new IntegerSetting(
             "morphe_music_miniplayer_glass_opacity", 25, false,
             new Setting.SliderConfig(0, 100, 1, "%"), parent(MINIPLAYER_GLASS));

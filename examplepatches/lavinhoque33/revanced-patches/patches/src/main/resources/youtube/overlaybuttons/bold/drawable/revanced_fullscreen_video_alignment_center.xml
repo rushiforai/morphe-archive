@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    https://github.com/google/material-design-icons/blob/e083cc60a0828fdd3b404cea0cb8a5b900e9c23e/symbols/android/vertical_align_center/materialsymbolsoutlined/vertical_align_center_wght500_24px.xml
+
+    Copyright 2022 Google
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<!-- Adapted for the ReVanced overlay button icon system. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M434.5,899.13L434.5,738.3L376,796.8L312.35,733.15L480,565.5L647.65,733.15L584,796.8L525.5,738.3L525.5,899.13L434.5,899.13ZM151.87,525.5L151.87,434.5L808.13,434.5L808.13,525.5L151.87,525.5ZM480,394.5L312.35,226.85L376,163.2L434.5,221.7L434.5,60.87L525.5,60.87L525.5,221.7L584,163.2L647.65,226.85L480,394.5Z" />
+</vector>

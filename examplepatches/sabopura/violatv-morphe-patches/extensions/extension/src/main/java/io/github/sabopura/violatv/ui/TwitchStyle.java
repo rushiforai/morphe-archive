@@ -20,8 +20,9 @@ final class TwitchStyle {
 
     final Typeface regular;
     final Typeface semibold;
-    /** The chat's type: Inter, as Twitch's chat lines use it. */
+    /** The chat's type: Inter, as Twitch's chat lines use it, and its semibold (the Nocturne look's two weights). */
     final Typeface chat;
+    final Typeface chatSemibold;
     private final Resources resources;
     private final String owner;
 
@@ -31,6 +32,7 @@ final class TwitchStyle {
         regular = font("roobert_regular", Typeface.DEFAULT);
         semibold = font("roobert_semibold", Typeface.DEFAULT_BOLD);
         chat = font("inter_regular", Typeface.DEFAULT);
+        chatSemibold = font("inter_semibold", Typeface.DEFAULT_BOLD);
     }
 
     static TwitchStyle of(Context context) {

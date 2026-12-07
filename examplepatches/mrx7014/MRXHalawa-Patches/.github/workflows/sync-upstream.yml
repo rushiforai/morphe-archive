@@ -89,11 +89,29 @@ jobs:
           text = text.replace('                RedgifsAudioPatch.isPatchIncluded() ||\n', '')
           category.write_text(text)
 
+          category = Path('extensions/reddit/src/main/java/app/morphe/extension/reddit/settings/preference/categories/MediaPreferenceCategory.java')
+          text = category.read_text()
+          text = text.replace('import app.morphe.extension.reddit.patches.RedgifsAudioPatch;\n', '')
+          text = re.sub(r'\s*if \(RedgifsAudioPatch\.isPatchIncluded\(\) \{.*?\n\s*\}\n', '\n', text, flags=re.S)
+          text = text.replace('                RedgifsAudioPatch.isPatchIncluded() ||\n', '')
+          category.write_text(text)
+
           # Remove translated Redgifs strings.
           for path in Path('patches/src/main/resources/addresources').glob('values*/reddit/strings.xml'):
               lines = [line for line in path.read_text().splitlines()
-                       if 'morphe_redgifs_' not in line]
+                       if 'redgifs' not in line.lower()]
               path.write_text('\n'.join(lines) + '\n')
+
+          # Keep the custom Block Channels settings required by the preserved filter.
+          settings = Path('extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/Settings.java')
+          text = settings.read_text()
+          if 'public static final BooleanSetting BLOCK_CHANNELS =' not in text:
+              marker = '    public static final BooleanSetting HIDE_YOUTUBE_DOODLES = new BooleanSetting("morphe_hide_youtube_doodles", TRUE, true, "morphe_hide_youtube_doodles_user_dialog_message");\n'
+              additions = marker + '    // Block channels\n    public static final BooleanSetting BLOCK_CHANNELS = new BooleanSetting("morphe_block_channels", FALSE);\n    public static final StringSetting BLOCK_CHANNELS_LIST = new StringSetting("morphe_block_channels_list", "", true, parent(BLOCK_CHANNELS));\n'
+              if marker not in text:
+                  raise SystemExit('Block Channels settings insertion marker not found')
+              text = text.replace(marker, additions, 1)
+              settings.write_text(text)
 
           # The YouTube Music-only validation task must not survive removal of that module.
           build = Path('patches/build.gradle.kts')

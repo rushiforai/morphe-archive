@@ -47,7 +47,8 @@ import java.util.zip.ZipFile;
  * <p>When the table file already exists, every # block below its generated rows (the gap-fill and
  * the hand-added rows) is kept as it is, and a hand row replaces any generated row that names the
  * same member in either build; a hand class row that overrules the match takes the member rows
- * matched through the wrong pair with it. The resource block is rebuilt from the names a table already holds:
+ * matched through the wrong pair with it. The kept rows also seed the match, so a hand class row
+ * brings its members along on the next run. The resource block is rebuilt from the names a table already holds:
  * resources.arsc for everything it names, then assets/string_resource_ids.bin for strings.
  *
  * <p>Usage: {@code java -cp <morphe-desktop jar> NameTable.java <named.apk> <new.apk>
@@ -265,6 +266,38 @@ public class NameTable {
             for (Method m : c.getMethods()) nMeth.put(key(m), m);
             for (Field f : c.getFields()) nFld.put(key(f), f);
         }
+    }
+
+    /**
+     * Pins the pairs a table's kept rows name before the first round, so the match grows from them.
+     * From 13.4, R8 moves the classes it renames to the root package beside some 15,000 library
+     * classes, and the votes for a big class can split (MessagesController) or settle on the wrong
+     * one (NotificationCenter): its members then go unmatched. A kept class row names the pair, and
+     * its members are matched through it like any other.
+     */
+    int seed(Kept k) {
+        int n = 0;
+        for (List<String> block : List.of(k.above, k.below)) {
+            for (String l : block) {
+                String[] p = l.split(" ");
+                if (p.length >= 3 && p[0].equals("c")) n += pin(cls, clsBack, p[1], p[2], O.containsKey(p[1]) && N.containsKey(p[2]));
+                else if (p.length >= 7 && p[0].equals("m")) {
+                    String o = p[1] + "->" + p[2] + p[3], nk = p[4] + "->" + p[5] + p[6];
+                    n += pin(meth, methBack, o, nk, oMeth.containsKey(o) && nMeth.containsKey(nk));
+                } else if (p.length >= 7 && p[0].equals("f")) {
+                    String o = p[1] + "->" + p[2] + ":" + p[3], nk = p[4] + "->" + p[5] + ":" + p[6];
+                    n += pin(fld, fldBack, o, nk, oFld.containsKey(o) && nFld.containsKey(nk));
+                }
+            }
+        }
+        return n;
+    }
+
+    static int pin(Map<String, String> to, Map<String, String> back, String o, String n, boolean exists) {
+        if (!exists || to.containsKey(o) || back.containsKey(n)) return 0;
+        to.put(o, n);
+        back.put(n, o);
+        return 1;
     }
 
     void uniqueStrings() {
@@ -625,9 +658,13 @@ public class NameTable {
         return Character.isUpperCase(c);
     }
 
-    /** R8 renames in place: a renamed-package class matched outside that package is a wrong match. */
+    /**
+     * Up to 13.3, R8 renamed in place. From 13.4 on it also moves the classes it renames to the
+     * root package (org.telegram.messenger keeps only the classes it can't rename, the manifest's
+     * and ApplicationLoader). A renamed-package class matched anywhere else is a wrong match.
+     */
     static boolean placed(String o, String n) {
-        return !renamedPkg(o) || renamedPkg(n);
+        return !renamedPkg(o) || renamedPkg(n) || n.indexOf('/') < 0;
     }
 
     /** The c, m and f rows the match supports, sorted by kind and then by the named build's name. */
@@ -836,6 +873,9 @@ public class NameTable {
         t.O = load(a[0]);
         t.N = load(a[1]);
         t.index();
+        File table = new File(a[3]);
+        int seeded = t.seed(kept(table));
+        if (seeded > 0) System.out.println("seeded " + seeded + " pairs from the kept rows");
         t.uniqueStrings();
         for (int round = 0; round < 6; round++) {
             int r = t.resolve();
@@ -849,7 +889,6 @@ public class NameTable {
                 t.alignRound();
             }
         }
-        File table = new File(a[3]);
         t.writeTable(a[1], table, a[2], a.length > 4 ? new File(a[4]) : table);
     }
 }

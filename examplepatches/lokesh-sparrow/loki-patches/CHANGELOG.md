@@ -1,3 +1,19 @@
+## 3.8.1 (2026-12-06)
+
+### Fixes
+- **Splitwise:** Material You: dark mode takes the colours of your wallpaper.
+
+### Updated App Support
+- **ChatGPT:** ChatGPT 1.2026.335 is supported, next to 1.2026.328.
+- **Doc Scanner:** Doc Scanner 6.9.16 is supported, next to 6.9.14.
+- **Gboard:** Gboard 18.8.3.1022711984 is supported, next to 18.6.10.1002251336.
+- **Google Photos:** Google Photos 8.2.1.1030356022 is supported, next to 8.2.1.1030128190.
+- **LinkedIn:** LinkedIn 4.1.1280 is supported, next to 4.1.1276.
+- **Splitwise:** Splitwise 26.11.3 is supported, replacing 26.11.1.
+- **Truecaller:** Truecaller 26.47.6 is supported, next to 26.46.7.
+
+**79 patches for 13 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.8.0 (2026-12-04)
 
 ### New Features

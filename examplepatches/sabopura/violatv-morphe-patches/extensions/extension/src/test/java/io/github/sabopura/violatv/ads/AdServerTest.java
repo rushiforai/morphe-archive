@@ -2,6 +2,7 @@ package io.github.sabopura.violatv.ads;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -37,6 +38,32 @@ public class AdServerTest {
         failed.setAccessible(true);
         Arrays.fill((boolean[]) failed.get(null), false);
         switches(Features.DEFAULT_ON.clone());
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
+    }
+
+    @Test
+    public void aVideoAdRequestForAChannelYouSupportIsSent() {
+        SupportTest.support("CohhCarnage");
+        String ad = "https://edge.ads.twitch.tv/ads?aid=x&chan=cohhcarnage&chanid=1&vtype=live";
+        assertEquals(ad, sent(ad));
+        assertFalse(refused(described(ad)));
+        assertFalse("the channel last in the address", refused(described("https://edge.ads.twitch.tv/ads?aid=x&vtype=live&chan=cohhcarnage")));
+        assertTrue(refused(described("https://edge.ads.twitch.tv/ads?chan=someone_else&vtype=live")));
+        assertTrue("a video's ads: only live streams are supported", refused(described("https://edge.ads.twitch.tv/ads?chan=cohhcarnage&vtype=archive")));
+        assertTrue("no kind of video named", refused(described("https://edge.ads.twitch.tv/ads?chan=cohhcarnage")));
+        assertTrue("an empty channel", refused(described("https://edge.ads.twitch.tv/ads?chan=&vtype=live")));
+        assertTrue("the feeds' ads name no channel", refused(described("https://edge.ads.twitch.tv/ads/feeds?dur=30")));
+    }
+
+    @Test
+    public void anAdRequestsParametersAreReadFromItsQuery() {
+        assertEquals("cohhcarnage", AdServer.parameter("https://edge.ads.twitch.tv/ads?aid=1&chan=cohhcarnage&chanid=2", "chan"));
+        assertEquals("cohhcarnage", AdServer.parameter("https://edge.ads.twitch.tv/ads?chan=cohhcarnage, headers=[]}", "chan"));
+        assertEquals("cohhcarnage", AdServer.parameter("https://edge.ads.twitch.tv/ads?chan=cohh%63arnage#top", "chan"));
+        assertEquals("live", AdServer.parameter("https://edge.ads.twitch.tv/ads?chan=a&vtype=live", "vtype"));
+        assertNull(AdServer.parameter("https://edge.ads.twitch.tv/ads?chanid=2", "chan"));
+        assertNull(AdServer.parameter("https://edge.ads.twitch.tv/ads", "chan"));
+        assertNull("a broken escape", AdServer.parameter("https://edge.ads.twitch.tv/ads?chan=%zz", "chan"));
     }
 
     private static void switches(boolean[] values) throws ReflectiveOperationException {

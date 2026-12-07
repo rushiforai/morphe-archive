@@ -1689,6 +1689,14 @@ public final class GlassTabBar {
     }
 
     /**
+     * [tint] over a bar whose own color is [base]: AMOLED black is for Instagram's dark theme, so over a light bar
+     * it's the frosted white of Light, sheen included (#1001). Every other tint is what was picked.
+     */
+    public static GlassTint tintOver(@Nullable GlassTint tint, int base) {
+        return tint == GlassTint.AMOLED && !isDark(base) ? GlassTint.LIGHT : tint;
+    }
+
+    /**
      * The color the pill's glass is made from under [tint] (#875), over a bar whose own color is [base]: the bar's
      * own for Instagram's, white for light, the iPhone's dark grey for dark, black for AMOLED black, and the phone's
      * Material You accent for the wallpaper's, a deep tone of it over a dark bar and a pale one over a light bar
@@ -2638,8 +2646,8 @@ public final class GlassTabBar {
 
         /**
          * This bar's lines in the [TAB BAR] report (#997): whether the liquid look shows and Search has its circle,
-         * the side margin, the pill and the shapes the tabs go in, what they were last arranged from, and how often
-         * a tab had to be put back in its slot.
+         * the side margin, the pill and the shapes the tabs go in, what they were last arranged from, how often
+         * a tab had to be put back in its slot, and the lists given room under the pill (#1057).
          */
         void report(java.util.List<String> lines) {
             boolean apart = liquidNow() && searchApart();
@@ -2664,6 +2672,7 @@ public final class GlassTabBar {
                         + ", bar padding " + arrangedPadLeft + "," + arrangedPadRight);
             }
             lines.add("put back in their slots: " + tabsPutBack + (lastPutBack == null ? "" : ", last " + lastPutBack));
+            pillRoom.report(lines);
         }
 
         private static String rectText(RectF rect) {
@@ -3290,7 +3299,7 @@ public final class GlassTabBar {
             if (material && !liquidNow()) return 0;
             boolean dark = isDark(pill.glassNow());
             if (dark == isDark(base)) return 0;
-            return dark ? Color.WHITE : ICON_ON_LIGHT;
+            return AccentTheme.glassTabIcons(dark ? Color.WHITE : ICON_ON_LIGHT);
         }
 
         /**
@@ -4026,9 +4035,12 @@ public final class GlassTabBar {
                 }
             }
 
-            /** The glass's color under Tint color now (#875), made again only when the tint, its color or the bar's changed. */
+            /**
+             * The glass's color under Tint color now (#875), made again only when the tint, its color or the bar's
+             * changed. AMOLED black over a light bar is frosted white (#1001).
+             */
             int glassNow() {
-                GlassTint tint = tintNow();
+                GlassTint tint = tintOver(tintNow(), base);
                 String custom = tint == GlassTint.CUSTOM ? Settings.GLASS_TAB_BAR_TINT_CUSTOM.get() : null;
                 if (tint != glassTint || base != glassBase || !java.util.Objects.equals(custom, glassCustom)) {
                     glassTint = tint;

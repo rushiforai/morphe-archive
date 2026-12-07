@@ -15,15 +15,15 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 /**
  * Attachment: `useCurrentHistoryMoment`, Rewind video config mapper, and `useShareMoment`.
- * Mechanism: Unlocks History Share on celebrity/restricted accounts (`canShare = true`), disables
- * Rewind TikTok watermark (`tikTokWatermark = false`), and upgrades video Memory shares to export
- * raw `.mp4` video without photo watermarking.
+ * Mechanism: Unlocks Save & Share on friends' or celebrity moments even when sharing is restricted
+ * (`canShare = true`), upgrades video Moment shares to export clean `.mp4` files instead of
+ * watermarked thumbnail photos, and disables Monthly Rewind TikTok watermarks (`tikTokWatermark = false`).
  * Constraint: Toggleable via `Locket Patches` Settings (Restart).
  */
 @Suppress("unused")
 val saveMomentsPatch = patch(
     name = "Save & share any moment",
-    description = "Unlocks History sharing on restricted/celebrity accounts, exports raw video Memories as MP4, and removes Rewind watermarks. [Toggle in Settings: Restart]",
+    description = "Unlocks Save & Share on friends' or celebrity moments even when sharing is restricted, exports video Moments as clean MP4 files instead of watermarked photos, and removes TikTok watermarks from Monthly Rewind exports. [Toggle in Settings: Restart]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

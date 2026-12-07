@@ -3,7 +3,9 @@
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument.Companion.FLAG_HAS_DEBUG_INFO
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CONST_UINT8
@@ -11,9 +13,10 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_CO
 /**
  * Implements the two compound mutations behind `High-quality media`:
  *
- * 1. **Lossless snapshot intermediate (`fn#52229`)**: raises the hardcoded `85` JPEG quality passed
- *    to `saveToTemporaryFileAsync("jpg", 85)` to `100` in-place (zero offset delta), eliminating
- *    double lossy re-compression before `ImageManipulator` crops the captured photo.
+ * 1. **Guarded lossless snapshot intermediate (`fn#52229`)**: raises the hardcoded `85` JPEG
+ *    quality passed to `saveToTemporaryFileAsync("jpg", 85)` to `100` when
+ *    `RNFBConfigModule[configKey]` is active (restoring stock `85` when toggled OFF or paused),
+ *    eliminating double lossy re-compression before `ImageManipulator` crops the captured photo.
  * 2. **Guarded video recording config (`getAndroidCameraVideoRecordingConfig`, `fn#16963`)**:
  *    when `RNFBConfigModule[configKey]` is active, returns
  *    `{ default: { maximumDuration, size, fileType: "mp4" }, gold: { maximumDuration, size, fileType: "mp4" } }`
@@ -28,7 +31,7 @@ internal object MediaQualityRewriter {
     ): RelocationResult {
         val sites = ArrayList<AppliedSite>(2)
 
-        // 1. Raise takeSnapshot temp JPEG quality 85 -> 100 in-place (no relocation needed).
+        // 1. Guard takeSnapshot temp JPEG quality 85 -> 100 behind RNFBConfigModule[configKey].
         val snapshotFn = RNFBConfigGuardRewriter.findUniqueTarget(
             doc = doc,
             stringIds = stringIds,
@@ -39,9 +42,13 @@ internal object MediaQualityRewriter {
                 "Camera is not ready for a snapshot",
             ),
         )
+        require(!snapshotFn.overflowed && (snapshotFn.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "takeSnapshot fn#${snapshotFn.index} uses unsupported header/debug flags."
+        }
         val jpgId = stringIds.getValue("jpg")
+        val configKeyId = stringIds.getValue(mutation.configKey)
         val snapCode = doc.copySlice(snapshotFn.codeOffset, snapshotFn.codeSize)
-        var patchedSnapOff = -1
+        var afterQualityOff = -1
         var patchedReg = -1
         var pos = 0
         while (pos < snapCode.size) {
@@ -57,29 +64,80 @@ internal object MediaQualityRewriter {
                 if (nextPos + 3 < snapCode.size && snapCode[nextPos] == OP_LOAD_CONST_UINT8) {
                     val afterQuality = nextPos + 3
                     if (afterQuality < snapCode.size && snapCode[afterQuality] == OP_CALL3) {
-                        require(patchedSnapOff < 0) {
+                        require(afterQualityOff < 0) {
                             "Ambiguous saveToTemporaryFileAsync('jpg', quality) site in fn#${snapshotFn.index}."
                         }
-                        patchedSnapOff = nextPos
+                        afterQualityOff = afterQuality
                         patchedReg = snapCode[nextPos + 1].toInt() and 0xff
                     }
                 }
             }
             pos += step
         }
-        require(patchedSnapOff >= 0) {
+        require(afterQualityOff >= 0) {
             "Could not locate saveToTemporaryFileAsync('jpg', quality) in takeSnapshot fn#${snapshotFn.index}."
         }
-        doc.setByte(snapshotFn.codeOffset + patchedSnapOff + 2, 100.toByte())
-        sites.add(
-            AppliedSite(
-                label = "${mutation.label}:snapshotJpegQuality100",
-                functionIndex = snapshotFn.index,
-                patchOffset = snapshotFn.codeOffset + patchedSnapOff + 2,
-                byteCount = 1,
-                register = patchedReg,
-            ),
+
+        // Preserve exact frameSize (fn contains stack-top Construct); reuse 3 Call2-safe dead low registers.
+        val snapExcHandlers = HbcRelocator.readExceptionHandlers(doc, snapshotFn)
+        val (s0, s1, s2) = MomentSaveShareRewriter.findDeadLowRegisters(
+            code = snapCode,
+            atPc = afterQualityOff,
+            frameSize = snapshotFn.frameSize,
+            exclude = setOf(patchedReg),
+            count = 3,
+            exceptionHandlers = snapExcHandlers,
         )
+
+        val jumpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
+        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = snapCode,
+            insertOff = afterQualityOff,
+            insertedBlock = jumpStub,
+            label = "${mutation.label}:snapshotJpegQuality100",
+            redirectTargetsAtInsertOff = true,
+        )
+        val body = insertion.code
+        val stubOff = insertion.insertedAtPc
+        val trampolineOff = body.size
+        HbcOpcodes.writeU32Le(body, stubOff + 1, (trampolineOff - stubOff).toLong() and 0xffffffffL)
+        val resumePc = insertion.origToNewPc.getValue(afterQualityOff)
+
+        val baseCache = maxOf(snapshotFn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(snapCode)) + 1
+        val snapAsm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 140)
+        snapAsm.emitRaw(body)
+
+        val lblQuality100 = snapAsm.createLabel("snapQuality100")
+        val lblResume = snapAsm.createLabel("snapQualityResume")
+        RNFBConfigGuardRewriter.emitCachedConfigCheck(
+            asm = snapAsm,
+            doc = doc,
+            stringIds = stringIds,
+            r0 = s0,
+            r1 = s1,
+            r2 = s2,
+            configKeyId = configKeyId,
+            onTrue = lblQuality100,
+            onFalse = lblResume,
+        )
+        snapAsm.bind(lblQuality100)
+        snapAsm.loadConstInt(patchedReg, 100)
+
+        snapAsm.bind(lblResume)
+        val backOff = snapAsm.pc
+        snapAsm.emitByte(OP_JMP_LONG)
+        snapAsm.emitI32Le(resumePc - backOff)
+
+        val snapResult = HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = snapshotFn,
+            newCode = snapAsm.finish(),
+            newFrameSize = snapshotFn.frameSize,
+            newHighestReadCacheIndex = maxOf(snapshotFn.highestReadCacheIndex, snapAsm.highestReadCacheIndex),
+            siteLabel = "${mutation.label}:snapshotJpegQuality100",
+            exceptionHandlerMap = insertion.origToNewPc,
+        )
+        sites.addAll(snapResult.sites)
 
         // 2. Guard getAndroidCameraVideoRecordingConfig behind RNFBConfigModule[configKey].
         val videoCfgFn = RNFBConfigGuardRewriter.findUniqueTarget(

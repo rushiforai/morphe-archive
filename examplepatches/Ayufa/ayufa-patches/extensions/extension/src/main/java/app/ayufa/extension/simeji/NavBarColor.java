@@ -42,6 +42,14 @@ public final class NavBarColor {
     }
 
     /**
+     * Convenience overload that resolves the Context via ActivityThread,
+     * allowing bytecode hooks to call this without clobbering any scratch register.
+     */
+    public static Integer resolveNavBarColor(Integer stockColor) {
+        return resolveNavBarColor(stockColor, null);
+    }
+
+    /**
      * The colour the patched call sites should use: [stockColor]
      * itself when the theme defines one, a sampled theme colour
      * when it does not, or null to keep the stock null handling

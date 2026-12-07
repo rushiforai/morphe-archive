@@ -16,9 +16,12 @@ final class Palette {
     final int background, text, secondary, faint, line, field, choiceBox, accent, switchOn, switchTrack, switchOff, switchOffKnob;
     final int mastTop, mastBottom, mastEdge, mastText, alertTop, alertBottom, alertEdge, alertText, alertAction;
     final int stage, stageEdge, header, snackBackground, snackText, snackAction;
+    /** The dot of each feature health state, in Health's order: red (an error), yellow (left out), green (working), grey (off). */
+    final int[] health;
 
     private Palette(boolean dark) {
         this.dark = dark;
+        health = dark ? new int[] {0xffff6b6b, 0xfff2c46d, 0xff5fd38d, 0xff7c7c87} : new int[] {0xffd42a2a, 0xffb27600, 0xff1f8a47, 0xff8a8a94};
         background = dark ? 0xff0e0e10 : 0xfff7f7f8;
         text = dark ? 0xffefeff1 : 0xff0e0e10;
         secondary = dark ? 0xffadadb8 : 0xff53535f;

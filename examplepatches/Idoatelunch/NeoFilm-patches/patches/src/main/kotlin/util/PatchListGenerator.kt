@@ -10,35 +10,31 @@ import app.morphe.patcher.patch.loadPatchesFromJar
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import java.io.File
-import java.net.URLClassLoader
-import java.util.jar.Manifest
+import java.util.jar.JarFile
 
-fun main() {
-    val patchFiles = setOf(
-        File("build/libs/").listFiles { file ->
-            val fileName = file.name
+fun main(args: Array<String>) {
+    val libsDir = File(args.getOrNull(0) ?: "build/libs")
+    val outputJson = File(args.getOrNull(1) ?: "../patches-list.json")
+    val matchedFiles = libsDir.listFiles { file ->
+        val fileName = file.name
+        file.isFile &&
             !fileName.contains("javadoc") &&
-                    !fileName.contains("sources") &&
-                    fileName.endsWith(".mpp")
-        }!!.first()
-    )
-    val loadedPatches = loadPatchesFromJar(patchFiles)
-    val patchClassLoader = URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray())
-    val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
-
-    while (manifest.hasMoreElements()) {
-        Manifest(manifest.nextElement().openStream())
-            .mainAttributes
-            .getValue("Version")
-            ?.let {
-                generatePatchList(it, loadedPatches)
-            }
+            !fileName.contains("sources") &&
+            fileName.endsWith(".mpp")
+    }?.toList().orEmpty()
+    require(matchedFiles.size == 1) {
+        "Expected exactly 1 installable .mpp in ${libsDir.path}, found ${matchedFiles.size}: ${matchedFiles.map { it.name }}"
     }
+    val patchFile = matchedFiles.single()
+    val loadedPatches = loadPatchesFromJar(setOf(patchFile))
+    val version = JarFile(patchFile).use { jar ->
+        jar.manifest?.mainAttributes?.getValue("Version")
+    } ?: error("Missing Version manifest attribute in ${patchFile.path}")
+    generatePatchList(version, loadedPatches, outputJson)
 }
 
 @Suppress("DEPRECATION")
-private fun generatePatchList(version: String, patches: Set<Patch>) {
-    val listJson = File("../patches-list.json")
+private fun generatePatchList(version: String, patches: Set<Patch>, listJson: File) {
 
     val patchesMap = patches.sortedBy { it.name }.map { patch ->
         JsonPatch(
@@ -99,6 +95,7 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
     jsonObject.addProperty("version", version)
     jsonObject.add("patches", gson.toJsonTree(patchesMap))
 
+    listJson.parentFile?.mkdirs()
     listJson.writeText(gson.toJson(jsonObject))
 }
 

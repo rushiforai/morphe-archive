@@ -129,7 +129,7 @@ public final class GboardManualIncognitoSettings {
         }
     }
 
-    static Map<String, String> withRecent(Map<String, String> recent, String packageName,
+    public static Map<String, String> withRecent(Map<String, String> recent, String packageName,
             String label) {
         Map<String, String> result = new LinkedHashMap<>();
         result.put(packageName, label == null || label.isEmpty() ? packageName : label);
@@ -140,7 +140,7 @@ public final class GboardManualIncognitoSettings {
         return result;
     }
 
-    static String encodeApps(Map<String, String> apps) {
+    public static String encodeApps(Map<String, String> apps) {
         StringBuilder out = new StringBuilder();
         for (Map.Entry<String, String> entry : apps.entrySet()) {
             out.append(entry.getKey()).append('\t')
@@ -151,7 +151,7 @@ public final class GboardManualIncognitoSettings {
     }
 
     /** Insertion-ordered package to label; a missing label falls back to the package. */
-    static Map<String, String> decodeApps(Object value) {
+    public static Map<String, String> decodeApps(Object value) {
         Map<String, String> result = new LinkedHashMap<>();
         if (!(value instanceof String text) || text.isEmpty()) return result;
         for (String line : text.split("\n")) {

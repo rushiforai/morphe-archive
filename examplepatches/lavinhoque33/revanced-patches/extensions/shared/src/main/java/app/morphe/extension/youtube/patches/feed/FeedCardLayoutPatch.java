@@ -7,6 +7,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-28.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.feed;
@@ -150,7 +151,9 @@ import app.morphe.extension.youtube.innertube.IconOuterClass.YTIconType;
 import app.morphe.extension.youtube.innertube.PlaylistEdit;
 import app.morphe.extension.youtube.innertube.queue.PlaylistQueueRenderer;
 import app.morphe.extension.youtube.patches.components.FeedComponentsFilter;
+import app.morphe.extension.youtube.patches.components.PremiumExclusiveVideoFilter;
 import app.morphe.extension.youtube.patches.components.ShortsShelfFilter;
+import app.morphe.extension.youtube.patches.components.VideoDurationFilter;
 import app.morphe.extension.youtube.patches.player.SeekbarColorPatch;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
@@ -798,6 +801,10 @@ public class FeedCardLayoutPatch {
                                 && isShortsHiddenInCurrentFeed()) {
                             break toCard;
                         }
+                        // The cards have no row of badges, and the filter finds the Premium videos by their badge.
+                        if (PremiumExclusiveVideoFilter.isHiddenPremiumVideo(bytes)) {
+                            break toCard;
+                        }
 
                         String templateUri = CARD.getUri();
                         if (templateUri == null ||!videoData.getLockupMetadata().hasLockupMetadataViewModel()) {
@@ -1203,6 +1210,11 @@ public class FeedCardLayoutPatch {
                         break toClassic;
                     }
 
+                    // The classic layout has no row of badges, and the filter finds the Premium videos by their badge.
+                    if (PremiumExclusiveVideoFilter.isHiddenPremiumVideo(bytes)) {
+                        break toClassic;
+                    }
+
                     String templateUri = CLASSIC.getUri();
                     if (templateUri == null) {
                         break toClassic;
@@ -1210,22 +1222,37 @@ public class FeedCardLayoutPatch {
 
                     VideoThumbnail.Builder thumbnail = VideoThumbnail.newBuilder()
                             .setImage(thumbnailViewModel.getImage());
+                    // The classic thumbnail has one text, so the badge that shows the duration is kept, and a badge
+                    // after it, such as "4K", is not. Without a duration, such as a live stream, the last text stays.
+                    ThumbnailBadgeViewModel durationBadge = null;
+                    ThumbnailBadgeViewModel lastTextBadge = null;
                     for (ThumbnailOverlay overlay : thumbnailViewModel.getOverlaysList()) {
                         List<ThumbnailBadge> badges = overlay.hasThumbnailOverlayBadgeViewModel()
                                 ? overlay.getThumbnailOverlayBadgeViewModel().getThumbnailBadgesList()
                                 : overlay.getThumbnailBottomOverlayViewModel().getBadgesList();
                         for (ThumbnailBadge badge : badges) {
                             ThumbnailBadgeViewModel badgeViewModel = badge.getThumbnailBadgeViewModel();
-                            if (!badgeViewModel.getText().isEmpty()) {
-                                if (isPlaylist) {
-                                    thumbnail.setVideoCountText(badgeViewModel.getText());
-                                } else {
-                                    thumbnail.setTimestampText(badgeViewModel.getText())
-                                            .setTimestampAccessibilityText(badgeViewModel.getRendererContext()
-                                                    .getAccessibilityContext().getLabel());
-                                }
+                            final String badgeText = badgeViewModel.getText();
+                            if (badgeText.isEmpty()) {
+                                continue;
+                            }
+
+                            if (isPlaylist) {
+                                thumbnail.setVideoCountText(badgeText);
+                                continue;
+                            }
+
+                            lastTextBadge = badgeViewModel;
+                            if (durationBadge == null && VideoDurationFilter.parseDurationSeconds(badgeText) > 0) {
+                                durationBadge = badgeViewModel;
                             }
                         }
+                    }
+                    ThumbnailBadgeViewModel timestampBadge = durationBadge != null ? durationBadge : lastTextBadge;
+                    if (timestampBadge != null) {
+                        thumbnail.setTimestampText(timestampBadge.getText())
+                                .setTimestampAccessibilityText(timestampBadge.getRendererContext()
+                                        .getAccessibilityContext().getLabel());
                     }
 
                     final String playlistId = lockupViewModel.getContentId();

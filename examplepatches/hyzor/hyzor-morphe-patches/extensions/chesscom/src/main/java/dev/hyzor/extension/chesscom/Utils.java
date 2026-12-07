@@ -76,10 +76,15 @@ public final class Utils {
 
     /** A short toast on the main thread; never throws. */
     public static void toast(CharSequence text) {
+        toast(text, Toast.LENGTH_SHORT);
+    }
+
+    /** A toast of the given duration on the main thread; never throws. */
+    public static void toast(CharSequence text, int duration) {
         if (application == null || text == null || text.length() == 0) return;
         Runnable show = () -> {
             try {
-                Toast.makeText(application, text, Toast.LENGTH_SHORT).show();
+                Toast.makeText(application, text, duration).show();
             } catch (Throwable t) {
                 logError("toast failed", t);
             }

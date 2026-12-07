@@ -55,9 +55,13 @@ class IgnoreMutedMentionsFixtureTest {
             val controller = context.tgMutableClassDefBy(NOTIFICATIONS)
             val runsUnder = context.runsUnder(controller)
             // 13.2 inlined processLoadedUnreadMessages into MessagesStorage, which makes that lambda, so its body is told
-            // by what it takes: the controller and what lambda$processLoadedUnreadMessages$34 captured.
-            fun Method.loaded() = AccessFlags.STATIC.isSet(accessFlags) && origParameterTypes.let { types -> types.size == 5 &&
-                types[0] == NOTIFICATIONS && types[1] == "Ljava/util/ArrayList;" && types[3] == types[1] && types[4] == "Ljava/util/Collection;" }
+            // by what it takes: the controller and what lambda$processLoadedUnreadMessages$34 captured. 13.4's R8 makes
+            // the body one of the controller's own methods, so the controller is its this.
+            fun Method.loaded() = origParameterTypes.let { all ->
+                val types = if (AccessFlags.STATIC.isSet(accessFlags)) all.takeIf { it.firstOrNull() == NOTIFICATIONS }?.drop(1)
+                    else all.takeIf { definingClass == controller.type }
+                types != null && types.size == 4 && types[0] == "Ljava/util/ArrayList;" && types[2] == types[0] && types[3] == "Ljava/util/Collection;"
+            }
             assertEquals("$name: one body takes what the loaded path's lambda captured", 1, controller.methods.count { it.loaded() })
             assertEquals("$name: new, loaded twice and shown", paths, sites.map { (method) ->
                 runsUnder(method).map { it.removePrefix("lambda\$").substringBefore('$') }.filter { it in paths }.distinct()

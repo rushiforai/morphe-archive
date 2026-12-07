@@ -1003,7 +1003,7 @@ Turn on Show if a profile follows you to use this choice.	이 옵션을 사용�
 Show it as an icon at the top	상단에 아이콘으로 표시
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	상대가 나를 팔로우하면 프로필 상단 메뉴 옆에 초록색 체크를, 팔로우하지 않으면 빨간색 X를 문구나 칩 대신 표시합니다. 탭하면 Instagram이 두 사람에 대해 알려준 나머지 정보를 볼 수 있습니다.
-Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	프로필의 다시 게시한 항목에서 연 릴스 아래의 댓글 달기 창을 숨깁니다. 댓글 버튼은 계속 댓글을 엽니다.
+Hides the Add a comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	프로필의 다시 게시한 항목에서 연 릴스 아래의 댓글 달기 창을 숨깁니다. 댓글 버튼은 계속 댓글을 엽니다.
 Hide the comment bar on all reels	모든 릴스의 댓글 창 숨기기
 Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	릴스 탭을 포함한 모든 릴스 아래의 댓글 달기 창을 숨깁니다. 댓글 버튼은 계속 댓글을 엽니다.
 Keep the comment bar's space	댓글 창 공간 유지
@@ -2031,7 +2031,7 @@ AMOLED black	AMOLED 블랙
 The glass takes Instagram's own colors, dark or light with its theme.	유리가 Instagram 자체 색상을 따르며 Instagram에 맞춰 어둡거나 밝게 표시됩니다.
 Frosted white glass whatever Instagram's theme, with the tab icons dark on it.	Instagram이 어둡든 밝든 반투명한 흰색 유리로 표시되며 탭 아이콘은 어둡게 보입니다.
 Dark gray glass whatever Instagram's theme, with the tab icons white on it.	Instagram이 어둡든 밝든 짙은 회색 유리로 표시되며 탭 아이콘은 흰색으로 보입니다.
-A black pill with no sheen, for AMOLED screens. A lower Tint intensity lets what's behind it show through.	AMOLED 화면을 위한 광택 없는 검은색 알약입니다. 색조 강도를 낮추면 뒤에 있는 내용이 비쳐 보입니다.
+A black pill with no sheen, for AMOLED screens. In Instagram's light theme it turns frosted white. A lower Tint intensity lets what's behind it show through.	AMOLED 화면을 위한 광택 없는 검은색 알약입니다. Instagram이 밝은 테마일 때는 흰색 반투명 유리가 됩니다. 색조 강도를 낮추면 뒤에 있는 내용이 비쳐 보입니다.
 The glass takes the accent color Android picks from your wallpaper. Android 12 and newer. Older phones keep Instagram's colors.	유리가 Android가 배경화면에서 고른 강조 색상을 따릅니다. Android 12 이상. 이전 휴대폰은 Instagram 색상을 유지합니다.
 The glass takes the color you type under Custom tint color.	유리가 ‘사용자 지정 색조 색상’에 입력한 색상을 따릅니다.
 Custom tint color	사용자 지정 색조 색상
@@ -3748,3 +3748,11 @@ Stopped there, that took too long	너무 오래 걸려서 여기서 멈췄습니
 Save chat photos and videos	채팅 사진 및 동영상 저장
 # context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
 Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	채팅에서 사진이나 동영상을 길게 누르면 나오는 메뉴에 저장을 추가합니다. 한 번 보기나 다시 보기로 보낸 사진과 동영상에는 ‘채팅에 보관’을 켜도 나오지 않습니다.
+# context: Reels settings: switch title
+Keep the tab bar on Search reels	검색에서 연 릴스에서 탭 바 유지
+# context: Reels settings: switch description
+A reel you open from Search or Explore plays with the tab bar under it, and its seek bar sits above the bar.	검색이나 탐색 탭에서 연 릴스가 아래에 탭 바를 두고 재생되고, 재생 막대는 탭 바 위에 놓입니다.
+# context: Reels settings: a switch, a long press on a reel no longer opens Instagram's long press menu (#187)
+No menu on a long press	길게 눌러도 메뉴 열지 않기
+# context: Summary of No menu on a long press; Instagram's menu is the one a long press on a reel opens, Floating buttons on a long press is the switch of that name, keep its translation (#187)
+Holding a reel no longer opens Instagram's menu. Holding its edge still plays it at 2x, and Floating buttons on a long press still shows its buttons when it's on.	릴스를 길게 눌러도 더 이상 Instagram 메뉴가 열리지 않습니다. 가장자리를 길게 누르면 여전히 2배속으로 재생되며, 길게 누르면 떠 있는 버튼 표시를 켜 두면 그 버튼은 그대로 표시됩니다.

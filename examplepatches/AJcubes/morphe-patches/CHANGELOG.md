@@ -1,3 +1,21 @@
+## [1.24.0](https://github.com/AJcubes/morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-06)
+
+### ✨ New Features
+
+* Color Clash patch (.apk testing) ([d93c9c7](https://github.com/AJcubes/morphe-patches/commit/d93c9c7b0df13659ccfbe1e592479542995cd11d))
+
+## [1.23.0](https://github.com/AJcubes/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-06)
+
+### ✨ New Features
+
+* add Color Clash patch - no buying limit (fix .xapk or smth) ([233832a](https://github.com/AJcubes/morphe-patches/commit/233832a45b2f46035f3c9959d3cd579650e36c63))
+
+## [1.22.0](https://github.com/AJcubes/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-06)
+
+### ✨ New Features
+
+* add Color Clash patch - no buying limit ([c2db72c](https://github.com/AJcubes/morphe-patches/commit/c2db72c80d406447b907072e59e48dbbe95dec20))
+
 ## [1.21.0](https://github.com/AJcubes/morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-04)
 
 ### ✨ New Features

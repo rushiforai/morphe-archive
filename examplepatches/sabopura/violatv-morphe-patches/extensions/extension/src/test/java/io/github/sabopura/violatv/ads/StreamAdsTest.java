@@ -39,6 +39,7 @@ import org.mockito.MockedStatic;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** A stream's ad turns the player's sound off until the stream is back, and Twitch's ad bar black while it plays. */
 public class StreamAdsTest {
@@ -56,7 +57,7 @@ public class StreamAdsTest {
         failed.setAccessible(true);
         Arrays.fill((boolean[]) failed.get(null), false);
         switches(true);
-        for (String name : new String[] {"BREAKS", "COVERED"}) {
+        for (String name : new String[] {"BREAKS", "COVERED", "ASIDE"}) {
             Field field = StreamAds.class.getDeclaredField(name);
             field.setAccessible(true);
             ((Map<?, ?>) field.get(null)).clear();
@@ -64,6 +65,7 @@ public class StreamAdsTest {
         Field handler = StreamAds.class.getDeclaredField("main");
         handler.setAccessible(true);
         handler.set(null, main);
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
     }
 
     @Before
@@ -107,6 +109,19 @@ public class StreamAdsTest {
             List<Runnable> due = new ArrayList<>(later);
             if (cues.length == 0) for (Runnable timeout : due) timeout.run();
         }
+    }
+
+    @Test
+    public void aTimeoutThatFailsStopsTheFeatureInsteadOfTheApp() throws Exception {
+        // The timeout runs from the main thread's queue, outside any hook's catch (QA 1.1.0, R3-18).
+        hear("player", cue("CLASS", "twitch-stitched-ad", "DURATION", "30", "X-TV-TWITCH-AD-POD-LENGTH", "1", "X-TV-TWITCH-AD-POD-POSITION", "0"));
+        List<Runnable> due = new ArrayList<>(later);
+        assertEquals(1, due.size());
+        try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
+            ads.when(() -> StreamAds.mediaOf(any())).thenThrow(new IllegalStateException("released"));
+            due.get(0).run();
+        }
+        assertTrue(Guard.failed(Features.ADS_COVER));
     }
 
     @Test
@@ -198,6 +213,87 @@ public class StreamAdsTest {
             assertFalse(StreamAds.bar("broken", "playing"));
         }
         assertTrue(Guard.failed(Features.ADS_COVER));
+    }
+
+    @Test
+    public void aBreakOnAChannelYouSupportPlaysAsTwitchsWithItsAdBar() throws Exception {
+        SupportTest.support("cohhcarnage");
+        View root = mock(View.class);
+        try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8?token=t");
+            hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
+            assertTrue(later.isEmpty());
+            assertFalse(muted.getOrDefault("player", false));
+            try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
+                ads.when(() -> StreamAds.rootOf("bar")).thenReturn(root);
+                ads.when(() -> StreamAds.countdownOf(any())).thenReturn("0:30");
+                assertFalse(StreamAds.bar("bar", "playing"));
+                verify(root, never()).setBackgroundColor(Color.BLACK);
+            }
+            // The stream is back; the next break, on another channel, is covered.
+            hear("player", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "live"));
+            support.when(() -> Support.pathOf("other")).thenReturn("https://usher.ttvnw.net/api/channel/hls/someone_else.m3u8");
+            hear("other", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
+            assertTrue(muted.get("other"));
+        }
+    }
+
+    @Test
+    public void aChannelAddedDuringItsBreakGetsItsSoundAndAdBarBackAtTheNextAd() throws Exception {
+        View root = mock(View.class);
+        try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8?token=t");
+            hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30", "X-TV-TWITCH-AD-POD-LENGTH", "2"));
+            assertTrue(muted.get("player"));
+            assertTrue("A9 reads that a break is covered", StreamAds.covering());
+            SupportTest.support("cohhcarnage");
+            hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30", "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "1"));
+            assertFalse("the sound is back with the ad bar", muted.get("player"));
+            assertFalse(StreamAds.covering());
+            assertTrue(later.isEmpty());
+            try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
+                ads.when(() -> StreamAds.rootOf("bar")).thenReturn(root);
+                ads.when(() -> StreamAds.countdownOf(any())).thenReturn("0:30");
+                assertFalse(StreamAds.bar("bar", "playing"));
+                verify(root, never()).setBackgroundColor(Color.BLACK);
+                // Another stream loads: the supported break is over, and an ad bar there is covered.
+                assertFalse(StreamAds.loading("player"));
+                assertFalse(StreamAds.bar("bar", "playing"));
+                verify(root).setBackgroundColor(Color.BLACK);
+            }
+        }
+    }
+
+    @Test
+    public void aSupportedBreakLeavesTheAdBarOnlyWhileItLastsAndTheListIsOn() throws Exception {
+        View root = mock(View.class);
+        SupportTest.support("cohhcarnage");
+        try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            support.when(() -> Support.pathOf("player")).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8?token=t");
+            hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
+            assertTrue(StreamAds.aside());
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, false);
+            assertFalse("off, the bar is covered as any", StreamAds.aside());
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, true);
+            assertTrue(StreamAds.aside());
+            // A covered break on another player: its bar is black.
+            support.when(() -> Support.pathOf("other")).thenReturn("https://usher.ttvnw.net/api/channel/hls/someone_else.m3u8");
+            hear("other", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
+            assertFalse(StreamAds.aside());
+            hear("other", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "live"));
+            assertTrue(StreamAds.aside());
+            // A break whose length has passed doesn't hold the bar.
+            Field field = StreamAds.class.getDeclaredField("ASIDE");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked") Map<Object, Long> aside = (Map<Object, Long>) field.get(null);
+            aside.put("player", System.currentTimeMillis() - 1);
+            assertFalse(StreamAds.aside());
+            // The next ad of a long break logs it again and holds the bar.
+            hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "30"));
+            assertTrue(StreamAds.aside());
+        } finally {
+            Switches.reset();
+        }
     }
 
     @Test

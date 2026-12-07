@@ -269,3 +269,7 @@ Google 17.80.18.sa.arm64も登録した。Android 12・17で新版Geminiのロ�
 候補はMacの ~/Documents/GeminiPatch-task-switch にある。[Issue #10の検証](docs/testing/issue-10-task-mode.md)と[関連パッチの比較](docs/testing/related-sources.md)に、対応版、再現条件とエミュレータの確認範囲を記録。Task表示の検証用パッチはMorpheで手動選択する。実機のMicroG-REは7.4.0だった。公開版への反映前にTask利用可能なアカウントで表示と切り替えを確認する。
 
 v0.3.14ではGoogle対応8版すべてにChat / Taskのオプションを登録した。以後のGoogle追加時はCIが登録を検査し、APK更新スクリプトで分岐と共有プロバイダーを検査する。旧版と修正版をAndroid 12・17で比較した結果と17.70.11の入力条件は[検証記録](docs/testing/issue-10-task-mode.md#v0314のリリース検証)を参照。
+
+## 2026-12-05 派生版との機能差分
+
+作業ブランチはMacの ~/Documents/GeminiPatch-feature-parity にある feature/gemini-native-features。[対象機能と検証範囲](docs/testing/related-sources.md)に、元APKからの調査方法と版別登録の注意を記録。MPP候補は build/release/gemini-microg-patches-0.3.15-native-features.1.mpp、検証ログは local/audit にある。ログイン後の確認はTaskが利用可能なアカウントで行う。

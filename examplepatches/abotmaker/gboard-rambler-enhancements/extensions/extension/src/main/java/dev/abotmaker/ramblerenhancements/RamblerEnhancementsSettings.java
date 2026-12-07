@@ -87,6 +87,8 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_auto_learn_toast";
     public static final String PREF_KEY_SEEDED_CONTACTS =
             "pref_rambler_contacts_seeded_names";
+    public static final String PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE =
+            "pref_rambler_last_native_biasing_override";
 
     private static final String[] LIVE_TOGGLE_KEYS = {
             PREF_KEY_USE_DICTIONARY_WORDS,
@@ -549,8 +551,28 @@ public final class RamblerEnhancementsSettings {
     public static boolean writeUseDictionaryWords(Context context, boolean enabled) {
         RamblerFlagRuntime.seedApplicationContext(context);
         boolean ok = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled);
+        boolean syncedNative = RamblerFlagRuntime.syncSendWordsNativeOverride(context, enabled);
+        if (syncedNative || !readLastNativeBiasingOverride(context).isEmpty()) {
+            writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
+        }
         RamblerFlagRuntime.refreshLiveFlags();
         return ok;
+    }
+
+    static boolean syncUseDictionaryWordsFromNativeOverride(Context context, boolean enabled) {
+        boolean ok = writeLiveBoolean(context, PREF_KEY_USE_DICTIONARY_WORDS, enabled);
+        writeLastNativeBiasingOverride(context, Boolean.toString(enabled));
+        return ok;
+    }
+
+    static String readLastNativeBiasingOverride(Context context) {
+        String value = readDedicatedString(context, PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE, "");
+        return value == null ? "" : value.trim();
+    }
+
+    static boolean writeLastNativeBiasingOverride(Context context, String value) {
+        return writeDedicatedString(
+                context, PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE, value == null ? "" : value.trim());
     }
 
     public static boolean writeAppendOnly(Context context, boolean enabled) {

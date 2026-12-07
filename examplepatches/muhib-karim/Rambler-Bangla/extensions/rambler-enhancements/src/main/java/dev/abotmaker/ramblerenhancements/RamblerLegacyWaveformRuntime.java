@@ -57,6 +57,9 @@ public final class RamblerLegacyWaveformRuntime {
 
     /** Rambler UI session is starting (controller is about to show the listening UI). */
     public static void onSessionStart() {
+        if (RamblerDynamicConfig.FEATURE_VOICE_ORB) {
+            RamblerVoiceOrbRuntime.onVoiceSessionStart();
+        }
         if (!usesLegacyPath()) {
             return;
         }
@@ -79,6 +82,9 @@ public final class RamblerLegacyWaveformRuntime {
 
     /** Patch entry: controller speech-level method. */
     public static void onListeningLevel(Object controller, int level) {
+        if (RamblerDynamicConfig.FEATURE_VOICE_ORB) {
+            RamblerVoiceOrbRuntime.onVoiceSpeechLevel(level);
+        }
         if (!usesLegacyPath()) {
             return;
         }
@@ -87,6 +93,9 @@ public final class RamblerLegacyWaveformRuntime {
 
     /** Patch entry: controller processing method. */
     public static void onProcessing(Object controller) {
+        if (RamblerDynamicConfig.FEATURE_VOICE_ORB) {
+            RamblerVoiceOrbRuntime.onVoiceProcessing();
+        }
         if (!usesLegacyPath()) {
             return;
         }
@@ -95,6 +104,9 @@ public final class RamblerLegacyWaveformRuntime {
 
     /** Patch entry: controller done/close methods. */
     public static void onStop(Object controller) {
+        if (RamblerDynamicConfig.FEATURE_VOICE_ORB) {
+            RamblerVoiceOrbRuntime.onVoiceStop();
+        }
         if (!usesLegacyPath()) {
             return;
         }

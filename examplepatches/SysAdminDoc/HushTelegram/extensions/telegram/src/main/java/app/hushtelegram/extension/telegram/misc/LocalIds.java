@@ -38,8 +38,14 @@ public final class LocalIds {
         SpecialContacts.addToProfile(menu, userId, chatId);
         // Copy name has its own switch and goes under the ID rows, on any profile.
         ProfileNames.addToProfile(menu, userId, chatId);
-        // Rename on this phone goes last, on anyone's profile but your own.
+        // Rename on this phone goes next, on anyone's profile but your own.
         LocalNames.addToProfile(menu, userId, chatId);
+        // Ignore in groups follows, on a person's profile only (#127).
+        IgnoredUsers.addToProfile(menu, userId, chatId);
+        // A group's or channel's Administrators, with its own switch.
+        AdminList.addToProfile(menu, userId, chatId);
+        // View JSON goes last; its switch sits with the message menu's.
+        ViewJson.addToProfile(menu, userId, chatId);
     }
 
     static boolean valid(long userId, long chatId) {

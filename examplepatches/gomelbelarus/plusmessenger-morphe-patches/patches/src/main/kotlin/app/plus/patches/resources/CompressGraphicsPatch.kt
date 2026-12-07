@@ -31,7 +31,7 @@ private fun densityKey(path: String): Pair<String, String>? {
 
 @Suppress("unused")
 val compressGraphicsPatch = patch(
-    name = "Compress graphics",
+    name = "10 Compress graphics",
     description = "Сжимает APK: удаляет дубликаты графики (drawable/mipmap) в ldpi/mdpi/hdpi/xhdpi/xxxhdpi " +
             "и оставляет только xxhdpi (если xxhdpi нет — один ближайший вариант). Автор: Айфона нет (4PDA).",
     default = true

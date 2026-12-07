@@ -1,0 +1,219 @@
+package dev.mozkey.bridge;
+
+import android.content.Context;
+import android.util.Log;
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Lightweight reader for Gboard's Mozc user dictionary ({@code <dataDir>/.mozc/user_dictionary.db}).
+ *
+ * Detects when the user's current reading matches a shortcut / suggestion-only (or unconverted)
+ * user dictionary entry so {@link SegmentStrip} can automatically reveal Gboard's candidate row.
+ */
+final class UserDictTracker {
+    private static final String TAG = "MozkeyBridge";
+    private static final int POS_ABBREVIATION = 2;    // 短縮よみ
+    private static final int POS_SUGGESTION_ONLY = 3; // サジェストのみ
+    private static final int POS_SUPPRESSION = 44;    // 抑制単語
+
+    private static final class Entry {
+        final String key;
+        final String value;
+        final int pos;
+
+        Entry(String key, String value, int pos) {
+            this.key = key;
+            this.value = value;
+            this.pos = pos;
+        }
+    }
+
+    private static volatile long cachedMtime = Long.MIN_VALUE;
+    private static volatile long cachedLen = -1L;
+    private static volatile List<Entry> cachedEntries = Collections.emptyList();
+
+    private UserDictTracker() {}
+
+    static boolean matches(Context ctx, List<String[]> segments) {
+        if (ctx == null || segments == null || segments.isEmpty()) return false;
+        List<Entry> entries = loadEntries(ctx);
+        if (entries.isEmpty()) return false;
+
+        StringBuilder readingBuf = new StringBuilder();
+        StringBuilder shownBuf = new StringBuilder();
+        for (String[] seg : segments) {
+            if (seg.length >= 2) {
+                shownBuf.append(seg[0]);
+                readingBuf.append(seg[1]);
+            }
+        }
+        String fullReading = readingBuf.toString().toLowerCase(Locale.US);
+        if (fullReading.isEmpty()) return false;
+        String lastReading = segments.get(segments.size() - 1)[1].toLowerCase(Locale.US);
+        String fullShown = shownBuf.toString();
+
+        for (Entry e : entries) {
+            if (e.pos == POS_SUPPRESSION || e.key.isEmpty() || e.value.isEmpty()) continue;
+            if (fullShown.contains(e.value)) continue;
+
+            boolean isShortcut = (e.pos == POS_ABBREVIATION || e.pos == POS_SUGGESTION_ONLY);
+            if (isShortcut) {
+                if (e.key.equals(fullReading) || e.key.equals(lastReading)) return true;
+                if (fullReading.length() >= 2 && e.key.startsWith(fullReading)) return true;
+                if (lastReading.length() >= 2 && e.key.startsWith(lastReading)) return true;
+            } else {
+                // Non-shortcut entry (e.g. default POS): only raise on exact reading match when
+                // live conversion did not already select the registered value.
+                if (e.key.equals(fullReading) || e.key.equals(lastReading)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<Entry> loadEntries(Context ctx) {
+        String dataDir = ctx.getApplicationInfo().dataDir;
+        if (dataDir == null || dataDir.isEmpty()) return Collections.emptyList();
+        File file = new File(new File(dataDir, ".mozc"), "user_dictionary.db");
+        if (!file.isFile()) {
+            cachedMtime = Long.MIN_VALUE;
+            cachedLen = -1L;
+            cachedEntries = Collections.emptyList();
+            return cachedEntries;
+        }
+        long mtime = file.lastModified();
+        long len = file.length();
+        if (mtime == cachedMtime && len == cachedLen) {
+            return cachedEntries;
+        }
+        List<Entry> parsed = parseStorageFile(file, len);
+        cachedMtime = mtime;
+        cachedLen = len;
+        cachedEntries = parsed;
+        return parsed;
+    }
+
+    private static List<Entry> parseStorageFile(File file, long len) {
+        if (len <= 0 || len > 8L * 1024L * 1024L) return Collections.emptyList();
+        try {
+            byte[] data = new byte[(int) len];
+            int offset = 0;
+            try (FileInputStream in = new FileInputStream(file)) {
+                while (offset < data.length) {
+                    int n = in.read(data, offset, data.length - offset);
+                    if (n <= 0) break;
+                    offset += n;
+                }
+            }
+            List<Entry> out = new ArrayList<>();
+            parseStorage(data, 0, offset, out);
+            return out;
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed parsing user_dictionary.db", t);
+            return Collections.emptyList();
+        }
+    }
+
+    private static void parseStorage(byte[] buf, int start, int end, List<Entry> out) {
+        int[] pos = new int[] {start};
+        while (pos[0] < end) {
+            long tag = readVarint(buf, pos, end);
+            int field = (int) (tag >>> 3);
+            int wire = (int) (tag & 7L);
+            if (field == 2 && wire == 2) {
+                int len = (int) readVarint(buf, pos, end);
+                int subEnd = Math.min(end, pos[0] + len);
+                parseDictionary(buf, pos[0], subEnd, out);
+                pos[0] = subEnd;
+            } else {
+                skipField(buf, pos, end, wire);
+            }
+        }
+    }
+
+    private static void parseDictionary(byte[] buf, int start, int end, List<Entry> out) {
+        int[] pos = new int[] {start};
+        while (pos[0] < end) {
+            long tag = readVarint(buf, pos, end);
+            int field = (int) (tag >>> 3);
+            int wire = (int) (tag & 7L);
+            if (field == 4 && wire == 2) {
+                int len = (int) readVarint(buf, pos, end);
+                int subEnd = Math.min(end, pos[0] + len);
+                Entry entry = parseEntry(buf, pos[0], subEnd);
+                if (entry != null) out.add(entry);
+                pos[0] = subEnd;
+            } else {
+                skipField(buf, pos, end, wire);
+            }
+        }
+    }
+
+    private static Entry parseEntry(byte[] buf, int start, int end) {
+        int[] pos = new int[] {start};
+        String key = "";
+        String value = "";
+        int entryPos = 1; // default NOUN
+        while (pos[0] < end) {
+            long tag = readVarint(buf, pos, end);
+            int field = (int) (tag >>> 3);
+            int wire = (int) (tag & 7L);
+            if (field == 1 && wire == 2) {
+                int len = (int) readVarint(buf, pos, end);
+                int subEnd = Math.min(end, pos[0] + len);
+                key = new String(buf, pos[0], subEnd - pos[0], StandardCharsets.UTF_8)
+                    .toLowerCase(Locale.US);
+                pos[0] = subEnd;
+            } else if (field == 2 && wire == 2) {
+                int len = (int) readVarint(buf, pos, end);
+                int subEnd = Math.min(end, pos[0] + len);
+                value = new String(buf, pos[0], subEnd - pos[0], StandardCharsets.UTF_8);
+                pos[0] = subEnd;
+            } else if (field == 5 && wire == 0) {
+                entryPos = (int) readVarint(buf, pos, end);
+            } else {
+                skipField(buf, pos, end, wire);
+            }
+        }
+        return (key.isEmpty() || value.isEmpty()) ? null : new Entry(key, value, entryPos);
+    }
+
+    private static long readVarint(byte[] buf, int[] pos, int end) {
+        long result = 0L;
+        int shift = 0;
+        while (pos[0] < end && shift < 64) {
+            int b = buf[pos[0]++] & 0xFF;
+            result |= (long) (b & 0x7F) << shift;
+            if ((b & 0x80) == 0) return result;
+            shift += 7;
+        }
+        return result;
+    }
+
+    private static void skipField(byte[] buf, int[] pos, int end, int wire) {
+        switch (wire) {
+            case 0:
+                readVarint(buf, pos, end);
+                break;
+            case 1:
+                pos[0] = Math.min(end, pos[0] + 8);
+                break;
+            case 2: {
+                int len = (int) readVarint(buf, pos, end);
+                pos[0] = Math.min(end, pos[0] + Math.max(0, len));
+                break;
+            }
+            case 5:
+                pos[0] = Math.min(end, pos[0] + 4);
+                break;
+            default:
+                pos[0] = end;
+                break;
+        }
+    }
+}

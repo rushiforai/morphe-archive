@@ -124,7 +124,13 @@ internal object CameraEnhancementsRewriter {
         )
 
         val jumpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, insertOff, jumpStub, mutation.label)
+        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = insertOff,
+            insertedBlock = jumpStub,
+            label = mutation.label,
+            redirectTargetsAtInsertOff = true,
+        )
         val body = insertion.code
         val stubOff = insertion.insertedAtPc
         val trampolineOff = body.size
@@ -189,9 +195,10 @@ internal object CameraEnhancementsRewriter {
         val backId = stringIds.getValue("back")
         val configKeyId = stringIds.getValue(mutation.configKey)
 
-        // Match unique: GetById*(calleeReg, _, "useState") + LoadConstString*(argReg, "front") + Call2(_, calleeReg, _, argReg)
+        // Match unique: GetById*(calleeReg, _, "useState") + LoadConstString*(argReg, "front") + Call2(dstReg, calleeReg, thisReg, argReg)
         // in either GetById->LoadConstString or LoadConstString->GetById order.
         var callOff = -1
+        var dstReg = -1
         var calleeReg = -1
         var thisReg = -1
         var argReg = -1
@@ -210,6 +217,7 @@ internal object CameraEnhancementsRewriter {
             val p2 = insnPcs[i + 2]
             if (origCode[p2] != OP_CALL2 || p2 + 5 > origCode.size) continue
 
+            val cDst = origCode[p2 + 1].toInt() and 0xff
             val cCallee = origCode[p2 + 2].toInt() and 0xff
             val cThis = origCode[p2 + 3].toInt() and 0xff
             val cArg = origCode[p2 + 4].toInt() and 0xff
@@ -231,6 +239,7 @@ internal object CameraEnhancementsRewriter {
             if ((isUseStateGet(p0) && isFrontLoad(p1)) || (isFrontLoad(p0) && isUseStateGet(p1))) {
                 require(callOff < 0) { "Ambiguous useState('front') site in Home fn#${fn.index}." }
                 callOff = p2
+                dstReg = cDst
                 calleeReg = cCallee
                 thisReg = cThis
                 argReg = cArg
@@ -240,29 +249,33 @@ internal object CameraEnhancementsRewriter {
             "Could not locate useState('front') call in Home fn#${fn.index}."
         }
 
+        // Preserve argReg ('front') untouched! Hermes reuses argReg later in Home for
+        // `cameraPosition === 'front'` (flashAvailable & fauxFlash), so mutating argReg in-place
+        // hides the front-camera flash button and breaks selfie screen-flash. Replace the 5-byte
+        // Call2 in-place with a 5-byte JmpLong to a tail trampoline that calls useState('back')
+        // via scratch s0 when active, or useState(argReg) when disabled, then jumps to callOff + 5.
         val excHandlers = HbcRelocator.readExceptionHandlers(doc, fn)
         val (s0, s1, s2) = MomentSaveShareRewriter.findDeadLowRegisters(
             code = origCode,
             atPc = callOff,
             frameSize = fn.frameSize,
-            exclude = setOf(calleeReg, thisReg, argReg),
+            exclude = setOf(dstReg, calleeReg, thisReg, argReg),
             count = 3,
             exceptionHandlers = excHandlers,
         )
 
-        val jumpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, callOff, jumpStub, mutation.label)
-        val body = insertion.code
-        val stubOff = insertion.insertedAtPc
+        val body = origCode.copyOf()
         val trampolineOff = body.size
-        HbcOpcodes.writeU32Le(body, stubOff + 1, (trampolineOff - stubOff).toLong() and 0xffffffffL)
-        val resumePc = insertion.origToNewPc.getValue(callOff)
+        body[callOff] = OP_JMP_LONG
+        HbcOpcodes.writeU32Le(body, callOff + 1, (trampolineOff - callOff).toLong() and 0xffffffffL)
+        val resumeAfterCallPc = callOff + 5
 
         val baseCache = maxOf(fn.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
-        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 140)
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = body.size + 160)
         asm.emitRaw(body)
 
         val lblUseBack = asm.createLabel("useBack")
+        val lblUseFront = asm.createLabel("useFront")
         val lblResume = asm.createLabel("resume")
         RNFBConfigGuardRewriter.emitCachedConfigCheck(
             asm = asm,
@@ -273,16 +286,21 @@ internal object CameraEnhancementsRewriter {
             r2 = s2,
             configKeyId = configKeyId,
             onTrue = lblUseBack,
-            onFalse = lblResume,
+            onFalse = lblUseFront,
         )
 
         asm.bind(lblUseBack)
-        asm.loadConstString(argReg, backId)
+        asm.loadConstString(s0, backId)
+        asm.call2(dstReg, calleeReg, thisReg, s0)
+        asm.jmp(lblResume)
+
+        asm.bind(lblUseFront)
+        asm.call2(dstReg, calleeReg, thisReg, argReg)
 
         asm.bind(lblResume)
         val backOff = asm.pc
         asm.emitByte(OP_JMP_LONG)
-        asm.emitI32Le(resumePc - backOff)
+        asm.emitI32Le(resumeAfterCallPc - backOff)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,
@@ -291,7 +309,6 @@ internal object CameraEnhancementsRewriter {
             newFrameSize = fn.frameSize,
             newHighestReadCacheIndex = maxOf(fn.highestReadCacheIndex, asm.highestReadCacheIndex),
             siteLabel = mutation.label,
-            exceptionHandlerMap = insertion.origToNewPc,
         )
     }
 
@@ -468,7 +485,7 @@ internal object CameraEnhancementsRewriter {
 
         val updatedHandlers = excHandlers.mapIndexed { idx, triple ->
             if (idx == innerIdx) Triple(triple.first, triple.second, filterPc) else triple
-        }
+        } + Triple(filterPc + 2, asm.pc, outerTarget)
 
         return HbcRelocator.relocateSmallFunction(
             doc = doc,

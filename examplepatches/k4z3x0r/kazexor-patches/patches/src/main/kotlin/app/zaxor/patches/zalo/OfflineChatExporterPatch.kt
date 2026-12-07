@@ -1,0 +1,153 @@
+package app.zaxor.patches.zalo
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.checkCast
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private const val EXPORT_MESSAGE_ID = "Lcom/zing/zalo/data/entity/chat/message/MessageId;"
+private const val EXPORT_STRING = "Ljava/lang/String;"
+
+private object ExportMessageGateFingerprint : Fingerprint(
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf(),
+    filters = listOf(
+        string("rtf"),
+        methodCall(definingClass = "Landroid/text/TextUtils;", name = "equals"),
+        opcode(Opcode.INSTANCE_OF),
+        opcode(Opcode.CHECK_CAST),
+        methodCall(name = "isEmpty", parameters = emptyList(), returnType = "Z"),
+    ),
+)
+
+private object ExportSendTextFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf(EXPORT_STRING, EXPORT_STRING, "L", "L", "L", "Z", "Z", "L", "L"),
+    filters = listOf(
+        methodCall(definingClass = EXPORT_STRING, name = "trim"),
+        string("ENABLE_REMINDER_FROM_MESSAGE"),
+        string("SRC_DETECT_TIME_REMINDER_FROM_MESSAGE"),
+        string("1000403"),
+    ),
+)
+
+@Suppress("unused")
+val offlineChatExporterPatch = patch(
+    name = "Offline chat exporter",
+    description = "Adds Export chat history (styled offline HTML or plain TXT) to Chat Info and Conversation long-press menu, reading directly from Zalo's local database with zero cloud uploads.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x0068FF,
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32)),
+    ))
+
+    dependsOn(nativeSignaturePatch, chatInfoRowsPatch)
+    extendWith("extensions/zalo.mpe")
+
+    execute {
+        registerApplied(PatchId.OFFLINE_CHAT_EXPORTER, selfReportedHook = true)
+        check(ExportMessageGateFingerprint.matchAll(1..1).size == 1)
+        check(ExportSendTextFingerprint.matchAll(1..1).size == 1)
+        val messageType = ExportMessageGateFingerprint.originalMethod.definingClass
+
+        // Structurally resolve Lxng (message store singleton) + its static getter + its (I, String)List loader.
+        val loaderFp = object : Fingerprint(
+            returnType = messageType,
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+            parameters = listOf(EXPORT_MESSAGE_ID),
+            filters = listOf(
+                methodCall(parameters = listOf(EXPORT_MESSAGE_ID), returnType = messageType),
+                methodCall(parameters = listOf(EXPORT_MESSAGE_ID), returnType = messageType),
+            ),
+        ) {}
+        check(loaderFp.matchAll(1..1).size == 1)
+        val loaderOwner = loaderFp.originalMethod.definingClass
+
+        val loaderGetterFp = object : Fingerprint(
+            returnType = loaderOwner,
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+            parameters = emptyList(),
+            filters = listOf(
+                opcode(Opcode.SGET_OBJECT),
+                methodCall(name = "getValue", returnType = "Ljava/lang/Object;", location = MatchAfterImmediately()),
+                opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+                checkCast(loaderOwner, location = MatchAfterImmediately()),
+            ),
+        ) {}
+        val getterMatches = loaderGetterFp.matchAll(1..4)
+        val getterMethod = getterMatches.minBy { it.originalMethod.implementation!!.instructions.count() }.originalMethod
+        val loaderCls = classDefBy(loaderOwner)
+        val listMethod = loaderCls.methods.single {
+            it.parameterTypes.map(CharSequence::toString) == listOf("I", EXPORT_STRING) &&
+                it.returnType == "Ljava/util/List;"
+        }
+
+        // Resolve text field on messageType structurally.
+        val sendOriginal = ExportSendTextFingerprint.originalMethod
+        val sendCode = sendOriginal.implementation!!.instructions.toList()
+        val buildIndex = sendCode.indexOfFirst {
+            it.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    ref.returnType == messageType && ref.parameterTypes.isEmpty()
+                } == true
+        }
+        check(buildIndex >= 0) { "ChatExporter: message builder call not found" }
+        val textParam = sendOriginal.implementation!!.registerCount - 9
+        val buildCall = (sendCode[buildIndex] as ReferenceInstruction).reference as MethodReference
+        val builderText = sendCode.take(buildIndex).mapNotNull { insn ->
+            if (insn.opcode != Opcode.IPUT_OBJECT || (insn as TwoRegisterInstruction).registerA != textParam) {
+                return@mapNotNull null
+            }
+            ((insn as? ReferenceInstruction)?.reference as? FieldReference)
+                ?.takeIf { it.definingClass == buildCall.definingClass && it.type == EXPORT_STRING }
+        }.single().let { "${it.definingClass}->${it.name}:${it.type}" }
+        val builderMethod = classDefBy(buildCall.definingClass).methods.single {
+            it.name == buildCall.name && it.parameterTypes.isEmpty() && it.returnType == messageType
+        }
+        val builderCode = builderMethod.implementation!!.instructions.toList()
+        val textField = builderCode.indices.mapNotNull { idx ->
+            val read = builderCode[idx]
+            val write = builderCode.getOrNull(idx + 1) ?: return@mapNotNull null
+            if (read.opcode != Opcode.IGET_OBJECT || write.opcode != Opcode.IPUT_OBJECT) return@mapNotNull null
+            val src = (read as ReferenceInstruction).reference as FieldReference
+            if ("${src.definingClass}->${src.name}:${src.type}" != builderText) return@mapNotNull null
+            if ((write as TwoRegisterInstruction).registerA != (read as TwoRegisterInstruction).registerA) return@mapNotNull null
+            ((write as ReferenceInstruction).reference as FieldReference)
+                .takeIf { it.definingClass == messageType && it.type == EXPORT_STRING }?.name
+        }.single()
+
+        bakeStringStub(
+            CHAT_EXPORTER,
+            "bakedStoreGetterClass",
+            getterMethod.definingClass.removePrefix("L").removeSuffix(";").replace('/', '.'),
+        )
+        bakeStringStub(CHAT_EXPORTER, "bakedStoreGetterMethod", getterMethod.name)
+        bakeStringStub(CHAT_EXPORTER, "bakedListMessagesMethod", listMethod.name)
+        bakeStringStub(CHAT_EXPORTER, "bakedMessageTextField", textField)
+
+        installSharedConversationMenuHook(PatchId.OFFLINE_CHAT_EXPORTER)
+        enableConversationMenuContributor("isChatExporterPatchApplied")
+        registerChatInfoRowFeature(PatchId.OFFLINE_CHAT_EXPORTER, CHAT_EXPORTER)
+        attachZaxorSettings("attachOfflineChatExporter")
+    }
+}

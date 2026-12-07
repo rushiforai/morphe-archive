@@ -85,13 +85,49 @@ public final class RamblerHiddenFlagOverrideRuntime {
                     "Optional: enables Gboard's built-in fixed email provider strip. Off by default so personalized @mention suggestions stay clean.",
                     false)));
 
+    /**
+     * Curated Native Gboard Voice Toolbar flags controlled from the dedicated
+     * {@code Voice Orb & Toolbar} section so they never duplicate inside
+     * {@link #entries()} / {@link #voiceEntries()}.
+     */
+    private static final List<Entry> VOICE_TOOLBAR_ENTRIES = Collections.unmodifiableList(Arrays.asList(
+            new Entry(
+                    "config_global_direct_to_dictation",
+                    "Enable Native Voice Toolbar config",
+                    "Enables Gboard's native Direct-to-Dictation Voice Toolbar configuration.",
+                    RamblerEnhancementsSettings.DEFAULT_NATIVE_VOICE_TOOLBAR),
+            new Entry(
+                    "show_direct_to_dictation_access_point",
+                    "Show Native Voice Toolbar access point",
+                    "Shows Gboard's built-in Voice Toolbar entry inside the quick menu.",
+                    RamblerEnhancementsSettings.DEFAULT_NATIVE_VOICE_TOOLBAR),
+            new Entry(
+                    "auto_collapse_keyboard_on_first_mic_tap",
+                    "Auto-collapse keyboard on first mic tap",
+                    "Collapses the keyboard into the Voice Toolbar on the first tap of the mic.",
+                    RamblerEnhancementsSettings.DEFAULT_AUTO_COLLAPSE_ON_MIC),
+            new Entry(
+                    "enable_global_direct_to_voice_toolbar",
+                    "Open directly into Voice Toolbar",
+                    "Opens Gboard directly into the collapsed Voice Toolbar when focusing a text field.",
+                    RamblerEnhancementsSettings.DEFAULT_DIRECT_TO_VOICE_TOOLBAR)));
+
     private static final AtomicBoolean BOOTSTRAPPED = new AtomicBoolean(false);
+    private static final AtomicBoolean V3801_POST_UNLOCK_CHECKED = new AtomicBoolean(false);
 
     private RamblerHiddenFlagOverrideRuntime() {
     }
 
     public static List<Entry> entries() {
         return ENTRIES;
+    }
+
+    /**
+     * Curated catalog of Native Gboard Voice Toolbar flags managed by
+     * {@link RamblerEnhancementsSettings} under {@code SECTION_VOICE_ORB}.
+     */
+    public static List<Entry> voiceToolbarEntries() {
+        return VOICE_TOOLBAR_ENTRIES;
     }
 
     /**
@@ -138,19 +174,74 @@ public final class RamblerHiddenFlagOverrideRuntime {
         return saved || applied;
     }
 
+    /** Applies the curated Native Gboard Voice Toolbar flags into Gboard's native OVERRIDE layer. */
+    public static void applyVoiceToolbarOverrides(Context context) {
+        if (context == null) {
+            return;
+        }
+        boolean nativeToolbar = RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context);
+        boolean autoCollapse = nativeToolbar && RamblerEnhancementsSettings.readAutoCollapseOnMic(context);
+        boolean directToToolbar = nativeToolbar && RamblerEnhancementsSettings.readDirectToVoiceToolbar(context);
+        for (Entry entry : VOICE_TOOLBAR_ENTRIES) {
+            boolean enabled;
+            if ("auto_collapse_keyboard_on_first_mic_tap".equals(entry.flagName)) {
+                enabled = autoCollapse;
+            } else if ("enable_global_direct_to_voice_toolbar".equals(entry.flagName)) {
+                enabled = directToToolbar;
+            } else {
+                enabled = nativeToolbar;
+            }
+            applyOverride(entry.flagName, enabled);
+        }
+    }
+
     /** Called once when Gboard initializes context; idempotent and fail-safe. */
     public static void applyAtStartupIfNeeded(Context context) {
-        if (!RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS && !RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS) {
+        boolean applyHidden = RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS
+                || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS;
+        boolean applyVoiceToolbar = RamblerDynamicConfig.FEATURE_VOICE_ORB
+                || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
+        if ((!applyHidden && !applyVoiceToolbar) || context == null) {
             return;
         }
-        if (context == null || !BOOTSTRAPPED.compareAndSet(false, true)) {
+        if (!BOOTSTRAPPED.compareAndSet(false, true)) {
             return;
         }
-        for (Entry entry : ENTRIES) {
-            boolean enabled = "agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)
-                    ? RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context)
-                    : isEnabled(context, entry.flagName, entry.defaultEnabled);
-            applyOverride(entry.flagName, enabled);
+        if (RamblerEnhancementsSettings.isCredentialStorageUnlocked(context)) {
+            RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context);
+            V3801_POST_UNLOCK_CHECKED.set(true);
+        }
+        if (applyHidden) {
+            for (Entry entry : ENTRIES) {
+                boolean enabled = "agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)
+                        ? RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context)
+                        : isEnabled(context, entry.flagName, entry.defaultEnabled);
+                applyOverride(entry.flagName, enabled);
+            }
+        }
+        if (applyVoiceToolbar) {
+            applyVoiceToolbarOverrides(context);
+        }
+    }
+
+    /**
+     * Completes the one-time v38.0.1 upgrade migration after the user unlocks from Direct Boot
+     * (when {@link #applyAtStartupIfNeeded(Context)} originally ran while CE storage was locked).
+     * O(1) atomic boolean fast-path once verified unlocked.
+     */
+    public static void ensurePostUnlockMigrationIfNeeded(Context context) {
+        if (context == null || V3801_POST_UNLOCK_CHECKED.get()) {
+            return;
+        }
+        if (!RamblerEnhancementsSettings.isCredentialStorageUnlocked(context)) {
+            return;
+        }
+        if (!V3801_POST_UNLOCK_CHECKED.compareAndSet(false, true)) {
+            return;
+        }
+        if (RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context)) {
+            applyVoiceToolbarOverrides(context);
+            RamblerFlagRuntime.refreshLiveFlags();
         }
     }
 

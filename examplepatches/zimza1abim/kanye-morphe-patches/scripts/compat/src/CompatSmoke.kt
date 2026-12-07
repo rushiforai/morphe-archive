@@ -89,6 +89,17 @@ fun main(args: Array<String>) {
             return@runBlocking false
         }
         val sdkVerifier = SdkDexVerifier(File(args[3]), "36.0.0")
+        // args[5] carries patch options as key=value;key=value. Split on ';' because a value
+        // (an APK path) may itself contain commas.
+        val options = args.getOrNull(5).orEmpty()
+            .split(';')
+            .filter { it.contains('=') }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+        if (options.isNotEmpty()) {
+            selected.forEach { patch ->
+                options.forEach { (key, value) -> if (patch.options.containsKey(key)) patch.options[key] = value }
+            }
+        }
         val baseline = baselineIssues(apk, sdkVerifier, output)
         println("DEX_BASELINE ${baseline.size} issue(s) in the original APK")
 

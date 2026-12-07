@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-20.
  */
 
@@ -21,6 +22,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.youtube.patches.shorts.ShortsAmbientEdges;
 import app.morphe.extension.youtube.settings.Settings;
 
 /** Colors only the portion of the window occupied by Android's navigation controls. */
@@ -150,6 +152,8 @@ final class SystemNavigationBarAppearance implements ViewTreeObserver.OnPreDrawL
         if (!backgroundAdded) {
             decor.getOverlay().add(background);
             backgroundAdded = true;
+            // The glow of the Shorts ambient mode in the bars is drawn in the same overlay, and is above this.
+            ShortsAmbientEdges.keepAboveSystemOverlays(decor);
         }
     }
 

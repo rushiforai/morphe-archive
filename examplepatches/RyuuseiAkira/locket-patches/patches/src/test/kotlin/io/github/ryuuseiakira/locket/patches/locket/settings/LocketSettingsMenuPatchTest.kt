@@ -12,6 +12,7 @@ class LocketSettingsMenuPatchTest {
     @Test
     fun `patch metadata, options, compatibility, and spoof dependency are configured properly`() {
         assertEquals("Settings menu", locketSettingsMenuPatch.name)
+        assertTrue(locketSettingsMenuPatch.description?.contains("Akira Patches") == true)
         assertTrue(locketSettingsMenuPatch.default)
         assertEquals(1, locketSettingsMenuPatch.compatibility?.size)
         assertEquals("com.locket.Locket", locketSettingsMenuPatch.compatibility?.single()?.packageName)

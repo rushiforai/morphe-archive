@@ -9,20 +9,21 @@
     Change version code among them, stay out) and installs it with patch-for-device.ps1, opens
     each Threads screen in walk-app-core.ps1's list by its link, then goes the user's way into
     Threads' own settings and through its HushThreads row to the HushThreads settings. There it
-    shows the list view and goes back, then opens every section in place and folds it again. It
+    shows the list view and goes back, then opens every category's page from its row and goes
+    back to the main page. It
     reads the crash and system logs for a Threads crash or ANR since the walk began and writes
     walk-receipt.json with New-WalkReceipt. The receipt names the SHA-256 of the .mpp the walked
     APK was patched with, which is what publish holds it to.
 
     The result the walk writes:
-      PASS      every settings section and screen opened, Threads stayed up, no crash.
-      PARTIAL   a section or screen was skipped or never found, so it wasn't the whole app.
+      PASS      every settings category and screen opened, Threads stayed up, no crash.
+      PARTIAL   a category or screen was skipped or never found, so it wasn't the whole app.
       FAIL      a Threads crash or ANR, a screen that wouldn't open, or Threads leaving the front.
     Only a PASS backs a release.
 
     Screens open by link. The only taps are the Profile tab, the own profile's Settings button,
-    the HushThreads row in Threads' settings, the HushThreads settings section headers and the
-    view toggle under their search, each on its own screen (walk-app-core.ps1's
+    the HushThreads row in Threads' settings, the HushThreads settings category rows and the
+    toggle to and from the list view, each on its own screen (walk-app-core.ps1's
     Test-WalkTapAllowed), so it can't follow, like, post or message anyone. It needs the device lease HushThreads' device scripts check
     (HUSHTHREADS_DEVICE_LEASE_DIR, _TOKEN and _IDENTITY, see device-install.ps1), held for the
     whole walk. It never uninstalls or clears Threads, never turns off stay awake and never sends
@@ -158,17 +159,36 @@ function Invoke-WalkApp {
         [void](Invoke-WalkAdb @('shell', 'input', 'keyevent', 'KEYCODE_BACK'))
         Start-Sleep -Milliseconds 1500
     }
-    # Taps the toggle under the settings search and waits for it to offer $Then, which it does
-    # once the other view shows.
-    function Invoke-WalkToggle($Toggle, [object[]]$OnScreen, [string]$Then) {
+    # Taps the toggle between the categories and the list, and waits for the other view: the
+    # toggle offering the categories again under the search, or category rows back on the page.
+    function Invoke-WalkToggle($Toggle, [object[]]$OnScreen, [switch]$ToList) {
         Invoke-WalkTap -Row $Toggle -OnScreen $OnScreen
-        Wait-WalkScreen -Seconds 10 -PauseMilliseconds 1000 -Read { Get-WalkDump } -Test { param($dump) (Find-WalkViewToggle -Nodes $dump).Text -ceq $Then }
+        Wait-WalkScreen -Seconds 10 -PauseMilliseconds 1000 -Read { Get-WalkDump } -Test {
+            param($dump)
+            if ($ToList) { return (Find-WalkViewToggle -Nodes $dump).Text -ceq $WalkCategoryToggle }
+            (Get-WalkSettingsPage -Nodes $dump) -ceq 'home' -and (Find-WalkViewToggle -Nodes $dump).Text -cne $WalkCategoryToggle -and
+                @($sections | Where-Object { Find-WalkSectionRow -Nodes $dump -Section $_ }).Count -gt 0
+        }
     }
-    # Taps a section's header and reads the page again once the section has opened or folded.
-    function Invoke-WalkHeader([string]$Name, [object[]]$OnScreen) {
-        Invoke-WalkTap -Row (Find-WalkSectionRow -Nodes $OnScreen -Section $Name) -OnScreen $OnScreen
-        Start-Sleep -Milliseconds 1500
-        @(Get-WalkDump)
+    # Taps a category's row on the main page and waits for that category's page.
+    function Invoke-WalkSection([string]$Name, $Row, [object[]]$OnScreen) {
+        Invoke-WalkTap -Row $Row -OnScreen $OnScreen
+        Wait-WalkScreen -Seconds 10 -PauseMilliseconds 1000 -Read { Get-WalkDump } -Test {
+            param($dump)
+            (Get-WalkSettingsPage -Nodes $dump -Sections $sections) -ceq $Name
+        }
+    }
+    # Swipes the main page one way until -Find passes on a dump or a swipe changes nothing, and
+    # answers the last dump.
+    function Find-WalkOnHome([object[]]$OnScreen, [scriptblock]$Find, [scriptblock]$Swipe) {
+        $current = @($OnScreen)
+        for ($i = 0; $i -lt 12 -and -not (& $Find $current); $i++) {
+            $before = Get-UiFingerprint -Nodes $current
+            & $Swipe
+            $current = @(Get-WalkDump)
+            if ((Get-UiFingerprint -Nodes $current) -ceq $before) { break }
+        }
+        $current
     }
 
     if (-not $SkipPatch) {
@@ -277,86 +297,90 @@ function Invoke-WalkApp {
         if ((Get-WalkSettingsPage -Nodes $nodes) -ceq 'home') {
             $reached.Add('Settings: home')
             Write-WalkLog 'opened HushThreads settings'
-            # The toggle under search puts every section's rows on one list and back. The
-            # sections get walked as headers, and the phone gets back the view it was on.
+            # Rows that end under the navigation bar get swiped into view before a tap.
+            $rowBottom = $height - [int]($height * 0.06)
+            $swipeUp = {
+                $x = [int]($width / 2)
+                [void](Invoke-WalkAdb @('shell', 'input', 'swipe', "$x", "$([int]($height * 0.35))", "$x", "$([int]($height * 0.7))", '450'))
+                Start-Sleep -Milliseconds 1200
+            }
+            $listToggleShown = {
+                param($dump)
+                $shown = Find-WalkViewToggle -Nodes $dump
+                $shown -and $shown.Text -ceq $WalkListToggle -and $shown.Bottom -le $rowBottom
+            }
+            # The toggle puts every category's settings on one list and back. The categories get
+            # walked as rows, and the phone gets back the view it was on.
+            $startedInList = (Find-WalkViewToggle -Nodes $nodes).Text -ceq $WalkCategoryToggle
+            if (-not $startedInList) { $nodes = @(Find-WalkOnHome $nodes $listToggleShown $swipeList) }
             $toggle = Find-WalkViewToggle -Nodes $nodes
-            $startedInList = $toggle -and $toggle.Text -ceq $WalkCategoryToggle
-            if (-not $toggle) { $faults.Add('the settings main page had no toggle for the list view') }
-            if ($toggle -and -not $startedInList) { $nodes = @((Invoke-WalkToggle $toggle $nodes $WalkCategoryToggle).Nodes) }
-            $toggle = Find-WalkViewToggle -Nodes $nodes
+            $backToCategories = $true
+            if ($toggle -and $toggle.Text -ceq $WalkListToggle -and $toggle.Bottom -le $rowBottom) {
+                $nodes = @((Invoke-WalkToggle $toggle $nodes -ToList).Nodes)
+                $toggle = Find-WalkViewToggle -Nodes $nodes
+            }
             if ($toggle -and $toggle.Text -ceq $WalkCategoryToggle) {
-                if ((Get-WalkSectionState -Nodes $nodes -Section $sections[0] -Sections $sections) -ceq 'open') {
+                if (Test-WalkListView -Nodes $nodes -Section $sections[0] -Sections $sections) {
                     $reached.Add('Settings: list view')
                     Write-WalkLog 'showed every setting in one list'
                 } else {
                     $faults.Add("the list view didn't show $($sections[0]) with its settings under it")
                 }
-                $nodes = @((Invoke-WalkToggle $toggle $nodes $WalkListToggle).Nodes)
-            } elseif ($toggle) {
+                $seen = Invoke-WalkToggle $toggle $nodes
+                $nodes = @($seen.Nodes)
+                $backToCategories = $seen.Found
+            } elseif ($toggle -and $toggle.Bottom -le $rowBottom) {
                 $faults.Add("the toggle didn't change to '$WalkCategoryToggle'")
+            } else {
+                $faults.Add('the settings main page had no toggle for the list view')
             }
             $remaining = [Collections.Generic.List[string]]::new([string[]]$sections)
-            if ($toggle -and (Find-WalkViewToggle -Nodes $nodes).Text -cne $WalkListToggle) {
-                # Every row shows in the list view, so no section there can show whether its header opens it.
-                $faults.Add("the settings didn't go back to showing sections, with $($remaining -join ', ') still to open")
+            if (-not $backToCategories) {
+                # Every setting shows in the list view, so no category there can show its page opens.
+                $faults.Add("the settings didn't go back to showing categories, with $($remaining -join ', ') still to open")
                 $remaining.Clear()
             }
-            $swipes = 0
-            while ($remaining.Count -gt 0) {
+            # Each category's page opens from its row and Back returns to the main page, which
+            # may come back scrolled, so after reaching the end the walk looks from the top once.
+            $wrapped = $false
+            for ($steps = 0; $remaining.Count -gt 0 -and $steps -lt 80; $steps++) {
                 if ((Get-WalkSettingsPage -Nodes $nodes) -cne 'home') {
                     $faults.Add("the settings main page wasn't showing with $($remaining -join ', ') still to open")
                     break
                 }
-                $name = @($remaining | Where-Object { Find-WalkSectionRow -Nodes $nodes -Section $_ }) | Select-Object -First 1
-                if (-not $name) {
-                    # The rest are further down the list. A swipe that changes nothing hit the end.
-                    if ($swipes -ge 12) { break }
+                $row = @($remaining | ForEach-Object { Find-WalkSectionRow -Nodes $nodes -Section $_ -Bottom $rowBottom } |
+                        Where-Object { $_ } | Sort-Object Top) | Select-Object -First 1
+                if (-not $row) {
                     $before = Get-UiFingerprint -Nodes $nodes
                     & $swipeList
-                    $swipes++
                     $nodes = @(Get-WalkDump)
-                    if ((Get-UiFingerprint -Nodes $nodes) -ceq $before) { break }
+                    if ((Get-UiFingerprint -Nodes $nodes) -cne $before) { continue }
+                    if ($wrapped) { break }
+                    $wrapped = $true
+                    $nodes = @(Find-WalkOnHome $nodes { param($dump) $false } $swipeUp)
                     continue
                 }
+                $wrapped = $false
+                $name = $row.Text
                 [void]$remaining.Remove($name)
-                # A section left open folds first, so the tap that's checked is the one that opens it.
-                if ((Get-WalkSectionState -Nodes $nodes -Section $name -Sections $sections) -ceq 'open') {
-                    $nodes = @(Invoke-WalkHeader $name $nodes)
-                    if ((Get-WalkSectionState -Nodes $nodes -Section $name -Sections $sections) -cne 'closed') {
-                        $faults.Add("the $name section was open and its header didn't fold it")
-                        continue
-                    }
-                }
-                $nodes = @(Invoke-WalkHeader $name $nodes)
-                $shown = Get-WalkSectionState -Nodes $nodes -Section $name -Sections $sections
-                if ($shown -ceq 'open') {
+                $seen = Invoke-WalkSection $name $row $nodes
+                if ($seen.Found) {
                     $reached.Add("Settings: $name")
-                    Write-WalkLog "opened the $name section"
+                    Write-WalkLog "opened the $name page"
                 } else {
-                    $faults.Add("the $name header $(if ($shown) { "left its section $shown" } else { 'went off the screen' })")
+                    $faults.Add("the $name row didn't open its page")
                 }
-                if (-not (Test-WalkAlive)) { $faults.Add("Threads died with the $name section open"); break }
-                if ($shown -ceq 'open') {
-                    $nodes = @(Invoke-WalkHeader $name $nodes)
-                    if ((Get-WalkSectionState -Nodes $nodes -Section $name -Sections $sections) -cne 'closed') {
-                        $faults.Add("the $name header didn't fold its section")
-                    }
-                }
+                if (-not (Test-WalkAlive)) { $faults.Add("Threads died with the $name page open"); break }
+                if ((Get-WalkSettingsPage -Nodes @($seen.Nodes)) -cne 'home') { Invoke-WalkBack }
+                $nodes = @((Wait-WalkScreen -Seconds 10 -PauseMilliseconds 1000 -Read { Get-WalkDump } -Test {
+                            param($dump)
+                            (Get-WalkSettingsPage -Nodes $dump) -ceq 'home'
+                        }).Nodes)
             }
             if ($startedInList) {
-                # The toggle sits over the first header, at the top of the page.
-                for ($i = 0; $i -lt 12 -and -not (Find-WalkViewToggle -Nodes $nodes); $i++) {
-                    $before = Get-UiFingerprint -Nodes $nodes
-                    $x = [int]($width / 2)
-                    [void](Invoke-WalkAdb @('shell', 'input', 'swipe', "$x", "$([int]($height * 0.35))", "$x", "$([int]($height * 0.7))", '450'))
-                    Start-Sleep -Milliseconds 1200
-                    $nodes = @(Get-WalkDump)
-                    if ((Get-UiFingerprint -Nodes $nodes) -ceq $before) { break }
-                }
+                $nodes = @(Find-WalkOnHome $nodes $listToggleShown $swipeList)
                 $toggle = Find-WalkViewToggle -Nodes $nodes
-                if ($toggle -and $toggle.Text -ceq $WalkListToggle) {
-                    $toggle = Find-WalkViewToggle -Nodes @((Invoke-WalkToggle $toggle $nodes $WalkCategoryToggle).Nodes)
-                }
+                if (& $listToggleShown $nodes) { $toggle = Find-WalkViewToggle -Nodes @((Invoke-WalkToggle $toggle $nodes -ToList).Nodes) }
                 if ($toggle -and $toggle.Text -ceq $WalkCategoryToggle) {
                     Write-WalkLog 'put the list view back'
                 } else {

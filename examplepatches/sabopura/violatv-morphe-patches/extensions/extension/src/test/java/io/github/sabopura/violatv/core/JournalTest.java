@@ -74,6 +74,17 @@ public class JournalTest {
         assertEquals("fetch https://usher.ttvnw.net/api/channel/hls/x.m3u8?… failed",
                 Journal.clean("fetch https://usher.ttvnw.net/api/channel/hls/x.m3u8?token=secret&sig=1 failed"));
         assertEquals("one two", Journal.clean("one\ntwo"));
+        // Tokens, keys, hashes and IDs go, base64 too; the names of error types and of code stay, and so does a path.
+        assertEquals("token … key … id … mail …@… sum …",
+                Journal.clean("token q8x3k2m9v7b1n4c6z0a5s8d2f7g1h3 key ab+cdEF01/ghij2345klmnOP== id 123e4567-e89b-12d3-a456-426614174000"
+                        + " mail some.one+x@mail.example.co.jp sum 0123456789abcdef0123456789abcdef01234567"));
+        String code = "java.lang.ArrayIndexOutOfBoundsException at tv.twitch.android.app.SettingsActivity$1.onCreate:123 ERROR_CODE_IO_NETWORK_CONNECTION_FAILED"
+                + " https://usher.ttvnw.net/api/v2/channel/hls/x.m3u8 2026-11-28 32.2.0";
+        assertEquals(code, Journal.clean(code));
+        // A message is cut after cleaning; an error's line in the log keeps the same start of it.
+        String longer = Journal.brief(new IllegalStateException(new String(new char[400]).replace('\0', 'y')));
+        assertEquals("java.lang.IllegalStateException: ".length() + Journal.MESSAGE, longer.length());
+        assertTrue(longer.endsWith("y…"));
         Throwable bare = new NullPointerException();
         bare.setStackTrace(new StackTraceElement[0]);
         assertEquals("java.lang.NullPointerException", Journal.summary(bare));

@@ -6,8 +6,8 @@ import app.morphe.patcher.patch.patch
 import dev.filmcraft.patches.neofilm.shared.renderEffectsPatch
 import dev.filmcraft.patches.neofilm.shared.setFilmCraftConfigBoolean
 import dev.filmcraft.patches.neofilm.shared.setFilmCraftConfigInt
-import dev.filmcraft.patches.neofilm.shared.pairIpCompatibilityPatch
-import dev.filmcraft.patches.shared.Constants
+import dev.filmcraft.patches.neofilm.shared.featureCompatibility
+import dev.filmcraft.patches.neofilm.shared.featureDependencies
 
 @Suppress("unused")
 val analogImperfectionsPatch = patch(
@@ -15,8 +15,8 @@ val analogImperfectionsPatch = patch(
     description = "Adds authentic-looking 35mm aging to photos: Subtle, Authentic and Expired film profiles, emulsion color drift, dust and fibers, edge patina and optical vignette. Each effect has its own strength and toggle; master intensity defaults to 50%. Turn the entire effect off, adjust levels or randomize renders in NeoFilm Settings → FilmCraft → Analog imperfections.",
     default = true
 ) {
-    compatibleWith(Constants.COMPATIBILITY_NEOFILM)
-    dependsOn(pairIpCompatibilityPatch, renderEffectsPatch)
+    compatibleWith(featureCompatibility)
+    dependsOn(*featureDependencies(renderEffectsPatch))
 
     val intensity by intOption(
         key = "intensity",

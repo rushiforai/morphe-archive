@@ -23,8 +23,8 @@ private const val MORE_ENTRY = "${Constants.EXTENSION_PACKAGE}/settings/MoreEntr
 
 @Suppress("unused")
 val settingsPatch = patch(
-    name = "Noam's Patches settings",
-    description = "Adds a Noam's Patches row at the top of the More tab, where the other patches " +
+    name = "hyzor's Patches settings",
+    description = "Adds a hyzor's Patches row at the top of the More tab, where the other patches " +
         "of this bundle are switched on and off. Patches you did not select do not show up there.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)
@@ -32,11 +32,11 @@ val settingsPatch = patch(
     dependsOn(extensionHookPatch, settingsResourcePatch)
 
     execute {
-        // The More tab: a NOAM_PATCHES item key for the row (title and icon looked up at run time).
+        // The More tab: a HYZOR_PATCHES item key for the row (title and icon looked up at run time).
         val keyClass = mutableClassDefBy(MORE_KEY)
         val constants = keyClass.fields.count { AccessFlags.ENUM.isSet(it.accessFlags) }
         val keyField = ImmutableField(
-            MORE_KEY, "NOAM_PATCHES", MORE_KEY,
+            MORE_KEY, "HYZOR_PATCHES", MORE_KEY,
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value or AccessFlags.ENUM.value,
             null, null, null,
         ).toMutable()
@@ -58,15 +58,15 @@ val settingsPatch = patch(
                 store + 1,
                 """
                     new-instance v1, $MORE_KEY
-                    const-string v2, "NOAM_PATCHES"
+                    const-string v2, "HYZOR_PATCHES"
                     const/16 v3, $constants
                     invoke-static { }, $MORE_ENTRY->titleRes()I
                     move-result v4
                     invoke-static { }, $MORE_ENTRY->iconRes()I
                     move-result v5
-                    const-string v6, "noam_patches"
+                    const-string v6, "hyzor_patches"
                     invoke-direct/range { v1 .. v6 }, $init
-                    sput-object v1, $MORE_KEY->NOAM_PATCHES:$MORE_KEY
+                    sput-object v1, $MORE_KEY->HYZOR_PATCHES:$MORE_KEY
                     array-length v2, v0
                     add-int/lit8 v3, v2, 0x1
                     new-array v3, v3, [$MORE_KEY
@@ -90,7 +90,7 @@ val settingsPatch = patch(
             """,
         )
 
-        // Its tap opens Noam's Patches; the app handles every other row. The taps go through the
+        // Its tap opens hyzor's Patches; the app handles every other row. The taps go through the
         // More screen's Compose lambda.
         val clickMethod = mutableClassDefBy(HomeMoreMenuClickFingerprint.originalClassDef).methods.single {
             it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == listOf(MORE_KEY)

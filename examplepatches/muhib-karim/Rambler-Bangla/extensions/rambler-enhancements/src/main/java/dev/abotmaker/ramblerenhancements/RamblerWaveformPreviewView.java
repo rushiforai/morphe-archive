@@ -4,11 +4,9 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
@@ -25,9 +23,9 @@ final class RamblerWaveformPreviewView extends View {
     private final HexDotScopeRenderer dotScopeRenderer = new HexDotScopeRenderer();
     private final HexAndroidWaveSimulation androidWaveSimulation = new HexAndroidWaveSimulation();
     private final HexAndroidWaveRenderer androidWaveRenderer = new HexAndroidWaveRenderer();
+    private final GboardDefaultBarRenderer stockBarRenderer = new GboardDefaultBarRenderer();
     private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint stockBarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect drawBounds = new Rect();
     private final RectF cardRect = new RectF();
     private final float density;
@@ -56,7 +54,6 @@ final class RamblerWaveformPreviewView extends View {
         cardPaint.setStyle(Paint.Style.FILL);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(Math.max(1.0f, density));
-        stockBarPaint.setStyle(Paint.Style.FILL);
         setMinimumHeight(dp(56));
     }
 
@@ -138,12 +135,22 @@ final class RamblerWaveformPreviewView extends View {
 
             int accent = resolveThemeAccent(getContext());
 
-            if (snapshot.isStock() && previewStage == HexDotScopeSimulation.Stage.RECORDING) {
-                drawStockLightBarPreview(canvas, w, h, cornerPx, accent);
+            drawBounds.set(0, 0, w, h);
+
+            if (usesGboardDefaultBar(snapshot)) {
+                boolean processing = previewStage == HexDotScopeSimulation.Stage.PROCESSING;
+                float demoLevel = processing ? 0.55f : HexDotScopeSimulation.demoLevel(demoTime);
+                stockBarRenderer.draw(
+                        canvas,
+                        drawBounds,
+                        density,
+                        accent,
+                        demoLevel,
+                        1.0f,
+                        processing,
+                        snapshot.isStockGradient());
                 return;
             }
-
-            drawBounds.set(0, 0, w, h);
 
             if (snapshot.isAndroidWaveListening()
                     && previewStage == HexDotScopeSimulation.Stage.RECORDING) {
@@ -191,19 +198,8 @@ final class RamblerWaveformPreviewView extends View {
         }
     }
 
-    private void drawStockLightBarPreview(
-            Canvas canvas, int w, int h, float cornerPx, int accent) {
-        float pulse = 0.55f + 0.45f * HexDotScopeSimulation.demoLevel(demoTime);
-        float barHeight = h * (0.28f + 0.22f * pulse);
-        int edgeColor = Color.argb(0, Color.red(accent), Color.green(accent), Color.blue(accent));
-        int midColor = Color.argb(
-                Math.round(165 * pulse), Color.red(accent), Color.green(accent), Color.blue(accent));
-        stockBarPaint.setShader(new LinearGradient(
-                0.0f, h - barHeight, 0.0f, h,
-                edgeColor, midColor, Shader.TileMode.CLAMP));
-        cardRect.set(0.0f, h - barHeight, w, h);
-        canvas.drawRoundRect(cardRect, cornerPx, cornerPx, stockBarPaint);
-        stockBarPaint.setShader(null);
+    static boolean usesGboardDefaultBar(RamblerWaveformSettings.SettingsSnapshot snap) {
+        return snap != null && snap.isGboardDefault();
     }
 
     private int dp(int value) {

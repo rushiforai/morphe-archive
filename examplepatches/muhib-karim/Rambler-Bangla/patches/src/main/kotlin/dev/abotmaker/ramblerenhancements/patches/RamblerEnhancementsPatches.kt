@@ -93,12 +93,12 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
             0,
             "invoke-static/range {p0 .. p0}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onProcessing(Ljava/lang/Object;)V",
         )
-        listOf(targets.legacyDoneMethod, targets.legacyCloseMethod).forEach { method ->
-            method.addInstructions(
-                0,
-                "invoke-static/range {p0 .. p0}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onStop(Ljava/lang/Object;)V",
-            )
-        }
+        targets.legacyDoneMethod.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onStop(Ljava/lang/Object;)V",
+        )
+        // targets.legacyCloseMethod (Lflb;->i(Z)V) is hooked in ramblerSharedExtensionPatch.finalize
+        // so gboardRambler1803OfficialSelectorPatch.execute always verifies its stock fingerprint first.
     }
 }
 

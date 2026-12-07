@@ -1,5 +1,6 @@
 package io.github.bryceaspringfield.morphe.patches.reddit
 
+import io.github.bryceaspringfield.morphe.patches.hookReturns
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -33,10 +34,6 @@ import java.util.logging.Logger
 
 private const val EXTENSION_CLASS = "Lio/github/bryceaspringfield/morphe/extension/reddit/HideKeywordContentPatch;"
 
-/**
- * The settings screen Morphe Patches adds to Reddit (Settings > Morphe). This bundle adds its
- * sections to that screen, and adds no screen of its own.
- */
 private const val MORPHE_SETTINGS_FRAGMENT =
     "Lapp/morphe/extension/reddit/settings/preference/RedditPreferenceFragment;"
 
@@ -46,24 +43,17 @@ private const val DRAWER_LIST_BINDER =
     "Lcom/reddit/screens/drawer/community/CommunityDrawerPresenter\$bindListOnView\$2;"
 private const val MENU_BADGE_FLOW =
     "Lcom/reddit/navdrawer/composables/RedditMainNavigationButtonProvider\$mainNavigationIcon\$navIconBadgeVisible\$2\$1;"
-/** The modification steps of the two feed pagers, each calling the modification and returning the modified feed. */
 private val FEED_MODIFICATIONS = listOf(
     "Lcom/reddit/feeds/impl/domain/paging/RedditCachedFeedPager\$applyFeedModification\$2;",
     "Lcom/reddit/feeds/impl/domain/paging/RedditFeedPager\$applyFeedModification\$2\$1;",
 )
 
-/** The suspended call of RedditFeedPager's applyFeedModification, whose constructor takes the pager. */
 private const val FEED_PAGER_MODIFICATION_CALL =
     "Lcom/reddit/feeds/impl/domain/paging/RedditFeedPager\$applyFeedModification\$1;"
 
-/** A suspended call of RedditCachedFeedPager whose constructor takes the pager first. */
 private const val CACHED_PAGER_INNER_CALL =
     "Lcom/reddit/feeds/impl/domain/paging/RedditCachedFeedPager\$handleLoadError\$1;"
 
-/**
- * Whether a method is the app's copy of a collection into an immutable list of the type given: static, taking an
- * Iterable, and returning the Iterable itself when it is already of that type.
- */
 private fun isImmutableCopy(method: Method, type: String) =
     AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == type &&
             method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Iterable;") &&
@@ -80,38 +70,109 @@ private val logger = Logger.getLogger("HideKeywordContentPatch")
 
 private const val USER_SETTINGS_SECTION = "Lcom/reddit/settings/usersettings/UserSettingsSection;"
 
-/** The key of Reddit's privacy policy row, which Morphe Patches renames "Morphe" and opens its settings from. */
 private const val MORPHE_ROW_KEY = "key_pref_privacy_policy"
 
-@Suppress("unused")
-val hideKeywordContentPatch = bytecodePatch(
-    name = "Hide keyword content",
-    description = "Hides posts and comments by keyword, community, author, flair, type, score, and number of " +
-            "comments, and can hide the Inbox tab, sidebar rows, and the sidebar button's badge. Select it " +
-            "together with Morphe Patches' Reddit patches, whose settings screen (Settings > Morphe) gets the " +
-            "Keyword filter sections.",
-    default = true
-) {
+private const val FEATURES_CLASS = "Lio/github/bryceaspringfield/morphe/extension/reddit/Features;"
+
+private const val TRENDING_CLASS = "Lio/github/bryceaspringfield/morphe/extension/reddit/TrendingPlaces;"
+private const val MORPHE_TRENDING_CLASS = "Lapp/morphe/extension/reddit/patches/HideTrendingShelvesPatch;"
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.splitTrendingSwitch() {
+    fun morpheRead(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+        instruction.opcode == Opcode.INVOKE_STATIC && instruction.getReference<MethodReference>()?.let {
+            it.definingClass == MORPHE_TRENDING_CLASS && it.returnType == "Z" && it.parameterTypes.isEmpty() &&
+                    (it.name == "hideTrendingShelf" || it.name == "hideTrendingCommunitiesShelf")
+        } == true
+
+    val found = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/morphe/") || classDef.type.startsWith("Lio/github/bryceaspringfield/")) return@classDefForEach
+        if (classDef.methods.any { m -> m.implementation?.instructions?.any { morpheRead(it) } == true }) found.add(classDef)
+    }
+    var feeds = 0
+    var search = 0
+    found.forEach { classDef ->
+        val place = if (classDef.type.startsWith("Lcom/reddit/search/feeds/")) "feed" else "search"
+        val target = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(TRENDING_CLASS, place, emptyList(), "Z")
+        mutableClassDefBy(classDef).methods.forEach { method ->
+            if (method.implementation == null) return@forEach
+            method.instructions.toList().forEachIndexed { index, instruction ->
+                if (!morpheRead(instruction)) return@forEachIndexed
+                method.replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, target))
+                if (place == "feed") feeds++ else search++
+            }
+        }
+    }
+    if (feeds + search == 0) {
+        logger.info("Morphe Patches' Hide Trending shelves is not applied; its switch stays whole")
+        return
+    }
+    enableFeature("trending")
+    logger.info("Trending switch split: $feeds feed reads and $search search reads")
+}
+
+internal fun app.morphe.patcher.patch.BytecodePatchContext.enableFeature(name: String) {
+    val method = mutableClassDefByOrNull(FEATURES_CLASS)?.methods?.firstOrNull { it.name == name }
+    if (method == null) {
+        logger.warning("The extension's Features.$name is missing; its settings stay hidden")
+        return
+    }
+    method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+}
+
+internal val keywordFilterSettingsPatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_REDDIT)
 
     extendWith("extensions/reddit-keyword-filter.mpe")
 
+    finalize {
+        splitTrendingSwitch()
+        val fragment = mutableClassDefByOrNull(MORPHE_SETTINGS_FRAGMENT)
+        val initialize = fragment?.methods?.firstOrNull {
+            it.name == "initialize" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        }
+        if (initialize == null) {
+            logger.warning(
+                "Morphe Patches' Reddit settings screen is missing, so the filters cannot be edited. " +
+                        "Also select Morphe Patches' Reddit patches."
+            )
+            return@finalize
+        }
+
+        moveMorpheRow()
+        addAboutSection()
+
+        initialize.apply {
+            hookReturns(Opcode.RETURN_VOID, "invoke-static { }, $EXTENSION_CLASS->addSettings()V")
+
+            addInstruction(0, "invoke-static { p0 }, $EXTENSION_CLASS->setSettingsFragment(Ljava/lang/Object;)V")
+        }
+    }
+}
+
+@Suppress("unused")
+val hideKeywordContentPatch = bytecodePatch(
+    name = "Hide keyword content",
+    description = "Hides posts and comments by keyword, subreddit, author, flair, type, score, and number of " +
+            "comments. Select it together with Morphe Patches' Reddit patches, whose settings screen " +
+            "(Settings > Morphe) gets the Keyword filter sections.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_REDDIT)
+    dependsOn(keywordFilterSettingsPatch)
+
     execute {
-        // Filter each page of the paged feeds (Home, Popular, News, communities, search, profiles).
+        enableFeature("filters")
         FeedPagingDataSourceLoadFingerprint.let {
             it.method.apply {
                 val getDataIndex = it.instructionMatches.first().index
                 val index = it.instructionMatches.last().index
                 val register = getInstruction<OneRegisterInstruction>(index).registerA
 
-                // The data source, whose feed type names the place, is the receiver of the getClass() call
-                // the compiled code makes just before getData().
                 val getClassIndex = (getDataIndex - 1 downTo maxOf(0, getDataIndex - 12)).firstOrNull { i ->
                     val reference = getInstruction(i).getReference<MethodReference>()
                     reference?.name == "getClass" && reference.definingClass == "Ljava/lang/Object;"
                 }
-                // The compiled code may reuse the receiver's register after getClass(), keeping the source in a
-                // copy made just before; the first candidate no instruction overwrites before the hook is used.
                 fun keptUntilHook(register: Int, from: Int) = (from..index).none { i ->
                     val instruction = getInstruction(i)
                     instruction.opcode.setsRegister() &&
@@ -148,9 +209,7 @@ val hideKeywordContentPatch = bytecodePatch(
             }
         }
 
-        // Filter the older post listings (search results, profiles).
         ListingFingerprint.method.apply {
-            // Found by scanning, since another bundle's patch may have inserted code here after matching.
             val index = instructions.indexOfFirst {
                 it.opcode == Opcode.IPUT_OBJECT && it.getReference<FieldReference>()?.name == "children"
             }
@@ -166,11 +225,7 @@ val hideKeywordContentPatch = bytecodePatch(
         }
     }
 
-    // Runs after every selected patch of every bundle, so Morphe Patches' own hooks in the same
-    // methods are in place, and Morphe Patches' settings screen exists.
     finalize {
-        // Filter a feed again after a translation rewrites its posts: the result of the pager's modification step, at the
-        // modification call and at the return of a resumed call.
         var listCopyWritten = false
         FEED_MODIFICATIONS.forEach { modificationClass -> run {
             val method = mutableClassDefByOrNull(modificationClass)?.methods?.firstOrNull { it.name == "invokeSuspend" }
@@ -194,7 +249,6 @@ val hideKeywordContentPatch = bytecodePatch(
                 return@run
             }
 
-            // The extension's list copy calls the app's.
             if (!listCopyWritten) stub.addInstructions(
                 0,
                 """
@@ -206,7 +260,6 @@ val hideKeywordContentPatch = bytecodePatch(
 
             method.apply {
                 val thisRegister = implementation!!.registerCount - 2
-                // A return reached before any instruction writes the register of this, which then still holds this.
                 val resumeReturn = instructions.withIndex().firstOrNull { (i, it) ->
                     it.opcode == Opcode.RETURN_OBJECT && (0 until i).none { j ->
                         val previous = getInstruction(j)
@@ -217,7 +270,6 @@ val hideKeywordContentPatch = bytecodePatch(
                 val receiver = call.registerC
                 val result = getInstruction<OneRegisterInstruction>(callIndex + 1).registerA
 
-                // Inserted from the last index to the first, so earlier indices stay valid.
                 val hooks = mutableListOf<Pair<Int, String>>()
                 if (resumeReturn != null) {
                     val value = getInstruction<OneRegisterInstruction>(resumeReturn).registerA
@@ -237,9 +289,6 @@ val hideKeywordContentPatch = bytecodePatch(
             listCopyWritten = true
         } }
 
-        // A requested translation of one post changes the post in place, through the pager's update of one element,
-        // and runs no feed modification. After such an update the extension filters the pager's state again, and the
-        // generated refilterPagerState writes the posts kept with the app's own state copy and compare-and-set.
         fun refilterHooks(pagerType: String?, stubName: String) {
             val pager = pagerType?.let { mutableClassDefByOrNull(it) }
             val update = pager?.methods?.firstOrNull { m ->
@@ -278,7 +327,6 @@ val hideKeywordContentPatch = bytecodePatch(
                 logger.warning("Could not find the element update of feed pager $pagerType; its open feed is not filtered again")
                 return
             }
-            // The mask the app passes: the literal last written to the copy call's last register before the call.
             val range = copyCall.first as RegisterRangeInstruction
             val maskRegister = range.startRegister + range.registerCount - 1
             val copyIndex = update.instructions.indexOf(copyCall.first)
@@ -338,7 +386,6 @@ val hideKeywordContentPatch = bytecodePatch(
                     MutableMethodImplementation(8 + count + 1),
                 ).toMutable().apply {
                     addInstructionsWithLabels(0, body)
-                    // The field reads and the two calls use the app's own references.
                     val reads = instructions.withIndex().filter { it.value.opcode == Opcode.IGET_OBJECT }.map { it.index }
                     listOf(stateField, listFields[0], listFields[1]).zip(reads).forEach { (field, index) ->
                         val read = getInstruction<TwoRegisterInstruction>(index)
@@ -354,7 +401,6 @@ val hideKeywordContentPatch = bytecodePatch(
                 }
             )
             update.addInstruction(0, "invoke-static { p0, p2 }, $EXTENSION_CLASS->onElementEvents(Ljava/lang/Object;Ljava/util/List;)V")
-            // Each pager registers itself, so a settings change filters every open feed again.
             pager.methods.filter { it.name == "<init>" }.forEach { constructor ->
                 constructor.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
                     .sortedDescending().forEach { index ->
@@ -373,8 +419,6 @@ val hideKeywordContentPatch = bytecodePatch(
             "refilterCachedPager",
         )
 
-
-        // Filter each post's comments where the app stores them.
         COMMENT_LISTS.forEach { type ->
             val constructors = mutableClassDefByOrNull(type)?.methods?.filter { method ->
                 method.name == "<init>" && "Ljava/util/List;" in method.parameterTypes &&
@@ -395,7 +439,21 @@ val hideKeywordContentPatch = bytecodePatch(
             }
         }
 
-        // Skip a hidden bottom bar tab in the loop building the bar's tabs.
+    }
+}
+
+@Suppress("unused")
+val navigationAndSidebarPatch = bytecodePatch(
+    name = "Navigation and sidebar",
+    description = "Adds switches in Settings > Morphe, off until turned on, to hide the Inbox button, sidebar rows, " +
+            "and the sidebar button's badge, and to keep the top and bottom bars shown while a feed scrolls.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_REDDIT)
+    dependsOn(keywordFilterSettingsPatch)
+
+    finalize {
+        enableFeature("navigation")
         val tabBuilder = mutableClassDefByOrNull(BOTTOM_NAV_SCREEN)?.methods?.firstOrNull { method ->
             method.returnType != "V" && method.parameterTypes.size == 1 && method.implementation != null &&
                     method.instructions.any { it.getReference<MethodReference>()?.name == "hasNext" } &&
@@ -424,23 +482,18 @@ val hideKeywordContentPatch = bytecodePatch(
             )
         }
 
-        // Remove hidden sidebar rows before the sidebar's adapter gets its list.
         val drawerBinder = mutableClassDefByOrNull(DRAWER_LIST_BINDER)?.methods?.firstOrNull { it.name == "invokeSuspend" }
         val drawerCall = drawerBinder?.instructions?.indexOfFirst {
             val reference = it.getReference<MethodReference>()
             it.opcode == Opcode.INVOKE_VIRTUAL && reference?.returnType == "V" &&
                     reference.parameterTypes.map { type -> type.toString() } == listOf("Ljava/util/List;")
         } ?: -1
-        // The presenter keeps the list it binds and reads a tapped row by its position in that list, so the rows are
-        // removed where the presenter stores the list, keeping each position on the row shown there.
         val drawerListField = drawerBinder?.instructions?.take(maxOf(drawerCall, 0))?.lastOrNull {
             it.opcode == Opcode.IGET_OBJECT && it.getReference<FieldReference>()?.type == "Ljava/util/List;"
         }?.getReference<FieldReference>()
         var drawerStores = 0
         val drawerOwner = drawerListField?.let { mutableClassDefByOrNull(it.definingClass) }
         if (drawerListField != null && drawerOwner != null) {
-            // A helper in the presenter filters the stored list in place after each store; filtering the value before
-            // the store changes the register's type, which the verifier rejects where the method reuses the register.
             val field = "${drawerOwner.type}->${drawerListField.name}:Ljava/util/List;"
             val helper = "morpheFilterSidebar"
             drawerOwner.methods.removeIf { it.name == helper }
@@ -468,7 +521,6 @@ val hideKeywordContentPatch = bytecodePatch(
                 }
             )
             drawerOwner.methods.forEach { method ->
-                // The constructor stores the empty list only.
                 if (method.implementation == null || method.name == "<init>" || method.name == helper) return@forEach
                 val stores = method.instructions.withIndex().filter { (_, instruction) ->
                     instruction.opcode == Opcode.IPUT_OBJECT && instruction.getReference<FieldReference>().let {
@@ -502,7 +554,6 @@ val hideKeywordContentPatch = bytecodePatch(
             )
         }
 
-        // End the sidebar button's badge flow before it emits, so the badge stays hidden.
         val badgeFlow = mutableClassDefByOrNull(MENU_BADGE_FLOW)?.methods?.firstOrNull { it.name == "invokeSuspend" }
         val unit = badgeFlow?.instructions?.firstNotNullOfOrNull {
             it.getReference<FieldReference>()?.takeIf { field -> it.opcode == Opcode.SGET_OBJECT && field.type == "Lkotlin/Unit;" }
@@ -523,46 +574,108 @@ val hideKeywordContentPatch = bytecodePatch(
             )
         }
 
-        val fragment = mutableClassDefByOrNull(MORPHE_SETTINGS_FRAGMENT)
-        val initialize = fragment?.methods?.firstOrNull {
-            it.name == "initialize" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        }
-        if (initialize == null) {
-            logger.warning(
-                "Morphe Patches' Reddit settings screen is missing, so the filters cannot be edited. " +
-                        "Also select Morphe Patches' Reddit patches."
-            )
-            return@finalize
-        }
-
-        moveMorpheRow()
         keepBarsShown()
-        captionsOnByDefault()
-        mediaLinksInApp()
-        nsfwBlurSwitch()
-
-        initialize.apply {
-            // From the last return to the first, so earlier indices stay valid.
-            instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_VOID }
-                .map { it.index }
-                .reversed()
-                .forEach { index ->
-                    addInstruction(index, "invoke-static { }, $EXTENSION_CLASS->addSettings()V")
-                }
-
-            // The screen is saved at the start, since the compiled method reuses the register of
-            // `this` for its own values before it returns.
-            addInstruction(0, "invoke-static { p0 }, $EXTENSION_CLASS->setSettingsFragment(Ljava/lang/Object;)V")
-        }
+        createPostInSubredditMenu()
     }
 }
 
-/**
- * Moves the "Morphe" row of Reddit's settings from About to General, right under Account settings (order 0 in
- * General). The row's class sets its section, order, and key in its constructor; each return of the constructor
- * gets a check of the key, since the class also builds the user agreement row.
- */
+private const val SUBREDDIT_VIEW_MODEL = "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;"
+private const val SUBREDDIT_SCREEN = "Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;"
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.createPostInSubredditMenu() {
+    val opener = mutableClassDefByOrNull(SUBREDDIT_VIEW_MODEL)?.methods?.firstOrNull { method ->
+        method.implementation != null && method.instructions.any {
+            it.opcode == Opcode.NEW_INSTANCE &&
+                    it.getReference<TypeReference>()?.type?.contains("onOverflowMenuClicked") == true
+        }
+    }
+    val handler = mutableClassDefByOrNull(SUBREDDIT_SCREEN)?.methods?.firstOrNull {
+        it.name == "handleAction" && it.parameterTypes.map { type -> type.toString() } == listOf("I") &&
+                it.returnType == "V" && it.implementation != null
+    }
+    val start = opener?.instructions?.indexOfFirst {
+        it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type?.contains("onOverflowMenuClicked") == true
+    } ?: -1
+    val call = opener?.instructions?.withIndex()?.firstOrNull { (i, it) ->
+        val reference = it.getReference<MethodReference>()
+        i > start && reference?.name == "invoke" && reference.returnType == "Ljava/lang/Object;" &&
+                reference.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/Object;")
+    }
+    val registers = when (val instruction = call?.value) {
+        is FiveRegisterInstruction -> "{ v${instruction.registerC}, v${instruction.registerD} }" to false
+        is RegisterRangeInstruction ->
+            "{ v${instruction.startRegister} .. v${instruction.startRegister + 1} }" to true
+        else -> null
+    }
+    if (opener == null || handler == null || call == null || registers == null ||
+        handler.implementation!!.registerCount < 3
+    ) {
+        logger.warning("Could not find the subreddit menu; it gets no Create post item")
+        return
+    }
+    val after = if (opener.getInstruction(call.index + 1).opcode == Opcode.MOVE_RESULT_OBJECT) 2 else 1
+    opener.addInstruction(
+        call.index + after,
+        "invoke-static${if (registers.second) "/range" else ""} ${registers.first}, " +
+                "$EXTENSION_CLASS->subredditMenu(Ljava/lang/Object;Ljava/lang/Object;)V"
+    )
+    handler.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->subredditMenuTapped(I)Z
+            move-result v0
+            if-eqz v0, :app_item
+            return-void
+        """,
+        ExternalLabel("app_item", handler.getInstruction(0))
+    )
+    logger.info("Subreddit menu: Create post item hooked")
+}
+
+@Suppress("unused")
+val mediaOptionsPatch = bytecodePatch(
+    name = "Media options",
+    description = "Adds switches in Settings > Morphe, off until turned on, to turn captions on by default, open " +
+            "older posts' media links in a player, and show media Reddit marks with a caution without the blur.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_REDDIT)
+    dependsOn(keywordFilterSettingsPatch)
+
+    finalize {
+        enableFeature("media")
+        captionsOnByDefault()
+        mediaLinksInApp()
+        nsfwBlurSwitch()
+        hideToasts()
+        hideModRecruitment()
+        skipContentWarnings()
+        hideNotificationPrompts()
+        rollingNumbers()
+        noHaptics()
+    }
+}
+
+private const val MORPHE_ABOUT_PREFERENCE =
+    "Lapp/morphe/extension/shared/settings/preference/about/MorpheAboutPreference;"
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.addAboutSection() {
+    val method = mutableClassDefByOrNull(MORPHE_ABOUT_PREFERENCE)?.methods?.firstOrNull {
+        it.name == "createDialogHtml" && it.returnType == "Ljava/lang/String;"
+    }
+    if (method == null) {
+        Logger.getLogger("HideKeywordContentPatch").warning("Morphe's About dialog is missing; its credit section is left out.")
+        return
+    }
+    method.hookReturns(
+        Opcode.RETURN_OBJECT,
+        """
+            invoke-static { {reg} }, $EXTENSION_CLASS->aboutHtml(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object {reg}
+        """
+    )
+}
+
 private fun app.morphe.patcher.patch.BytecodePatchContext.moveMorpheRow() {
     val found = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
     classDefForEach { classDef ->
@@ -579,7 +692,6 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.moveMorpheRow() {
         method.name == "<init>" && method.instructions.any { it.getReference<StringReference>()?.string == MORPHE_ROW_KEY }
     }
     val sectionField = row?.fields?.firstOrNull { it.type == USER_SETTINGS_SECTION && !AccessFlags.STATIC.isSet(it.accessFlags) }
-    // The key field is the one the key string is stored to; the order field is the one getOrder() reads.
     val keyField = init?.let { method ->
         val keyIndex = method.instructions.indexOfFirst { it.getReference<StringReference>()?.string == MORPHE_ROW_KEY }
         method.instructions.drop(keyIndex + 1).firstOrNull { it.opcode == Opcode.IPUT_OBJECT }
@@ -620,14 +732,9 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.moveMorpheRow() {
     }
 }
 
-/** The step of a feed's link tap which opens the post's link, given the context, the link, and the tap event. */
 private const val LINK_OPEN_STEP =
     "Lcom/reddit/feeds/impl/ui/actions/OnClickPostLinkEventHandler\$handleEvent\$5;"
 
-/**
- * Plays the media of a link post (imgur, Streamable, RedGIFs, and others) inside Reddit: the step opening a feed
- * post's link first asks the extension, which opens its player and ends the step when the link is media.
- */
 private fun app.morphe.patcher.patch.BytecodePatchContext.mediaLinksInApp() {
     val step = mutableClassDefByOrNull(LINK_OPEN_STEP)
     val method = step?.methods?.firstOrNull { it.name == "invokeSuspend" && it.implementation != null }
@@ -641,7 +748,7 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.mediaLinksInApp() {
     method.addInstructionsWithLabels(
         0,
         """
-            invoke-static { p0 }, $EXTENSION_CLASS->onLinkClick(Ljava/lang/Object;)Z
+            invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onLinkClick(Ljava/lang/Object;)Z
             move-result v0
             if-eqz v0, :open_link
             sget-object v0, Lkotlin/Unit;->${unit.name}:Lkotlin/Unit;
@@ -653,13 +760,8 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.mediaLinksInApp() {
     logger.info("Media links: hooked the step opening a post's link")
 }
 
-/** The local key of the blur-mature-media setting, read in the preference repository beside the account's own. */
 private const val NSFW_BLUR_KEY = "nsfw_blur_enabled"
 
-/**
- * Lets the extension turn off the 18+ blur: each read of the blur-mature-media setting, the local key for a
- * logged-out session and the account's getNoProfanity() otherwise, passes its result through the extension.
- */
 private fun app.morphe.patcher.patch.BytecodePatchContext.nsfwBlurSwitch() {
     var total = 0
     val found = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
@@ -710,10 +812,6 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.nsfwBlurSwitch() {
     else logger.info("18+ caution: hooked $total reads in ${found.size} classes")
 }
 
-/**
- * Turns video captions on by default: each read of Reddit's stored captions switch (a boolean preference under the
- * key below) goes through the extension, and each store of the switch first tells the extension the user chose.
- */
 private const val CAPTIONS_KEY = "captions_preferences_captions_enabled"
 
 private fun app.morphe.patcher.patch.BytecodePatchContext.captionsOnByDefault() {
@@ -730,7 +828,6 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.captionsOnByDefault() 
             if (method.implementation == null) return@forEach
             val list = method.instructions.toList()
             val keys = list.withIndex().filter { it.value.getReference<StringReference>()?.string == CAPTIONS_KEY }
-            // Hooks are added from the last instruction back, keeping earlier indexes valid.
             keys.map { (index, instruction) ->
                 val register = (instruction as OneRegisterInstruction).registerA
                 val call = (index + 1 until minOf(index + 8, list.size)).firstOrNull { i ->
@@ -764,11 +861,6 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.captionsOnByDefault() 
     logger.info("Captions switch: hooked $reads reads and $stores stores in ${found.size} classes")
 }
 
-/**
- * Keeps the home screen's top bar and the bottom bar shown while a feed scrolls: every screen told the bars' expanded
- * fraction (the bottom bar, the home pager, and the screens they pass it to) gets 1, fully shown, when the setting is
- * on. The screens implement a one-method interface taking the fraction, found among BottomNavScreen's interfaces.
- */
 private fun app.morphe.patcher.patch.BytecodePatchContext.keepBarsShown() {
     val bottomNav = classDefByOrNull(BOTTOM_NAV_SCREEN)
     val listener = bottomNav?.interfaces?.firstOrNull { name ->
@@ -799,4 +891,305 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.keepBarsShown() {
         hooked++
     }
     logger.info("Bars kept shown on scroll: hooked $hooked of ${implementers.size} screens of $listener")
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.redirectCalls(
+    owner: String, name: String, params: List<String>, ret: String, hook: String, label: String
+) {
+    fun matches(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+        i.opcode == Opcode.INVOKE_VIRTUAL && i.getReference<MethodReference>()?.let {
+            it.definingClass == owner && it.name == name && it.parameterTypes.map { p -> p.toString() } == params
+        } == true
+    val found = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/morphe/") || classDef.type.startsWith("Lio/github/bryceaspringfield/")) return@classDefForEach
+        if (classDef.methods.any { m -> m.implementation?.instructions?.any { matches(it) } == true }) found.add(classDef)
+    }
+    val target = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+        EXTENSION_CLASS, hook, listOf(owner) + params, ret)
+    var total = 0
+    found.forEach { classDef ->
+        mutableClassDefBy(classDef).methods.forEach { method ->
+            if (method.implementation == null) return@forEach
+            method.instructions.toList().forEachIndexed { index, instruction ->
+                if (!matches(instruction)) return@forEachIndexed
+                val i = instruction as com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+                method.replaceInstruction(index, BuilderInstruction35c(Opcode.INVOKE_STATIC, i.registerCount,
+                    i.registerC, i.registerD, i.registerE, i.registerF, i.registerG, target))
+                total++
+            }
+        }
+    }
+    logger.warning("$label: $total calls redirected")
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hideToasts() =
+    redirectCalls("Landroid/widget/Toast;", "show", emptyList(), "V", "showToast", "Hide toasts")
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.noHaptics() {
+    redirectCalls("Landroid/view/View;", "performHapticFeedback", listOf("I"), "Z", "haptic", "Disable haptic feedback")
+    redirectCalls("Landroid/view/View;", "performHapticFeedback", listOf("I", "I"), "Z", "haptic", "Disable haptic feedback (flags)")
+    redirectCalls("Landroid/os/Vibrator;", "vibrate", listOf("J"), "V", "vibrate", "Disable vibration (duration)")
+    redirectCalls("Landroid/os/Vibrator;", "vibrate", listOf("Landroid/os/VibrationEffect;"), "V", "vibrate", "Disable vibration (effect)")
+    redirectCalls("Landroid/os/Vibrator;", "vibrate", listOf("[J", "I"), "V", "vibrate", "Disable vibration (pattern)")
+}
+
+private const val GATED_SHEET = "Lcom/reddit/safety/roadblocks/gated/GatedCommunityBottomSheet;"
+private const val CLICK_LISTENER = "Landroid/content/DialogInterface\$OnClickListener;"
+
+private fun showsGatedSheet(m: Method) =
+    m.parameterTypes.size == 5 && m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
+        m.implementation?.instructions?.any {
+            it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == GATED_SHEET
+        } == true
+
+private val NOTIFICATION_PROMPTS = setOf(
+    "Lcom/reddit/notification/impl/reenablement/NotificationReEnablementNativeDialogScreen;",
+    "Lcom/reddit/notification/impl/reenablement/NotificationReEnablementBottomSheet;",
+    "Lcom/reddit/notification/impl/ui/bottomsheets/frequentreenablement/NotifFrequentReEnableBottomSheet;",
+)
+
+private fun createsPrompt(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+    i.opcode == Opcode.NEW_INSTANCE && i.getReference<TypeReference>()?.type in NOTIFICATION_PROMPTS
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hideNotificationPrompts() {
+    val owners = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.methods.any { m -> m.implementation?.instructions?.any { createsPrompt(it) } == true }) owners.add(classDef)
+    }
+    var total = 0
+    owners.forEach { found ->
+        val owner = mutableClassDefBy(found)
+        val helpers = mutableMapOf<String, String>()
+        val added = mutableListOf<app.morphe.patcher.util.proxy.mutableTypes.MutableMethod>()
+        owner.methods.toList().forEach { method ->
+            if (method.implementation == null) return@forEach
+            val list = method.instructions.toList()
+            list.forEachIndexed { index, instruction ->
+                if (!createsPrompt(instruction)) return@forEachIndexed
+                val screen = (instruction as OneRegisterInstruction).registerA
+                for (j in index + 1 until minOf(list.size, index + 20)) {
+                    val call = list[j]
+                    if (call.opcode != Opcode.INVOKE_STATIC) continue
+                    val ref = call.getReference<MethodReference>() ?: continue
+                    val five = call as FiveRegisterInstruction
+                    val regs = listOf(five.registerC, five.registerD, five.registerE, five.registerF, five.registerG)
+                        .take(five.registerCount)
+                    val params = ref.parameterTypes.map { it.toString() }
+                    if (ref.returnType != "V" || screen !in regs || params.any { it == "J" || it == "D" } || regs.size != params.size) continue
+                    val name = helpers.getOrPut(ref.toString()) {
+                        val helper = "morpheShowPrompt${helpers.size}"
+                        val args = params.indices.joinToString(", ") { "p$it" }
+                        added.add(
+                            ImmutableMethod(
+                                owner.type, helper,
+                                params.mapIndexed { n, t -> ImmutableMethodParameter(t, emptySet(), "a$n") },
+                                "V", AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, emptySet(), null,
+                                MutableMethodImplementation(params.size + 1),
+                            ).toMutable().apply {
+                                addInstructionsWithLabels(
+                                    0,
+                                    """
+                                        invoke-static { }, $EXTENSION_CLASS->hideNotificationPrompts()Z
+                                        move-result v0
+                                        if-nez v0, :skip
+                                        invoke-static { $args }, $ref
+                                        :skip
+                                        return-void
+                                    """
+                                )
+                            }
+                        )
+                        helper
+                    }
+                    val target = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+                        owner.type, name, params, "V")
+                    method.replaceInstruction(j, BuilderInstruction35c(Opcode.INVOKE_STATIC, five.registerCount,
+                        five.registerC, five.registerD, five.registerE, five.registerF, five.registerG, target))
+                    total++
+                    break
+                }
+            }
+        }
+        added.forEach { owner.methods.add(it) }
+    }
+    logger.warning("Hide notification prompts: $total calls in ${owners.size} classes")
+}
+
+private const val NSFW_SCREEN_PACKAGE = "Lcom/reddit/screen/nsfw/"
+private const val NSFW_COMMUNITY_SHEET = "Lcom/reddit/safety/roadblocks/nsfw/NsfwCommunityBottomSheet;"
+
+private fun asksNsfw(m: Method) =
+    !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
+        m.parameterTypes.map { it.toString() } == listOf("Lkotlin/jvm/functions/Function0;") &&
+        m.implementation?.instructions?.any {
+            it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == NSFW_COMMUNITY_SHEET
+        } == true
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.skipMaturePostDialog(
+    found: com.android.tools.smali.dexlib2.iface.ClassDef?
+) {
+    if (found == null) {
+        logger.warning("Could not find the mature post dialog; it still shows")
+        return
+    }
+    val method = mutableClassDefBy(found).methods.first { asksNsfw(it) }
+    if (method.implementation!!.registerCount - method.parameters.size - 1 < 1) {
+        logger.warning("Could not hook the mature post dialog in ${found.type}")
+        return
+    }
+    method.addInstructionsWithLabels(
+        0,
+        """
+            if-eqz p1, :show_dialog
+            invoke-static { }, $EXTENSION_CLASS->skipContentWarning()Z
+            move-result v0
+            if-eqz v0, :show_dialog
+            invoke-interface { p1 }, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+            return-void
+            :show_dialog
+            nop
+        """
+    )
+    logger.warning("Skip content warning: hooked the mature post dialog ${found.type}->${method.name}")
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.skipContentWarnings() {
+    var owner: com.android.tools.smali.dexlib2.iface.ClassDef? = null
+    var nsfwOwner: com.android.tools.smali.dexlib2.iface.ClassDef? = null
+    classDefForEach { classDef ->
+        if (nsfwOwner == null && classDef.type.startsWith(NSFW_SCREEN_PACKAGE) && classDef.methods.any { asksNsfw(it) }) {
+            nsfwOwner = classDef
+        }
+        if (owner != null || classDef.type.startsWith("Lcom/reddit/safety/roadblocks/")) return@classDefForEach
+        if (classDef.methods.any { showsGatedSheet(it) }) owner = classDef
+    }
+    skipMaturePostDialog(nsfwOwner)
+    val found = owner ?: run {
+        logger.warning("Could not find the community content warning; it still shows")
+        return
+    }
+    val roadblocks = mutableClassDefBy(found)
+    fun firstParam(m: Method) = if (AccessFlags.STATIC.isSet(m.accessFlags)) 0 else 1
+    fun hasLocal(m: Method) = m.implementation!!.registerCount - m.parameters.size - firstParam(m) >= 1
+    val sheet = roadblocks.methods.first { showsGatedSheet(it) }
+    val listener = sheet.parameterTypes[4].toString()
+    val callback = mutableClassDefByOrNull(listener)?.methods?.firstOrNull {
+        it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;")
+    }
+    if (callback == null || !hasLocal(sheet)) {
+        logger.warning("Could not hook the content warning sheet in ${found.type}")
+    } else {
+        val base = firstParam(sheet)
+        val key = "p${base + 3}"
+        val target = "p${base + 4}"
+        sheet.addInstructionsWithLabels(
+            0,
+            """
+                if-eqz $target, :show_sheet
+                invoke-static { }, $EXTENSION_CLASS->skipContentWarning()Z
+                move-result v0
+                if-eqz v0, :show_sheet
+                invoke-interface { $target, $key }, $listener->${callback.name}(Ljava/lang/String;)V
+                return-void
+                :show_sheet
+                nop
+            """
+        )
+        logger.warning("Skip content warning: hooked the sheet ${found.type}->${sheet.name}")
+    }
+    val dialog = roadblocks.methods.firstOrNull {
+        it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } ==
+            listOf("Landroid/app/Activity;", "Ljava/lang/String;", "Ljava/lang/String;", CLICK_LISTENER, CLICK_LISTENER)
+    }
+    if (dialog == null || !hasLocal(dialog)) {
+        logger.warning("Could not find the content warning dialog in ${found.type}")
+        return
+    }
+    dialog.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p${firstParam(dialog) + 3} }, $EXTENSION_CLASS->skipContentWarning($CLICK_LISTENER)Z
+            move-result v0
+            if-eqz v0, :show_dialog
+            return-void
+            :show_dialog
+            nop
+        """
+    )
+    logger.warning("Skip content warning: hooked the dialog ${found.type}->${dialog.name}")
+}
+
+private const val SUBREDDIT_PAGER = "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;"
+private const val MOD_RECRUITMENT_STEP = "Lcom/reddit/screens/pager/v2/SubredditPagerViewModel\$showModRecruitmentBannerIfNeeded\$1;"
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.hideModRecruitment() {
+    val pager = mutableClassDefByOrNull(SUBREDDIT_PAGER)
+    val method = pager?.methods?.firstOrNull { m ->
+        AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/lang/Object;" &&
+            m.implementation?.instructions?.any {
+                it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == MOD_RECRUITMENT_STEP
+            } == true
+    }
+    if (method == null || method.implementation!!.registerCount - method.parameters.size < 1) {
+        logger.warning("Could not find the moderator recruitment banner step; its switch does nothing")
+        return
+    }
+    method.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { }, $EXTENSION_CLASS->hideModRecruitment()Z
+            move-result v0
+            if-eqz v0, :show_banner
+            sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+            return-object v0
+            :show_banner
+            nop
+        """
+    )
+    logger.warning("Hide moderator recruitment banner: hooked ${method.name}")
+}
+
+private const val COUNTING_LABEL_ANIMATION = "CountingLabelKt"
+
+private fun isCountingLabel(method: Method): Boolean {
+    val implementation = method.implementation ?: return false
+    return AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+            (method.parameterTypes.size == 8 || method.parameterTypes.size == 9) &&
+            method.parameterTypes[1].toString() == "Ljava/lang/Number;" &&
+            method.parameterTypes[4].toString() == "Z" &&
+            implementation.instructions.any {
+                it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type.orEmpty()
+                        .contains(COUNTING_LABEL_ANIMATION)
+            }
+}
+
+private fun app.morphe.patcher.patch.BytecodePatchContext.rollingNumbers() {
+    val found = mutableListOf<com.android.tools.smali.dexlib2.iface.ClassDef>()
+    classDefForEach { classDef ->
+        if (classDef.type.startsWith("Lapp/morphe/") || classDef.type.startsWith("Lio/github/bryceaspringfield/")) {
+            return@classDefForEach
+        }
+        if (classDef.methods.any { isCountingLabel(it) }) found.add(classDef)
+    }
+    var hooked = 0
+    found.forEach { classDef ->
+        mutableClassDefBy(classDef).methods.forEach { method ->
+            if (!isCountingLabel(method)) return@forEach
+            method.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { p4 .. p4 }, $EXTENSION_CLASS->rollingNumbers(Z)Z
+                    move-result p4
+                    nop
+                """
+            )
+            hooked++
+        }
+    }
+    if (hooked == 0) {
+        logger.warning("Could not find the rolling animation of the counting label; the switch does nothing")
+        return
+    }
+    logger.info("Rolling number animation: hooked $hooked counting labels")
 }

@@ -27,14 +27,19 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 /**
  * Non-blocking diagnostic logger for Locket Patches with live {@link LogMode} control:
@@ -94,6 +99,41 @@ public final class LocketPatchesLogger {
     private static final int DETAILED_LOGCAT_CHARS = 128 * 1024;
     private static final int MAX_SHARE_TEXT_CHARS = 32 * 1024;
     private static final int HEADER_RESERVE_CHARS = 6 * 1024;
+    private static final long LOGCAT_WATCHDOG_TIMEOUT_MS = 3_000L;
+
+    private static final Pattern BEARER_TOKEN_PATTERN = Pattern.compile(
+            "(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+"
+    );
+    private static final Pattern JWT_PATTERN = Pattern.compile(
+            "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"
+    );
+    private static final Pattern JSON_AUTH_TOKEN_PATTERN = Pattern.compile(
+            "(?i)(\"(?:id|refresh|access|custom)_?token\"\\s*:\\s*\")[^\"]+(\")"
+    );
+    private static final Pattern GOOGLE_API_KEY_PATTERN = Pattern.compile(
+            "(?i)((?:[?&]|\\\\u0026|&amp;)key=)AIza[^&\\s\"'<>\\\\)}\\]]+"
+    );
+    private static final Pattern AMZ_SIGNED_QUERY_PATTERN = Pattern.compile(
+            "(?i)((?:[?&]|\\\\u0026|&amp;)x-amz-(?:signature|credential|security-token)=)[^&\\s\"'<>\\\\)}\\]]+"
+    );
+    private static final Pattern TOKEN_QUERY_PATTERN = Pattern.compile(
+            "(?i)((?:[?&]|\\\\u0026|&amp;|\\b)(?:access_token|refresh_token|id_token|token|oobCode|api_key|apikey|sig)=)[^&\\s\"'<>\\\\)}\\]]+"
+    );
+    private static final Pattern HEADER_SECRET_PATTERN = Pattern.compile(
+            "(?im)((?:^|[\\r\\n\\s,])(?:set-cookie|cookie|x-firebase-appcheck)\\s*[:=]\\s*)[^\\r\\n\"']+"
+    );
+    private static final Pattern JSON_HEADER_SECRET_PATTERN = Pattern.compile(
+            "(?i)(\"(?:set-cookie|cookie|x-firebase-appcheck|oobCode|api_?key)\"\\s*:\\s*\")[^\"]+(\")"
+    );
+    private static final Pattern SIGNED_QUERY_PATTERN = Pattern.compile(
+            "(?i)((?:[?&]|\\\\u0026|&amp;)(?:signature|googleaccessid|x-goog-signature|x-goog-credential)=)[^&\\s\"'<>\\\\)}\\]]+"
+    );
+    private static final Pattern JSON_STORAGE_URL_PATTERN = Pattern.compile(
+            "(?i)(\"storageUrl\"\\s*:\\s*\")[^\"]+(\")"
+    );
+    private static final Pattern KV_STORAGE_URL_PATTERN = Pattern.compile(
+            "(?i)(\\bstorageUrl\\s*[:=]\\s*)(https?://[^\\s\"',}\\]]+)"
+    );
 
     private static final DateTimeFormatter TS_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
@@ -111,6 +151,7 @@ public final class LocketPatchesLogger {
         t.setDaemon(true);
         return t;
     });
+    private static final AtomicBoolean EXPORT_IN_FLIGHT = new AtomicBoolean(false);
 
     private static volatile Context appContext;
     private static volatile File logFile;
@@ -198,7 +239,7 @@ public final class LocketPatchesLogger {
             return;
         }
         sessionHeaderLogged = true;
-        info("Init", "Session started: Locket Patches v" + BuildConfig.BUNDLE_VERSION
+        info("Init", "Session started: Akira Patches v" + BuildConfig.BUNDLE_VERSION
                 + " on Locket " + LocketPatchesSettings.getLocketVersion(appContext)
                 + " (Android " + Build.VERSION.RELEASE + " / API " + Build.VERSION.SDK_INT
                 + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", logMode=" + mode.id + ")");
@@ -266,28 +307,29 @@ public final class LocketPatchesLogger {
             return;
         }
 
+        final String safeMessage = sanitizeLogText(message);
         String ts = formatTimestamp(System.currentTimeMillis());
         StringBuilder entry = new StringBuilder(128);
-        entry.append(ts).append(" [").append(level).append('/').append(component).append("] ").append(message);
+        entry.append(ts).append(" [").append(level).append('/').append(component).append("] ").append(safeMessage);
         if (throwable != null) {
             StringWriter sw = new StringWriter();
             throwable.printStackTrace(new PrintWriter(sw));
-            entry.append('\n').append(sw.toString().trim());
+            entry.append('\n').append(sanitizeLogText(sw.toString().trim()));
         }
         final String line = entry.toString();
 
         switch (level) {
             case "E":
-                Log.e(LOGCAT_TAG, "[" + component + "] " + message, throwable);
+                Log.e(LOGCAT_TAG, "[" + component + "] " + safeMessage, throwable);
                 break;
             case "W":
-                Log.w(LOGCAT_TAG, "[" + component + "] " + message, throwable);
+                Log.w(LOGCAT_TAG, "[" + component + "] " + safeMessage, throwable);
                 break;
             case "D":
-                Log.d(LOGCAT_TAG, "[" + component + "] " + message);
+                Log.d(LOGCAT_TAG, "[" + component + "] " + safeMessage);
                 break;
             default:
-                Log.i(LOGCAT_TAG, "[" + component + "] " + message);
+                Log.i(LOGCAT_TAG, "[" + component + "] " + safeMessage);
                 break;
         }
 
@@ -336,7 +378,7 @@ public final class LocketPatchesLogger {
 
     public static String buildFullLogReport(Context context) {
         StringBuilder sb = new StringBuilder(8192);
-        sb.append("=== LOCKET PATCHES DIAGNOSTIC REPORT ===\n");
+        sb.append("=== AKIRA PATCHES DIAGNOSTIC REPORT ===\n");
         sb.append("Generated: ").append(formatTimestamp(System.currentTimeMillis())).append('\n');
         sb.append("Log mode: ").append(currentMode.id).append('\n');
         sb.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
@@ -352,13 +394,13 @@ public final class LocketPatchesLogger {
         }
 
         sb.append("=== PERSISTENT EXTENSION LOG ===\n");
-        String fileLog = readPersistentLog();
+        String fileLog = sanitizeLogText(readPersistentLog());
         if (!fileLog.isEmpty()) {
             sb.append(fileLog);
         } else {
             synchronized (RING_LOCK) {
                 for (String line : RING) {
-                    sb.append(line).append('\n');
+                    sb.append(sanitizeLogText(line)).append('\n');
                 }
             }
         }
@@ -367,7 +409,7 @@ public final class LocketPatchesLogger {
         }
 
         sb.append("\n=== RECENT PROCESS LOGCAT ===\n");
-        String logcat = captureRecentLogcat();
+        String logcat = sanitizeLogText(captureRecentLogcat());
         if (logcat.isEmpty()) {
             sb.append("(unavailable)\n");
         } else {
@@ -391,58 +433,75 @@ public final class LocketPatchesLogger {
             Toast.makeText(activity, "Diagnostic logging is turned off", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!EXPORT_IN_FLIGHT.compareAndSet(false, true)) {
+            return;
+        }
         info("Export", "Building diagnostic log report (mode=" + currentMode.id + ")");
         final Context app = activity.getApplicationContext();
+        final WeakReference<Activity> activityRef = new WeakReference<>(activity);
 
-        IO_EXECUTOR.execute(() -> {
-            final String report = buildFullLogReport(app);
-            final String fileName = "locket-patches-" + FILE_TS_FMT.format(Instant.now()) + ".log";
-
-            Uri savedUri = null;
-            String savedHint = null;
+        Thread exportThread = new Thread(() -> {
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    savedUri = writeToMediaStoreDownloads(app, fileName, report);
-                    if (savedUri != null) {
-                        savedHint = "Downloads/LocketPatches/" + fileName;
-                    }
-                } else {
-                    File savedFile = writeToExternalAppDownloads(app, fileName, report);
-                    if (savedFile != null) {
-                        savedHint = savedFile.getAbsolutePath();
-                    }
-                }
-            } catch (Exception ex) {
-                error("Export", "Failed to save log file", ex);
-            }
+                final String report = buildFullLogReport(app);
+                final String fileName = "locket-patches-" + FILE_TS_FMT.format(Instant.now()) + ".log";
 
-            final Uri finalUri = savedUri;
-            final String finalHint = savedHint;
-            activity.runOnUiThread(() -> {
-                if (activity.isFinishing() || activity.isDestroyed()) {
+                Uri savedUri = null;
+                String savedHint = null;
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        savedUri = writeToMediaStoreDownloads(app, fileName, report);
+                        if (savedUri != null) {
+                            savedHint = "Downloads/LocketPatches/" + fileName;
+                        }
+                    } else {
+                        File savedFile = writeToExternalAppDownloads(app, fileName, report);
+                        if (savedFile != null) {
+                            savedHint = savedFile.getAbsolutePath();
+                        }
+                    }
+                } catch (Exception ex) {
+                    error("Export", "Failed to save log file", ex);
+                }
+
+                final Uri finalUri = savedUri;
+                final String finalHint = savedHint;
+                final Activity live = activityRef.get();
+                final Activity target = (live != null && !live.isFinishing() && !live.isDestroyed())
+                        ? live
+                        : LocketPatchesEntry.getCurrentActivity();
+                if (target == null) {
                     return;
                 }
-                try {
-                    Intent share = new Intent(Intent.ACTION_SEND);
-                    share.setType("text/plain");
-                    share.putExtra(Intent.EXTRA_SUBJECT, "Locket Patches Log (" + BuildConfig.BUNDLE_VERSION + ")");
-                    if (finalUri != null) {
-                        share.putExtra(Intent.EXTRA_STREAM, finalUri);
-                        share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    } else {
-                        share.putExtra(Intent.EXTRA_TEXT, truncatePreservingHeader(report, MAX_SHARE_TEXT_CHARS));
+                target.runOnUiThread(() -> {
+                    if (target.isFinishing() || target.isDestroyed()) {
+                        return;
                     }
-                    activity.startActivity(Intent.createChooser(share, "Export Locket Patches log"));
-                    if (finalHint != null) {
-                        Toast.makeText(activity, "Saved log to " + finalHint, Toast.LENGTH_LONG).show();
+                    try {
+                        Intent share = new Intent(Intent.ACTION_SEND);
+                        share.setType("text/plain");
+                        share.putExtra(Intent.EXTRA_SUBJECT, "Akira Patches Log (" + BuildConfig.BUNDLE_VERSION + ")");
+                        if (finalUri != null) {
+                            share.putExtra(Intent.EXTRA_STREAM, finalUri);
+                            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        } else {
+                            share.putExtra(Intent.EXTRA_TEXT, truncatePreservingHeader(report, MAX_SHARE_TEXT_CHARS));
+                        }
+                        target.startActivity(Intent.createChooser(share, "Export Akira Patches log"));
+                        if (finalHint != null) {
+                            Toast.makeText(target, "Saved log to " + finalHint, Toast.LENGTH_LONG).show();
+                        }
+                        info("Export", "Exported log (" + report.length() + " chars, saved=" + finalHint + ")");
+                    } catch (RuntimeException ex) {
+                        error("Export", "Share sheet failed; falling back to clipboard", ex);
+                        copyFallback(target, report, finalHint);
                     }
-                    info("Export", "Exported log (" + report.length() + " chars, saved=" + finalHint + ")");
-                } catch (RuntimeException ex) {
-                    error("Export", "Share sheet failed; falling back to clipboard", ex);
-                    copyFallback(activity, report, finalHint);
-                }
-            });
-        });
+                });
+            } finally {
+                EXPORT_IN_FLIGHT.set(false);
+            }
+        }, "LocketLogExport");
+        exportThread.setDaemon(true);
+        exportThread.start();
     }
 
     public static void clearLogs(Runnable onComplete) {
@@ -523,7 +582,7 @@ public final class LocketPatchesLogger {
                     .getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {
                 String text = truncatePreservingHeader(report, MAX_SHARE_TEXT_CHARS);
-                clipboard.setPrimaryClip(ClipData.newPlainText("Locket Patches Log", text));
+                clipboard.setPrimaryClip(ClipData.newPlainText("Akira Patches Log", text));
                 String msg = savedHint != null
                         ? "Saved to " + savedHint + " & copied to clipboard"
                         : "Copied log to clipboard";
@@ -697,36 +756,98 @@ public final class LocketPatchesLogger {
         int maxLines = currentMode == LogMode.DETAILED ? DETAILED_LOGCAT_LINES : STANDARD_LOGCAT_LINES;
         int maxChars = currentMode == LogMode.DETAILED ? DETAILED_LOGCAT_CHARS : STANDARD_LOGCAT_CHARS;
         java.lang.Process process = null;
+        final CountDownLatch doneLatch = new CountDownLatch(1);
+        final AtomicBoolean timedOut = new AtomicBoolean(false);
+        ArrayDeque<String> tailLines = new ArrayDeque<>(maxLines + 8);
         try {
-            process = new ProcessBuilder(
+            final java.lang.Process proc = new ProcessBuilder(
                     "logcat", "-d", "-v", "time", "--pid=" + Process.myPid(), "-t", Integer.toString(maxLines)
             ).redirectErrorStream(true).start();
-            ArrayDeque<String> tailLines = new ArrayDeque<>(maxLines + 8);
+            process = proc;
+            Thread watchdog = new Thread(() -> {
+                try {
+                    if (!doneLatch.await(LOGCAT_WATCHDOG_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                        timedOut.set(true);
+                        try {
+                            proc.getInputStream().close();
+                        } catch (IOException ignored) {
+                        }
+                        proc.destroyForcibly();
+                    }
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+            }, "LocketLogcatWatchdog");
+            watchdog.setDaemon(true);
+            watchdog.start();
+
             try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                    new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     if (tailLines.size() >= maxLines) {
                         tailLines.removeFirst();
                     }
                     tailLines.addLast(line);
+                    if (timedOut.get()) {
+                        break;
+                    }
                 }
+            } catch (IOException ioEx) {
+                if (!timedOut.get()) {
+                    throw ioEx;
+                }
+            }
+            try {
+                proc.waitFor(250L, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
             }
             StringBuilder out = new StringBuilder(4096);
             for (String line : tailLines) {
                 out.append(line).append('\n');
+            }
+            if (timedOut.get()) {
+                out.append("(logcat capture timed out after 3s)\n");
             }
             if (out.length() > maxChars) {
                 return out.substring(out.length() - maxChars);
             }
             return out.toString();
         } catch (IOException | RuntimeException ex) {
+            if (timedOut.get()) {
+                return "(logcat capture timed out after 3s)\n";
+            }
             return "(logcat capture failed: " + ex.getMessage() + ")\n";
         } finally {
+            doneLatch.countDown();
             if (process != null) {
-                process.destroy();
+                process.destroyForcibly();
             }
         }
+    }
+
+    /**
+     * Scrubs raw Firebase {@code storageUrl} values, Bearer headers, JWTs, JSON auth tokens,
+     * Google API keys, and Firebase / S3 signed-URL query parameters so exported diagnostic logs
+     * never leak session or media download credentials.
+     */
+    static String sanitizeLogText(String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        String out = JSON_STORAGE_URL_PATTERN.matcher(text).replaceAll("$1<redacted>$2");
+        out = KV_STORAGE_URL_PATTERN.matcher(out).replaceAll("$1<redacted>");
+        out = BEARER_TOKEN_PATTERN.matcher(out).replaceAll("$1<redacted>");
+        out = JSON_AUTH_TOKEN_PATTERN.matcher(out).replaceAll("$1<redacted>$2");
+        out = JSON_HEADER_SECRET_PATTERN.matcher(out).replaceAll("$1<redacted>$2");
+        out = HEADER_SECRET_PATTERN.matcher(out).replaceAll("$1<redacted>");
+        out = TOKEN_QUERY_PATTERN.matcher(out).replaceAll("$1<redacted>");
+        out = SIGNED_QUERY_PATTERN.matcher(out).replaceAll("$1<redacted>");
+        out = GOOGLE_API_KEY_PATTERN.matcher(out).replaceAll("$1<redacted>");
+        out = AMZ_SIGNED_QUERY_PATTERN.matcher(out).replaceAll("$1<redacted>");
+        out = JWT_PATTERN.matcher(out).replaceAll("<redacted-jwt>");
+        return out;
     }
 
     private static String formatTimestamp(long millis) {

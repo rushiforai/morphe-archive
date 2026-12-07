@@ -4,15 +4,19 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.layout.animations
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.mapping.resourceMappingPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
@@ -23,23 +27,34 @@ import app.morphe.patches.youtube.utils.playservice.is_20_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
+import app.morphe.util.ResourceGroup
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.copyResources
 import app.morphe.util.findInstructionIndicesReversedOrThrow
+import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.insertLiteralOverride
 import app.morphe.util.insertLiteralOverrideAtInlinedSites
 import app.morphe.util.Utils.printWarn
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/ForceAnimationsPatch;"
 private const val EXTENSION_ANIMATIONS_MODE_CLASS =
     $$"Lapp/morphe/extension/youtube/patches/ForceAnimationsPatch$AnimationsMode;"
 private const val EXTENSION_SETTINGS_CLASS = "Lapp/morphe/extension/youtube/settings/Settings;"
 private const val EXTENSION_ENUM_SETTING_CLASS = "Lapp/morphe/extension/shared/settings/EnumSetting;"
+private const val POPUP_WINDOW = "Landroid/widget/PopupWindow;"
+private const val SHOW_POPUP = "$POPUP_WINDOW->showAtLocation(Landroid/view/View;III)V"
+private const val FLOATING_MENU_ANIMATION_STYLE = "morphe_floating_menu_animation"
 
 /**
  * Adds a static method to the extension class that takes one value of [type] and returns it,
@@ -72,6 +87,72 @@ private fun BytecodePatchContext.addForceAnimationsMethod(name: String, type: St
 }
 
 /**
+ * Adds the exit animation of the floating menus, and the window animation style that holds it.
+ * The style is only used by the popups of the floating menus, when the animations are always on.
+ */
+private val floatingMenuResourcePatch = resourcePatch(
+    description = "floatingMenuResourcePatch"
+) {
+    execute {
+        copyResources(
+            "youtube/animations",
+            ResourceGroup("anim", "morphe_floating_menu_exit.xml")
+        )
+
+        document("res/values/styles.xml").use { document ->
+            val exitAnimation = document.createElement("item").apply {
+                setAttribute("name", "android:windowExitAnimation")
+                textContent = "@anim/morphe_floating_menu_exit"
+            }
+            val style = document.createElement("style").apply {
+                setAttribute("name", FLOATING_MENU_ANIMATION_STYLE)
+                appendChild(exitAnimation)
+            }
+
+            (document.getElementsByTagName("resources").item(0) as Element).appendChild(style)
+        }
+    }
+}
+
+/** The register that holds the receiver of an invoke-virtual call, in its five-register or range form. */
+private fun Instruction.receiverRegister(): Int = when (this) {
+    is FiveRegisterInstruction -> registerC
+    is RegisterRangeInstruction -> startRegister
+    else -> error("Unsupported invocation $opcode")
+}
+
+/**
+ * The extension gets each floating menu popup twice: before it is shown, to give it its animation style, and
+ * right after, to fade and zoom its views in. The calls sit around the show call, which is found again in each
+ * method because the glass menus hook the same method. A version without the menus keeps them unchanged.
+ */
+private fun BytecodePatchContext.hookFloatingMenus() {
+    val menus = FloatingMenuPopupWindowShowFingerprint.matchAllOrNull().orEmpty()
+    if (menus.size !in 1..2) {
+        return printWarn("Force animations: the floating menu hook is unavailable; the menus are not animated.")
+    }
+
+    menus.forEach { match ->
+        val method = match.method
+        val showIndex = method.indexOfFirstInstructionOrThrow {
+            getReference<MethodReference>()?.toString() == SHOW_POPUP
+        }
+        val register = method.getInstruction(showIndex).receiverRegister()
+
+        // The call after the show goes in first, so that the show call keeps its index for the call before it.
+        method.addInstruction(
+            showIndex + 1,
+            "invoke-static/range {v$register .. v$register}, $EXTENSION_CLASS->onFloatingMenuShown($POPUP_WINDOW)V"
+        )
+        method.addInstruction(
+            showIndex,
+            "invoke-static/range {v$register .. v$register}, " +
+                "$EXTENSION_CLASS->setFloatingMenuAnimation($POPUP_WINDOW)V"
+        )
+    }
+}
+
+/**
  * Overrides every check of an A/B test feature flag with an extension method.
  * Builds that inline the flag getter into its callers are hooked at each call site.
  * Builds without the flag are left alone.
@@ -98,6 +179,7 @@ val forceAnimationsPatch = bytecodePatch(
         settingsPatch,
         resourceMappingPatch,
         versionCheckPatch,
+        floatingMenuResourcePatch,
     )
 
     compatibleWith(COMPATIBILITY_YOUTUBE)
@@ -219,5 +301,9 @@ val forceAnimationsPatch = bytecodePatch(
                 "$EXTENSION_CLASS->$overrideMethodName(Z)Z"
             )
         }
+
+        // The floating menus, such as the menu of a feed video on a tablet, are shown without an animation.
+        // When the animations are always on they fade and zoom in and out.
+        hookFloatingMenus()
     }
 }

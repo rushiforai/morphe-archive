@@ -12,6 +12,7 @@ import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProv
 import app.morphe.extension.youtube.swipecontrols.controller.gesture.core.SwipeDetector.SwipeDirection
 import app.morphe.extension.youtube.swipecontrols.misc.Point
 import app.morphe.extension.youtube.swipecontrols.misc.Rectangle
+import app.morphe.extension.youtube.swipecontrols.misc.SwipeSide
 import app.morphe.extension.youtube.swipecontrols.misc.contains
 import kotlin.math.max
 import kotlin.math.min
@@ -218,6 +219,18 @@ class SwipeZonesController(
 
             SwipeDirection.NONE -> SwipeZoneAction.OFF
         }
+
+    /**
+     * The side of the gesture bounds where a touch started. Vertical swipe feedback sits opposite to it.
+     * The bounds are the ones the zones are cut from, so the side follows the visible player in portrait,
+     * fullscreen and Shorts alike. The middle belongs to the left side, as it does for the left zone.
+     *
+     * @param origin where the touch started, never where it is now, so crossing the middle changes nothing.
+     */
+    fun startSideAt(origin: Point): SwipeSide {
+        val bounds = effectiveSwipeRect
+        return if ((origin.x - bounds.left) * 2 <= bounds.width) SwipeSide.LEFT else SwipeSide.RIGHT
+    }
 
     /**
      * try to attach a listener to the size adjustable player overlay and update the player rectangle.

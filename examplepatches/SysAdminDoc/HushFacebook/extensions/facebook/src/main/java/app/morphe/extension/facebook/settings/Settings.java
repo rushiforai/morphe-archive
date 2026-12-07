@@ -2034,6 +2034,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_load_whole_reply_threads", FALSE);
 
     /**
+     * The comments Facebook folds behind a View hidden comments row load as the row comes into
+     * view, the way a tap on it loads them, and hidden replies too
+     * ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}, #678). Off by default. A
+     * change shows on the next comments drawn.
+     */
+    public static final BooleanSetting SHOW_HIDDEN_COMMENTS =
+            new BooleanSetting("hushfacebook_show_hidden_comments", FALSE);
+
+    /**
      * A reply thread a tap opened gets a Hide replies row over it, with its arrow up, that closes it
      * again ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}, #325). Off by
      * default. A change shows on the next comments drawn.
@@ -2805,6 +2814,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_open_links_externally", TRUE);
 
     /**
+     * The package of the Instagram that Instagram links Facebook opens go to (#679), picked from the
+     * installed apps that take instagram.com links. Empty, the default, follows the app Android opens
+     * instagram.com links in ({@link app.morphe.extension.facebook.coexist.InstagramApp}).
+     */
+    public static final StringSetting INSTAGRAM_APP = new StringSetting("hushfacebook_instagram_app", "");
+
+    /**
      * Facebook's own browser builds neither of its link history writers
      * ({@link app.morphe.extension.facebook.misc.LinkHistory}), so a link that opens in it isn't
      * recorded for your link history or sent as a navigation event. On by default. A change applies
@@ -3309,6 +3325,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting WATCH_HISTORY_SHORTCUT =
             new BooleanSetting("hushfacebook_watch_history_shortcut", FALSE);
+
+    /**
+     * A launcher shortcut and a Menu row to your likes and reactions (Facebook's Activity log, Likes
+     * and reactions), added only when the shortcut won't displace an existing entry (#677).
+     */
+    public static final BooleanSetting LIKES_SHORTCUT =
+            new BooleanSetting("hushfacebook_likes_shortcut", FALSE);
 
     /**
      * A launcher shortcut and a Menu row to Marketplace's free listings (the web's Free Stuff
@@ -3857,6 +3880,16 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting SEE_THROUGH_BLUR =
             new StringSetting("hushfacebook_see_through_blur", "");
+
+    /**
+     * Home's feed runs on up behind the status bar, where Facebook 588 paints a plain strip of the
+     * top bar's color on Android 15 and newer, and that strip goes clear over the posts, or frosted
+     * with See-through bars on (discussion #674, {@link app.morphe.extension.facebook.navigation.FeedReach}).
+     * Off by default. Asked as each frame of the main screen draws, so a change shows right away;
+     * every other tab, Reels and a paused Facebook get Facebook's own layout back.
+     */
+    public static final BooleanSetting FEED_BEHIND_STATUS_BAR =
+            new BooleanSetting("hushfacebook_feed_behind_status_bar", FALSE);
 
     /**
      * A color of your own for the top bar on Home, the bar with the Facebook logo and the search

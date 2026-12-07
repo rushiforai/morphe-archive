@@ -1,5 +1,7 @@
 package io.github.sabopura.violatv.playback;
 
+import java.lang.ref.WeakReference;
+
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -15,9 +17,9 @@ final class KeepLatency {
     static final long SLACK_MILLIS = 1_500;
     static final float FASTER = 1.1f;
     static final float SLOWER = 0.9f;
-    /** The speed ViolaTV set (1 while it set none). */
+    /** The speed ViolaTV set (1 while it set none), and the player it set it on (not held: a player closed goes). */
     private static float set = 1f;
-    private static Object media;
+    private static WeakReference<Object> media = new WeakReference<>(null);
 
     private KeepLatency() {
     }
@@ -46,10 +48,10 @@ final class KeepLatency {
             long latency = PlayerEvents.latencyOf(now);
             if (now == null || latency <= 0) return;
             float next = next(set, latency, target());
-            if (next != set || now != media) {
+            if (next != set || now != media.get()) {
                 PlayerEvents.setSpeed(now, next);
                 set = next;
-                media = now;
+                media = new WeakReference<>(now);
             }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
@@ -65,11 +67,21 @@ final class KeepLatency {
         return current;
     }
 
-    /** Back to 1x if ViolaTV changed the speed. */
+    /**
+     * Back to 1x if ViolaTV changed the speed. A player closed meanwhile (the stream left while it caught up) may be
+     * one Twitch let go: there is nothing to put back on it (QA 1.1.0, Q6-R1-14).
+     */
     static void settle() {
-        if (set != 1f && media != null) PlayerEvents.setSpeed(media, 1f);
+        Object held = media.get();
+        media.clear();
+        boolean changed = set != 1f;
         set = 1f;
-        media = null;
+        if (!changed || held == null) return;
+        try {
+            PlayerEvents.setSpeed(held, 1f);
+        } catch (IllegalStateException released) {
+            // IVS refuses a player it let go: its speed went with it.
+        }
     }
 
     /** A native player is about to load: IVS keeps its speed across loads, so ViolaTV's goes. */
@@ -77,7 +89,7 @@ final class KeepLatency {
         try {
             if (set == 1f) return;
             Object loading = PlayerEvents.mediaOf(player);
-            if (loading != null && loading == media) settle();
+            if (loading != null && loading == media.get()) settle();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }

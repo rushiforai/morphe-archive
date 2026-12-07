@@ -105,6 +105,15 @@ public class RaidsTest {
     }
 
     @Test
+    public void inPictureInPictureTheRaidIsHeldWithoutANoteOverTheVideo() {
+        // The small window takes no tap: a note there only hid the video for its 12 seconds (QA 1.1.0, R1-5).
+        when(activity.isInPictureInPictureMode()).thenReturn(true);
+        assertTrue(route("raid"));
+        verify(decor, org.mockito.Mockito.never()).addView(any(View.class), any(ViewGroup.LayoutParams.class));
+        assertTrue(moves.isEmpty());
+    }
+
+    @Test
     public void otherMovesGoThroughAndOffNothingIsHeld() {
         assertFalse(route("stream"));
         assertFalse(route("home"));

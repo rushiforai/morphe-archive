@@ -23,6 +23,7 @@ import app.morphe.patches.telegram.misc.translate.outsideTranslatePatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origRef
@@ -62,16 +63,16 @@ class ChatRevealFixtureTest {
             val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
             val site = context.resolveChatReveal()
             val menu = context.resolveChatMenu(site)
-            if (name.contains("-73469")) {
+            if (name.contains("-74079")) {
                 // Read from the build's own search marking, which opens a reply's quote, and the chat's search highlight.
-                assertEquals("Lorg/telegram/ui/Cells/q1;", site.cell)
-                assertEquals("v3", site.search.name)
-                assertEquals("Lorg/telegram/ui/Cells/q1;->x6:Z", site.highlight.toString())
-                assertEquals("Lorg/telegram/ui/Cells/q1;->Sa:Lorg/telegram/ui/Cells/l1;", site.delegate.toString())
-                assertEquals("Lorg/telegram/ui/Cells/l1;->w1(Lorg/telegram/ui/Cells/q1;Z)V", site.expand.toString())
+                assertEquals("Lc92;", site.cell)
+                assertEquals("w3", site.search.name)
+                assertEquals("Lc92;->A6:Z", site.highlight.toString())
+                assertEquals("Lc92;->ib:Lw82;", site.delegate.toString())
+                assertEquals("Lw82;->p1(Lc92;Z)V", site.expand.toString())
                 assertEquals("y", site.blockSpoilers.name)
-                assertEquals("Lorg/telegram/ui/on;", menu.chat)
-                assertEquals("Lorg/telegram/ui/on;->M6:Ljava/util/ArrayList;", menu.messages.toString())
+                assertEquals("Lrr1;", menu.chat)
+                assertEquals("Lrr1;->M6:Ljava/util/ArrayList;", menu.messages.toString())
                 assertEquals("A0", menu.list.name)
             }
             val marks = searchMarks(site)
@@ -186,7 +187,7 @@ class ChatRevealFixtureTest {
                 bare.tgMutableClassDefBy(chat).methods.associate { it.name + it.parameterTypes to it.controlBody().map { i -> i.shape() } })
             for (flag in listOf("chatRevealMenu", "searchHitQuotes")) assertEquals("$name: $flag stays off", 0L, bare.flag(flag))
             assertTrue("$name: the stubs keep their stock bodies", bare.tgMutableClassDefBy(CHAT_REVEAL).methods
-                .all { m -> m.controlBody().none { it.controlRef()?.startsWith("Lorg/telegram/") == true } })
+                .all { m -> m.controlBody().none { it.controlRef()?.inTelegramPackage("Lorg/telegram/") == true } })
 
             // No chat screen: the search hits still go in, the menu doesn't.
             val noChat = PatchContexts.of(ExtensionDex.classes() + hosts(build).filter { it.type != chat })
@@ -200,7 +201,7 @@ class ChatRevealFixtureTest {
             assertEquals("$name: search hits on", 1L, noChat.flag("searchHitQuotes"))
             assertTrue("$name: the menu stubs keep their stock bodies", noChat.tgMutableClassDefBy(CHAT_REVEAL).methods
                 .filter { it.origName in setOf("hasHeader", "addHeaderItem", "chatOf", "messages", "listView") }
-                .all { m -> m.controlBody().none { it.controlRef()?.startsWith("Lorg/telegram/") == true } })
+                .all { m -> m.controlBody().none { it.controlRef()?.inTelegramPackage("Lorg/telegram/") == true } })
         }
     }
 

@@ -1,3 +1,10 @@
+## [0.4.4](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.4.3...v0.4.4) (2026-12-06)
+
+### 🔧 Improvements
+
+* update the mirror's documentation and release setup
+
+
 ## [0.4.3](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.4.2...v0.4.3) (2026-12-05)
 
 ### 🚀 Updated App Support

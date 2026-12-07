@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.chat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -9,19 +10,25 @@ import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -35,7 +42,9 @@ import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Patched;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** The chat's rows: text sized and spaced as chosen after each of Twitch's binds, every other row tinted. */
 public class ChatLookTest {
@@ -254,10 +263,24 @@ public class ChatLookTest {
     @Test
     public void theListIsFollowedWhileOnOnly() throws ReflectiveOperationException {
         ViewGroup list = mock(ViewGroup.class);
-        ViewTreeObserver observer = mock(ViewTreeObserver.class);
+        ViewTreeObserver observer = mock(ViewTreeObserver.class), floating = mock(ViewTreeObserver.class);
+        when(observer.isAlive()).thenReturn(true);
+        when(floating.isAlive()).thenReturn(true);
         when(list.getViewTreeObserver()).thenReturn(observer);
+        when(list.isAttachedToWindow()).thenReturn(true);
         assertSame(list, ChatLook.list(list));
         verify(observer).addOnPreDrawListener(any(ChatLook.Look.class));
+        // Closed with its stream: the list is taken off the main screen's observer it was put on, not the one a list
+        // off its window hands out, which kept it there for every stream opened (QA 1.1.0, Q13b).
+        org.mockito.ArgumentCaptor<View.OnAttachStateChangeListener> watch = org.mockito.ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
+        verify(list).addOnAttachStateChangeListener(watch.capture());
+        when(list.getViewTreeObserver()).thenReturn(floating);
+        watch.getValue().onViewDetachedFromWindow(list);
+        verify(observer).removeOnPreDrawListener(any(ChatLook.Look.class));
+        verify(floating, never()).removeOnPreDrawListener(any());
+        // Back on screen (a stream opened again): followed on its window again.
+        watch.getValue().onViewAttachedToWindow(list);
+        verify(floating).addOnPreDrawListener(any(ChatLook.Look.class));
         View notAList = mock(View.class);
         assertSame(notAList, ChatLook.list(notAList));
         verify(notAList, never()).getViewTreeObserver();
@@ -273,6 +296,12 @@ public class ChatLookTest {
         values[Features.CHAT_LOOK] = true;
         switches(values);
         assertSame(list, ChatLook.list(list));
+        assertTrue(Guard.failed(Features.CHAT_LOOK));
+        // A list that takes no listener at all: the hook catches it, and Twitch gets its list.
+        io.github.sabopura.violatv.core.Switches.unfail(Features.CHAT_LOOK);
+        ViewGroup refusing = mock(ViewGroup.class);
+        org.mockito.Mockito.doThrow(new IllegalStateException("a newer Android")).when(refusing).addOnAttachStateChangeListener(any());
+        assertSame(refusing, ChatLook.list(refusing));
         assertTrue(Guard.failed(Features.CHAT_LOOK));
     }
 }

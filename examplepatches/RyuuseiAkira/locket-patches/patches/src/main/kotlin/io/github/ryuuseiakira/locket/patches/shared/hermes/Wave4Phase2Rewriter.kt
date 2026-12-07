@@ -789,6 +789,18 @@ internal object Wave4Phase2Rewriter {
         asm.putNewOwnById(3, 17, tId)
         asm.getById(4, 16, pushId)
         asm.call2(4, 4, 16, 3)
+        // Enforce V.data[convUid].length <= 60 (evict oldest !e.u, else index 0).
+        emitCapVaultList(
+            asm = asm,
+            rList = 16,
+            uId = uId,
+            lengthId = lengthId,
+            spliceId = spliceId,
+            rLen = 2,
+            rIdx = 3,
+            rItem = 4,
+            rTmp = 21,
+        )
         asm.getById(4, 10, lengthId)
         asm.loadConstInt(11, 30)
         asm.jGreaterEqual(4, 11, lblB2Next)
@@ -821,17 +833,23 @@ internal object Wave4Phase2Rewriter {
         asm.getByVal(21, 16, 20)
         val lblCNext = asm.createLabel("cNext")
         asm.jmpFalse(21, lblCNext)
-        asm.getById(2, 21, uId)
-        asm.jmpFalse(2, lblCNext) // only rehydrate confirmed unsent messages
-        // TTL filter: if (ttl > 0 && e.t > 0 && (now - e.t) > ttl) continue
+        // TTL filter: if (ttl > 0 && e.t > 0 && (now - e.t) > ttl), splice entry out of V.data[convUid]
+        // and re-check the same index i (equivalent to decrementing i before advancing).
         val lblCTtlOk = asm.createLabel("cTtlOk")
         asm.loadConstInt(2, 0)
         asm.jLessEqual(9, 2, lblCTtlOk)
         asm.getById(3, 21, tId)
         asm.jLessEqual(3, 2, lblCTtlOk)
         asm.sub(3, 17, 3)
-        asm.jGreater(3, 9, lblCNext)
+        asm.jLessEqual(3, 9, lblCTtlOk)
+        asm.getById(2, 16, spliceId)
+        asm.loadConstInt(3, 1)
+        asm.call3(2, 2, 16, 20, 3)
+        asm.dec(20, 20)
+        asm.jmp(lblCNext)
         asm.bind(lblCTtlOk)
+        asm.getById(2, 21, uId)
+        asm.jmpFalse(2, lblCNext) // only rehydrate confirmed unsent messages
 
         asm.getById(0, 21, mId) // r0 = em
         asm.jmpFalse(0, lblCNext)
@@ -1018,6 +1036,18 @@ internal object Wave4Phase2Rewriter {
         asm.putNewOwnById(3, 17, tId)
         asm.getById(4, 16, pushId)
         asm.call2(4, 4, 16, 3)
+        // Enforce V.data[convUid].length <= 60 (evict oldest !e.u, else index 0).
+        emitCapVaultList(
+            asm = asm,
+            rList = 16,
+            uId = uId,
+            lengthId = lengthId,
+            spliceId = spliceId,
+            rLen = 2,
+            rIdx = 3,
+            rItem = 4,
+            rTmp = 21,
+        )
 
         asm.newObject(21)
         asm.loadConstString(2, sId)
@@ -1106,6 +1136,58 @@ internal object Wave4Phase2Rewriter {
             siteLabel = "${mutation.label}:dmClosure#0",
             exceptionHandlerDelta = prefixLen,
         )
+    }
+
+    private const val ANTI_UNSEND_MAX_ENTRIES_PER_CONV = 60
+
+    /**
+     * Enforces `list.length <= ANTI_UNSEND_MAX_ENTRIES_PER_CONV` (60, matching native
+     * `LocketUnsentStore.MAX_PER_CONVERSATION`) after pushing into `V.data[convUid]`,
+     * evicting the oldest unconfirmed (`!e.u`) entry first, or index `0` if all entries
+     * are confirmed unsent (`e.u === true`).
+     */
+    private fun emitCapVaultList(
+        asm: HbcAssembler,
+        rList: Int,
+        uId: Int,
+        lengthId: Int,
+        spliceId: Int,
+        rLen: Int,
+        rIdx: Int,
+        rItem: Int,
+        rTmp: Int,
+    ) {
+        val lblCapLoop = asm.createLabel("capLoop")
+        val lblCapDone = asm.createLabel("capDone")
+        val lblCapScan = asm.createLabel("capScan")
+        val lblCapEvict0 = asm.createLabel("capEvict0")
+        val lblCapEvict = asm.createLabel("capEvict")
+
+        asm.bind(lblCapLoop)
+        asm.getById(rLen, rList, lengthId)
+        asm.loadConstInt(rTmp, ANTI_UNSEND_MAX_ENTRIES_PER_CONV)
+        asm.jLessEqual(rLen, rTmp, lblCapDone)
+
+        asm.loadConstInt(rIdx, 0)
+        asm.bind(lblCapScan)
+        asm.jGreaterEqual(rIdx, rLen, lblCapEvict0)
+        asm.getByVal(rItem, rList, rIdx)
+        asm.jmpFalse(rItem, lblCapEvict)
+        asm.getById(rTmp, rItem, uId)
+        asm.jmpFalse(rTmp, lblCapEvict)
+        asm.inc(rIdx, rIdx)
+        asm.jmp(lblCapScan)
+
+        asm.bind(lblCapEvict0)
+        asm.loadConstInt(rIdx, 0)
+
+        asm.bind(lblCapEvict)
+        asm.getById(rItem, rList, spliceId)
+        asm.loadConstInt(rTmp, 1)
+        asm.call3(rTmp, rItem, rList, rIdx, rTmp)
+        asm.jmp(lblCapLoop)
+
+        asm.bind(lblCapDone)
     }
 
     private fun patchDmClosureDelegate(
@@ -3977,6 +4059,181 @@ internal object Wave4Phase2Rewriter {
         OP_PUT_NEW_OWN_BY_ID -> HbcOpcodes.readU16Le(code, pos + 3)
         OP_PUT_NEW_OWN_BY_ID_LONG -> HbcOpcodes.readI32Le(code, pos + 3)
         else -> null
+    }
+
+    /**
+     * Prepends a lightweight stage bridge signal to `Home`'s `captureStage` `useEffect` (`fn#52263`):
+     * emits `locket:camera:0` on `PRECAPTURE`, `locket:camera:1` on `VIDEO_RECORDING`, and
+     * `locket:camera:2` on any media-selected/post-capture/sending stage so `LocketGridDrawable`
+     * hides and collapses the viewfinder arrow drawer whenever an image or video is selected.
+     *
+     * Composes commutatively with `AlwaysOnTorchRewriter.patchCaptureStageAutoOff` in either order.
+     */
+    fun applyViewfinderDrawerStageSync(
+        doc: HbcDocument,
+        stringIds: Map<String, Int>,
+        mutation: HermesMutation.ViewfinderDrawerStageSync,
+    ): RelocationResult {
+        val homeFn = RNFBConfigGuardRewriter.findUniqueTarget(
+            doc = doc,
+            stringIds = stringIds,
+            functionName = "Home",
+            requiredStrings = listOf("useCameraDevice", "HomeCaptureStage", "VIDEO_RECORDING", "torchMode"),
+        )
+        val homeCode = doc.copySlice(homeFn.codeOffset, homeFn.codeSize)
+        val homeCaptureStageId = stringIds.getValue("HomeCaptureStage")
+        val precaptureId = stringIds.getValue("PRECAPTURE")
+        val videoRecordingId = stringIds.getValue("VIDEO_RECORDING")
+        val runOnUiId = stringIds.getValue("runOnUI")
+        val cameraStrId = stringIds.getValue("camera")
+        val zeroStrId = stringIds.getValue("0")
+        val oneStrId = stringIds.getValue("1")
+        val twoStrId = stringIds.getValue("2")
+
+        // Dynamically locate HomeCaptureStage module slot in Home.
+        var homeCaptureStageModSlot = -1
+        run {
+            var pos = 0
+            while (pos < homeCode.size) {
+                val len = HbcOpcodes.stepInstruction(homeCode, pos, homeCode.size)
+                val load = HbcDecoder.decodeLoadFromEnvironment(homeCode, pos)
+                val nextPos = pos + len
+                if (load != null && nextPos < homeCode.size) {
+                    val g = HbcDecoder.decodeGetById(homeCode, nextPos)
+                    if (g != null && g.objReg == load.dstReg && g.stringId == homeCaptureStageId) {
+                        homeCaptureStageModSlot = load.slot
+                        break
+                    }
+                }
+                pos = nextPos
+            }
+        }
+        require(homeCaptureStageModSlot >= 0) {
+            "Could not locate HomeCaptureStage module env slot in Home fn#${homeFn.index}."
+        }
+
+        // Dynamically locate captureStage useEffect closure (fn#52263).
+        val directClosures = collectPlainCreateClosureTargets(homeCode).distinct()
+        val effectCandidates = directClosures.map { doc.readFunctionMeta(it) }.filter { m ->
+            m.paramCount == 1 && HbcDecoder.containsAllStringRefs(doc, m, listOf(homeCaptureStageId, precaptureId, runOnUiId))
+        }
+        require(effectCandidates.size == 1) {
+            "Expected 1 captureStage useEffect closure in Home fn#${homeFn.index}, found ${effectCandidates.size}."
+        }
+        val orig = effectCandidates.single()
+        require(!orig.overflowed && (orig.flags and FLAG_HAS_DEBUG_INFO) == 0) {
+            "captureStage useEffect fn#${orig.index} uses unsupported header/debug flags."
+        }
+        val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
+
+        // Extract captureStage env slot (slot 16) from `JStrictNotEqual(stageReg, precaptureReg)`.
+        var env0Reg = -1
+        val regToSlot = HashMap<Int, Int>()
+        var precaptureReg = -1
+        var captureStageEnvSlot = -1
+        run {
+            var pos = 0
+            while (pos < origCode.size && captureStageEnvSlot < 0) {
+                val op = origCode[pos]
+                val len = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
+                if (op == OP_GET_ENVIRONMENT) {
+                    val dst = origCode[pos + 1].toInt() and 0xff
+                    val lvl = origCode[pos + 2].toInt() and 0xff
+                    if (lvl == 0) env0Reg = dst
+                } else {
+                    val load = HbcDecoder.decodeLoadFromEnvironment(origCode, pos)
+                    if (load != null && load.envReg == env0Reg) {
+                        regToSlot[load.dstReg] = load.slot
+                    }
+                    val g = HbcDecoder.decodeGetById(origCode, pos)
+                    if (g != null && g.stringId == precaptureId) {
+                        precaptureReg = g.dstReg
+                    }
+                    if ((op == HbcOpcodes.OP_JSTRICT_NOT_EQUAL || op == HbcOpcodes.OP_JSTRICT_NOT_EQUAL_LONG) &&
+                        precaptureReg >= 0
+                    ) {
+                        val (lhs, rhs) = if (HbcOpcodes.isShortJumpOpcode(op)) {
+                            (origCode[pos + 2].toInt() and 0xff) to (origCode[pos + 3].toInt() and 0xff)
+                        } else {
+                            (origCode[pos + 5].toInt() and 0xff) to (origCode[pos + 6].toInt() and 0xff)
+                        }
+                        val stageReg = when {
+                            lhs == precaptureReg -> rhs
+                            rhs == precaptureReg -> lhs
+                            else -> -1
+                        }
+                        if (stageReg >= 0) {
+                            regToSlot[stageReg]?.let { captureStageEnvSlot = it }
+                        }
+                    }
+                }
+                pos += len
+            }
+        }
+        require(captureStageEnvSlot >= 0) {
+            "Could not resolve captureStage env slot in useEffect fn#${orig.index}."
+        }
+
+        // Prologue uses r0..r5 (6 locals) + Call2 (8 outgoing slots) = 14 <= 127.
+        val newFrameSize = maxOf(orig.frameSize, 6 + HbcOpcodes.CALL2_OUTGOING_SLOTS)
+        require(newFrameSize <= MAX_SMALL_FRAME_SIZE) {
+            "captureStage useEffect frameSize=$newFrameSize exceeds small header limit."
+        }
+
+        val baseCache = maxOf(orig.highestReadCacheIndex, HbcDecoder.maxUsedReadCacheIndex(origCode)) + 1
+        val asm = HbcAssembler(doc, initialReadCacheIndex = baseCache, initialCapacity = origCode.size + 260)
+
+        val lblCheckRec = asm.createLabel("vfCheckRec")
+        val lblSelected = asm.createLabel("vfSelected")
+        val lblEmit = asm.createLabel("vfEmit")
+
+        // Keep GetEnvironment(r0, 0) -> LoadFromEnvironment(r1, r0, slot) -> GetById(r3, r2, PRECAPTURE)
+        // -> JStrictNotEqual(r1, r3, ...) in canonical order so AlwaysOnTorchRewriter composes cleanly after us.
+        asm.getEnvironment(0, 0)
+        asm.loadFromEnv(1, 0, captureStageEnvSlot)
+        asm.getEnvironment(2, 1)
+        asm.loadFromEnv(2, 2, homeCaptureStageModSlot)
+        asm.getProp(2, 2, 3, homeCaptureStageId)
+
+        asm.getProp(3, 2, 4, precaptureId)
+        asm.jStrictNotEqual(1, 3, lblCheckRec)
+        asm.loadConstString(5, zeroStrId)
+        asm.jmp(lblEmit)
+
+        asm.bind(lblCheckRec)
+        asm.getProp(3, 2, 4, videoRecordingId)
+        asm.jStrictNotEqual(1, 3, lblSelected)
+        asm.loadConstString(5, oneStrId)
+        asm.jmp(lblEmit)
+
+        asm.bind(lblSelected)
+        asm.loadConstString(5, twoStrId)
+
+        asm.bind(lblEmit)
+        asm.loadConstString(4, cameraStrId)
+        Wave5Stage1Rewriter.emitVolumeBridgeTaggedPayload(
+            asm = asm,
+            stringIds = stringIds,
+            rTagStr = 4,
+            rPayloadStr = 5,
+            rMod = 0,
+            rTmp0 = 1,
+            rTmp1 = 2,
+            rTmp2 = 3,
+        )
+
+        val prefixLen = asm.pc
+        asm.emitRaw(origCode)
+
+        return HbcRelocator.relocateSmallFunction(
+            doc = doc,
+            orig = orig,
+            newCode = asm.finish(),
+            newFrameSize = newFrameSize,
+            newHighestReadCacheIndex = maxOf(orig.highestReadCacheIndex, asm.highestReadCacheIndex),
+            siteLabel = "${mutation.label}:captureStageSync",
+            exceptionHandlerDelta = prefixLen,
+        )
     }
 
     private data class Quad(val a: Int, val b: Int, val c: Int, val d: Int)

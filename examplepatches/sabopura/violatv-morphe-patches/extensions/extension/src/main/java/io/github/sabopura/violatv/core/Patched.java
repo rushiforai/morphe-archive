@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.core;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,12 +9,15 @@ import java.util.Map;
 
 /**
  * What this app was patched with, from the ledger the patches wrote into Applied.json(): the Twitch
- * version, which features are in it, and which were left out on this version and why. The ledger is
- * ViolaTV's own small JSON, read here without Android's JSON classes so plain JVM tests cover it.
+ * version, which features are in it, which were left out on this version and why, and the parts a feature
+ * went in without ("<feature>.<part>" in the ledger). The ledger is ViolaTV's own small JSON, read here
+ * without Android's JSON classes so plain JVM tests cover it.
  */
 public final class Patched {
     private final boolean[] applied = new boolean[Features.COUNT];
     private final String[] skipped = new String[Features.COUNT];
+    @SuppressWarnings("unchecked")
+    private final Map<String, String>[] parts = new Map[Features.COUNT];
     private String twitch = "?";
 
     private Patched() {
@@ -33,6 +37,12 @@ public final class Patched {
             for (int feature = 0; feature < Features.COUNT; feature++) {
                 patched.applied[feature] = applied.containsKey(Features.KEYS[feature]);
                 patched.skipped[feature] = (String) skipped.get(Features.KEYS[feature]);
+                for (Map.Entry<?, ?> left : skipped.entrySet()) {
+                    String key = (String) left.getKey();
+                    if (!key.startsWith(Features.KEYS[feature] + ".")) continue;
+                    if (patched.parts[feature] == null) patched.parts[feature] = new LinkedHashMap<>();
+                    patched.parts[feature].put(key.substring(Features.KEYS[feature].length() + 1), (String) left.getValue());
+                }
             }
             patched.twitch = (String) ledger.get("twitch");
         } catch (RuntimeException malformed) {
@@ -59,6 +69,11 @@ public final class Patched {
 
     public String reason(int feature) {
         return skipped[feature];
+    }
+
+    /** The parts [feature] went in without on this Twitch, each with why: part to reason, in the ledger's order. */
+    public Map<String, String> partsLeftOut(int feature) {
+        return parts[feature] == null ? Collections.<String, String>emptyMap() : Collections.unmodifiableMap(parts[feature]);
     }
 
     public int skippedIn(int group) {

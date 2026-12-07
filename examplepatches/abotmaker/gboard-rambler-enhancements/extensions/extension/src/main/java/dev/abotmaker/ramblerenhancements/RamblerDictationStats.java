@@ -290,6 +290,7 @@ public final class RamblerDictationStats {
             logWarningSafely("onVoiceStart stats hook failed", throwable);
         }
         RamblerLearnedFixesTracker.onVoiceStart();
+        RamblerWaveformRuntime.onVoiceStart();
         RamblerDictationHaptics.playListeningCue(true);
         RamblerDictationSounds.playCue(RamblerDictationSounds.Cue.START);
     }
@@ -340,6 +341,7 @@ public final class RamblerDictationStats {
             }
             delayedScheduler.cancelAll();
             RamblerDictationSounds.cancelPendingDelayedCue();
+            RamblerWaveformRuntime.onVoiceAbort();
         } catch (Throwable throwable) {
             logWarningSafely("onVoiceAbort hook failed", throwable);
         }
@@ -500,6 +502,7 @@ public final class RamblerDictationStats {
 
             delayedScheduler.cancelAll();
             if (shouldPlayDoneCue) {
+                RamblerWaveformRuntime.onDictationCommitted();
                 RamblerDictationSounds.playCue(context, RamblerDictationSounds.Cue.DONE);
             }
 

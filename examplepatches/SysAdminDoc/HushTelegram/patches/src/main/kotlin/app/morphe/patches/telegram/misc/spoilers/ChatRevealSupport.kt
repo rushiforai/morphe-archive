@@ -155,7 +155,7 @@ internal fun BytecodePatchContext.resolveChatReveal(): ChatRevealSite {
         .controlSingle("text layout constructor").controlBody()
     val revealed = layout.indexOfFirst { it.controlRef() == SPOILERS_REVEALED }
     val add = (maxOf(revealed, 0) until layout.size).firstOrNull { i ->
-        layout[i].call()?.let { it.origParameterTypes == ADD && it.origReturnType == "V" } == true
+        layout[i].call()?.let { it.origParameterTypes.coversLike(ADD) && it.origReturnType == "V" } == true
     }
     controlShape(revealed >= 0 && add != null, "the text layout no longer covers spoilers after checking")
     val blockSpoilers = (revealed until add!!).mapNotNull { i ->

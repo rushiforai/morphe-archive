@@ -36,7 +36,7 @@ import app.hushtelegram.extension.telegram.settings.Settings;
 public final class FirebasePush {
     // Independently verified from both pinned official Play and telegram.org APK signing certificates.
     private static final String OFFICIAL_CERTIFICATE_SHA1 = "9723E5838612E9C7C08CA2C6573B6026D7A51F8F";
-    // Plus Messenger's own key (CN=rafalense), read off the pinned 13.2.2.1 bundle's base APK.
+    // Plus Messenger's own key (CN=rafalense), read off the pinned 13.4.3.0 bundle's base APK (13.2.2.1's too).
     private static final String PLUS_CERTIFICATE_SHA1 = "49EBB949E0C74FA7A5E8B869762C7907B891941A";
     private static final Pattern INSTALLATION_PATH = Pattern.compile(
             "/v1/projects/[A-Za-z0-9_-]+/installations(?:/[A-Za-z0-9_-]+(?:/authTokens:generate)?)?");

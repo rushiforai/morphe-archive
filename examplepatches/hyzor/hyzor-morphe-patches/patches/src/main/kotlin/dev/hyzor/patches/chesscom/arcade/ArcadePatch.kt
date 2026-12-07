@@ -84,7 +84,7 @@ val arcadePatch = patch(
         "trails, bursts when a piece is picked up, dropped or captured, a flash on check, " +
         "outlined last-move squares and animated move hints. The newer board used by bot games, " +
         "the Daily Puzzle, Solve Puzzles and Lichess Puzzles is not covered yet. Switch it in " +
-        "Noam's Patches.",
+        "hyzor's Patches.",
 ) {
     compatibleWith(Constants.COMPATIBILITY)
 

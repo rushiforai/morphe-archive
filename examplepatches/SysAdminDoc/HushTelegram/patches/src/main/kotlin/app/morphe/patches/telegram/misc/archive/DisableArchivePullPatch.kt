@@ -388,6 +388,9 @@ internal fun BytecodePatchContext.resolveDisableArchivePull(): ArchivePullSites 
 
 private const val FOLDER_FLAG = 0x2000000000000000L
 
+/** The archive's dialog ID, DialogObject.makeFolderDialogId(1): folder 1 under the folder flag. */
+private const val ARCHIVE_DIALOG_ID = FOLDER_FLAG or 1L
+
 /**
  * The dialog map and its lookup when hasHiddenArchive is inlined at [at]: the hidden flag's read
  * and zero test, then straight-line code looking the archive folder's dialog up in the account's
@@ -402,8 +405,11 @@ private fun inlinedHiddenArchive(method: Method, body: List<Instruction>, at: In
     val between = body.subList(at + 2, call)
     val map = between.firstOrNull { it.opcode == Opcode.IGET_OBJECT }?.controlField() ?: return null
     if (map.origDefiningClass != MESSAGES_CONTROLLER || map.origName != "dialogs_dict") return null
-    if (between.none { it.opcode == Opcode.CONST_WIDE_HIGH16 && (it as WideLiteralInstruction).wideLiteral == FOLDER_FLAG } ||
-        between.none { it.opcode == Opcode.OR_LONG || it.opcode == Opcode.OR_LONG_2ADDR }) return null
+    val flagged = between.any { it.opcode == Opcode.CONST_WIDE_HIGH16 && (it as WideLiteralInstruction).wideLiteral == FOLDER_FLAG } &&
+        between.any { it.opcode == Opcode.OR_LONG || it.opcode == Opcode.OR_LONG_2ADDR }
+    // 13.4's R8 folds makeFolderDialogId(1) into the archive's dialog ID itself.
+    val folded = between.any { it.opcode == Opcode.CONST_WIDE && (it as WideLiteralInstruction).wideLiteral == ARCHIVE_DIALOG_ID }
+    if (!flagged && !folded) return null
     val lookup = body[call].call() ?: return null
     if (lookup.origDefiningClass != map.origType || lookup.origParameterTypes != listOf("J") || lookup.origReturnType != "Ljava/lang/Object;") return null
     if (body.getOrNull(call + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT || body.getOrNull(call + 2)?.opcode != Opcode.IF_EQZ) return null

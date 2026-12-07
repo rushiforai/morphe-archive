@@ -262,7 +262,7 @@ class HaiagaruSettingsActivity : HaiagaruComposeActivity() {
                         item {
                             SettingsFrame {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    SettingsHomeAction(if (english) "Share settings" else "設定を共有", Modifier.weight(1f)) { SettingsProfiles.share(this@HaiagaruSettingsActivity) }
+                                    SettingsHomeAction(if (english) "Share settings" else "設定を共有", Modifier.weight(1f)) { SettingsProfiles.shareChoices(this@HaiagaruSettingsActivity) }
                                     SettingsHomeAction(if (english) "Load settings" else "設定を読み込む", Modifier.weight(1f)) { SettingsProfiles.open(this@HaiagaruSettingsActivity) }
                                 }
                                 Spacer(Modifier.height(6.dp))
@@ -270,8 +270,8 @@ class HaiagaruSettingsActivity : HaiagaruComposeActivity() {
 
                             }
                         }
-                        item { Text(if (english) "Share display and behavior settings as a .haiagaru file. Authentication, history, NG rules and native toolbar settings are excluded."
-                            else ".haiagaru形式で表示・動作設定を共有します。認証情報、履歴、NG登録、標準ツールバー設定は含めません。",
+                        item { Text(if (english) "Share display and behavior settings as a link or a .haiagaru file. Authentication, history, NG rules and native toolbar settings are excluded."
+                            else "設定リンクまたは.haiagaru形式で表示・動作設定を共有します。認証情報、履歴、NG登録、標準ツールバー設定は含めません。",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
                         item { Text(if (english) "Saved automatically. Choose what you want to change." else "変更は自動で保存されます。変えたいことから選べます。",

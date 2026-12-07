@@ -25,6 +25,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlSingle
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.writesReaching
 import app.morphe.util.names.addInstructions
 import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.util.names.origName
@@ -252,9 +253,10 @@ internal fun BytecodePatchContext.resolveCropGuard(): CropGuardSites {
     controlShape(first != null && copiesThis(0), "the photo editor's apply no longer starts by keeping this")
     val self = (first as TwoRegisterInstruction).registerA
     controlShape(self <= 15, "the photo editor's apply keeps this out of an iget's reach")
-    // D8 copies this into the same register again further down, which keeps it this.
-    controlShape(body.indices.none { it > 0 && body[it].writes(self) && !copiesThis(it) },
-        "the photo editor's apply writes over its copy of this")
+    // D8 copies this into the same register again further down, which keeps it this. 13.4's R8 also reuses
+    // the register in tails that return without reading it as this, so what counts is that only this
+    // reaches each place below that reads it, the hooks' places included.
+    val keepsThis = { at: Int -> ControlFlow.of(apply).writesReaching(at, self).all { it == 0 || copiesThis(it) } }
     controlShape(ControlFlow.of(apply).normal.none { 0 in it }, "something jumps back to the start of the photo editor's apply")
 
     val makeCrop = body.indices.filter {
@@ -338,6 +340,9 @@ internal fun BytecodePatchContext.resolveCropGuard(): CropGuardSites {
     controlShape(listOf(THUMB_PATH, IMAGE_PATH).all { field ->
         (bitmap until cropRead).any { body[it].opcode == Opcode.IPUT_OBJECT && body[it].controlRef() == field && body[it].reads(photoState) }
     }, "the photo editor no longer drops the photo's earlier edited copy before drawing the new one")
+
+    controlShape((listOf(entry!!, bitmap - 1, video, viewLoad!!, bake + 2) + reads.map { it!!.at }).all(keepsThis),
+        "the photo editor's apply writes over its copy of this")
 
     val applyRef = "$CROP_VIEWER->${apply.origName}()V"
     val doneSites = mutableListOf<Triple<ClassDef, Method, Int>>()

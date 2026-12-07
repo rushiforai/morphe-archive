@@ -1,13 +1,13 @@
 # Nova Launcher
 
-Package `com.teslacoilsw.launcher`, supported target `9.0.2` (versionCode `90200`, versionName
-`90200 (9.0.2)`).
+Package `com.teslacoilsw.launcher`, supported target `9.0.5` (versionCode `90500`, versionName
+`90500 (9.0.5)`).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/nova/`](../../patches/src/main/kotlin/dev/hyzor/patches/nova/).
 
 | Patch | Default | What it does |
 |---|---|---|
 | Enable Prime | on | Unlocks the features gated on Nova Prime. |
-| Disable telemetry | on | Stops the analytics consent gate, Amplitude, the Novalytics upload and the ad-mediation fetch. |
+| Disable telemetry | on | Stops the analytics consent path, Amplitude, the Novalytics upload and the ad-mediation fetch. |
 | Remove internet & tracking permissions | off | Removes `INTERNET` and the ad-tracking permissions, and disables the Branch/FCM/GMS components. |
 
 ## Why 8.9.5 is not supported
@@ -24,8 +24,8 @@ patched build:
 | 8.9.6 + Enable Prime | turns off and on immediately, every tap |
 
 8.9.6 fixed that in the app, every later release keeps the fix, and the bundle moved from 8.9.5
-to 8.9.6 to 8.9.7, 9.0.1 and now to 9.0.2. 8.9.5 stays unsupported; the older targets are dropped
-because the bundle supports one version per app.
+to 8.9.6 to 8.9.7, 9.0.1, 9.0.2 and now to 9.0.5. 8.9.5 stays unsupported; the older targets are
+dropped because the bundle supports one version per app.
 
 ## Port notes
 
@@ -36,71 +36,83 @@ Two upstream patches cover neighbouring Nova versions and neither drops in as-is
 - [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) targets 8.8.6 and
   rewrites only the persisted Prime value that the settings initialiser reads.
 
-The obfuscated classes move with every release. 9.0.1 reshuffles them and splits the old
-subscription check into a Prime-level and a Plus-level method; 9.0.2 renames three classes but
-keeps both method shapes:
+The obfuscated classes move with every release, and 9.0.5 renamed **every** method anchor the
+bundle pinned — all seven `verify_fingerprints.py` rows missed while the three string anchors
+survived. The instruction shapes did not change, so no fingerprint gained or lost an anchor;
+only the `definingClass`/name literals inside them moved.
 
-| Role | 8.8.x (upstream) | 8.9.5 | 8.9.6 | 8.9.7 | 9.0.1 | 9.0.2 |
-|---|---|---|---|---|---|---|
-| static Prime gate | `wu.v0.b()` | `px.b1.b()` | `qx.b1.b()` | `ix.i1.b()` | `rw.e1.b()` | `rw.e1.b()` |
-| Prime field / state initialiser | `oy.h2` | `i10.g2` | `j10.h2` | `b10.k2` | `p00.i2` | `p00.i2` |
-| subscription-on-record check | `lv.c0.w()` | `fy.d0.w()` | `gy.d0.w()` | `xx.b0.w()` | `lx.v0.v()` | `lx.w0.v()` |
-| Plus check | — | — | — | — | `lx.v0.w()` | `lx.w0.w()` |
-| Prime grant | — | `fy.g0.a()` | `gy.g0.a()` | `xx.e0.a()` | `lx.y0.a()` | `lx.z0.a()` |
-| unlocker-APK flag / revocation setup | `wu.v0` | `px.b1` | `qx.b1` | `ix.i1` | `rw.e1` | `rw.e1` |
+| Role | 8.8.x (upstream) | 8.9.7 | 9.0.1 | 9.0.2 | 9.0.5 |
+|---|---|---|---|---|---|
+| static Prime gate | `wu.v0.b()` | `ix.i1.b()` | `rw.e1.b()` | `rw.e1.b()` | `sw.a1.b()` |
+| Prime field / state initialiser | `oy.h2` | `b10.k2` | `p00.i2` | `p00.i2` | `a10.o2` |
+| subscription-on-record check | `lv.c0.w()` | `xx.b0.w()` | `lx.v0.v()` | `lx.w0.v()` | `wx.u0.w()` |
+| Plus check | — | — | `lx.v0.w()` | `lx.w0.w()` | `wx.u0.x()` |
+| Prime grant | — | `xx.e0.a()` | `lx.y0.a()` | `lx.z0.a()` | `wx.x0.a()` |
+| unlocker-APK flag / revocation setup | `wu.v0` | `ix.i1` | `rw.e1` | `rw.e1` | `sw.a1` |
+| reset runnable | — | — | `da.l` | `da.l` | `da.l` |
+| analytics consent predicate | — | — | `q0.t.i()` | `q0.t.i()` | `db.t.k0()` (inverted) |
+| consent applier | — | — | `q0.t.k()` | `q0.t.k()` | `db.t.r()` |
+| Amplitude holder | — | — | `ix.b` | `ix.b` | `tx.b` |
+| Novalytics raw upload | — | — | `x00.b` | `x00.b` | `i10.b` (`classes5.dex`) |
+| ad-mediation config fetch | — | — | `xw.c` | `xw.c` | `yw.c` (`classes4.dex`) |
+| Firebase/Crashlytics wrapper | — | — | `jy.c` | `jy.c` | `uy.c` |
 
-In 9.0.2 the revocation setup and the unlocker flag still live on the same class as the gate
-(`rw.e1`), and the grant check still sits next to the billing code (`lx.z0`). The fingerprints
-use instruction shapes rather than the obfuscated class/method names wherever possible, but the
-static gate still anchors on the `p00/i2` field and the `lx/z0` grant call, so re-resolve those
-two anchors when the obfuscation moves them again. 9.0.2 moved exactly those two, plus the
-consent holder in the privacy patch (`q0.d` -> `q0.t`).
+In 9.0.5 the gate (`sw.a1.b`), the unlocker flag (`sw.a1.b` field) and the revocation setup
+(`sw.a1.c`) still share one class, and the grant check (`wx.x0.a`) still sits next to the
+billing code (`wx.u0`). The fingerprints use instruction shapes rather than obfuscated names
+wherever possible, but the static gate still anchors on the `a10/o2` field and the `wx/x0`
+grant call, so re-resolve those two anchors when the obfuscation moves them again.
 
 One naming detail matters for compatibility: Nova's `versionName` is literally
-`90200 (9.0.2)`, not `9.0.2`. Morphe compares the version name exactly, so
+`90500 (9.0.5)`, not `9.0.5`. Morphe compares the version name exactly, so
 [`Constants.kt`](../../patches/src/main/kotlin/dev/hyzor/patches/nova/shared/Constants.kt)
-declares the full string.
+declares the full string. The APK carries six DEX shards and the patched code is spread across
+all of them, so never assume `classes.dex`.
 
 ## How the app decides you are Prime
 
-The Prime boolean is `p00.i2.h`. The settings screens read it directly (the version row uses it
-to print `Nova Prime` instead of `Nova Launcher`), and the static gate `rw.e1.b()` reads it too:
+The Prime boolean is `a10.o2.h`. The settings screens read it directly (the version row uses it
+to print `Nova Prime` instead of `Nova Launcher`), and the static gate `sw.a1.b()` reads it too:
 
 ```java
-return p00.i2.h || rw.e1.b || lx.z0.a(context);
+return a10.o2.h || sw.a1.b /* unlocker APK installed */ || wx.x0.a(context) /* time-limited grant */;
 ```
 
-`rw.e1.b` (the field) is set when the separate Nova Prime unlocker APK is installed, and
-`lx.z0.a()` is the time-limited grant read from the `nova_prime_grant` preferences.
+The grant is read from the `nova_prime_grant` preferences (`prime_grant_expires_at_ms`); an
+expired grant is removed and `wx.x0.a()` returns false.
 
-The field itself is derived on startup by `p00.i2.a(SharedPreferences)` from the persisted `"1"`
+The field itself is derived on startup by `a10.o2.a(SharedPreferences)` from the persisted `"1"`
 integer: `h = value != 0` and `c = value == 0x200`, where `0x200` is the value the app writes
-when it accepts a direct license or the unlocker APK.
+when it accepts a direct license or the unlocker APK. The Korean-market Razer device branch in
+the same method (it reads `ro.razer.internal.api` through `android.os.SystemProperties`) is the
+fingerprint's unique string anchor.
 
-The anti-tamper path is driven by `lx.w0.v(context)`, the "subscription on record" check:
-`subscription_active` must be set in `nova_billing` and `last_verified` younger than 48 hours.
-`rw.e1.c(context)` returns immediately when it reports a subscription; otherwise it installs the
-license revocation setup, and the delayed re-checks that `rw.c0` and `rw.d1` post after seeing a
-Prime field re-enter through `c()` too. Any of those can end in the reset runnable
-(`da.l`) writing `"1"` back to 0 and dropping `p00.i2.h`.
+The anti-tamper path is driven by `wx.u0.w(context)`, the "subscription on record" check:
+`subscription_active` must be set in `nova_billing` and `last_verified` younger than 48 hours
+(`wx.u0.z(prefs)`). `sw.a1.c(context)` returns immediately when it reports a subscription;
+otherwise it installs the license revocation setup, and the delayed re-checks (`sw.z0`, and the
+`da.l` reset runnable) re-enter through `c()` too. Any of those can end in `da.l`'s
+`iput-boolean 0, a10.o2.h` and an `a10.o2.b(0)`, which drops Prime.
 
-9.0.1 split 8.9.7's single `xx.b0.w(context)` in two, and 9.0.2 keeps that split:
+9.0.1 split 8.9.7's single `xx.b0.w(context)` in two, and every later release keeps the split:
 
-- `lx.w0.v(context)` — `subscription_active` plus the 48-hour freshness check. This is the
+- `wx.u0.w(context)` — `subscription_active` plus the 48-hour freshness check. This is the
   method the revocation setup consults, and the one this patch forces.
-- `lx.w0.w(context)` — the same checks, but it then returns `plus_active`, i.e. whether the
+- `wx.u0.x(context)` — the same checks, but it then returns `plus_active`, i.e. whether the
   newer Nova Plus tier is active.
 
-The patch deliberately forces only `v()`. Forcing `w()` as well would report Plus (it changes
+The patch deliberately forces only `w()`. Forcing `x()` as well would report Plus (it changes
 `prime_status` to `plus` and unlocks the Nova AI tier), which this Prime patch does not claim.
 
 ## What the patch changes
 
-1. `rw.e1.b()` returns `true`.
-2. The `getInt("1", 0)` result in `p00.i2.a()` is overwritten with `0x200`, so the app starts
-   in its own Prime state (`h = true`, `c = true`).
-3. `lx.w0.v(context)` returns `true`. This reports a subscription on record and, because
-   `rw.e1.c()` short-circuits on it, keeps the license revocation path from ever starting.
+1. `sw.a1.b()` returns `true`.
+2. The `getInt("1", 0)` result in `a10.o2.a()` is overwritten with `0x200`, so the app starts
+   in its own Prime state (`h = true`, `c = true`). 9.0.5 ends that method with a second
+   `getInt("1", 0)` whose result is discarded; the patch inserts after the first read, which is
+   the only one followed by `move-result`.
+3. `wx.u0.w(context)` returns `true`. This reports a subscription on record and, because
+   `sw.a1.c()` short-circuits on it, keeps the license revocation path from ever starting.
 
 Only client-side decisions change. Anything Nova asks its backend for still needs a real
 account.
@@ -114,33 +126,41 @@ opt-in because it changes what the launcher can do.
 
 ### Disable telemetry (default on)
 
-`q0.t.i(Context)` is the app's analytics-consent predicate: it reads the opt-in preference
-(`Pref3.j()`) and then requires `q0.t.w(Context)` to be false. That single boolean decides four
-separate things:
+**9.0.5 refactored the consent code, and the hook's polarity flipped.** Up to 9.0.2 the app had
+one consent predicate (`q0.t.i(Context)Z`) that returned *true* when collection was allowed, and
+the patch forced it to `false`. 9.0.5 has no such method:
 
-- `NovaApplication.onCreate` gates the Firebase block on it — the block that calls
-  `Analytics.zzq(TRUE)` and `Crashlytics.setCrashlyticsCollectionEnabled`. The stock manifest
-  already ships `firebase_analytics_collection_enabled`,
-  `firebase_crashlytics_collection_enabled` and `google_analytics_adid_collection_enabled` as
-  `false`, so this method *is* the runtime re-enable the privacy request describes.
-- the same `onCreate` passes it to `ix.b.b(Context, Z, Lx/a)` as Amplitude's enable flag.
-- `q0.t.k(Context)` applies it: Firebase/Crashlytics collection flags,
-  `Amplitude.setOptOut(!consent)`, and whether `ix.k.c()` (the session-replay/config path) runs.
-- `NovaLauncher.onStart` copies it into the reporting flag that short-circuits metrics.
+- `db.t.k0(Context)Z` returns *true* when consent is **missing**:
+  `!f10.p.g(ctx) || (f10.p.i(ctx) && !Pref3.j().l())`.
+- `f10.p.g(ctx)` is "the consent region is determined"; `f10.p.i(ctx)` is "the region is Korea"
+  (the Play policy region that needs an explicit in-app answer); `Pref3.j().l()` is the raw
+  analytics opt-in preference.
+- The two collection sites re-derive consent inline instead of calling `k0`:
+  `NovaApplication.onCreate` creates the GA4 client only on `optIn && g && i` (so in practice
+  only in the Korea branch), and `NovaLauncher.onStart` sets the reporting flag from
+  `optIn && g`.
+- `db.t.r(Context)` is the applier, the only collection-path caller of `k0`, and derives
+  `optIn && !k0`.
 
-Forcing `i()` to `false` therefore restores the app's own "do not collect" default at all four
-call sites at once. All four are telemetry consumers; none drives UI state. On top of that the
-patch keeps three network-level kills, so it still holds if something re-enables consent:
+So the patch forces `db.t.k0()` to `true`. `db.t.r()` then applies the app's own declined state:
+`zzq(false)` on GA4, `setCrashlyticsCollectionEnabled(false)`, `Amplitude.setOptOut(true)`, the
+`so.s` reporting flag off, the session-replay initialiser skipped, and `db.t.e()` measurement
+paths gated off. Its only other caller, `db.t.D0()` ("show the Korean consent dialog"), also
+requires the `korea_analytics_consent` preferences to be `defaulted && !answered`, so the hook
+does not introduce a prompt on a device that never entered that flow.
 
-- the Amplitude initialiser returns before creating the instance, so no Session Replay plugin
-  is loaded (`ix.b.b` stays null; every static wrapper on `ix.b` null-checks it),
-- the Novalytics raw upload returns `Boolean.TRUE`,
-- the ad-mediation config fetch returns `null`.
+On top of that the patch keeps three network-level kills, so it still holds if something
+re-enables consent:
+
+- the Amplitude initialiser (`tx.b.b`) returns before creating the instance, so no Session
+  Replay plugin is loaded (`tx.b.b` stays null; every static wrapper null-checks it),
+- the Novalytics raw upload (`i10.b.a`) returns `Boolean.TRUE`,
+- the ad-mediation config fetch (`yw.c.a`) returns `null`.
 
 The Novalytics polarity matters. `SubmitRawDataLogWork` deletes the local batch when the upload
 returns `true` and schedules a WorkManager retry when it returns `false`, so returning `true`
 discards the batch without sending it and stops retrying. The 8.9.7 upstream patch returned
-`false`, which on 9.0.1 would have looped the worker against a removed permission.
+`false`, which would loop the worker against a removed permission.
 
 The bundled Sentry SDK (`classes5/io/sentry`) is left alone: the app never calls `Sentry.init`,
 so it never runs.
@@ -153,16 +173,20 @@ flags from it, so forcing it to fail would pin those flags to the bundled defaul
 offline mode is a separate, opt-in patch instead of a side effect of this one.
 
 The cost of staying functional is that the Firebase SDK's own plumbing still runs:
-`FirebaseInitProvider` initialises `FirebaseApp` at startup, and the Remote Config fetch plus
-its Firebase Installations (FIS) registration still reach Google. Those are infrastructure
-calls, not analytics. On a re-signed build FIS even logs `403 Forbidden`, because the signing
-certificate is not registered with Nova's Firebase project.
+`FirebaseInitProvider` initialises `FirebaseApp`, Crashlytics logs
+`Initializing Firebase Crashlytics 20.1.0`, and the Remote Config fetch plus its Firebase
+Installations registration still reach Google. Those are infrastructure calls, not analytics:
+GA4 and Crashlytics collection stay off because `db.t.r()` writes `zzq(false)` and
+`setCrashlyticsCollectionEnabled(false)`, and because the `uy.c.b`/`uy.c.d` clients are only
+created inside `onCreate`'s Korea-only branch. On a Korea-configured device that branch can
+create them and enable collection before `db.t.r()` turns it off again; every claim above that
+was measured on a non-Korea device therefore rests on the applier, not on the clients being
+absent.
 
-Analytics and crash collection stay off regardless, and not only because of the consent flag:
-`jy.c.b` and `jy.c.d` — the `FirebaseAnalytics` and `Crashlytics` clients — are assigned only
-inside the two consent-gated blocks, so they stay `null`. That also neutralises the third
-collection-enable site, `tw.u.a(Context)`, which reads the raw opt-in preference instead of the
-consent predicate: it null-checks both fields, so it becomes a no-op.
+The third collection-enable site, `uw.y.a(Context)`, reads the raw opt-in preference and
+re-applies it. It is left alone for the same reason as in 9.0.2 — it is the launcher's own
+consent application, not a reporter — and it stays inert for GA4 on a non-Korea device because
+the `uy.c.b`/`uy.c.d` clients it would touch are null.
 
 Making the app silent on the wire is what the internet patch is for.
 
@@ -172,7 +196,8 @@ A manifest-only patch. It removes seven permissions — `INTERNET`, `AD_ID`,
 `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`, both
 `BIND_GET_INSTALL_REFERRER_SERVICE` variants and `CHECK_LICENSE` — and sets
 `android:enabled="false"` on the 20 Branch Search, Meta Audience Network, Nova FCM and GMS
-measurement components.
+measurement components. All 20 names are still declared in 9.0.5; the patch fails loudly if
+`INTERNET` or the whole component set disappears.
 
 `INTERNET` is the OS-level safeguard: with it gone the launcher cannot reach any endpoint,
 including the Firebase collection endpoints its crash reporter would use through Google Play
@@ -183,54 +208,88 @@ The cost is the internet-facing surface: weather, Nova Now promo cards, Sesame i
 Nova AI and update checks stay empty. That is why the patch is `default = false` and has to be
 selected explicitly.
 
+## First-run onboarding
+
+9.0.5, clean install: the app opens a welcome card, not the launcher
+(`screenshots/01-90500-home.png`).
+
+1. **Welcome to Nova Launcher** — one **Get started** button in the middle, **Restore backup**
+   bottom-left, **Skip setup** bottom-right.
+2. Tap **Skip setup**. On a 1080 × 2424 emulator the target is `(949, 2301)`.
+3. The home screen appears under the system dialog **"Set Nova Launcher as your default home
+   app?"**. **Cancel** keeps Pixel Launcher as home and changes nothing for the patch checks;
+   **Set as default** is only needed when a check uses the home key. The launcher is already
+   running either way.
+4. The flow ends on the home screen. Skip the launcher entirely for a settings check:
+
+   ```bash
+   adb shell am start -n com.teslacoilsw.launcher/.preferences.SettingsActivity
+   ```
+
+5. In settings the version row is the last group — about six swipes past **App drawer**,
+   **Manage Subscription** (still listed; it is the store paywall, not a gate) and **Select
+   default launcher**. `App drawer` → **Hide apps** is the quickest Prime-gated row to tap, and
+   it can render an empty list until the drawer has been opened once (emulator quirk, see
+   below).
+
+Nothing in this flow needs an account.
+
 ## Verification
 
-### 9.0.2 (current target)
+### 9.0.5 (current target)
 
-- `python3 tools/verify_fingerprints.py <stock 9.0.2 apk>` resolves all ten Nova anchors — seven
-  methods plus the three string literals.
-- The default set applied with `--validate` (`Changed 7 of 51207 classes to mutable`), and each
-  privacy patch applied alone with `--validate`, so every fingerprint matched exactly once.
-- Patched DEX read back from the new `classes7.dex` shard: `rw.e1.b()` and `lx.w0.v()` start with
-  `const/4 v0, 0x1; return v0`; `p00.i2.a()` has `const/16 v6, 0x200` immediately after the
-  `getInt("1", 0)` move-result; `q0.t.i()` is `const/4 v0, 0x0; return v0`; `ix.b.b()` is
-  `return-void`; `x00.b.a()` is `sget-object Boolean.TRUE`; `xw.c.a()` is `return-object null`.
-- Patched manifest (`aapt2`): all seven permissions are gone and the 20 target components carry
-  `android:enabled="false"`; the default set keeps `INTERNET`.
-- Emulator (`sdk_gphone64_x86_64`, Android 16), every build signed with the project key:
+Toolchain: Morphe CLI **2.6.3** (the launcher on this machine has moved past the 2.5.0 in
+`AGENTS.md`), bundle `patches-1.16.0.mpp`, JDK 21.
+
+- `python3 tools/verify_fingerprints.py <stock 9.0.5 apk>` resolves all ten Nova anchors — seven
+  methods plus the three string literals — after re-resolving every method anchor (the first run
+  missed all seven).
+- The default set applied with `--validate` (`Changed 7 of 51943 classes to mutable`); the
+  telemetry patch alone applied with `--validate` (`Changed 4 of 51943`), so every fingerprint
+  matched exactly once. The internet patch applied alone with `--validate`.
+- Patched DEX read back from the new `classes7.dex` shard: `sw.a1.b()`, `wx.u0.w()` and
+  `db.t.k0()` start with `const/4 v0, 0x1; return v0`; `a10.o2.a()` has `const/16 p1, 0x200`
+  immediately after the `getInt("1", 0)` move-result; `tx.b.b()` is `return-void`;
+  `i10.b.a()` is `sget-object Boolean.TRUE`; `yw.c.a()` is `const/4 v0, 0x0; return-object v0`.
+- Patched manifest (`aapt2`): the offline build declares none of the seven permissions
+  (`dumpsys package` confirms no `INTERNET`, `AD_ID` or `CHECK_LICENSE`) and 20 components moved
+  to `android:enabled="false"` (`false` count 12 → 32).
+- Emulator (`sdk_gphone64_x86_64`, Android 16 / API 36), every build signed with the project key
+  (`07c15a63…`):
 
   | Build | Result |
   |---|---|
-  | stock 9.0.2 | cold start ok; `Amplitude` logs 3 SDK lines |
-  | default set | cold start ok, no fatal exception, **0** `Amplitude` lines; version row reads `Nova Prime 90200 (9.0.2)` |
-  | internet-only | cold start ok, no fatal exception; no `INTERNET`/`AD_ID`/`CHECK_LICENSE` in `dumpsys package`; sockets fail with `EPERM`/`EAI_NODATA`; home screen and app drawer render |
+  | stock 9.0.5 | cold start ok; `Amplitude` logs 3 SDK lines |
+  | default set | cold start ok, no fatal exception, **0** `Amplitude` lines; version row reads `Nova Prime 90500 (9.0.5)`; App drawer → **Hide apps** has no `Prime` badge and opens the app picker (populated) instead of the subscription screen |
+  | internet-only | cold start ok, no fatal exception; 25 socket-failure lines (`android_getaddrinfo failed: EAI_NODATA`); home screen and app drawer render |
 
-  Screenshots: `screenshots/01-90200-home.png`, `02-90200-version-row.png`,
-  `03-90200-offline-drawer.png`. Logs: `harness/log-stock.txt`, `harness/log-defaults.txt`,
-  `harness/log-internet.txt`.
-- Not exercised on 9.0.2: weather, Nova Now, Sesame, Nova AI, widgets, local backup/restore and
-  search, and no packet capture (so "no telemetry" rests on the stock/patched Amplitude A/B plus
-  the DEX hooks).
+  Screenshots: `screenshots/01-90500-home.png`, `02-90500-after-skip.png`,
+  `03-90500-settings.png`, `04-90500-settings-bottom.png` (version row),
+  `05-90500-appdrawer-settings.png`, `06-90500-appdrawer-bottom.png`,
+  `07-90500-hideapps.png`, `08-90500-offline-home.png`, `09-90500-offline-drawer.png`. Logs:
+  `harness/log-stock.txt`, `harness/log-defaults.txt`, `harness/log-internet.txt`.
+- Not exercised on 9.0.5: weather, Nova Now, Sesame, Nova AI, widgets, local backup/restore and
+  search, no packet capture (so "no telemetry" rests on the stock/patched Amplitude A/B plus the
+  DEX hooks), the Plus tier, and the Korean consent flow. `Manage Subscription` still appears as
+  a settings row and was not opened; `db.t.r()`'s collection-flag writes are verified statically
+  only. The Crashlytics SDK still logs `Initializing Firebase Crashlytics 20.1.0` on the patched
+  build — that is `FirebaseInitProvider`, not collection.
 
-### 9.0.1 (previous target)
+### 9.0.2 and 9.0.1 (retained rollback targets)
 
-The 9.0.1 port was verified the same way and is kept here for the Prime-specific checks that the
-9.0.2 pass did not repeat:
+Both were verified the same way and stay in `.tmp/nova_launcher/` as rollback backups. 9.0.2
+matched all ten anchors and the same three builds behaved as documented above, with
+`rw.e1.b()`, `lx.w0.v()`, `p00.i2.a()` and `q0.t.i()` as the hooks. 9.0.1 additionally proved
+that Prime survives a force-stop, the Manage Subscription paywall and the 20 s delayed re-check,
+and that the privacy patches work alone.
 
-- `--validate` matched all three Prime fingerprints exactly once, and the patched DEX showed
-  `rw.e1.b()`/`lx.v0.v()` returning `true` and `p00.i2.a()` overriding the `getInt("1", 0)` result.
-- On the same emulator the 9.0.1 build showed `Nova Prime 90100 (9.0.1)`, kept that state after a
-  force-stop and after opening the Manage Subscription paywall, and survived the 20 s delayed
-  re-check.
-- The privacy patches were verified separately on 9.0.1: stock logged 3 `Amplitude` lines where
-  the patched build logged none, and the offline build kept its home screen and drawer while
-  sockets were denied.
-- Known emulator quirk, unrelated to the patches: the Hide apps list renders empty if the
-  settings screen is opened before the launcher's app list has been loaded once; opening the app
-  drawer populates it.
+Known emulator quirk, unchanged in 9.0.5: the Hide apps list can render empty if the settings
+screen is opened before the launcher's app list has been loaded once; opening the app drawer
+populates it.
 
-9.0.1 is no longer a supported target, but its `.tmp/nova_launcher/9.0.1/` directory is kept as
-a rollback backup — stock APK, the verified patched builds with their apply JSONs, logs and
-screenshots — so a bad 9.0.2 release can be compared against it or rolled back to. Only the
-rebuildable parts (decompiled trees, dex dumps) were pruned, per the retention rule in
-`AGENTS.md`.
+## Retention
+
+`9.0.2` and `9.0.1` are kept as rollback backups (stock APK, the verified patched builds with
+their apply JSONs, logs and screenshots). `8.9.5` and `8.9.7` were dropped when 9.0.5 was added,
+per the three-directory cap in `AGENTS.md`: each held only a 36 MB stock APK, and 9.0.2/9.0.1
+cover the rollback need for a Prime/telemetry regression.

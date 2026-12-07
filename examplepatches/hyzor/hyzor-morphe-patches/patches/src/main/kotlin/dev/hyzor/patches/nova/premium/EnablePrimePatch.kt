@@ -4,7 +4,7 @@
  * https://github.com/hoo-dles/morphe-patches
  *
  * Ported from the 8.8.8 Nova Launcher patch in rushiranpise/morphe-patches and the 8.8.6
- * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.2.
+ * patch in hoo-dles/morphe-patches (both GPLv3), re-resolved for 9.0.5.
  */
 
 package dev.hyzor.patches.nova.premium
@@ -21,17 +21,17 @@ import dev.hyzor.patches.util.returnEarly
 private const val PRIME_DIRECT_LICENSE = "0x200"
 
 /**
- * Nova Launcher 9.0.2 keeps the Prime decision on the device, in two places that both have to
+ * Nova Launcher 9.0.5 keeps the Prime decision on the device, in two places that both have to
  * agree before the paid surfaces appear.
  *
  * ### The Prime state
  *
- * `p00.i2.h` is the Prime boolean. The settings screens read it directly for the version row
- * and the Prime badges, and the static `rw.e1.b()` gate reads it too and ORs in two fallbacks:
- * the separate Nova Prime unlocker APK (the `rw.e1.b` field) and the time-limited grant in
- * `lx.z0.a()`.
+ * `a10.o2.h` is the Prime boolean. The settings screens read it directly for the version row
+ * and the Prime badges, and the static `sw.a1.b()` gate reads it too and ORs in two fallbacks:
+ * the separate Nova Prime unlocker APK (the `sw.a1.b` field) and the time-limited grant in
+ * `wx.x0.a()`.
  *
- * `p00.i2.a(SharedPreferences)` derives the field on every startup from the persisted `"1"`
+ * `a10.o2.a(SharedPreferences)` derives the field on every startup from the persisted `"1"`
  * integer: `h = value != 0` and `c = value == 0x200`, where `0x200` is the value the app
  * itself writes when it accepts the unlocker APK. Forcing that one read to `0x200` therefore
  * reproduces the app's own "Prime" state, including the marker that says Prime came from a
@@ -39,17 +39,19 @@ private const val PRIME_DIRECT_LICENSE = "0x200"
  *
  * ### The revocation path
  *
- * `lx.w0.v(Context)` reports whether a fresh subscription is on record. `rw.e1.c(Context)`
+ * `wx.u0.w(Context)` reports whether a fresh subscription is on record. `sw.a1.c(Context)`
  * returns immediately when it does, so the licence/revocation setup is never installed; the
- * delayed re-check that `rw.c0` and `rw.d1` post after seeing a Prime field re-enters through
- * `c()` as well, so it becomes a no-op too. Without this leg a re-signed build starts the
- * licence path, which writes `"1"` back to 0 and drops `p00.i2.h`.
+ * delayed re-checks (`sw.z0` and the `da.l` runnable) re-enter through `c()` as well, so they
+ * become no-ops too. Without this leg a re-signed build starts the licence path, which writes
+ * `"1"` back to 0 and drops `a10.o2.h`.
  *
- * 9.0.1 split the old `xx.b0.w(Context)` in two, and 9.0.2 keeps that split: `lx.w0.v()` is
- * the subscription-on-record check, while `lx.w0.w()` additionally requires `plus_active`,
- * the newer Nova Plus tier. Only `v()` is forced here, so Prime is unlocked and Plus is
- * deliberately left gated. 9.0.2 renamed the billing class (`lx.v0` -> `lx.w0`) and the
- * grant class (`lx.y0` -> `lx.z0`) but left both method shapes alone.
+ * 9.0.1 split the old `xx.b0.w(Context)` in two and every later release keeps the split:
+ * `wx.u0.w()` is the subscription-on-record check, while `wx.u0.x()` additionally requires
+ * `plus_active`, the newer Nova Plus tier. Only `w()` is forced here, so Prime is unlocked and
+ * Plus is deliberately left gated. 9.0.5 moved the billing methods to `wx.u0.w`/`x` (9.0.2:
+ * `lx.w0.v`/`w`), the grant to `wx.x0.a` (9.0.2: `lx.z0.a`), the gate and revocation setup to
+ * `sw.a1.b`/`c` (9.0.2: `rw.e1.b`/`c`) and the state to `a10.o2` (9.0.2: `p00.i2`), but every
+ * method shape is unchanged from 9.0.2.
  *
  * ### Why not 8.9.5
  *

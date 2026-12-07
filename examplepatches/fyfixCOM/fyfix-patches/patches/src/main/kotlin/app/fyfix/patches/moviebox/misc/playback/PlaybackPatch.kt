@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2026 rushiranpise
+ * Copyright (C) 2026 hxreborn
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * Additional terms under GPLv3 section 7:
+ * - You must preserve reasonable legal notices and author attributions in this file.
+ * - Modified versions must not misrepresent the origin of this file.
+ *
+ * Ported from rushiranpise/morphe-patches:
+ * https://github.com/rushiranpise/morphe-patches/commit/636876589815a96ed23979b3a329f5b7826032af
+ * Commit 636876589815a96ed23979b3a329f5b7826032af (2026-09-06),
+ * patches/src/main/kotlin/app/template/patches/moviebox/phone/MovieBoxPhonePatch.kt
+ */
+package app.fyfix.patches.moviebox.misc.playback
+
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
+import app.fyfix.patches.moviebox.shared.MOVIEBOX_4_0_03
+import app.fyfix.patches.moviebox.shared.MOVIEBOX_4_0_04
+import app.fyfix.patches.moviebox.shared.forPatchedVersion
+import app.fyfix.internal.misc.ijiami.editIjiamiPayload
+import app.fyfix.internal.misc.ijiami.ijiamiPatch
+import app.fyfix.internal.misc.ijiami.installAppHook
+import app.fyfix.internal.util.inputStreamFromBundledResource
+
+private const val APP_HOOK_CLASS = "hx.AppPatch"
+private const val HOST_CONFIG_ASSET = "assets/hx_host_config"
+
+private const val LIFE_STATUS_INTERCEPTOR = "Lcom/transsion/baselib/net/AppLifeStatusInterceptor;"
+private const val TINKER_INTERNALS = "Lcom/tencent/tinker/loader/shareutil/ShareTinkerInternals;"
+
+private const val PLAY_MODE_IS_STREAM = "b"
+
+private val REGION_BLOCK_HANDLERS = listOf("i", "j", "k")
+private const val BACKGROUND_REQUEST_FREEZE = "n"
+
+private const val NO_SIM = ""
+
+private const val GATEWAY_DEVICE_UTILS = "Lcom/transsion/api/gateway/utils/DeviceUtils;"
+private const val DEVICE_INFO_SIM_OPERATOR = "f"
+private const val DEVICE_IDENTITY_SIM_OPERATOR = "o"
+
+private class PlaybackNames(
+    val playMode: String,
+    val deviceInfo: String,
+    val deviceIdentity: String,
+    val networkManager: String,
+    val sharedHeaders: String,
+    val buildTagFormat: String,
+)
+
+private val PLAYBACK_NAMES = mapOf(
+    MOVIEBOX_4_0_03 to PlaybackNames(
+        playMode = "Lkk/s;",
+        deviceInfo = "Lcom/transsion/core/deviceinfo/DeviceInfo;",
+        deviceIdentity = "Loh/b;",
+        networkManager = "fh.c",
+        sharedHeaders = "eh.b",
+        buildTagFormat = "MICROS_WITH_NONCE",
+    ),
+    MOVIEBOX_4_0_04 to PlaybackNames(
+        playMode = "Luu/x;",
+        deviceInfo = "Lrv/b;",
+        deviceIdentity = "Lsp/b;",
+        networkManager = "hp.c",
+        sharedHeaders = "gp.b",
+        buildTagFormat = "MILLIS",
+    ),
+)
+
+internal val playbackPatch = patch {
+    dependsOn(ijiamiPatch)
+
+    execute {
+        val names = PLAYBACK_NAMES.forPatchedVersion()
+        resourceFile(HOST_CONFIG_ASSET, copy = false).writeText(
+            "network_manager=${names.networkManager}\nshared_headers=${names.sharedHeaders}\n" +
+                "build_tag_format=${names.buildTagFormat}\n",
+        )
+
+        val hook = inputStreamFromBundledResource("moviebox", "dashhook.dex")
+            ?: throw PatchException("Missing bundled resource: moviebox/dashhook.dex")
+        installAppHook(hook.use { it.readBytes() }, APP_HOOK_CLASS)
+
+        editIjiamiPayload {
+            method(names.playMode, PLAY_MODE_IS_STREAM).returnEarly(true)
+
+            listOf(
+                GATEWAY_DEVICE_UTILS to "getSimOperator",
+                names.deviceInfo to DEVICE_INFO_SIM_OPERATOR,
+                names.deviceIdentity to DEVICE_IDENTITY_SIM_OPERATOR,
+            ).forEach { (holder, name) -> method(holder, name).returnString(NO_SIM) }
+
+            REGION_BLOCK_HANDLERS.forEach { method(LIFE_STATUS_INTERCEPTOR, it).returnEarly() }
+            method(LIFE_STATUS_INTERCEPTOR, BACKGROUND_REQUEST_FREEZE).returnEarly(false)
+
+            method(TINKER_INTERNALS, "isTinkerEnabled").returnEarly(false)
+        }
+    }
+}

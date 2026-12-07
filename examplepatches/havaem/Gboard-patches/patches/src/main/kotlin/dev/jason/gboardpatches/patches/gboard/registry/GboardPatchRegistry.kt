@@ -13,8 +13,6 @@ import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboar
 import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboardAccessibilityLayoutFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
@@ -45,8 +43,8 @@ import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomT
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeOfficialImportPatch
-import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardAssetsPatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardCapturePatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardFeatureMarkerPatch
@@ -77,8 +75,6 @@ import dev.jason.gboardpatches.patches.gboard.features.packagerename.applyGboard
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.isValidGboardPackageName
 import dev.jason.gboardpatches.patches.gboard.features.packagerename.isValidGboardAppDisplayName
-import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFeatureMarkerPatch
-import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassLifecyclePatch
@@ -108,7 +104,7 @@ import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWrit
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
-import dev.jason.gboardpatches.patches.gboard.shared.accesspoint.gboardAccessPointContributions1803Patch
+import dev.jason.gboardpatches.patches.gboard.shared.accesspoint.gboardAccessPointContributionsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardTargetAdmission
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightSoftKeyPatch
@@ -127,6 +123,21 @@ val gboardLanguageModelVersionsPatch = gboardPublicResourcePatch(
     dependsOn(gboardPatchesSettingsPatch,
         dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFeatureMarkerPatch,
         dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelResourcesPatch)
+}
+
+@Suppress("unused")
+val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
+    featureId = "emoji_kitchen_browse",
+    name = "Emoji Kitchen Browse",
+    description = "啟用表情符號廚房右側展開瀏覽按鈕\nEnable the Emoji Kitchen expand browse button.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(
+        gboardPatchesExtensionCarrierPatch,
+        gboardEmojiKitchenBrowseFeatureMarkerPatch,
+        gboardEmojiKitchenBrowseFlagValuePatch,
+    )
 }
 
 @Suppress("unused")
@@ -257,7 +268,7 @@ val gboardManualIncognitoModePatch = gboardPublicResourcePatch(
         gboardManualIncognitoFeatureMarkerPatch,
         gboardManualIncognitoLifecyclePatch,
         gboardManualIncognitoPolicyPatch,
-        gboardAccessPointContributions1803Patch,
+        gboardAccessPointContributionsPatch,
     )
 }
 
@@ -275,7 +286,7 @@ val gboardEditingAccessPointsPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardEditingAccessPointsFeatureMarkerPatch,
         gboardEditingAccessPointsLifecyclePatch,
-        gboardAccessPointContributions1803Patch,
+        gboardAccessPointContributionsPatch,
     )
 }
 
@@ -293,7 +304,7 @@ val gboardFloatingWebSearchPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardFloatingWebSearchFeatureMarkerPatch,
         gboardFloatingWebSearchManifestPatch,
-        gboardAccessPointContributions1803Patch,
+        gboardAccessPointContributionsPatch,
     )
 }
 
@@ -369,8 +380,8 @@ val gboardVietnameseToneStylePatch = gboardPublicResourcePatch(
 val gboardTextExpanderPatch = gboardPublicResourcePatch(
     featureId = "text_expander",
     name = "Text Expander",
-    description = "輸入縮寫後按空白鍵，自動換成預先設定的長文字。\n" +
-        "Type a shortcut and press Space to replace it with longer text you set up.",
+    description = "輸入縮寫後按空白鍵，自動換成預先設定的長文字，也可直接取代 Gboard 個人字典的捷徑。也能移除所選文字的變音符號。\n" +
+        "Type a shortcut and press Space to replace it with longer text you set up, or with its word from Gboard's personal dictionary. Also removes accents from selected text.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -417,22 +428,6 @@ val gboardBluetoothMicrophonePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardEmojiSizePatch = gboardPublicResourcePatch(
-    featureId = "change_emoji_size",
-    name = "Change emoji size",
-    description = "變更表情符號大小\nChange emoji size.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardEmojiSizeFeatureMarkerPatch,
-        gboardEmojiSizeFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
 val gboardCursorTrackpadPatch = gboardPublicResourcePatch(
     featureId = "enable_cursor_trackpad_mode",
     name = "Enable cursor trackpad mode",
@@ -446,23 +441,6 @@ val gboardCursorTrackpadPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardCursorTrackpadFeatureMarkerPatch,
         gboardCursorTrackpadFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
-val gboardAccessPointsMenuStylePatch = gboardPublicResourcePatch(
-    featureId = "access_points_menu_style",
-    name = "Access Points menu style",
-    description = "切換新版或舊版 Access Points 選單樣式\n" +
-        "Switch between the new and legacy Access Points menu styles.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardAccessPointsMenuFeatureMarkerPatch,
-        gboardAccessPointsMenuFlagValuePatch,
     )
 }
 
@@ -585,23 +563,6 @@ val gboardCustomThemePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
-val gboardQuickInsertPatch = gboardPublicResourcePatch(
-    featureId = "quick_insert",
-    name = "Quick Insert",
-    description = "啟用快速插入面板與工具列入口\n" +
-        "Enable the Quick Insert panel and toolbar access point.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-
-    dependsOn(
-        gboardPatchesSettingsPatch,
-        gboardQuickInsertFeatureMarkerPatch,
-        gboardQuickInsertFlagValuePatch,
-    )
-}
-
-@Suppress("unused")
 val gboardZhuyinQuickTraditionalSimplifiedTogglePatch = gboardPublicResourcePatch(
     featureId = "zhuyin_quick_traditional_simplified_toggle",
     name = "Zhuyin Quick Traditional/Simplified Toggle",
@@ -644,7 +605,7 @@ val gboardCustomTopRowSwipePatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardTopRowSwipeFeatureMarkerPatch,
         gboardTopRowPanelLifecyclePatch,
-        gboardAccessPointContributions1803Patch,
+        gboardAccessPointContributionsPatch,
     )
 }
 
@@ -662,7 +623,7 @@ val gboardSecondToolbarRowPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardSecondToolbarFeatureMarkerPatch,
         gboardSecondToolbarLifecyclePatch,
-        gboardAccessPointContributions1803Patch,
+        gboardAccessPointContributionsPatch,
     )
 }
 
@@ -1038,9 +999,7 @@ object GboardPublishedPatchCatalog {
         gboardVietnameseToneStylePatch,
         gboardAdvancedVoiceTypingPatch,
         gboardBluetoothMicrophonePatch,
-        gboardEmojiSizePatch,
         gboardCursorTrackpadPatch,
-        gboardAccessPointsMenuStylePatch,
         gboardSplitKeyboardPatch,
         gboardAccessibilityLayoutPatch,
         gboardRoundedKeyboardPanelPatch,
@@ -1048,7 +1007,6 @@ object GboardPublishedPatchCatalog {
         gboardAccessPointCountPatch,
         gboardCloseProactiveSuggestionsPatch,
         gboardCustomThemePatch,
-        gboardQuickInsertPatch,
         gboardZhuyinQuickTraditionalSimplifiedTogglePatch,
         gboardCustomSymbolsPatch,
         gboardCustomTopRowSwipePatch,
@@ -1065,6 +1023,7 @@ object GboardPublishedPatchCatalog {
         gboardGrammarCheckerFlagPatch,
         gboardInlineSuggestionsFlagPatch,
         gboardKeyShapeSelectionFlagPatch,
+        gboardEmojiKitchenBrowsePatch,
         gboardAiWritingToolsPatch,
         gboardLanguageModelVersionsPatch,
         gboardKeypressHapticsPatch,

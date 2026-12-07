@@ -216,8 +216,9 @@ class HideCommerceFixtureTest {
             })
             val declared = hosts.flatMap { it.methods.toList() }.filter { it.origDefiningClass == CONTROLLER }.map { it.origName }.toSet()
             for (gate in listOf("premiumFeaturesBlocked", "premiumPurchaseBlocked", "starsPurchaseAvailable")) {
-                // 13.2's R8 inlined premiumPurchaseBlocked() into its callers as a premiumLocked read.
-                if (gate == "premiumPurchaseBlocked" && gate !in declared) continue
+                // 13.2's R8 inlined premiumPurchaseBlocked() into its callers as a premiumLocked read, and
+                // 13.4's name tables no longer know a starsPurchaseAvailable() of its own.
+                if (gate != "premiumFeaturesBlocked" && gate !in declared) continue
                 assertTrue("${build.name}: includes stock $gate", untouched.any { it.origDefiningClass == CONTROLLER && it.origName == gate })
             }
             assertTrue("${build.name}: includes stock Premium entitlement", untouched.any {
@@ -836,8 +837,8 @@ class HideCommerceFixtureTest {
             val refs = method.instructions().mapNotNull { it.reference() }.toSet()
             refs.contains(WALLET_LABEL) || refs.contains(SEND_GRAM) || refs.contains(PROFILE_GIFTS) || (refs.contains(GIFT_BUTTON) &&
                 method.parameterTypes.map { it.toString() } == listOf("I", "Z", "Z")) ||
-                (refs.containsAll(SETTINGS_SALES) && AccessFlags.STATIC.isSet(method.accessFlags) &&
-                    method.parameterTypes.map { it.toString() } == listOf(method.definingClass, "Ljava/util/ArrayList;")) ||
+                (refs.containsAll(SETTINGS_SALES) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.parameterTypes.map { it.toString() } == listOf("Ljava/util/ArrayList;")) ||
                 (refs.contains(JOIN) && refs.contains(UNMUTE)) ||
                 refs.contains(STICKER_TOOLTIP) || (refs.contains(PREMIUM_BLOCKED) && refs.contains(PREMIUM_DOCUMENT)) ||
                 (refs.contains(PREMIUM_EMOJI_PACK) && refs.contains(FREE_EMOJI)) || refs.contains(STATUSES_EQUAL)
@@ -853,16 +854,25 @@ class HideCommerceFixtureTest {
         val kept = FixtureDex.classes(build, setOf(TABS, CONTROLLER, USER_CONFIG, EMOJI_USERS, EMOJI_DIALOGS, MESSAGE_OBJECT,
             "Lorg/telegram/messenger/LocaleController;", STATUS_IMAGE_RECEIVER) + flags).values
         val motion = FixtureDex.classesWhere(build, { true }) { it.isStatusLadder() }
-        return (icons + anchors + title + kept + motion).distinctBy { it.type }
+        // 13.4 types the ladder's parameter as the drawable's own ImageReceiver subclass, which the patch reads.
+        val receivers = FixtureDex.classes(build, motion.flatMap { it.methods }.filter { it.isStatusLadder() }
+            .map { it.parameterTypes.single().toString() }.toSet()).values
+        return (icons + anchors + title + kept + motion + receivers).distinctBy { it.type }
     }
 
     /** AnimatedEmojiDrawable's one method that sets an image's play count by the drawable's cache type. */
     private fun statusLadder(hosts: List<ClassDef>) = hosts.flatMap { it.methods.toList() }.single { it.isStatusLadder() }
 
-    /** Takes an ImageReceiver, reads an int first and weighs it against a status's cache types, 7 and 9. */
+    /**
+     * Takes one parameter, an ImageReceiver it sets a count on, reads an int first and weighs it
+     * against a status's cache types, 7 and 9.
+     */
     private fun Method.isStatusLadder(): Boolean {
         val body = instructions()
-        return returnType == "V" && parameterTypes.map { it.toString() } == listOf(STATUS_IMAGE_RECEIVER) &&
+        val parameter = (implementation?.registerCount ?: 0) - 1
+        return returnType == "V" && parameterTypes.size == 1 && parameterTypes.single().toString().startsWith("L") &&
+            body.any { it.opcode == Opcode.INVOKE_VIRTUAL && it.reference()?.startsWith("$STATUS_IMAGE_RECEIVER->") == true &&
+                it.namedRegisters().firstOrNull() == parameter } &&
             body.firstOrNull()?.opcode == Opcode.IGET && listOf(7, 9).all { type ->
                 body.any { it.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && (it as NarrowLiteralInstruction).narrowLiteral == type }
             }
@@ -943,17 +953,14 @@ class HideCommerceFixtureTest {
 
     /**
      * [gate] decides on a walletAvailable read alone: three instructions back through
-     * ConfigBoolean.get() and its result, or four where 13.2 inlines get() as the flag's handler,
-     * its cast and its value, or five where Plus loads a number for its next entry before the branch.
+     * ConfigBoolean.get() and its result, four where 13.2 inlines get() as the flag's handler,
+     * its cast and its value, two where 13.4 reads the value off the flag itself, and one more
+     * where Plus loads a number for its next entry before the branch.
      */
     private fun assertWalletGate(where: String, body: List<Instruction>, gate: Int) {
-        val read = gate - when {
-            body[gate - 1].opcode == Opcode.IGET_BOOLEAN -> 4
-            body[gate - 2].opcode == Opcode.IGET_BOOLEAN -> 5
-            else -> 3
-        }
-        assertTrue("$where gate reads walletAvailable", body[read].readsWalletAvailable())
-        assertEquals("$where gate decides on that read alone", gate, walletGate(body, read))
+        val read = (gate - 1 downTo maxOf(0, gate - 5)).firstOrNull { body[it].readsWalletAvailable() }
+        assertTrue("$where gate reads walletAvailable", read != null)
+        assertEquals("$where gate decides on that read alone", gate, walletGate(body, read!!))
     }
     private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
     private fun Method.sameSignature(other: Method) = name == other.name && returnType == other.returnType &&

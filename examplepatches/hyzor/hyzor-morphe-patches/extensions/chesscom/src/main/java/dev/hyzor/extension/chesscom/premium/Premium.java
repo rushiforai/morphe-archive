@@ -23,28 +23,31 @@ public final class Premium {
         return Features.hidePremiumPatched() && Features.isEnabled(Features.HIDE_PREMIUM);
     }
 
-    /** The fixed "Try Premium" banner: draw it only while premium content is shown. */
-    public static boolean hideBanner() {
-        return enabled();
-    }
-
     /** Home card and More banner: the offer a Premium member gets, which is none. */
     public static Object offer(Object offer) {
         return enabled() ? null : offer;
     }
 
-    /** The redesigned Home's toolbar: no diamond. */
+    /** The redesigned Home's toolbar: no diamond (the paywall icon since 4.10.33). */
     public static boolean showDiamond(boolean show) {
         return show && !enabled();
     }
 
-    /** The More tab's rows without Membership. */
+    /**
+     * The More tab's rows without Membership and without its banner. 4.10.33 stopped drawing the
+     * banner from a composable of its own and made it a list item, so it is filtered here with
+     * the rows: "TryPremium" is the fixed banner, the other two are its sale variants.
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static List moreItems(List items) {
         if (items == null || !enabled()) return items;
         List kept = new ArrayList(items.size());
         for (Object item : items) {
-            if (!String.valueOf(item).startsWith("MoreMenuItemUiModel(key=MEMBERSHIP,")) kept.add(item);
+            String description = String.valueOf(item);
+            if (description.startsWith("MoreMenuItemUiModel(key=MEMBERSHIP,")) continue;
+            if (description.startsWith("TryPremium") || description.startsWith("Sale(offer=")
+                || description.startsWith("WinbackSpringSale")) continue;
+            kept.add(item);
         }
         return kept.size() == items.size() ? items : kept;
     }

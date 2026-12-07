@@ -28,6 +28,7 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
 import app.morphe.util.one
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -77,6 +78,12 @@ private const val STRING = "Ljava/lang/String;"
 /** An account search answer's lists, in the order the runtime's foundLists stub hands them over. */
 internal val FOUND_LISTS = listOf("my_results", "results", "users", "chats")
 private val CONSTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
+/**
+ * A tab item's type field by its type, with the read Telegram's titles make of it and the one the stubs
+ * write. Up to 13.3 it's an int; 13.4's R8 narrows it to a byte.
+ */
+private val TYPE_READS = mapOf("I" to (Opcode.IGET to "iget"), "B" to (Opcode.IGET_BYTE to "iget-byte"),
+    "S" to (Opcode.IGET_SHORT to "iget-short"), "C" to (Opcode.IGET_CHAR to "iget-char"))
 /** Every way out of a method. dexlib2's `Opcode.name` is the smali mnemonic, so these are listed rather than matched by name. */
 private val EXITS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
 
@@ -99,7 +106,8 @@ internal enum class SearchTab(val title: String, val publicTab: Boolean) {
 /**
  * Search's tab row. [update] clears [list] and fills it again, one [item] per tab, ending at [end];
  * an item's [type] field holds the number [types] gives its tab. The [pager] holds the row's adapter
- * in [adapter], and says whether the public posts tab is open in [expanded].
+ * in [adapter], and says whether the public posts tab is open in [expanded]. [held] is the register
+ * that still holds the list at [end] when the update writes over its adapter (13.4), else null.
  */
 internal class TabRow(
     val update: MutableMethod,
@@ -111,6 +119,7 @@ internal class TabRow(
     val pager: String,
     val adapter: FieldReference,
     val expanded: FieldReference,
+    val held: Int?,
 )
 
 /** The Downloads shortcut: [call] in [method] opens [pager]'s tab number [position], counted on Telegram's own row. */
@@ -149,12 +158,17 @@ internal class MyChatsSearchSites(
         chat.apply(into)
 
         val update = into(tabs.update)
-        val list = tabs.update.freeLocalsAt(PATCH, tabs.end, 1, highest = 15).single()
-        update.addInstructionsAtControlFlowLabel(tabs.end, listOfNotNull(
-            "iget-object v$list, v${tabs.update.localRegisterCount()}, ${tabs.list}",
-            "check-cast v$list, $ARRAY_LIST".takeIf { tabs.list.type != ARRAY_LIST },
-            "invoke-static {v$list}, $DROP_PUBLIC_TABS",
-        ).joinToString("\n"))
+        val held = tabs.held
+        if (held != null) {
+            update.addInstructionsAtControlFlowLabel(tabs.end, "invoke-static {v$held}, $DROP_PUBLIC_TABS")
+        } else {
+            val list = tabs.update.freeLocalsAt(PATCH, tabs.end, 1, highest = 15).single()
+            update.addInstructionsAtControlFlowLabel(tabs.end, listOfNotNull(
+                "iget-object v$list, v${tabs.update.localRegisterCount()}, ${tabs.list}",
+                "check-cast v$list, $ARRAY_LIST".takeIf { tabs.list.type != ARRAY_LIST },
+                "invoke-static {v$list}, $DROP_PUBLIC_TABS",
+            ).joinToString("\n"))
+        }
 
         into(downloads.method).addInstructionsAtControlFlowLabel(downloads.call, """
             invoke-static {v${downloads.pager}, v${downloads.position}}, $DOWNLOADS_AT
@@ -196,7 +210,7 @@ internal fun BytecodePatchContext.writeMyChatsSearchStubs(sites: MyChatsSearchSi
         "instance-of v0, p0, ${tabs.item}",
         "if-eqz v0, :hush_no",
         "check-cast p0, ${tabs.item}",
-        "iget v0, p0, ${tabs.type}",
+        "${TYPE_READS.getValue(tabs.type.type).second} v0, p0, ${tabs.type}",
     ) + kinds.flatMap { listOf("const v1, ${tabs.types.getValue(it)}", "if-eq v0, v1, :hush_yes") } + listOf(
         ":hush_no",
         "const/4 v0, 0x0",
@@ -367,10 +381,10 @@ private fun BytecodePatchContext.resolveTabRow(): TabRow {
     val found = sites.mapValues { (tab, checks) -> checks.filter { it.first == item }.one("${tab.title} tab's type check", ::refuse) }
     val type = found.values.map { it.second }.distinct().one("tab type field", ::refuse)
     val types = found.mapValues { it.value.third }
-    shape(type.origDefiningClass == item && type.origType == "I" && types.values.toSet().size == types.size,
+    shape(type.origDefiningClass == item && type.origType in TYPE_READS && types.values.toSet().size == types.size,
         "the tabs no longer each have a type of their own")
     val itemClass = tgClassDefByOrNull(item)
-    shape(itemClass != null && itemClass.isPublic() && itemClass.fields.any { it.origName == type.origName && it.origType == "I" &&
+    shape(itemClass != null && itemClass.isPublic() && itemClass.fields.any { it.origName == type.origName && it.origType == type.origType &&
         AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags) },
         "a tab's type can't be read from outside its class")
 
@@ -399,11 +413,16 @@ private fun BytecodePatchContext.resolveTabRow(): TabRow {
     shape(returns.size == 1 && code[returns.single()].opcode == Opcode.RETURN_VOID, "the tab row update no longer ends in one place")
     val end = returns.single()
     shape(at.values.all { it < end }, "a tab is added after the tab row update ends")
-    shape(update.localRegisterCount() <= 15, "the tab row update keeps its adapter where the hook can't read it")
-    try {
-        update.requireThisIntact("the tab row update", listOf(end))
-    } catch (changed: PatchException) {
-        refuse(changed.message.orEmpty())
+    // 13.4 writes over the adapter's register once the list is read, so there the hook hands over
+    // the register the list was read into, which every way to the end still holds.
+    val held = update.heldList(end, list)
+    if (held == null) {
+        shape(update.localRegisterCount() <= 15, "the tab row update keeps its adapter where the hook can't read it")
+        try {
+            update.requireThisIntact("the tab row update", listOf(end))
+        } catch (changed: PatchException) {
+            refuse(changed.message.orEmpty())
+        }
     }
 
     // The public posts tab is added only while it's open, behind the pager's own flag: the branch
@@ -424,7 +443,24 @@ private fun BytecodePatchContext.resolveTabRow(): TabRow {
         .one("pager's tab adapter", ::refuse)
     shape(pagerClass!!.isPublic() && AccessFlags.PUBLIC.isSet(holder.accessFlags) &&
         pagerClass.fields.any { it.origName == expanded.origName && it.origType == "Z" }, "the pager's tab adapter can't be read from outside it")
-    return TabRow(update, end, list, item, type, types, pager, ImmutableFieldReference(pager, holder.name, holder.type), expanded)
+    return TabRow(update, end, list, item, type, types, pager, ImmutableFieldReference(pager, holder.name, holder.type), expanded, held)
+}
+
+/**
+ * The register below v16 that holds the row's [list] at [end] on every way in: read from `this`
+ * before anything wrote over it, and cast to a list when the field is an Object. Null when none does.
+ */
+private fun Method.heldList(end: Int, list: FieldReference): Int? {
+    val code = instructions()
+    val flow = ControlFlow.of(this)
+    val self = localRegisterCount()
+    return (0..minOf(15, self)).firstOrNull { register ->
+        val write = flow.writesReaching(end, register).singleOrNull()?.takeIf { it >= 0 } ?: return@firstOrNull false
+        val cast = code[write].opcode == Opcode.CHECK_CAST && code[write].typeRef() == ARRAY_LIST
+        val read = if (cast) flow.writesReaching(write, register).singleOrNull() else write
+        read != null && read >= 0 && (cast || list.type == ARRAY_LIST) && code[read].opcode == Opcode.IGET_OBJECT &&
+            code[read].field() == list && code[read].namedRegisters()[1] == self && flow.writesReaching(read, self) == setOf(-1)
+    }
 }
 
 /**
@@ -685,7 +721,7 @@ private fun List<Instruction>.typeCheck(flow: ControlFlow, branch: Int, title: S
         ?.let { flow.reachingWrite(branch + 1, it) }?.let { this[it].readsTitle(title) } == true
     if (!titled) return null
     val writes = this[branch].namedRegisters().map { flow.reachingWrite(branch, it) ?: return null }
-    val read = writes.singleOrNull { this[it].opcode == Opcode.IGET } ?: return null
+    val read = writes.singleOrNull { at -> this[at].field()?.let { TYPE_READS[it.type]?.first } == this[at].opcode } ?: return null
     val number = writes.singleOrNull { this[it].opcode in CONSTS && this[it] is NarrowLiteralInstruction } ?: return null
     val cast = flow.reachingWrite(read, this[read].namedRegisters()[1]) ?: return null
     if (this[cast].opcode != Opcode.CHECK_CAST || read == number) return null

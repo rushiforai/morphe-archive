@@ -2,7 +2,7 @@
  * Copyright 2026 PrathxmOp
  * https://github.com/PrathxmOp/Prathxm-Patches
  *
- * Ported into Noam's chess.com patches (GPL-3.0).
+ * Ported into hyzor's chess.com patches (GPL-3.0).
  */
 
 package dev.hyzor.extension.chesscom.gamereview;
@@ -56,7 +56,7 @@ final class LocalAnalysisFlow {
                             // collect(collector, continuation) is a suspend function: run the
                             // review on a worker thread, suspend the caller and resume it when
                             // the review has finished (see FlowBridge).
-                            return FlowBridge.collect(types, args[0], args[1], "noam-stockfish-review",
+                            return FlowBridge.collect(types, args[0], args[1], "hyzor-stockfish-review",
                                 emitter -> runCollect(types, pgn, emitter));
                         }
                         if (method.getName().equals("toString")) {
@@ -106,7 +106,7 @@ final class LocalAnalysisFlow {
 
         if (Utils.context() == null) return;
 
-        // How hard to look: the depth picked on the welcome screens or in Noam's Patches.
+        // How hard to look: the depth picked on the welcome screens or in hyzor's Patches.
         String depth = GameReview.reviewDepth();
         long searchNodes = nodesFor(depth);
         GameReview.Mode reviewer = GameReview.mode();
@@ -431,7 +431,12 @@ final class LocalAnalysisFlow {
                 if (candidateTypes.length < 11) continue;
                 boolean allInts = true;
                 for (Class<?> type : candidateTypes) if (type != int.class) { allInts = false; break; }
-                if (allInts) { mtConstructor = candidate; break; }
+                if (!allInts) continue;
+                // An all-int synthetic default-arguments copy exists beside the real one; the
+                // real constructor is the shortest match.
+                if (mtConstructor == null || candidateTypes.length < mtConstructor.getParameterTypes().length) {
+                    mtConstructor = candidate;
+                }
             }
             if (mtConstructor == null) throw new IllegalStateException("The review tally constructor was not found");
             int tallyWidth = mtConstructor.getParameterCount();
@@ -461,15 +466,33 @@ final class LocalAnalysisFlow {
             Class<?> glyphsClass = types.agd("$ReportCard$Report$Glyphs");
 
             Constructor<?> rcConstructor = rcClass.getConstructor(repClass, repClass, String.class);
-            Constructor<?> repConstructor = repClass.getConstructor(Integer.class, glyphsClass, List.class);
             Constructor<?> glyphsConstructor = glyphsClass.getConstructor(String.class, String.class, String.class);
 
-            Object whiteReport = repConstructor.newInstance(0, glyphsConstructor.newInstance(
-                phaseGlyph(data.whitePhases[0]), phaseGlyph(data.whitePhases[1]), phaseGlyph(data.whitePhases[2])),
-                new ArrayList<>());
-            Object blackReport = repConstructor.newInstance(0, glyphsConstructor.newInstance(
-                phaseGlyph(data.blackPhases[0]), phaseGlyph(data.blackPhases[1]), phaseGlyph(data.blackPhases[2])),
-                new ArrayList<>());
+            // Report is (Integer effectiveElo, Integer gameRatingV2, Glyphs, List categories) in
+            // 4.10.33: the build added gameRatingV2 between the rating and the glyphs, so match
+            // the (Glyphs, List) tail and fill whatever rating Integers come before it.
+            Constructor<?> repConstructor = null;
+            for (Constructor<?> candidate : repClass.getConstructors()) {
+                Class<?>[] candidateTypes = candidate.getParameterTypes();
+                if (candidateTypes.length < 3
+                    || candidateTypes[candidateTypes.length - 2] != glyphsClass
+                    || candidateTypes[candidateTypes.length - 1] != List.class) continue;
+                boolean ratingsOnly = true;
+                for (int k = 0; k < candidateTypes.length - 2; k++) {
+                    if (candidateTypes[k] != Integer.class) { ratingsOnly = false; break; }
+                }
+                if (!ratingsOnly) continue;
+                if (repConstructor == null
+                    || candidateTypes.length < repConstructor.getParameterTypes().length) {
+                    repConstructor = candidate;
+                }
+            }
+            if (repConstructor == null) throw new IllegalStateException("The review report constructor was not found");
+
+            Object whiteReport = reportEntry(repConstructor, glyphsClass, glyphsConstructor,
+                data.whitePhases[0], data.whitePhases[1], data.whitePhases[2]);
+            Object blackReport = reportEntry(repConstructor, glyphsClass, glyphsConstructor,
+                data.blackPhases[0], data.blackPhases[1], data.blackPhases[2]);
 
             String summary = LichessMath.summary(opening != null ? opening.name : null,
                 data.whiteAccuracy, data.whiteAcpl, data.whiteMarks[0], data.whiteMarks[1], data.whiteMarks[2],
@@ -553,14 +576,9 @@ final class LocalAnalysisFlow {
             }
             Object gameData = agdConstructor.newInstance(agdArgs);
 
-            // Permissions: construct directly with all-true to avoid obfuscated companion field
-            // names (the permissions object itself still comes from the real class).
-            Class<?> permissionsClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
-            Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
-            Constructor<?> permConstructor = permissionsClass.getConstructor(
-                boolean.class, boolean.class, boolean.class, boolean.class, quotaTypeClass
-            );
-            Object fullPermissions = permConstructor.newInstance(true, true, true, true, null);
+            // Permissions: every flag on, no quota. 4.10.33 added two flags to the class, so the
+            // constructor is resolved by shape (GameReviewExtension.fullPermissions).
+            Object fullPermissions = GameReviewExtension.fullPermissions();
 
             // Emit RemoteAnalysisCompleted to trigger the review UI.
             Constructor<?> compConstructor = types.completedCtor;
@@ -577,6 +595,27 @@ final class LocalAnalysisFlow {
             // Report through the app's own Failure state so the screen shows its error UI.
             emitter.emit(types.failureCtor.newInstance(cause));
         }
+    }
+
+    /**
+     * One side's report-card entry: the phase glyphs, no categories, and no rating estimate. A
+     * 0 effectiveElo makes chess.com hide its Game Rating row, and gameRatingV2 (the rating
+     * estimate 4.10.33 added) stays null, the app's own default for a review without a rating.
+     */
+    private static Object reportEntry(Constructor<?> constructor, Class<?> glyphsClass,
+                                      Constructor<?> glyphsConstructor, float opening, float middlegame,
+                                      float endgame) throws Throwable {
+        Object glyphs = glyphsConstructor.newInstance(
+            phaseGlyph(opening), phaseGlyph(middlegame), phaseGlyph(endgame));
+        Class<?>[] types = constructor.getParameterTypes();
+        Object[] arguments = new Object[types.length];
+        for (int k = 0; k < types.length; k++) {
+            if (types[k] == glyphsClass) arguments[k] = glyphs;
+            else if (types[k] == List.class) arguments[k] = new ArrayList<>();
+            else if (types[k] == Integer.class) arguments[k] = k == 0 ? Integer.valueOf(0) : null;
+            else arguments[k] = null;
+        }
+        return constructor.newInstance(arguments);
     }
 
     /**

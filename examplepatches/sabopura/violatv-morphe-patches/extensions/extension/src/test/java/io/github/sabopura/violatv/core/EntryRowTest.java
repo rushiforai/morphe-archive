@@ -62,6 +62,25 @@ public class EntryRowTest {
     }
 
     @Test
+    public void aChangeOfLanguageWhileTheAppRunsIsFollowed() {
+        // The title once stayed in the language of the first read, so the row went after a change (QA 1.1.0, R3-60).
+        java.util.Locale before = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.JAPAN);
+            SettingsRow.row("お好み設定", "ダークモード", null, MOON, null, null, 0, 0);
+            SettingsRow.row("お好み設定", "ダークモード", null, MOON, null, null, 0, 0);
+            verify(resources, times(1)).getString(88);
+            java.util.Locale.setDefault(java.util.Locale.US);
+            when(resources.getString(88)).thenReturn("Preferences");
+            SettingsRow.row("Preferences", "Dark mode", null, MOON, null, null, 0, 0);
+            verify(resources, times(2)).getString(88);
+            assertFalse(Guard.failed(Features.CORE_SETTINGS_ROW));
+        } finally {
+            java.util.Locale.setDefault(before);
+        }
+    }
+
+    @Test
     public void withoutTwitchsIconViolaTVsRowIsNotDrawn() {
         when(resources.getIdentifier("extensions", "drawable", "tv.twitch.android.app")).thenReturn(0);
         SettingsRow.row("お好み設定", "ダークモード", null, MOON, null, null, 0, 0);

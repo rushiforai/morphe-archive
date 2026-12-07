@@ -45,12 +45,13 @@ public final class GboardRamblerBanglaITN {
     private static final Map<String, Integer> FUSED_HUNDREDS = buildFusedHundreds();
     private static final Map<String, Integer> SPOKEN_DIGITS = buildSpokenDigits();
     private static final Set<String> SCALE_WORDS = buildScaleWords();
+    private static final Set<String> BARE_CLOCK_FOLLOWERS = buildBareClockFollowers();
 
     private static final Pattern FRACTIONAL_CLOCK_PATTERN = Pattern.compile(
             "(?<![\\u0980-\\u09FF])(সাড়ে|সোয়া|পৌনে)\\s+([^\\s,।.?!;:]+?)\\s?(টা(?:য়|র|ও|ই|কে|তে)?)(?![\\u0980-\\u09FF])");
 
     private static final Pattern DER_ARAI_CLOCK_PATTERN = Pattern.compile(
-            "(?<![\\u0980-\\u09FF])(দেড়|আড়াই)(টা(?:য়|র))(?![\\u0980-\\u09FF])");
+            "(?<![\\u0980-\\u09FF])(দেড়|আড়াই)(টা(?:য়|র)?)(?![\\u0980-\\u09FF])");
 
     private static final Pattern TAKA_WORD_PATTERN = Pattern.compile(
             "(?<![\\u0980-\\u09FF])টাকা(?:র|ও|ই)?(?![\\u0980-\\u09FF])");
@@ -138,6 +139,10 @@ public final class GboardRamblerBanglaITN {
             while (m.find()) {
                 String frac = m.group(1);
                 String suffix = m.group(2);
+                if ("টা".equals(suffix)
+                        && !BARE_CLOCK_FOLLOWERS.contains(extractNextBengaliWord(out, m.end()))) {
+                    continue;
+                }
                 int h = "দেড়".equals(frac) ? 1 : 2;
                 if (sb == null) {
                     sb = new StringBuilder(out.length());
@@ -324,10 +329,14 @@ public final class GboardRamblerBanglaITN {
         }
         // "দুই এক হাজার টাকা", "এক দুই হাজার টাকা", "চার পাঁচ হাজার টাকা", "দশ বারো হাজার টাকা",
         // "চার পাঁচশো টাকা", "দুই তিনশো টাকা", "এক দেড় হাজার টাকা", "দুই আড়াই হাজার টাকা",
-        // "দেড় দুই হাজার টাকা", "দু তিনশো টাকা"
+        // "দেড় দুই হাজার টাকা", "দু তিনশো টাকা", "পাঁচশো ছয়শো টাকা", "আড়াই তিন হাজার টাকা",
+        // "এক হাজার দুই হাজার টাকা", "দুই লাখ তিন লাখ টাকা"
         boolean prevApprox = SMALL_NUMS.containsKey(prevWord)
+                || FUSED_HUNDREDS.containsKey(prevWord)
+                || SCALE_WORDS.contains(prevWord)
                 || "দু".equals(prevWord)
-                || "দেড়".equals(prevWord);
+                || "দেড়".equals(prevWord)
+                || "আড়াই".equals(prevWord);
         if (!prevApprox) {
             return false;
         }
@@ -608,6 +617,19 @@ public final class GboardRamblerBanglaITN {
         return end > j + 1 ? text.substring(j + 1, end) : "";
     }
 
+    private static String extractNextBengaliWord(String text, int pos) {
+        int n = text.length();
+        int j = pos;
+        while (j < n && (text.charAt(j) == ' ' || text.charAt(j) == '\t')) {
+            j++;
+        }
+        int start = j;
+        while (j < n && isBengaliLetterChar(text.charAt(j))) {
+            j++;
+        }
+        return j > start ? text.substring(start, j) : "";
+    }
+
     private static boolean isOnlyHorizontalSpace(String s, int from, int to) {
         if (to <= from) {
             return false;
@@ -746,6 +768,15 @@ public final class GboardRamblerBanglaITN {
     private static Set<String> buildScaleWords() {
         HashSet<String> s = new HashSet<>(16);
         Collections.addAll(s, "শো", "শত", "শ", "হাজার", "লাখ", "লক্ষ", "কোটি");
+        return Collections.unmodifiableSet(s);
+    }
+
+    private static Set<String> buildBareClockFollowers() {
+        HashSet<String> s = new HashSet<>(24);
+        Collections.addAll(s,
+                "বাজে", "বাজবে", "বাজছে", "বেজেছে",
+                "নাগাদ", "থেকে", "পর্যন্ত", "অবধি",
+                "পিএম", "এএম", "রাত", "দুপুর");
         return Collections.unmodifiableSet(s);
     }
 

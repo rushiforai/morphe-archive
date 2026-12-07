@@ -14,7 +14,7 @@ import java.util.concurrent.*;
 /** Native search form. Reads only the already-public log; never expires its records. */
 final class ReporterSearchUi {
     static final String ENABLED = "reporterSearchEnabled";
-    static final String ACTION = "記者ID・スレ名で過去スレ検索";
+    static final String ACTION = "エッヂ:記者ID/スレ名から過去スレを検索";
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     static boolean enabled() { return FeatureSwitches.enabled(ENABLED, true); }
 
@@ -66,6 +66,7 @@ final class ReporterSearchUi {
         start.setOnClickListener(v->pickDate(activity,start,"開始日",startDay,dateFormat));
         end.setOnClickListener(v->pickDate(activity,end,"終了日",endDay,dateFormat));
         Button search = new Button(activity); search.setText("検索"); content.addView(search);
+        EddiArchiveSearchUi.bindSearchEnter(query, search);
         TextView status = new TextView(activity); content.addView(status);
         LinearLayout results = new LinearLayout(activity); results.setOrientation(LinearLayout.VERTICAL); content.addView(results);
         ScrollView scroll = new ScrollView(activity); scroll.addView(content);

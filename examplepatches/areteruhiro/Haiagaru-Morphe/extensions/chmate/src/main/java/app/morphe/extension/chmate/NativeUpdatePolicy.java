@@ -124,7 +124,7 @@ public final class NativeUpdatePolicy {
     }
 
     public static long timeoutNanos(String method, String url) {
-        if ("GET".equals(method) && SiteBoardGateway.isBakusaiReadingRoute(url))
+        if ("GET".equals(method) && SiteBoardGateway.usesExtendedBakusaiTimeout(url))
             return TimeUnit.MILLISECONDS.toNanos(SiteBoardGateway.BAKUSAI_READ_TIMEOUT_MS);
         int seconds = Haiagaru.update191TimeoutSeconds();
         if (seconds == 0 || !isThreadResource(method, url)) return 0;

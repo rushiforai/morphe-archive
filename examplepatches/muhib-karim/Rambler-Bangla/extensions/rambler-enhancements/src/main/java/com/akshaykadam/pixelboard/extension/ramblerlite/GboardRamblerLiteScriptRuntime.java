@@ -55,19 +55,21 @@ public final class GboardRamblerLiteScriptRuntime {
 
     private static final String ALL_BANGLA_SCRIPT_RULE_BASE =
         "3. Native Bengali Script Policy: The user's active keyboard is native"
-        + " Bengali (বাংলা). Write ALL spoken content — including Bengali speech"
-        + " and English loanwords spoken inside Bengali — in standard, natural"
-        + " modern Bangla Academy Bengali Unicode script with accurate spelling"
+        + " Bengali (বাংলা). Write ALL spoken Bengali words and clauses in standard,"
+        + " natural modern Bangla Academy Bengali Unicode script with accurate spelling"
         + " (e.g., আল্লাহ, আল্লাহর নামে, সব, সবই, সবকিছুই, লেখা, লেখাটা, পারে, লোকজন, জন্য, লিখছিলাম,"
-        + " বুঝে, ভালো, সুন্দরভাবে, দেওয়া, ইংলিশ, আন্ডারস্ট্যান্ড, ক্লিয়ারলি, হোয়াটেভার, ফোনেটিকস, নট, হান্ড্রেড,"
-        + " অ্যাকিউরেট, অ্যাকিউরেটলি, ফ্লুয়েন্সি, নাম্বারস, টাইপড, আউটপুট, কম্পিউটার, অফিস, কিবোর্ড, রাম্বলার, ক্লিন"
-        + " — never আল/আলা for আল্লাহ, সাব for সব, লেখ as a noun, লকযন, যনো, লিখচিলাম, নোট for not, or আরে for are)."
-        + " Distinguish spoken homophones by context (জোরে not জর্জ, বাড়ি not বারি, আস্তে not আসতে,"
+        + " বুঝে, ভালো, সুন্দরভাবে, দেওয়া, এটারে, কেমনে, পায় না, দেয়, ফালায়, এখন, পুরোটা"
+        + " — never আল/আলা for আল্লাহ, সাব for সব, লেখ as a noun, লকযন, যনো, লিখচিলাম)."
+        + " Distinguish spoken Bengali homophones by context (জোরে not জর্জ, বাড়ি not বারি, আস্তে not আসতে,"
         + " দিন not ডিন, অনেক not অনেকের unless possessive, করতে/বুঝতে পারে not পাড়ে, -ছি/-ছে not -সি/-সে,"
+        + " পায় না not পে না, দেয় not ডে, এখন not এখান at clause end,"
         + " attached -টা/-টাও not তা/তাও, আছে vs আসে, পরে vs পড়ে)."
         + " Follow modern Bangla Academy orthography (use -ি not archaic -ী in জরুরি, সরকারি, গাড়ি, বাড়ি, কাহিনি, শ্রেণি, স্টেশন, জিনিস, পুরস্কার;"
         + " no extra া after ্য in ব্যক্তি, ব্যবহার, ব্যবসা, ব্যবস্থা, ব্যথা). Use Bengali dari (।) to end Bengali sentences."
-        + " Restore any Romanized Bengali into natural Bengali Unicode."
+        + " Keep spoken English words, brands, and technical terms in exact standard English Latin spelling"
+        + " (e.g., pretty, accurate, improve, conversation, videos, podcast, multiple, powerful, parallel, YouTube-এর)"
+        + " — DO NOT guess phonetic Bengali spellings for English words; Rambler Bangla converts them deterministically."
+        + " Restore any Romanized Bengali (Banglish) into natural Bengali Unicode."
         + " Keep URLs, emails, #hashtags, and @handles verbatim. Never translate semantic meaning.";
 
     /** Active-keyboard rule for native Bangla layout (বাংলা): 100% Bengali Unicode + Bengali numerals (default). */
@@ -297,10 +299,12 @@ public final class GboardRamblerLiteScriptRuntime {
         return
             "   * Active-Keyboard Script Policy (ALL BANGLA, enabled: " + langs + "):"
             + " The user selected the native Bengali keyboard (বাংলা).\n"
-            + "     - Write ALL Bengali speech and English loanwords inside Bengali speech"
-            + " in standard, natural modern Bengali Unicode script (e.g., আল্লাহ, সব, লেখা, পারে, লোকজন, জন্য,"
-            + " লিখছিলাম, ইংলিশ, আন্ডারস্ট্যান্ড, ক্লিয়ারলি, নট, হান্ড্রেড, অ্যাকিউরেট, ফ্লুয়েন্সি, নাম্বারস, টাইপড,"
-            + " আউটপুটে, রাম্বলার — never আল/আলা, সাব, লেখ as noun, নোট for not, or আরে for are).\n"
+            + "     - Write ALL spoken Bengali words in standard, natural modern Bengali Unicode script"
+            + " (e.g., আল্লাহ, সব, লেখা, পারে, লোকজন, জন্য, লিখছিলাম, পায় না, দেয়, ফালায়, এখন, রাম্বলার"
+            + " — never আল/আলা, সাব, লেখ as noun, পে না for পায় না, or ডে for দেয়).\n"
+            + "     - Keep spoken English words and brands in exact standard English Latin spelling"
+            + " (e.g., pretty, accurate, improve, conversation, videos, podcast, YouTube-এর)"
+            + " so Rambler Bangla's loanword engine converts them deterministically into natural Bengali script.\n"
             + digitsLine
             + "     - If the ASR transcript Romanized Bengali into Latin letters, restore"
             + " it into natural Bengali Unicode script.\n"

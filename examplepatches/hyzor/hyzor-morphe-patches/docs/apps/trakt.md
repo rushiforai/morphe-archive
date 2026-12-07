@@ -174,6 +174,24 @@ anchors are SDK internals that R8 renames along with the app: `FirebaseAnalytics
 reads). Both have to be re-resolved on the next port, and `tools/verify_fingerprints.py` pins
 both so a rename shows up as a `MISS`.
 
+## First-run onboarding
+
+The checks continue from a signed-in state, and signing in is the longest part of a clean
+install:
+
+1. Start the app and choose sign-in (the check profile is a **free** account).
+2. Email sign-in opens `auth.trakt.tv` in a regular Chrome **Custom Tab** — that only happens
+   when the app builds the HTTPS redirect and takes the non-AuthTab branch, so the browser tab
+   itself is evidence that **Fix sign-in** is working.
+3. The callback arrives as an app link and the system shows **"Open in Trakt"**; choosing Trakt
+   returns to `MainActivity` and the token exchange completes.
+
+Accept the "Open in Trakt" prompt — declining it leaves the app waiting on a callback that never
+arrives.
+
+FILL: the intro/onboarding pages before the sign-in entry point were not recorded on 3.31.0;
+the next clean install should list them and note whether they can be skipped.
+
 ## Verification
 
 - `python3 tools/verify_fingerprints.py <apkm>` — both `User.<init>` argument lists (with the

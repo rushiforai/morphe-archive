@@ -52,13 +52,13 @@ import dev.hyzor.extension.chesscom.theme.Accent;
 import dev.hyzor.extension.chesscom.theme.Amoled;
 
 /**
- * The Noam's Patches screens, built in code in chess.com's dark settings style. Features with
+ * The hyzor's Patches screens, built in code in chess.com's dark settings style. Features with
  * options open their own page (Intent extra {@link #EXTRA_PAGE}).
  */
 public final class MorpheSettingsActivity extends Activity {
     public static final String EXTRA_PAGE = "morphe_page";
 
-    private static final String TITLE = "Noam's Patches · hyzor";
+    private static final String TITLE = "hyzor's Patches";
     private static final int TEXT = 0xFFFFFFFF;
     private static final int TEXT_SECONDARY = 0xFFB4B2B0;
     /** Features that take effect when the app starts. */
@@ -375,38 +375,19 @@ public final class MorpheSettingsActivity extends Activity {
 
     private void renderBoardColors() {
         int dark = BoardColors.dark(), light = BoardColors.light();
-        boolean appTheme = BoardColors.appTheme();
 
-        if (appTheme) {
-            list.addView(caption("Using the board from More → Theme → Board. Pick a colour below to "
-                + "use these colours instead."));
-        } else {
-            LinearLayout preview = card();
-            preview.setPadding(dp(12), dp(12), dp(12), dp(12));
-            preview.addView(boardPreview(dark, light), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(84)));
-            list.addView(preview, cardParams(16));
-        }
-
-        // The app's own Theme → Board choice, so both can be used without turning the feature off.
-        list.addView(header("chess.com theme"));
-        LinearLayout appThemeCard = card();
-        appThemeCard.addView(optionRow(
-            "Use the app's board theme",
-            "The board chosen in More → Theme → Board.",
-            appTheme, checked -> {
-                BoardColors.setAppTheme(checked);
-                render();
-            }));
-        list.addView(appThemeCard, cardParams());
+        LinearLayout preview = card();
+        preview.setPadding(dp(12), dp(12), dp(12), dp(12));
+        preview.addView(boardPreview(dark, light), new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(84)));
+        list.addView(preview, cardParams(16));
 
         list.addView(header("chess.com colors"));
         List<View> presets = new ArrayList<>();
         for (String[] preset : BoardColors.PRESETS) {
             int presetDark = Color.parseColor(preset[1]), presetLight = Color.parseColor(preset[2]);
-            boolean selected = !appTheme && presetDark == dark && presetLight == light;
+            boolean selected = presetDark == dark && presetLight == light;
             presets.add(choice(miniBoard(presetDark, presetLight, selected), 56, preset[0], selected, () -> {
-                BoardColors.setAppTheme(false);
                 BoardColors.set(presetDark, presetLight);
                 render();
             }));
@@ -416,18 +397,21 @@ public final class MorpheSettingsActivity extends Activity {
         list.addView(header("Your own"));
         LinearLayout custom = card();
         list.addView(custom, cardParams());
-        custom.addView(colorRow("Light squares", light, color -> {
-            BoardColors.setAppTheme(false);
-            BoardColors.set(BoardColors.dark(), color);
-        }));
+        custom.addView(colorRow("Light squares", light, color -> BoardColors.set(BoardColors.dark(), color)));
         custom.addView(divider(56));
-        custom.addView(colorRow("Dark squares", dark, color -> {
-            BoardColors.setAppTheme(false);
-            BoardColors.set(color, BoardColors.light());
-        }));
-        list.addView(caption("Every board uses these colours while Board colors is on, unless \"Use the "
-            + "app's board theme\" above is switched on. Boards already open change when they next "
-            + "redraw."));
+        custom.addView(colorRow("Dark squares", dark, color -> BoardColors.set(color, BoardColors.light())));
+
+        String stock = "chess.com's own boards are in More → Theme → Board, and switching Board "
+            + "colors off on the main page brings them back: while it is on it replaces every "
+            + "board of the app, the ones chosen there included. Your choice there is kept.";
+        if (BoardColors.enabled()) {
+            list.addView(caption("Every board of the app uses these colours. " + stock
+                + " Boards already open change when they next redraw."));
+        } else {
+            list.addView(caption("Board colors is switched off on the main page, so the app draws "
+                + "the board chosen in More → Theme → Board. The colours here are kept for when it "
+                + "is switched back on."));
+        }
     }
 
     private void renderArcade() {
@@ -675,7 +659,7 @@ public final class MorpheSettingsActivity extends Activity {
                 // No icon to show.
             }
             list.addView(headline("Thanks for patching!"));
-            list.addView(lead("Noam's Patches is ready. Everything it adds is in More → Noam's Patches, "
+            list.addView(lead("hyzor's Patches is ready. Everything it adds is in More → hyzor's Patches, "
                 + "where each part can be turned on or off and set up."));
             if (steps.size() > 1) list.addView(lead("First, a couple of quick choices."));
         } else if (WELCOME_REVIEWS.equals(step)) {
@@ -691,14 +675,14 @@ public final class MorpheSettingsActivity extends Activity {
                     + "reviews show in chess.com's own screen."));
             }
             lichessMethodChoice();
-            list.addView(caption("You can change these any time in More → Noam's Patches → Game Review."));
+            list.addView(caption("You can change these any time in More → hyzor's Patches → Game Review."));
         } else {
             list.addView(headline("Lichess puzzles"));
             list.addView(lead("Puzzles from Lichess are solved offline in chess.com's own puzzle screen, with "
                 + "a rating worked out on this phone. Download some now? You can also skip this."));
             list.addView(header("Offline puzzles"));
             list.addView(offlinePuzzles(), cardParams());
-            list.addView(caption("You can download more or delete them any time in More → Noam's "
+            list.addView(caption("You can download more or delete them any time in More → hyzor's "
                 + "Patches → Lichess Puzzles."));
         }
         boolean last = welcomeStep == steps.size() - 1;
@@ -1285,33 +1269,6 @@ public final class MorpheSettingsActivity extends Activity {
         } catch (Throwable ignored) {
             return null;
         }
-    }
-
-    /** A card row with a switch, for a choice that is on or off. */
-    private View optionRow(String title, String summary, boolean checked, OnChecked onChecked) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(12), dp(12), dp(12));
-        row.setMinimumHeight(dp(64));
-        row.setBackground(ripple());
-
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        texts.addView(text(title, 16, TEXT));
-        if (summary != null) {
-            TextView detail = text(summary, 13, TEXT_SECONDARY);
-            detail.setPadding(0, dp(2), 0, 0);
-            texts.addView(detail);
-        }
-        row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Switch toggle = toggle(checked, onChecked);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMarginStart(dp(12));
-        row.addView(toggle, params);
-        row.setOnClickListener(view -> toggle.toggle());
-        return row;
     }
 
     /** A card that sets a note apart from the page's plain captions. */

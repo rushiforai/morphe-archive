@@ -11,22 +11,21 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The text of a problem report the viewer sends from the settings: the versions, what was patched and what
  * Twitch's version left out, the settings changed from their defaults, what stopped in this start, and
  * ViolaTV's own log (Journal), and how long the detailed log (Trace) is, which the viewer saves as a file. It
  * holds no account, no channel, no chat and nothing typed into a list: a list shows only how many entries it has. On GitHub it opens the bug form filled in: a title that names the
- * feature that stopped and its error (so the same problem gets the same title and the triage finds it), the
- * feature, and the report, which the viewer reads before sending.
+ * feature that stopped and its error, or the one this Twitch version left out (so the same problem gets the same title
+ * and the triage finds it), the feature, and the report, which the viewer reads before sending.
  */
 public final class Report {
     static final String NEW_ISSUE = "https://github.com/sabopura/violatv-morphe-patches/issues/new?template=bug_report.yml";
     /** GitHub takes addresses up to about 8 KB; the report's oldest log lines give way first. */
     static final int MOST = 7000;
-    private static final Pattern ERROR = Pattern.compile(" failed[^:]*: ([\\w.$]+)");
+    /** The report in a bug form whose address can't hold it: the whole report is copied as the form opens. */
+    static final String TOO_LONG = "The report is too long for this form: it was copied as the form opened, paste it here.\n";
 
     private Report() {
     }
@@ -54,13 +53,37 @@ public final class Report {
 
     /** The report, [traced] the detailed log's lines. */
     private static String text(String app, String device, Patched patched, List<String> log, int traced) {
+        return text(app, device, patched, log, traced, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The report, [traced] the detailed log's lines; with [named] up to the number of features left out, they are one
+     * line without their reasons, the first [named] by name and the rest as a number.
+     */
+    private static String text(String app, String device, Patched patched, List<String> log, int traced, int named) {
         StringBuilder text = new StringBuilder("ViolaTV report\n");
-        text.append("App: ").append(app).append(", Twitch ").append(patched.twitchVersion()).append('\n');
+        text.append("App: ").append(app).append(", Twitch ").append(patched.twitchVersion()).append(", ViolaTV ").append(Features.VERSION).append('\n');
         text.append("Device: ").append(device).append('\n');
         text.append("Paused: ").append(Settings.paused() ? "yes" : "no").append('\n');
         text.append("Patched: ").append(patched.appliedCount()).append(" features\n");
+        List<String> left = new ArrayList<>();
         for (int feature = 0; feature < Features.COUNT; feature++) {
-            if (patched.skipped(feature)) text.append("Left out: ").append(Features.KEYS[feature]).append(" (").append(patched.reason(feature)).append(")\n");
+            if (patched.skipped(feature)) left.add("Left out: " + Features.KEYS[feature] + " (" + patched.reason(feature) + ")");
+            for (java.util.Map.Entry<String, String> part : patched.partsLeftOut(feature).entrySet()) {
+                left.add("Left out: " + Features.KEYS[feature] + '.' + part.getKey() + " (" + part.getValue() + ")");
+            }
+        }
+        if (named > left.size()) {
+            for (String line : left) text.append(line).append('\n');
+        } else if (!left.isEmpty()) {
+            text.append("Left out (the reasons are in a saved log):");
+            for (int feature = 0, shown = 0; feature < Features.COUNT && shown < named; feature++) {
+                if (!patched.skipped(feature)) continue;
+                text.append(' ').append(Features.KEYS[feature]);
+                shown++;
+            }
+            if (named == left.size()) text.append('\n');
+            else text.append(named == 0 ? " " : " and ").append(left.size() - named).append(named == 0 ? " features\n" : " more\n");
         }
         StringBuilder changed = new StringBuilder();
         for (int feature = 0; feature < Features.COUNT; feature++) {
@@ -93,30 +116,31 @@ public final class Report {
         return -1;
     }
 
-    /** The error that stopped [feature], as the log has it (its type's short name), or null. */
-    static String errorOf(int feature, List<String> log) {
-        String error = null;
-        for (String line : log) {
-            int at = line.indexOf(" " + Features.KEYS[feature] + " failed");
-            Matcher matcher = at < 0 ? null : ERROR.matcher(line.substring(at));
-            if (matcher != null && matcher.find()) error = matcher.group(1).substring(matcher.group(1).lastIndexOf('.') + 1);
-        }
-        return error;
-    }
-
-    /** The GitHub address of a new bug report, filled in; the log is cut from its oldest lines to fit. */
-    public static String issue(String app, String device, Patched patched, List<String> log) {
-        int stopped = stopped();
-        String error = stopped < 0 ? null : errorOf(stopped, log);
-        String title = stopped < 0 ? "[Bug] " : "[Bug] " + Features.TITLE_EN[stopped] + " stopped after an error" + (error == null ? "" : " (" + error + ")");
-        String feature = stopped < 0 ? "" : Features.TITLE_EN[stopped];
+    /**
+     * The GitHub address of a new bug report about [about] (-1 for none), filled in: its title names the feature and
+     * what went wrong as the health list tells it (Health.headline). The log is cut from its oldest lines to fit.
+     */
+    public static String issue(String app, String device, Patched patched, List<String> log, int about) {
+        String what = about < 0 ? null : Health.headline(patched, about);
+        String title = "[Bug] " + (about < 0 ? "" : Features.TITLE_EN[about] + (what == null ? "" : " " + what));
+        String feature = about < 0 ? "" : Features.TITLE_EN[about];
         List<String> kept = new ArrayList<>(log);
         int traced = Trace.lines().size();
         String address = address(title, feature, text(app, device, patched, kept, traced));
+        String cut = "";
         while (address.length() > MOST && !kept.isEmpty()) {
             kept.remove(0);
-            address = address(title, feature, text(app, device, patched, kept, traced) + "(older log lines left out)\n");
+            cut = "(older log lines left out)\n";
+            address = address(title, feature, text(app, device, patched, kept, traced) + cut);
         }
+        // Still too long without any log: an older Twitch left out many features, each with its reason (QA 1.1.0,
+        // Q6-R3-15, about 16 kB with all left out). They go on one line without their reasons, all by name first, then
+        // fewer, the rest as a number (Q13b).
+        for (int named = patched.skippedCount(); address.length() > MOST && named >= 0; named--) {
+            address = address(title, feature, text(app, device, patched, kept, traced, named) + cut);
+        }
+        // Still too long (the changed settings, a long name of the phone): the form asks for the report it copied.
+        if (address.length() > MOST) address = address(title, feature, TOO_LONG);
         return address;
     }
 

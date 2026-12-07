@@ -1,4 +1,5 @@
 import app.morphe.patcher.apk.ApkMerger;
+import kotlin.Unit;
 
 import java.io.File;
 
@@ -13,8 +14,11 @@ import java.io.File;
  * first now and hand the CLI the merged APK, which it patches as it is, so the table and manifest
  * the patched APK was rebuilt from are a file they hold.
  *
- * <p>The arguments are the CLI's own (PatchCommand, 1.17.0): {@code merge$default} with every
- * default but the last flag, which it passes as false, the same value the default gives it.
+ * <p>The arguments are the CLI's own. Since desktop 2.5.0 (patcher 2.7.0) PatchEngine merges
+ * through {@code ApkMerger.mergeBundle}, which validates the modules, keeps the bundle's own
+ * resource folder name and native library flag, skips the resource folder check and, with no
+ * device attached, keeps every split. Up to 2.3.0 it called {@code merge} with the folder check
+ * on and a last flag (cleanMetaInf) that 2.5.0 dropped for the device and a step callback.
  *
  *   java -cp &lt;cli jar&gt; MergeSplits.java &lt;bundle&gt; &lt;merged.apk&gt;
  */
@@ -30,7 +34,7 @@ public final class MergeSplits {
             System.err.println("[merge] no bundle at " + bundle.getPath());
             System.exit(2);
         }
-        new ApkMerger().merge(bundle, merged, true, null, true, null, false);
+        new ApkMerger().merge(bundle, merged, true, null, false, null, null, step -> Unit.INSTANCE);
         // The merger answers nothing, so the file is the only evidence it worked.
         if (!merged.isFile() || merged.length() == 0) {
             System.err.println("[merge] the merge of " + bundle.getName() + " wrote no APK at " + merged.getPath());

@@ -10,10 +10,11 @@ import app.morphe.patcher.patch.FormFactor
 
 object Constants {
     const val CATEGORY_SETTINGS = "Settings"
-    const val CATEGORY_GOLD_APPEARANCE = "Gold & Appearance"
+    const val CATEGORY_APPEARANCE = "Appearance"
+    const val CATEGORY_CAPTIONS = "Captions"
     const val CATEGORY_CAMERA_MEDIA = "Camera & Media"
     const val CATEGORY_FEED_PRIVACY = "Feed & Privacy"
-    const val CATEGORY_SYSTEM_TOOLS = "Widgets & Tools"
+    const val CATEGORY_WIDGETS_SYSTEM = "Widgets & System"
 
     val COMPATIBILITY_LOCKET = Compatibility(
         name = "Locket Widget",

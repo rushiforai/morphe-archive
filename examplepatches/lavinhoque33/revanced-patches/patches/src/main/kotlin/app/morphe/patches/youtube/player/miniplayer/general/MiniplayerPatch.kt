@@ -5,12 +5,15 @@
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-11-23
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.player.miniplayer.general
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.Match
+import app.morphe.patcher.checkCast
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -49,6 +52,7 @@ import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_17_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_29_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_32_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_39_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.resourceid.modernMiniPlayerClose
 import app.morphe.patches.youtube.utils.resourceid.modernMiniPlayerExpand
@@ -82,6 +86,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -91,6 +96,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.util.MethodUtil
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
@@ -101,6 +107,14 @@ private const val MINIMAL_EXTENSION_CLASS_DESCRIPTOR =
 
 private const val MINIMAL_BOUNDS_INTERFACE_DESCRIPTOR =
     $$"$$PLAYER_PATH/MinimalMiniplayerPatch$MiniplayerBoundsController;"
+
+private const val FLOATING_EXTENSION_CLASS_DESCRIPTOR =
+    "$PLAYER_PATH/FloatingMiniplayerPatch;"
+
+private const val CORNER_CONTROLLER_INTERFACE_DESCRIPTOR =
+    $$"$$PLAYER_PATH/FloatingMiniplayerPatch$MiniplayerCornerController;"
+
+private const val RECT_DESCRIPTOR = "Landroid/graphics/Rect;"
 
 private const val LEGACY_OVERLAY_BUTTON =
     "app.morphe.extension.youtube.patches.player.LegacyMiniplayerOverlayButton"
@@ -122,6 +136,39 @@ private fun ResourcePatchContext.installLegacyOverlayButtons(): Boolean {
     }
 
     return true
+}
+
+/**
+ * The index of the call that sets the visibility of the minimal miniplayer container of the watch layout,
+ * which is the static call taking the container view and whether it is shown. -1 in any other method.
+ */
+private fun Method.indexOfContainerVisibilityCall(containerField: FieldReference): Int {
+    if (returnType != "V" || parameterTypes.isNotEmpty()) return -1
+
+    val instructions = implementation?.instructions?.toList() ?: return -1
+    val viewSetter = listOf("Landroid/view/View;", "Z")
+
+    for (fieldIndex in 0 until instructions.size - 2) {
+        if (instructions[fieldIndex].opcode != Opcode.IGET_OBJECT ||
+            instructions[fieldIndex].getReference<FieldReference>() != containerField
+        ) continue
+
+        val view = instructions[fieldIndex + 1]
+        if (view.opcode != Opcode.IGET_OBJECT ||
+            view.getReference<FieldReference>()?.type != "Landroid/view/View;"
+        ) continue
+
+        val callRange = fieldIndex + 2..minOf(fieldIndex + 11, instructions.lastIndex)
+        val callIndex = callRange.firstOrNull { index ->
+            val call = instructions[index]
+            call.opcode == Opcode.INVOKE_STATIC && call.getReference<MethodReference>()?.let {
+                it.parameterTypes == viewSetter && it.returnType == "V"
+            } == true
+        }
+        if (callIndex != null) return callIndex
+    }
+
+    return -1
 }
 
 context(_: BytecodePatchContext)
@@ -164,6 +211,200 @@ private fun installDefaultMiniplayerTouchObserver(): Boolean {
     }
 
     return true
+}
+
+private fun MutableClass.addPatchMethod(
+    name: String,
+    parameters: List<String>,
+    returnType: String,
+    registerCount: Int,
+    smali: String,
+) {
+    methods.add(
+        ImmutableMethod(
+            type,
+            name,
+            parameters.map { ImmutableMethodParameter(it, null, null) },
+            returnType,
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null,
+            null,
+            MutableMethodImplementation(registerCount),
+        ).toMutable().apply {
+            addInstructions(0, smali)
+        },
+    )
+}
+
+/**
+ * Lets the extension read the rect the floating miniplayer has now and the rect of each corner, by adding
+ * the corner controller interface to the stock controller. The corner index is the ordinal of its corner enum.
+ */
+private fun Match.addCornerControllerInterface(currentRect: FieldReference) {
+    val cornerRectMethod = instructionMatches.first().methodReference
+    val cornerType = cornerRectMethod.parameterTypes.single()
+
+    classDef.apply {
+        interfaces.add(CORNER_CONTROLLER_INTERFACE_DESCRIPTOR)
+
+        addPatchMethod(
+            "patch_getMiniplayerRect",
+            emptyList(),
+            RECT_DESCRIPTOR,
+            registerCount = 2,
+            """
+                iget-object v0, p0, $currentRect
+                return-object v0
+            """
+        )
+
+        addPatchMethod(
+            "patch_getCornerRect",
+            listOf("I"),
+            RECT_DESCRIPTOR,
+            registerCount = 3,
+            """
+                invoke-static { }, $cornerType->values()[$cornerType
+                move-result-object v0
+                aget-object v0, v0, p1
+                invoke-virtual { p0, v0 }, $cornerRectMethod
+                move-result-object v0
+                return-object v0
+            """
+        )
+    }
+}
+
+/**
+ * Passes the rect a stock method of the floating miniplayer controller has just produced to the extension,
+ * which may move it, together with the controller (p0 of the stock method).
+ */
+private fun MutableMethod.hookCornerControllerRect(index: Int, extensionMethod: String) {
+    val rectRegister = getInstruction<OneRegisterInstruction>(index).registerA
+
+    addInstruction(
+        index + 1,
+        "invoke-static { p0, v$rectRegister }, $FLOATING_EXTENSION_CLASS_DESCRIPTOR->" +
+                "$extensionMethod($CORNER_CONTROLLER_INTERFACE_DESCRIPTOR$RECT_DESCRIPTOR)V"
+    )
+}
+
+private fun Instruction.isCallTo(target: Method) = getReference<MethodReference>()?.let {
+    it.definingClass == target.definingClass && MethodUtil.methodSignaturesMatch(it, target)
+} == true
+
+private fun Method.hasCallTo(target: Method) = indexOfFirstInstruction { isCallTo(target) } >= 0
+
+/**
+ * Finds where the stock controller moves the miniplayer to the corner it was dropped at.
+ *
+ * One method of the controller calls the snap method, to move to the corner chosen by the controller.
+ * The TalkBack action that names a corner also reaches it, from another class. Inside the controller
+ * only the method that runs after a drop calls it, so a call from there is a drop and not that action.
+ *
+ * @return The method that runs after a drop and the index of its call, or null if there is not exactly one.
+ */
+private fun Match.findDropMove(): Pair<MutableMethod, Int>? {
+    val moveToCorner = classDef.methods.singleOrNull { it.hasCallTo(method) } ?: return null
+    val drop = classDef.methods.singleOrNull { it.hasCallTo(moveToCorner) } ?: return null
+    val callIndex = drop.indexOfFirstInstruction { isCallTo(moveToCorner) }
+
+    return drop to callIndex
+}
+
+/**
+ * Snaps the floating miniplayer to the nearest side instead of the nearest corner, and keeps its position
+ * while the navigation bar hides or shows. Both only change the corner rect the stock controller is moving
+ * the miniplayer to, so dragging, offscreen peeking, resizing and rotation stay with the stock code.
+ * The snap applies to a drop and a fling, and not to the TalkBack action that names a corner.
+ *
+ * Every seam of a feature is found before anything is changed, so a version that lacks one keeps the stock
+ * behavior of that feature and the preference is not shown.
+ *
+ * @return The preferences of the features that were applied.
+ */
+context(_: BytecodePatchContext)
+private fun installFloatingMiniplayerMotion(): List<String> {
+    val currentRect = MiniplayerOffscreenHandlerFingerprint.matchOrNull()
+        ?.instructionMatches?.first()?.fieldReference
+    val snapToCorner = MiniplayerSnapToCornerFingerprint.matchOrNull()
+
+    if (currentRect == null || snapToCorner == null) {
+        printWarn(
+            "\"Snap to nearest side\" and \"Stop auto-move on scroll\" are unavailable: " +
+                    "the controller of the floating miniplayer was not found."
+        )
+        return emptyList()
+    }
+
+    val fling = MiniplayerFlingFingerprint.matchOrNull()
+    val dropMove = snapToCorner.findDropMove()
+    val layout = MiniplayerLayoutFingerprint.matchOrNull()
+    val bottomBar = MiniplayerBottomBarChangeFingerprint.matchOrNull()
+
+    val snapAvailable = fling != null && dropMove != null
+    val scrollAvailable = layout != null && bottomBar != null
+
+    if (!snapAvailable) {
+        printWarn("\"Snap to nearest side\" is unavailable: the drop or fling of the miniplayer was not found.")
+    }
+    if (!scrollAvailable) {
+        printWarn("\"Stop auto-move on scroll\" is unavailable: the layout of the miniplayer was not found.")
+    }
+    if (!snapAvailable && !scrollAvailable) return emptyList()
+
+    snapToCorner.addCornerControllerInterface(currentRect)
+
+    val preferences = mutableListOf<String>()
+
+    if (fling != null && dropMove != null) {
+        // The rect of the corner the miniplayer is about to move to, after a drop or a fling.
+        snapToCorner.method.hookCornerControllerRect(snapToCorner.instructionMatches[1].index, "snapToSide")
+
+        // Tells the extension the corner is being chosen by a drop, and not by an action that names the corner.
+        val (drop, moveToCornerIndex) = dropMove
+        drop.addInstructionsAtControlFlowLabel(
+            moveToCornerIndex,
+            "invoke-static { }, $FLOATING_EXTENSION_CLASS_DESCRIPTOR->startDrop()V"
+        )
+
+        // The horizontal velocity of the fling is the second to last parameter, and is dropped when
+        // no snap follows. The vertical velocity is the last one, which is not used as the height is kept.
+        fling.method.apply {
+            findInstructionIndicesReversedOrThrow {
+                opcode == Opcode.RETURN || opcode == Opcode.RETURN_VOID
+            }.forEach { index ->
+                addInstructionsAtControlFlowLabel(
+                    index,
+                    "invoke-static { }, $FLOATING_EXTENSION_CLASS_DESCRIPTOR->clearFlingVelocity()V"
+                )
+            }
+
+            val velocityXParameter = parameterTypes.size - 1
+            addInstruction(
+                0,
+                "invoke-static/range { p$velocityXParameter .. p$velocityXParameter }, " +
+                        "$FLOATING_EXTENSION_CLASS_DESCRIPTOR->setFlingVelocity(F)V"
+            )
+        }
+
+        preferences += "SETTINGS: MINIPLAYER_SNAP_TO_SIDES"
+    }
+
+    if (layout != null && bottomBar != null) {
+        layout.method.hookCornerControllerRect(layout.instructionMatches[1].index, "keepPositionOnLayout")
+
+        // The stock method has a path for each state of a feature flag, and each one ends with the corner rect.
+        bottomBar.method.apply {
+            findInstructionIndicesReversedOrThrow(checkCast(RECT_DESCRIPTOR)).forEach { index ->
+                hookCornerControllerRect(index, "keepPositionOnBottomBarChange")
+            }
+        }
+
+        preferences += "SETTINGS: MINIPLAYER_STOP_AUTO_MOVE_ON_SCROLL"
+    }
+
+    return preferences
 }
 
 // YT uses "Miniplayer" without a space between 'mini' and 'player: https://support.google.com/youtube/answer/9162927.
@@ -664,6 +905,13 @@ val miniplayerPatch = bytecodePatch(
             settingArray += "SETTINGS: MINIPLAYER_DISABLE_HORIZONTAL_REPOSITION"
         }
 
+        // region Snap to sides and stop auto-move on scroll.
+
+        // Must run before the minimal miniplayer region, which adds a method to the same controller class.
+        settingArray += installFloatingMiniplayerMotion()
+
+        // endregion
+
         settingArray += if (is_21_29_or_greater) {
             "SETTINGS: MINIPLAYER_TYPE_21_29"
         } else if (is_20_37_or_greater) {
@@ -904,6 +1152,46 @@ val miniplayerPatch = bytecodePatch(
                             invoke-static { v$register }, $MINIMAL_EXTENSION_CLASS_DESCRIPTOR->getLegacyControlsVisibility(I)I
                             move-result v$register
                         """
+                    )
+                }
+            }
+
+            // The glass and the contents of the bar are drawn in the bar container while the player slides, which
+            // 21.39+ hides once it has faded it out. Earlier versions only fade it, nothing is hooked there.
+            // Without this hook the extension leaves the slide as it was, see isBarContainerVisibilityHooked().
+            if (is_21_39_or_greater) {
+                try {
+                    val containerField = MiniplayerContainerMeasureFingerprint.instructionMatches[7].fieldReference
+                    val visibilityMethods = MiniplayerContainerMeasureFingerprint.classDef.methods.filter {
+                        it.indexOfContainerVisibilityCall(containerField) >= 0
+                    }
+                    if (visibilityMethods.size != 1) {
+                        throw IllegalStateException("Expected one visibility method, found ${visibilityMethods.size}")
+                    }
+
+                    visibilityMethods.first().apply {
+                        val index = indexOfContainerVisibilityCall(containerField)
+                        val call = getInstruction<FiveRegisterInstruction>(index)
+
+                        addInstructionsAtControlFlowLabel(
+                            index,
+                            """
+                                invoke-static { v${call.registerC}, v${call.registerD} }, $MINIMAL_EXTENSION_CLASS_DESCRIPTOR->showBarContainer(Landroid/view/View;Z)Z
+                                move-result v${call.registerD}
+                            """
+                        )
+                    }
+
+                    Fingerprint(
+                        definingClass = "$PLAYER_PATH/MinimalMiniplayerPatch;",
+                        name = "isBarContainerVisibilityHooked",
+                        returnType = "Z",
+                        parameters = emptyList(),
+                    ).method.returnEarly(true)
+                } catch (_: Exception) {
+                    printWarn(
+                        "Visibility of the minimal miniplayer container not found, " +
+                                "the contents of the minimal bar are not shown while the player slides."
                     )
                 }
             }

@@ -24,6 +24,96 @@ public final class TLRPC {
     /** A channel that banned you: Telegram sends its ID and title, and no public name. */
     public static class TL_channelForbidden extends Chat { }
 
+    /** A basic group. */
+    public static class TL_chat extends Chat { }
+
+    /** A group's or channel's full details, which Telegram loads when its profile opens. */
+    public static class ChatFull {
+        public long id;
+        public String about;
+        public int participants_count;
+        public int admins_count;
+        public boolean participants_hidden;
+        public ChatParticipants participants;
+    }
+
+    public static class TL_channelFull extends ChatFull { }
+
+    public static class TL_chatFull extends ChatFull { }
+
+    /** A basic group's members, as its full details carry them. */
+    public static class ChatParticipants {
+        public long chat_id;
+        public java.util.ArrayList<ChatParticipant> participants = new java.util.ArrayList<>();
+    }
+
+    public static class TL_chatParticipants extends ChatParticipants { }
+
+    public static class ChatParticipant {
+        public long user_id;
+        public long inviter_id;
+        public int date;
+    }
+
+    public static class TL_chatParticipant extends ChatParticipant { }
+
+    public static class TL_chatParticipantAdmin extends ChatParticipant { }
+
+    public static class TL_chatParticipantCreator extends ChatParticipant { }
+
+    /** An admin's rights; manage_linked_peers stands for a right a newer Telegram adds. */
+    public static class TL_chatAdminRights {
+        public int flags;
+        public boolean change_info;
+        public boolean post_messages;
+        public boolean edit_messages;
+        public boolean delete_messages;
+        public boolean ban_users;
+        public boolean invite_users;
+        public boolean pin_messages;
+        public boolean add_admins;
+        public boolean anonymous;
+        public boolean manage_call;
+        public boolean other;
+        public boolean manage_topics;
+        public boolean post_stories;
+        public boolean edit_stories;
+        public boolean delete_stories;
+        public boolean manage_direct_messages;
+        public boolean manage_ranks;
+        public boolean manage_linked_peers;
+    }
+
+    /** A supergroup's or channel's member, as channels.getParticipants lists them. */
+    public static class ChannelParticipant {
+        public Peer peer;
+        public long inviter_id;
+        public int date;
+        public TL_chatAdminRights admin_rights;
+        public String rank;
+    }
+
+    public static class TL_channelParticipant extends ChannelParticipant { }
+
+    public static class TL_channelParticipantAdmin extends ChannelParticipant { }
+
+    public static class TL_channelParticipantCreator extends ChannelParticipant { }
+
+    public static class TL_channels_channelParticipants {
+        public int count;
+        public java.util.ArrayList<ChannelParticipant> participants = new java.util.ArrayList<>();
+        public java.util.ArrayList<Object> chats = new java.util.ArrayList<>();
+        public java.util.ArrayList<User> users = new java.util.ArrayList<>();
+    }
+
+    /** A person's full details, which Telegram loads when the profile opens. */
+    public static class UserFull {
+        public long id;
+        public String about;
+    }
+
+    public static class TL_userFull extends UserFull { }
+
     public static class TL_boolTrue { }
 
     public static class TL_boolFalse { }
@@ -278,6 +368,7 @@ public final class TLRPC {
     /** A person, with the fields Special contacts compares. */
     public static class User {
         public long id;
+        public long access_hash;
         public String first_name;
         public String last_name;
         public String username;

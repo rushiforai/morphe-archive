@@ -1,0 +1,12 @@
+/build/
+/local/
+/.codex-attachments/
+__pycache__/
+*.mpp
+*.apk
+*.apks
+*.apkm
+*.aab
+*.jks
+*.keystore
+*.log

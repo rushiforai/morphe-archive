@@ -15,7 +15,12 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.telegram.misc.drafts.linkPreviewRulesClasses
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.telegram.misc.localcontrols.APP_GLOBAL_CONFIG
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_SET_VALUE
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_STRING_SET
+import app.morphe.patches.telegram.misc.localcontrols.CONTROLLER_CONFIG
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.paste.NORMAL_PASTE
 import app.morphe.patches.telegram.misc.paste.useNormalPastePatch
@@ -42,6 +47,7 @@ import org.junit.Test
 import java.io.File
 import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origName
+import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origReturnType
 import app.morphe.util.names.tgMutableClassDefBy
 
@@ -75,8 +81,11 @@ class LinkRoutingFixtureTest {
                 val protection = context.tgMutableClassDefBy(LINKS).methods.single { it.origName == "protectedByTelegram" }
                 val calls = protection.instructions().mapNotNull { it.ref() }
                 assertTrue("the exact discovered native classifier is called", plan.classifier.toString() in calls)
-                assertTrue("auth domains keep stock routing", "$MC->authDomains:Ljava/util/Set;" in calls)
-                assertTrue("autologin domains keep stock routing", "$MC->autologinDomains:Ljava/util/Set;" in calls)
+                // 13.4 keeps both lists in AppGlobalConfig holders, reached through the controller's config.
+                assertTrue("the controller's config is read", CONTROLLER_CONFIG in calls)
+                assertTrue("auth domains keep stock routing", AUTH_DOMAINS in calls)
+                assertTrue("autologin domains keep stock routing", AUTOLOGIN_DOMAINS in calls)
+                assertEquals("each list's set is read from its holder", 2, calls.count { it == CONFIG_SET_VALUE })
                 assertTrue("the selected account is used", "$UC->selectedAccount:I" in calls)
                 assertEquals("one route guard", 1, plan.browser.instructions().count { it.ref()?.startsWith("$LINKS->tryOpenExternal(") == true })
                 assertEquals("one opened-URI cleaner", 1, plan.browser.instructions().count { it.ref()?.startsWith("$LINKS->cleanOpenedUri(") == true })
@@ -125,21 +134,45 @@ class LinkRoutingFixtureTest {
         }
     }
 
+    /** Sent links are a part of Strip link tracking a build can be without; the rest stays (#142). */
+    @Test fun `Strip link tracking hooks the send where it finds it and says so, and keeps the rest where it doesn't`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = PatchContexts.of((ExtensionDex.classes() + hostClasses(build) + linkPreviewRulesClasses(build)).distinctBy { it.type })
+            stripLinkTrackingPatch.execute(context)
+            (trackingFlags + "sentLinkTracking").forEach { assertFlag(context, it, true) }
+            assertEquals("${build.name}: the send's first call is the cleaner", CLEAN_SENT, sendOf(context).instructions().first().ref())
+
+            val without = PatchContexts.of(ExtensionDex.classes() + hostClasses(build))
+            stripLinkTrackingPatch.execute(without)
+            trackingFlags.forEach { assertFlag(without, it, true) }
+            assertFlag(without, "sentLinkTracking", false)
+            assertTrue("${build.name}: no send stub is written", without.tgMutableClassDefBy(LINKS).methods.single { it.origName == "sentText" }
+                .instructions().any { it.ref() == "Lapp/hushtelegram/extension/telegram/misc/LinkRouting\$Sent;" })
+
+            val noStatus = PatchContexts.of((ExtensionDex.classes() + hostClasses(build) + linkPreviewRulesClasses(build)).distinctBy { it.type })
+            val sendBefore = sendOf(noStatus).state()
+            noStatus.tgMutableClassDefBy(SETTINGS_STATUS).methods.removeAll { it.origName == "sentLinkTracking" }
+            assertThrows(PatchException::class.java) { stripLinkTrackingPatch.execute(noStatus) }
+            assertEquals("${build.name}: an extension without the flag changes no send", sendBefore, sendOf(noStatus).state())
+            trackingFlags.forEach { assertFlag(noStatus, it, false) }
+        }
+    }
+
     @Test fun `a changed sign-in token branch refuses before any insertion`() {
         val cases = listOf<Triple<String, String, (MutableMethod) -> Unit>>(
             // The domain check's answer lands somewhere the branch doesn't test.
             Triple("answer moved", "autologin domain answer no longer decides the token") { browser ->
                 val code = browser.instructions()
-                val answer = code.indexOfFirst { it.ref() == "$MC->autologinDomains:Ljava/util/Set;" } + 2
+                val answer = code.indexOfFirst { it.ref() == AUTOLOGIN_DOMAINS } + 3
                 val other = (0..15).first { it != code[answer].namedRegisters().single() }
                 browser.replaceInstruction(answer, "move-result v$other")
             },
             // The token is read again before the domain check, where the switch can't see it.
             Triple("token read elsewhere", "autologin token is read outside its branch") { browser ->
                 val code = browser.instructions()
-                val domains = code.indexOfFirst { it.ref() == "$MC->autologinDomains:Ljava/util/Set;" }
-                val (set, controller) = code[domains].namedRegisters()
-                browser.addInstructions(domains, "iget-object v$set, v$controller, $MC->autologinToken:Ljava/lang/String;")
+                val holder = code.indexOfFirst { it.ref() == AUTOLOGIN_DOMAINS }
+                val (set, config) = code[holder].namedRegisters()
+                browser.addInstructions(holder, "iget-object v$set, v$config, $MC->autologinToken:Ljava/lang/String;")
             },
         )
         for (build in Fixtures.declaredBuilds()) for ((name, reason, mutate) in cases) {
@@ -290,8 +323,10 @@ class LinkRoutingFixtureTest {
                 (method.instructions().any { it.ref() == "Lorg/telegram/messenger/R\$string;->ShareLink:I" } &&
                     method.instructions().any { it.ref() == "android.intent.action.SEND" })
         }
-        val kept = FixtureDex.classes(build, setOf(MC, UC))
-        assertEquals("account protection definitions", setOf(MC, UC), kept.keys)
+        // 13.4 keeps the sign-in lists in AppGlobalConfig's string-set holders.
+        val definitions = setOf(MC, UC, APP_GLOBAL_CONFIG, CONFIG_STRING_SET)
+        val kept = FixtureDex.classes(build, definitions)
+        assertEquals("account protection definitions", definitions, kept.keys)
         return sinks + kept.values
     }
 
@@ -342,7 +377,9 @@ class LinkRoutingFixtureTest {
     private fun assertAutologinGated(where: String, browser: Method) {
         val code = browser.instructions()
         val gate = code.indices.single { code[it].ref() == AUTOLOGIN_GATE }
-        val domains = code.indices.single { code[it].ref() == "$MC->autologinDomains:Ljava/util/Set;" }
+        // The list's holder, then the set it holds.
+        val domains = code.indices.single { code[it].ref() == AUTOLOGIN_DOMAINS } + 1
+        assertEquals(CONFIG_SET_VALUE, code[domains].ref())
         assertEquals("$where: the gate follows the domain check's answer", domains + 3, gate)
         val answer = code[domains + 2].namedRegisters().single()
         assertEquals(Opcode.INVOKE_STATIC_RANGE, code[gate].opcode)
@@ -369,6 +406,9 @@ class LinkRoutingFixtureTest {
         (instruction as? SwitchPayload)?.switchElements?.map { it.key },
         (instruction as? ArrayPayload)?.arrayElements,
     )
+
+    private fun sendOf(context: BytecodePatchContext): Method = context.tgMutableClassDefBy(SENT_HELPER).methods.single {
+        it.origName == "sendMessage" && it.origParameterTypes == listOf(SENT_PARAMS) && it.implementation != null }
 
     private fun assertFlag(context: BytecodePatchContext, name: String, enabled: Boolean) {
         val body = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == name }.instructions()
@@ -397,7 +437,8 @@ class LinkRoutingFixtureTest {
         val HOST_CENSUS = FixtureDex.ClassCensus()
         const val MC = "Lorg/telegram/messenger/MessagesController;"
         const val UC = "Lorg/telegram/messenger/UserConfig;"
-        val RUNTIME_WORDS = mapOf("tryOpenExternal" to 5, "cleanOpenedUri" to 3, "cleanShareIntent" to 1, "addAutologinToken" to 1)
+        val RUNTIME_WORDS = mapOf("tryOpenExternal" to 5, "cleanOpenedUri" to 3, "cleanShareIntent" to 1, "addAutologinToken" to 1,
+            "cleanSent" to 1)
         const val AUTOLOGIN_GATE = "$LINKS->addAutologinToken(Z)Z"
     }
 }

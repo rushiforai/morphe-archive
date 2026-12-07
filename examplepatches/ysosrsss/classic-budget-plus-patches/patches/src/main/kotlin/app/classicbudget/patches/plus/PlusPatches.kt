@@ -263,7 +263,7 @@ private val alertProfileResources = resourcePatch {
 val alertProfilePatch = bytecodePatch(
     name = "Notification profiles",
     description = "Profile-based notifications, native transaction drafts and optional Enable Banking import.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
     dependsOn(plusSettingsPatch, alertProfileResources)

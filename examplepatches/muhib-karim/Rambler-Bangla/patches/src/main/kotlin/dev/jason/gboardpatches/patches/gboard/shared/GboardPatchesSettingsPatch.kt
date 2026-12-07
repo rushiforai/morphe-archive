@@ -56,9 +56,7 @@ internal fun applyGboardPatchesSettings(
     }
 
     activity.setAndroidAttribute("name", GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS)
-    if (activity.androidAttribute("exported").isNullOrBlank()) {
-        activity.setAndroidAttribute("exported", "false")
-    }
+    activity.setAndroidAttribute("exported", "false")
 
     val provider = application.childElements("provider").firstOrNull {
         it.getAttributeNS(ANDROID_NS, "name") == GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS ||

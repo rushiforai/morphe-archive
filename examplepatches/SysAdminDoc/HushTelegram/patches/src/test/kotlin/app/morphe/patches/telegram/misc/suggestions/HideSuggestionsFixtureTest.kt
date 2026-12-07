@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -57,7 +58,7 @@ class HideSuggestionsFixtureTest {
                 instructions().any { (it as? ReferenceInstruction)?.reference.let { it as? StringReference }?.string == "BIRTHDAY_SETUP" } &&
                 instructions().any { (it as? ReferenceInstruction)?.reference.let { it as? StringReference }?.string == "BIRTHDAY_CONTACTS_TODAY" }
             val hosts = FixtureDex.classesWhere(build, { true }) { method ->
-                method.origDefiningClass.startsWith("Lorg/telegram/ui/") && method.origReturnType == "V" && method.renders()
+                method.origDefiningClass.inTelegramPackage("Lorg/telegram/ui/") && method.origReturnType == "V" && method.renders()
             }
             assertEquals("$where: one independently anchored chat-list renderer", 1, hosts.size)
             val host = hosts.single()

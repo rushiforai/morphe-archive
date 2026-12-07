@@ -15,6 +15,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlShape
 import app.morphe.patches.telegram.misc.localcontrols.controlSingle
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -33,8 +34,10 @@ private const val SECRET_DH_CONFIG = "Lorg/telegram/tgnet/TLRPC\$TL_messages_get
 
 /** processUpdateEncryption, and the check that goes in front of it. */
 internal class SecretChatsSite(val method: MutableMethod) {
+    // 13.4 gives the method 22 registers, which puts p1 past what iget can name.
     private val code = """
-        iget-object v0, p1, $SECRET_CHAT_FIELD
+        move-object/from16 v0, p1
+        iget-object v0, v0, $SECRET_CHAT_FIELD
         instance-of v1, v0, $SECRET_REQUESTED
         if-eqz v1, :hush_stock
         invoke-static {}, $SECRET_REFUSE
@@ -66,7 +69,12 @@ internal fun BytecodePatchContext.resolveSecretChats(): SecretChatsSite {
         it.parameterTypes.size == 2 && it.origParameterTypes[0] == SECRET_UPDATE && it.implementation != null &&
         !AccessFlags.STATIC.isSet(it.accessFlags) }.controlSingle("the secret chat update entry")
     val body = method.controlBody()
-    controlShape(body.firstOrNull()?.let { it.opcode == Opcode.IGET_OBJECT && it.controlRef() == SECRET_CHAT_FIELD } == true,
+    // 13.4's R8 copies the update into a low register first and reads the chat from the copy.
+    val update = method.implementation!!.registerCount - method.parameterTypes.size
+    val read = body.getOrNull(0)?.takeIf { it.opcode == Opcode.MOVE_OBJECT_FROM16 && it.namedRegisters().getOrNull(1) == update }
+        ?.let { 1 } ?: 0
+    controlShape(body.getOrNull(read)?.let { it.opcode == Opcode.IGET_OBJECT && it.controlRef() == SECRET_CHAT_FIELD &&
+        it.namedRegisters()[1] == if (read == 1) body[0].namedRegisters()[0] else update } == true,
         "the secret chat update no longer starts by reading its chat")
     // 13.2 inlined acceptSecretChat here, which starts by asking for the key exchange's DH config.
     controlShape(body.any { it.opcode == Opcode.INSTANCE_OF && it.controlRef() == SECRET_REQUESTED } &&

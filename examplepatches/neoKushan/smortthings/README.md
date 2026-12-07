@@ -58,9 +58,12 @@ not every device can show a key:
 ## Install & use (step by step)
 
 **You need:** an Android phone, the **Morphe Manager** app, and a **SmartThings** APK. The
-**recommended** (confirmed-working) builds are **`1.8.54.23`** (latest) and **`1.8.52.23`** —
-Manager suggests and can fetch these. Any other build can still be patched as **experimental**: the
-patch fails closed, so it is safe to try a brand-new release and report whether it works.
+**recommended** (runtime-confirmed) builds are **`1.8.54.23`** and **`1.8.52.23`** — Manager
+suggests and can fetch these. **`1.8.55.6`** is now also offered as a recommended target, but it
+is **still untested on a real device**: login, discovery and key extraction on that build are
+unconfirmed, so if you try it, please report what you see. Any other build can still be patched
+as **experimental**: the patch fails closed, so it is safe to try a brand-new release and report
+whether it works.
 
 ### 1. Install Morphe Manager
 
@@ -81,9 +84,10 @@ file in Morphe Manager instead.
 ### 3. Patch SmartThings
 
 1. In Manager, choose to patch an app and select **SmartThings** (`com.samsung.android.oneconnect`).
-   Pick a **recommended** version (**`1.8.54.23`** or `1.8.52.23`) — Manager can download it — or, to
-   try a newer release, allow the **experimental**/any-version target and patch the SmartThings you
-   already have installed. Worst case on an unconfirmed build: the patch applies but shows no key.
+   Pick a **recommended** version (**`1.8.55.6`**, **`1.8.54.23`** or `1.8.52.23`; `1.8.55.6` is
+   not yet tested on a real device) — Manager can download it — or, to try a newer release, allow
+   the **experimental**/any-version target and patch the SmartThings you already have installed.
+   Worst case on an unconfirmed build: the patch applies but shows no key.
 2. Make sure the **"LocalThings Owner PSK…"** patch is ticked, then **Patch** and **Install**.
    - If a different-signed SmartThings is already installed, Manager will offer to reinstall it;
      your SmartThings login and paired devices are preserved across a same-source update.
@@ -131,6 +135,12 @@ A few things reported by other users:
   re-adding still produces no key.
 - If re-adding **loops on "something went wrong" / registration errors**, add the device to a
   **new Location** — that has unblocked several people.
+- If the device was **already added via the appliance's own screen** (e.g. a Family Hub fridge added
+  through Easy Connection), you can often skip the removal: re-adding from the app detects the
+  existing registration and runs an **account reset** ("Account reset complete") that rewrites the
+  local key — no factory reset needed. *(Confirmed on a Family Hub fridge via a Galaxy Tab A11+.)*
+- A transient **84-004** ("Couldn't connect your phone to the SmartThings service") during
+  registration is usually cleared by **Retry**.
 
 > **Why:** the patch only *reads* a key the app already holds; it cannot create one. Only devices
 > **locally onboarded** (which stores an OCF `credtype:1` OwnerPSK) have a key to show. Devices that
@@ -139,11 +149,11 @@ A few things reported by other users:
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.7.1](https://github.com/neoKushan/smortthings/releases/tag/v1.7.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.8.1](https://github.com/neoKushan/smortthings/releases/tag/v1.8.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**SmartThings**](PATCHES.md#smartthings-comsamsungandroidoneconnect) | 5 | `1.8.54.23`, `1.8.52.23` | [`com.samsung.android.oneconnect`](https://play.google.com/store/apps/details?id=com.samsung.android.oneconnect) |
+| 1 | [**SmartThings**](PATCHES.md#smartthings-comsamsungandroidoneconnect) | 5 | `1.8.55.6`, `1.8.54.23`, `1.8.52.23` | [`com.samsung.android.oneconnect`](https://play.google.com/store/apps/details?id=com.samsung.android.oneconnect) |
 <!-- PATCHES_END -->
 
 ## How it works
@@ -208,8 +218,8 @@ build:
 1. Create a repo from that template and drop these `patches/` and `extensions/` sources in
    (adjust the group in `patches/build.gradle.kts`).
 2. `./gradlew buildAndroid` → `patches/build/libs/patches-*.mpp`.
-3. Apply to a SmartThings 1.8.54.23 (or 1.8.52.23) APK with **Morphe Desktop** / Morphe Manager,
-   install, open a paired device's **Edit** screen.
+3. Apply to a SmartThings 1.8.55.6, 1.8.54.23 or 1.8.52.23 APK with **Morphe Desktop** /
+   Morphe Manager, install, open a paired device's **Edit** screen.
 
 ## Safety / design
 
@@ -218,8 +228,9 @@ build:
 - **Only shows a key matched to the exact device** (cloud `deviceId` == OCF `di`) from an
   HMAC-verified store, well-formed CBOR, 16/32-byte PSK, non-zero identity. Prefers showing
   nothing over showing a wrong value.
-- **Confirmed on 1.8.54.23 / 1.8.52.23** (recommended); other builds are patchable as experimental
-  and fail closed — fingerprints that don't match skip their patch rather than mis-patch.
+- **Runtime-confirmed on 1.8.54.23 / 1.8.52.23** (recommended); **1.8.55.6 is offered as a target
+  but is still untested on a real device**; other builds are patchable as experimental and fail
+  closed — fingerprints that don't match skip their patch rather than mis-patch.
 - Tested on one device only — the guards exist because other device classes are unvalidated.
 
 ## Thanks

@@ -9,21 +9,14 @@ internal object Constants {
     /**
      * Simeji (Japanese keyboard + emoji) by Baidu Japan.
      *
-     * The patches target 22.5 (2025-09-21), NOT the current release:
-     * starting with 22.6 the native conversion engine (libbaiduime.so)
-     * validates the app signing certificate via PackageManager from
-     * JNI and refuses to initialize in re-signed builds, which
-     * silently kills all conversion candidates (verified 2026-11-06
-     * on 23.7: even a zero-patch rebuild shows the symptom). 22.5 is
-     * the last version before that check — its JpImeShellInitialize
-     * takes no Context and its libbaiduime.so has no signature
-     * references — so conversion keeps working after patching
-     * (markers verified 2026-11-25; the clipboard feature added in
-     * 2025-04 is included). 22.5 is distributed as split APKs
-     * (XAPK), which Morphe Manager merges automatically.
-     * The signing certificate below was verified against both the
-     * Play-installed copy of 23.7 and the APKPure copy of 22.5
-     * (identical certificate).
+     * Starting with 22.6, the native conversion engine (libbaiduime.so)
+     * validates the app signing certificate via PackageManager from JNI
+     * during JpImeShellInitialize(Context, ...). The
+     * fixConversionEnginePatch wraps the Context passed to that call so
+     * libbaiduime.so sees Baidu Japan's original signing certificate,
+     * allowing conversion to keep working in re-signed 23.8 builds.
+     * 23.8 is distributed as split APKs (XAPK), which Morphe Manager
+     * merges automatically.
      */
     val COMPATIBILITY_SIMEJI = Compatibility(
         name = "Simeji",
@@ -36,7 +29,7 @@ internal object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "22.5",
+                version = "23.8",
                 minSdk = 23
             )
         )

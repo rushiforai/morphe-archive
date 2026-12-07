@@ -7,6 +7,12 @@ With COMPAT_SCHEDULED=true (the daily cron), targets that set "scheduleWeekday"
 (Mon..Sun, Korea time, or a list of days) are listed only on those days; manual
 runs list every target.
 
+`--list` also drops targets whose newest release needs no check, so the matrix
+starts a job (at least one billed minute each) only for real work: the version is
+already in the target's version list, or main's seen-cache already holds it. The
+check job repeats the same decision. COMPAT_FORCE=true keeps every listed target,
+and a target whose lookup fails stays listed so its check job reports the error.
+
 Brave's GitHub `prerelease` flag and `releases/latest` are unreliable, so the
 channel is taken from the release name ("Release v..." vs Beta/Nightly) and the
 highest version wins, since several stable lines can update on the same day.
@@ -16,7 +22,9 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -36,6 +44,24 @@ def version_key(text):
     return tuple(int(part) for part in re.findall(r"\d+", text))
 
 
+def needs_check(name, outputs):
+    """Mirror the check job's Decide step without starting a job."""
+    if outputs["adapter_missing"] == "true":
+        return True
+    if outputs["versions_file"]:
+        present = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "scripts/compat/add_version.py"), "--check",
+             outputs["versions_file"], outputs["version"]],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        if present == "present":
+            return False
+    key = f"compat-{name}-{outputs['version']}"
+    query = urllib.parse.urlencode({"key": key, "ref": "refs/heads/main"})
+    caches = fetch(f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/caches?{query}")
+    return not any(cache["key"] == key for cache in caches.get("actions_caches", []))
+
+
 def main():
     targets = json.loads((ROOT / "scripts/compat/targets.json").read_text())
     if sys.argv[1] == "--list":
@@ -47,9 +73,25 @@ def main():
                 days = target.get("scheduleWeekday", today)
                 return today in (days if isinstance(days, list) else [days])
             names = [n for n in names if scheduled(targets[n])]
+        if os.environ.get("COMPAT_FORCE") != "true":
+            due = []
+            for name in names:
+                try:
+                    keep = needs_check(name, latest(targets[name]))
+                except (Exception, SystemExit) as error:
+                    print(f"{name}: lookup failed, keeping it: {error}", file=sys.stderr)
+                    keep = True
+                print(f"{name}: {'check' if keep else 'skip'}", file=sys.stderr)
+                if keep:
+                    due.append(name)
+            names = due
         print("targets=" + json.dumps(names))
         return
-    target = targets[sys.argv[1]]
+    for key, value in latest(targets[sys.argv[1]]).items():
+        print(f"{key}={value}")
+
+
+def latest(target):
     # GitHub lists releases by tag creation date, not by version (Joplin's newest
     # release can sit far down the list), so scan several pages and compare versions.
     releases = []
@@ -93,7 +135,7 @@ def main():
     adapter = target.get("adapterPath")
     adapter_missing = bool(adapter) and not (ROOT / adapter.format(version=version)).is_file()
 
-    outputs = {
+    return {
         "label": target["label"],
         "version": version,
         "name": release["name"].strip().splitlines()[0],
@@ -107,8 +149,6 @@ def main():
         "adapter_path": adapter.format(version=version) if adapter else "",
         "report_pass": "false" if target.get("reportPass") is False else "true",
     }
-    for key, value in outputs.items():
-        print(f"{key}={value}")
 
 
 if __name__ == "__main__":

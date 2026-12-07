@@ -37,17 +37,22 @@ public final class Fill {
         return mode;
     }
 
-    /** Hook (ReplaceCalls of setPadding in Twitch's full-screen insets listener): no side padding for the cutout around a filling player. */
+    /**
+     * Hook (ReplaceCalls of setPadding in Twitch's full-screen insets listener): no side padding for the cutout around
+     * a filling player. The padding is set once; its error goes on to Twitch as it would without ViolaTV.
+     */
     public static void pad(View view, int left, int top, int right, int bottom) {
-        boolean padded = false;
+        boolean padding = false;
         try {
-            if (on() && holdsFillingPlayer(view)) view.setPadding(0, top, 0, bottom);
-            else view.setPadding(left, top, right, bottom);
-            padded = true;
+            boolean fill = on() && holdsFillingPlayer(view);
+            padding = true;
+            view.setPadding(fill ? 0 : left, top, fill ? 0 : right, bottom);
         } catch (Throwable error) {
+            // An error of the padding is Twitch's; one before it, of the check, is ViolaTV's, and Twitch's padding follows.
+            if (padding) throw error;
             Guard.failed(FEATURE, error);
+            view.setPadding(left, top, right, bottom);
         }
-        if (!padded) view.setPadding(left, top, right, bottom);
     }
 
     /** Whether [player] (a player's view) fills the screen in landscape, on the stream screen, out of picture in picture. */

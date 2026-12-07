@@ -26,8 +26,8 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.5.0";
-    private static final String ACK_KEY_VERSION = "1.5.0-release";
+    public static final String CURRENT_VERSION = "1.5.1";
+    private static final String ACK_KEY_VERSION = CURRENT_VERSION + "-release";
     private static volatile boolean sShowing = false;
 
     private SBrowserXChangelogDialog() {}
@@ -143,7 +143,7 @@ public final class SBrowserXChangelogDialog {
 
             int cardStroke = Math.max(2, dp(d, 1));
             String[] card1Media = null;
-            String[] card2Media = new String[] { "oneglass_icon" };
+            String[] card2Media = null;
             String[] card3Media = null;
 
             if (hPromo != null && !hPromo.isEmpty() && promoBody != null && !promoBody.isEmpty()) {

@@ -17,6 +17,12 @@ updates:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
+      # bundled inside npm, which still ships tar 7.x; the advisory has no patched
+      # version yet, so Dependabot errors out every time it tries to fix it
+      - dependency-name: "tar"
+      # pulled in by npm and pinned there, so an update here can never land
+      - dependency-name: "minimatch"
+      - dependency-name: "glob"
 
   - package-ecosystem: gradle
     labels: ["dependencies"]

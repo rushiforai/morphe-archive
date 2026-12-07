@@ -1,4 +1,4 @@
-rootProject.name = "morphe-reddit-keyword-filter"
+rootProject.name = "bryceaspringfield-morphe"
 
 pluginManagement {
     repositories {
@@ -21,7 +21,7 @@ plugins {
     id("app.morphe.patches") version "2.1.0"
 }
 
-file("../morphe-patcher").let { libDir ->
+file(System.getenv("MORPHE_PATCHER_DIR") ?: "../morphe-patcher").let { libDir ->
     if (libDir.exists()) {
         includeBuild(libDir) {
             dependencySubstitution {

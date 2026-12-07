@@ -47,7 +47,7 @@ private const val HOME_SHA256_AFTER_BACK_CAMERA =
 
 /**
  * Adds a React mic toggle to the camera screen's top-right corner while the
- * camera is in video/record mode, level with the flash button. The button state
+ * camera is in video/record mode, below the camera zoom button. The button state
  * is kept in React and mirrored to the native Locket Extra preference, so no
  * Activity-level overlay is involved.
  */
@@ -177,11 +177,11 @@ internal val locketMicrophoneViewCodePatch = resourcePatch(
             getById(103, 101, 165, defaultId)
             getById(103, 103, 166, viewId)
 
-            // 34x34 scrim at the flash button's vertical position.
+            // 34x34 scrim below the zoom button.
             newObject(114)
             loadConstString(117, absoluteId)
             putNewOwnById(114, 117, positionId)
-            loadConstInt(117, 147)
+            loadConstInt(117, 200)
             putNewOwnById(114, 117, topId)
             loadConstInt(117, 24)
             putNewOwnById(114, 117, rightId)

@@ -1,0 +1,52 @@
+name: Build & Release
+
+# Builds the .mpp bundle on every push to main and uploads it to the release
+# whose tag matches the version in gradle.properties (v1.1.0 → release v1.1.0).
+# The default GITHUB_TOKEN can read the Morphe packages on GitHub Packages,
+# so no personal access token is needed.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and upload release asset
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build patches bundle
+        env:
+          GITHUB_ACTOR: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # gradle.properties caps memory for small local machines; the runner
+        # has plenty of RAM, so override the daemon JVM args for CI (D8 needs
+        # more metaspace than the sandbox-tuned default allows).
+        run: ./gradlew buildAndroid --no-daemon -Dorg.gradle.jvmargs="-Xmx2g -XX:MaxMetaspaceSize=512m"
+
+      - name: Upload .mpp to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(grep '^version' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          TAG="v$VER"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" \
+              --notes "Automated build of \`patches-$VER.mpp\` from \`$(git rev-parse --short HEAD)\`."
+          fi
+          gh release upload "$TAG" patches/build/libs/patches-*.mpp \
+            --repo "$GITHUB_REPOSITORY" --clobber

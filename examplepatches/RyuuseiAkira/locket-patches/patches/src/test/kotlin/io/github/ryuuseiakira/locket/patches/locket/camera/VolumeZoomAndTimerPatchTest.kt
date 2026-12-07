@@ -12,6 +12,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesPatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -22,7 +23,16 @@ class VolumeZoomAndTimerPatchTest {
         assertEquals("Volume zoom & self-timer", volumeZoomAndTimerPatch.name)
         assertEquals(Constants.CATEGORY_CAMERA_MEDIA, volumeZoomAndTimerPatch.category)
         assertTrue(volumeZoomAndTimerPatch.default)
+        assertTrue(
+            volumeZoomAndTimerPatch.description?.contains("Stock shutter default") == true,
+            "VolumeZoomAndTimerPatch description must lead with Stock shutter default.",
+        )
         assertTrue("volumeKeyAction" in volumeZoomAndTimerPatch.options)
+        val volOpt = volumeZoomAndTimerPatch.options["volumeKeyAction"]!!
+        assertEquals("shutter", volOpt.default)
+        val volLabels = volOpt.values?.keys.orEmpty()
+        assertTrue("Stock shutter (Default)" in volLabels, "Expected 'Stock shutter (Default)' in volumeKeyAction options.")
+        assertFalse("Zoom stops (Default)" in volLabels, "Stale 'Zoom stops (Default)' label must not be present.")
         assertTrue("selfTimerSec" in volumeZoomAndTimerPatch.options)
         assertTrue("showTimerQuickToggle" in volumeZoomAndTimerPatch.options)
         val timerOpt = volumeZoomAndTimerPatch.options["selfTimerSec"]!!

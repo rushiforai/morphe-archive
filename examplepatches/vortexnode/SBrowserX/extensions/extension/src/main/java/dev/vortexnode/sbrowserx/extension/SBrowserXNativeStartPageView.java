@@ -75,9 +75,37 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private String mLastWeatherJson;
     private int mLastWeatherCode = 0;
     private boolean mLastWeatherIsDay = true;
+    private final ScrollView mScrollView;
     private final LinearLayout mContentWrap;
     private final LinearLayout mWxRight;
     private final LinearLayout mGridContainer;
+
+    // Drag-to-reorder state (One UI Home style: continuous single-gesture drag into & out of folders)
+    private static final int DRAG_NONE = 0;
+    private static final int DRAG_GRID = 1;
+    private static final int DRAG_FOLDER = 2;
+    private boolean mDragActive = false;
+    private int mDragMode = DRAG_NONE;
+    private int mDragCurrentIdx = -1;
+    private int mDragDropFolderIdx = -1;
+    private Runnable mFolderHoverOpenRunnable = null;
+    private int mDragCols = 4;
+    private boolean mDragTileFill = false;
+    private boolean mDragHideLabels = false;
+    private int mDragTileSize = 54;
+    private int mDragGlassOpacity = 42;
+    private ImageView mDragGhostView = null;
+    private float mDragGhostOffsetX = 0f;
+    private float mDragGhostOffsetY = 0f;
+    private final java.util.List<View> mRenderedTiles = new java.util.ArrayList<>();
+
+    // Inline One UI Folder Overlay (Layer 3, same Window as Start Page for unbroken touch stream)
+    private FrameLayout mFolderOverlay = null;
+    private LinearLayout mFolderCard = null;
+    private int mOpenFolderIdx = -1;
+    private int mDragFolderItemIdx = -1;
+    private final java.util.List<View> mOpenFolderCells = new java.util.ArrayList<>();
+    private Runnable mRebuildOpenFolderGrid = null;
     private final LinearLayout mTopActions;
     private final TextView mBtnAdd;
     private final TextView mBtnCfg;
@@ -113,6 +141,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
         // Layer 2: Scrollable content (weather + shortcuts)
         ScrollView scrollView = new ScrollView(context);
+        mScrollView = scrollView;
         scrollView.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         scrollView.setVerticalScrollBarEnabled(false);
         scrollView.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -628,8 +657,28 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         }
     }
 
+    private static void applyRoundedFaviconOutline(ImageView iv, final float cornerFraction) {
+        iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                int w = view.getWidth();
+                int h = view.getHeight();
+                if (w > 0 && h > 0) {
+                    outline.setRoundRect(0, 0, w, h, Math.min(w, h) * cornerFraction);
+                }
+            }
+        });
+        iv.setClipToOutline(true);
+    }
+
     private void renderShortcutsGrid(int cols, boolean tileFill, boolean hideLabels, int tileSize, int glassOpacity) {
+        mDragCols = cols;
+        mDragTileFill = tileFill;
+        mDragHideLabels = hideLabels;
+        mDragTileSize = tileSize;
+        mDragGlassOpacity = glassOpacity;
         mGridContainer.removeAllViews();
+        mRenderedTiles.clear();
         int count = mShortcuts != null ? mShortcuts.length() : 0;
         if (count == 0) {
             mGridContainer.setVisibility(View.GONE);
@@ -663,6 +712,10 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                             : createShortcutTile(ctx, item, idx, tileFill, hideLabels, tileSize, glassOpacity);
                     LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(tileSlotW, LayoutParams.WRAP_CONTENT);
                     tile.setLayoutParams(cellLp);
+                    if (mDragActive && idx == mDragCurrentIdx) {
+                        tile.setAlpha(0.18f);
+                    }
+                    mRenderedTiles.add(tile);
                     row.addView(tile);
                 } else {
                     View emptySlot = new View(ctx);
@@ -719,7 +772,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         } else {
             int innerIcon = Math.max(dp(24), Math.round(boxSize * 0.54f));
             ivLp = new LayoutParams(innerIcon, innerIcon, Gravity.CENTER);
-            iconIv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iconIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            applyRoundedFaviconOutline(iconIv, 0.28f);
         }
         iconIv.setLayoutParams(ivLp);
         iconIv.setVisibility(View.GONE);
@@ -772,12 +826,493 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         }
         tile.addView(label);
 
-        tile.setOnClickListener(v -> navigateToUrl(url));
-        tile.setOnLongClickListener(v -> {
-            showShortcutDialog(idx);
-            return true;
-        });
+        attachTileDragAndPress(tile, idx, () -> navigateToUrl(url), () -> showShortcutDialog(idx));
         return tile;
+    }
+
+    private void attachTileDragAndPress(final View tile, final int idx, final Runnable onTap, final Runnable onLongPressMenu) {
+        final int touchSlop = android.view.ViewConfiguration.get(tile.getContext()).getScaledTouchSlop();
+        final int dragStartSlop = Math.max(dp(10), touchSlop);
+        final long longPressDelay = android.view.ViewConfiguration.getLongPressTimeout();
+
+        final float[] downRaw = new float[2];
+        final boolean[] armed = new boolean[] { false };
+        final boolean[] dragging = new boolean[] { false };
+        final boolean[] movedBeforeArm = new boolean[] { false };
+
+        final Runnable armRunnable = () -> {
+            if (movedBeforeArm[0] || !tile.isAttachedToWindow()) return;
+            armed[0] = true;
+            tile.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            tile.animate().scaleX(1.07f).scaleY(1.07f).setDuration(110).start();
+            android.view.ViewParent p = tile.getParent();
+            if (p != null) p.requestDisallowInterceptTouchEvent(true);
+            if (mScrollView != null) mScrollView.requestDisallowInterceptTouchEvent(true);
+        };
+
+        tile.setOnTouchListener((v, ev) -> {
+            int action = ev.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                downRaw[0] = ev.getRawX();
+                downRaw[1] = ev.getRawY();
+                armed[0] = false;
+                dragging[0] = false;
+                movedBeforeArm[0] = false;
+                sMainHandler.removeCallbacks(armRunnable);
+                sMainHandler.postDelayed(armRunnable, longPressDelay);
+                return true;
+            } else if (action == android.view.MotionEvent.ACTION_MOVE) {
+                float dx = ev.getRawX() - downRaw[0];
+                float dy = ev.getRawY() - downRaw[1];
+                float dist = (float) Math.hypot(dx, dy);
+                if (!armed[0]) {
+                    if (dist > touchSlop) {
+                        movedBeforeArm[0] = true;
+                        sMainHandler.removeCallbacks(armRunnable);
+                        return false;
+                    }
+                    return true;
+                }
+                if (!dragging[0]) {
+                    if (dist >= dragStartSlop) {
+                        dragging[0] = true;
+                        startTileDrag(v, idx, ev.getRawX(), ev.getRawY());
+                    }
+                    return true;
+                }
+                updateTileDrag(ev.getRawX(), ev.getRawY());
+                return true;
+            } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                sMainHandler.removeCallbacks(armRunnable);
+                if (mDragActive) {
+                    // Drag lifecycle is owned by root dispatchTouchEvent so live grid rebuilds never cancel the drag
+                    dragging[0] = false;
+                    armed[0] = false;
+                    if (action == android.view.MotionEvent.ACTION_UP) {
+                        finishTileDrag();
+                    }
+                    return true;
+                }
+                android.view.ViewParent p = v.getParent();
+                if (p != null) p.requestDisallowInterceptTouchEvent(false);
+                if (mScrollView != null) mScrollView.requestDisallowInterceptTouchEvent(false);
+                v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
+                if (armed[0]) {
+                    armed[0] = false;
+                    if (action == android.view.MotionEvent.ACTION_UP && onLongPressMenu != null) {
+                        onLongPressMenu.run();
+                    }
+                    return true;
+                }
+                if (action == android.view.MotionEvent.ACTION_UP && !movedBeforeArm[0] && onTap != null) {
+                    onTap.run();
+                }
+                return true;
+            }
+            return false;
+        });
+    }
+
+    public static boolean closeOpenFolderIfAny() {
+        boolean closed = false;
+        synchronized (sAttachedViews) {
+            for (SBrowserXNativeStartPageView v : sAttachedViews) {
+                if (v != null && v.mFolderOverlay != null) {
+                    v.dismissFolderOverlay(true);
+                    closed = true;
+                }
+            }
+        }
+        return closed;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        if (mDragActive && ev != null) {
+            int action = ev.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_MOVE) {
+                if (mDragMode == DRAG_FOLDER) {
+                    updateFolderItemDrag(ev.getRawX(), ev.getRawY());
+                } else {
+                    updateTileDrag(ev.getRawX(), ev.getRawY());
+                }
+                return true;
+            } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
+                finishTileDrag();
+                return true;
+            }
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    private void startTileDrag(View tile, int idx, float rawX, float rawY) {
+        if (mShortcuts == null || idx < 0 || idx >= mShortcuts.length()) return;
+        mDragActive = true;
+        mDragMode = DRAG_GRID;
+        mDragCurrentIdx = idx;
+        mDragDropFolderIdx = -1;
+        cancelFolderHoverOpen();
+
+        createDragGhostFromView(tile, rawX, rawY);
+        tile.setAlpha(0.18f);
+    }
+
+    private void startFolderItemDrag(View cell, int folderIdx, int itemIdx, float rawX, float rawY) {
+        if (mShortcuts == null || folderIdx < 0 || folderIdx >= mShortcuts.length()) return;
+        mDragActive = true;
+        mDragMode = DRAG_FOLDER;
+        mOpenFolderIdx = folderIdx;
+        mDragFolderItemIdx = itemIdx;
+        mDragCurrentIdx = -1;
+        mDragDropFolderIdx = -1;
+        cancelFolderHoverOpen();
+
+        createDragGhostFromView(cell, rawX, rawY);
+        cell.setAlpha(0.18f);
+    }
+
+    private void createDragGhostFromView(View sourceView, float rawX, float rawY) {
+        int w = sourceView.getWidth();
+        int h = sourceView.getHeight();
+        if (w <= 0 || h <= 0) return;
+
+        Bitmap snap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(snap);
+        sourceView.draw(canvas);
+
+        int[] tileLoc = new int[2];
+        int[] rootLoc = new int[2];
+        sourceView.getLocationOnScreen(tileLoc);
+        getLocationOnScreen(rootLoc);
+
+        mDragGhostOffsetX = rawX - tileLoc[0];
+        mDragGhostOffsetY = rawY - tileLoc[1];
+
+        removeDragGhost();
+        ImageView ghost = new ImageView(getContext());
+        ghost.setImageBitmap(snap);
+        ghost.setAlpha(0.94f);
+        ghost.setScaleX(1.10f);
+        ghost.setScaleY(1.10f);
+        ghost.setElevation(dp(24));
+        LayoutParams gLp = new LayoutParams(w, h);
+        ghost.setLayoutParams(gLp);
+        ghost.setX(tileLoc[0] - rootLoc[0]);
+        ghost.setY(tileLoc[1] - rootLoc[1]);
+        addView(ghost);
+        ghost.bringToFront();
+        mDragGhostView = ghost;
+    }
+
+    private void moveDragGhost(float rawX, float rawY) {
+        if (mDragGhostView != null) {
+            int[] rootLoc = new int[2];
+            getLocationOnScreen(rootLoc);
+            mDragGhostView.setX(rawX - rootLoc[0] - mDragGhostOffsetX);
+            mDragGhostView.setY(rawY - rootLoc[1] - mDragGhostOffsetY);
+            mDragGhostView.bringToFront();
+        }
+    }
+
+    private void cancelFolderHoverOpen() {
+        if (mFolderHoverOpenRunnable != null) {
+            sMainHandler.removeCallbacks(mFolderHoverOpenRunnable);
+            mFolderHoverOpenRunnable = null;
+        }
+    }
+
+    private void updateTileDrag(final float rawX, final float rawY) {
+        if (!mDragActive || mDragMode != DRAG_GRID) return;
+        moveDragGhost(rawX, rawY);
+
+        // Gentle edge auto-scroll inside mScrollView
+        if (mScrollView != null) {
+            int[] svLoc = new int[2];
+            mScrollView.getLocationOnScreen(svLoc);
+            int topEdge = svLoc[1] + dp(72);
+            int botEdge = svLoc[1] + mScrollView.getHeight() - dp(96);
+            if (rawY < topEdge) {
+                mScrollView.scrollBy(0, -dp(8));
+            } else if (rawY > botEdge) {
+                mScrollView.scrollBy(0, dp(8));
+            }
+        }
+
+        // Hit-test finger against rendered tile slots
+        int targetIdx = -1;
+        int[] loc = new int[2];
+        for (int i = 0; i < mRenderedTiles.size(); i++) {
+            View t = mRenderedTiles.get(i);
+            if (t == null || !t.isAttachedToWindow()) continue;
+            t.getLocationOnScreen(loc);
+            int tw = t.getWidth();
+            int th = t.getHeight();
+            if (rawX >= loc[0] && rawX <= loc[0] + tw
+                    && rawY >= loc[1] && rawY <= loc[1] + th) {
+                targetIdx = i;
+                break;
+            }
+        }
+
+        boolean draggedIsFolder = (mShortcuts != null && mDragCurrentIdx >= 0 && mDragCurrentIdx < mShortcuts.length()
+                && isFolderItem(mShortcuts.optJSONObject(mDragCurrentIdx)));
+        boolean targetIsFolder = (mShortcuts != null && targetIdx >= 0 && targetIdx < mShortcuts.length()
+                && targetIdx != mDragCurrentIdx && isFolderItem(mShortcuts.optJSONObject(targetIdx)));
+
+        if (!draggedIsFolder && targetIsFolder) {
+            if (mDragDropFolderIdx != targetIdx) {
+                clearFolderDropHighlight();
+                cancelFolderHoverOpen();
+                mDragDropFolderIdx = targetIdx;
+                View folderView = mRenderedTiles.get(targetIdx);
+                if (folderView != null) {
+                    folderView.animate().scaleX(1.14f).scaleY(1.14f).setDuration(110).start();
+                }
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+
+                // One UI Home: hold over folder for 420ms -> auto-open inline folder WITHOUT lifting finger!
+                final int hoverFolderIdx = targetIdx;
+                mFolderHoverOpenRunnable = () -> {
+                    mFolderHoverOpenRunnable = null;
+                    if (!mDragActive || mDragMode != DRAG_GRID || mDragDropFolderIdx != hoverFolderIdx) return;
+                    int siteIdx = mDragCurrentIdx;
+                    if (siteIdx < 0 || siteIdx == hoverFolderIdx || mShortcuts == null) return;
+                    clearFolderDropHighlight();
+                    dropDraggedSiteIntoFolder(siteIdx, hoverFolderIdx);
+                    int adjustedFolderIdx = (siteIdx < hoverFolderIdx) ? (hoverFolderIdx - 1) : hoverFolderIdx;
+                    JSONObject fObj = (adjustedFolderIdx >= 0 && adjustedFolderIdx < mShortcuts.length())
+                            ? mShortcuts.optJSONObject(adjustedFolderIdx) : null;
+                    JSONArray fItems = fObj != null ? fObj.optJSONArray("items") : null;
+                    int newItemIdx = (fItems != null && fItems.length() > 0) ? (fItems.length() - 1) : 0;
+
+                    mDragMode = DRAG_FOLDER;
+                    mDragCurrentIdx = -1;
+                    mOpenFolderIdx = adjustedFolderIdx;
+                    mDragFolderItemIdx = newItemIdx;
+
+                    renderShortcutsGrid(mDragCols, mDragTileFill, mDragHideLabels, mDragTileSize, mDragGlassOpacity);
+                    performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    showFolderDialog(adjustedFolderIdx);
+                    if (mDragGhostView != null) {
+                        mDragGhostView.bringToFront();
+                    }
+                };
+                sMainHandler.postDelayed(mFolderHoverOpenRunnable, 420L);
+            }
+            return;
+        }
+
+        if (mDragDropFolderIdx >= 0) {
+            clearFolderDropHighlight();
+            cancelFolderHoverOpen();
+        }
+
+        if (targetIdx >= 0 && targetIdx != mDragCurrentIdx && mShortcuts != null && targetIdx < mShortcuts.length()) {
+            reorderShortcutsItem(mDragCurrentIdx, targetIdx);
+            mDragCurrentIdx = targetIdx;
+            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            renderShortcutsGrid(mDragCols, mDragTileFill, mDragHideLabels, mDragTileSize, mDragGlassOpacity);
+        }
+    }
+
+    private void updateFolderItemDrag(float rawX, float rawY) {
+        if (!mDragActive || mDragMode != DRAG_FOLDER) return;
+        moveDragGhost(rawX, rawY);
+
+        if (mFolderCard == null || mOpenFolderIdx < 0 || mShortcuts == null || mOpenFolderIdx >= mShortcuts.length()) {
+            return;
+        }
+        JSONObject folder = mShortcuts.optJSONObject(mOpenFolderIdx);
+        JSONArray items = folder != null ? folder.optJSONArray("items") : null;
+        if (folder == null || items == null) return;
+
+        // Check if user dragged the shortcut OUTSIDE the open folder card -> pull out to Start Page!
+        int[] cardLoc = new int[2];
+        mFolderCard.getLocationOnScreen(cardLoc);
+        int margin = dp(18);
+        boolean outsideCard = (rawX < cardLoc[0] - margin || rawX > cardLoc[0] + mFolderCard.getWidth() + margin
+                || rawY < cardLoc[1] - margin || rawY > cardLoc[1] + mFolderCard.getHeight() + margin);
+
+        if (outsideCard && mDragFolderItemIdx >= 0 && mDragFolderItemIdx < items.length()) {
+            try {
+                JSONObject pulledSite = items.optJSONObject(mDragFolderItemIdx);
+                if (pulledSite != null) {
+                    JSONArray newItems = new JSONArray();
+                    for (int i = 0; i < items.length(); i++) {
+                        if (i != mDragFolderItemIdx) newItems.put(items.get(i));
+                    }
+                    folder.put("items", newItems);
+
+                    // Insert pulled site right after the folder on the main Start Page
+                    int insertPos = Math.min(mShortcuts.length(), mOpenFolderIdx + 1);
+                    java.util.List<Object> topList = new java.util.ArrayList<>(mShortcuts.length() + 1);
+                    for (int i = 0; i < mShortcuts.length(); i++) topList.add(mShortcuts.get(i));
+                    topList.add(insertPos, pulledSite);
+                    JSONArray newTop = new JSONArray();
+                    for (Object o : topList) newTop.put(o);
+                    mShortcuts = newTop;
+
+                    // Seamlessly switch to GRID drag mode without breaking the touch stream!
+                    dismissFolderOverlay(false);
+                    mDragMode = DRAG_GRID;
+                    mDragCurrentIdx = insertPos;
+                    mDragFolderItemIdx = -1;
+                    performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    renderShortcutsGrid(mDragCols, mDragTileFill, mDragHideLabels, mDragTileSize, mDragGlassOpacity);
+                    if (mDragGhostView != null) {
+                        mDragGhostView.bringToFront();
+                    }
+                }
+            } catch (Throwable ignored) {}
+            return;
+        }
+
+        // Inside the open folder card -> live-reorder items inside the folder
+        int hit = -1;
+        int[] loc = new int[2];
+        for (int i = 0; i < mOpenFolderCells.size(); i++) {
+            View cellV = mOpenFolderCells.get(i);
+            if (cellV == null || !cellV.isAttachedToWindow()) continue;
+            cellV.getLocationOnScreen(loc);
+            if (rawX >= loc[0] && rawX <= loc[0] + cellV.getWidth()
+                    && rawY >= loc[1] && rawY <= loc[1] + cellV.getHeight()) {
+                hit = i;
+                break;
+            }
+        }
+        if (hit >= 0 && hit != mDragFolderItemIdx && hit < items.length() && mDragFolderItemIdx >= 0 && mDragFolderItemIdx < items.length()) {
+            try {
+                int len = items.length();
+                java.util.List<Object> tmp = new java.util.ArrayList<>(len);
+                for (int i = 0; i < len; i++) tmp.add(items.get(i));
+                Object moved = tmp.remove(mDragFolderItemIdx);
+                tmp.add(hit, moved);
+                JSONArray reordered = new JSONArray();
+                for (Object o : tmp) reordered.put(o);
+                folder.put("items", reordered);
+                mDragFolderItemIdx = hit;
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                if (mRebuildOpenFolderGrid != null) mRebuildOpenFolderGrid.run();
+                if (mDragGhostView != null) mDragGhostView.bringToFront();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void reorderShortcutsItem(int fromIdx, int toIdx) {
+        if (mShortcuts == null || fromIdx == toIdx) return;
+        int len = mShortcuts.length();
+        if (fromIdx < 0 || fromIdx >= len || toIdx < 0 || toIdx >= len) return;
+        try {
+            java.util.List<Object> list = new java.util.ArrayList<>(len);
+            for (int i = 0; i < len; i++) {
+                list.add(mShortcuts.get(i));
+            }
+            Object moved = list.remove(fromIdx);
+            list.add(toIdx, moved);
+            JSONArray updated = new JSONArray();
+            for (Object o : list) updated.put(o);
+            mShortcuts = updated;
+        } catch (Throwable ignored) {}
+    }
+
+    private void clearFolderDropHighlight() {
+        if (mDragDropFolderIdx >= 0 && mDragDropFolderIdx < mRenderedTiles.size()) {
+            View fv = mRenderedTiles.get(mDragDropFolderIdx);
+            if (fv != null) {
+                fv.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
+            }
+        }
+        mDragDropFolderIdx = -1;
+    }
+
+    private void dropDraggedSiteIntoFolder(int siteIdx, int folderIdx) {
+        if (mShortcuts == null || siteIdx == folderIdx) return;
+        int len = mShortcuts.length();
+        if (siteIdx < 0 || siteIdx >= len || folderIdx < 0 || folderIdx >= len) return;
+        try {
+            JSONObject site = mShortcuts.optJSONObject(siteIdx);
+            JSONObject folder = mShortcuts.optJSONObject(folderIdx);
+            if (site == null || folder == null || isFolderItem(site) || !isFolderItem(folder)) return;
+            JSONArray items = folder.optJSONArray("items");
+            if (items == null) {
+                items = new JSONArray();
+                folder.put("items", items);
+            }
+            items.put(site);
+            JSONArray updated = new JSONArray();
+            for (int i = 0; i < len; i++) {
+                if (i == siteIdx) continue;
+                updated.put(mShortcuts.get(i));
+            }
+            mShortcuts = updated;
+        } catch (Throwable ignored) {}
+    }
+
+    private void finishTileDrag() {
+        cancelFolderHoverOpen();
+        int mode = mDragMode;
+        int draggedIdx = mDragCurrentIdx;
+        int dropFolderIdx = mDragDropFolderIdx;
+        clearFolderDropHighlight();
+        mDragActive = false;
+        mDragMode = DRAG_NONE;
+        mDragCurrentIdx = -1;
+        mDragFolderItemIdx = -1;
+        if (mScrollView != null) mScrollView.requestDisallowInterceptTouchEvent(false);
+        removeDragGhost();
+
+        // Quick drop onto folder (released before 420ms hover-open)
+        if (mode == DRAG_GRID && dropFolderIdx >= 0 && draggedIdx >= 0 && dropFolderIdx != draggedIdx) {
+            dropDraggedSiteIntoFolder(draggedIdx, dropFolderIdx);
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        }
+
+        Context ctx = getContext();
+        if (ctx != null && mShortcuts != null) {
+            SBrowserXPrefs.setStartPageShortcutsJson(ctx, mShortcuts.toString());
+        }
+        renderShortcutsGrid(mDragCols, mDragTileFill, mDragHideLabels, mDragTileSize, mDragGlassOpacity);
+        if (mFolderOverlay != null && mRebuildOpenFolderGrid != null) {
+            mRebuildOpenFolderGrid.run();
+        }
+    }
+
+    private void removeDragGhost() {
+        if (mDragGhostView != null) {
+            try {
+                if (mDragGhostView.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) mDragGhostView.getParent()).removeView(mDragGhostView);
+                }
+            } catch (Throwable ignored) {}
+            mDragGhostView = null;
+        }
+    }
+
+    private void dismissFolderOverlay(boolean animate) {
+        final FrameLayout overlay = mFolderOverlay;
+        final LinearLayout card = mFolderCard;
+        mFolderOverlay = null;
+        mFolderCard = null;
+        mOpenFolderIdx = -1;
+        mOpenFolderCells.clear();
+        mRebuildOpenFolderGrid = null;
+        if (overlay == null) return;
+        if (animate && card != null) {
+            overlay.animate().alpha(0f).setDuration(140).start();
+            card.animate().scaleX(0.92f).scaleY(0.92f).setDuration(140).withEndAction(() -> {
+                try {
+                    if (overlay.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) overlay.getParent()).removeView(overlay);
+                    }
+                } catch (Throwable ignored) {}
+            }).start();
+        } else {
+            try {
+                if (overlay.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) overlay.getParent()).removeView(overlay);
+                }
+            } catch (Throwable ignored) {}
+        }
     }
 
     private void navigateToUrl(String url) {
@@ -1642,7 +2177,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                         ImageView iv = new ImageView(ctx);
                         int ivSz = Math.max(dp(10), Math.round(cellSize * 0.72f));
                         iv.setLayoutParams(new LayoutParams(ivSz, ivSz, Gravity.CENTER));
-                        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        applyRoundedFaviconOutline(iv, 0.28f);
                         iv.setVisibility(View.GONE);
                         cell.addView(iv);
                         loadFaviconInto(ctx, h, iv, fb);
@@ -1673,12 +2209,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         if (hideLabels) label.setVisibility(View.GONE);
         tile.addView(label);
 
-        tile.setOnClickListener(v -> showFolderDialog(folderIdx));
-        tile.setOnLongClickListener(v -> {
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            showFolderOptionsDialog(folderIdx);
-            return true;
-        });
+        attachTileDragAndPress(tile, folderIdx, () -> showFolderDialog(folderIdx), () -> showFolderOptionsDialog(folderIdx));
         return tile;
     }
 
@@ -1687,6 +2218,9 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         if (ctx == null || mShortcuts == null || folderIdx < 0 || folderIdx >= mShortcuts.length()) return;
         JSONObject folder = mShortcuts.optJSONObject(folderIdx);
         if (!isFolderItem(folder)) return;
+
+        dismissFolderOverlay(false);
+        mOpenFolderIdx = folderIdx;
 
         boolean night = isNightUi(ctx);
         int folderColor = parseFolderColor(folder);
@@ -1699,18 +2233,29 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 : (night ? 0xFF171A24 : 0xFFFAFAFC);
 
         final String folderTitle = folder.optString("title", "Folder");
-        final JSONArray items = folder.optJSONArray("items");
-        int count = items != null ? items.length() : 0;
+
+        // Full-screen dimmed backdrop inside SBrowserXNativeStartPageView (Layer 3)
+        final FrameLayout overlay = new FrameLayout(ctx);
+        overlay.setBackgroundColor(0x88000000);
+        overlay.setClickable(true);
+        overlay.setFocusable(true);
+        overlay.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        overlay.setOnClickListener(v -> dismissFolderOverlay(true));
 
         final LinearLayout root = createGlassCardContainer(ctx, 30, folderColor);
-        root.setPadding(dp(18), dp(18), dp(18), dp(20));
+        root.setPadding(dp(20), dp(20), dp(20), dp(24));
+        root.setClickable(true);
+
+        int screenW = ctx.getResources().getDisplayMetrics().widthPixels;
+        int cardW = Math.min(dp(404), Math.max(dp(280), screenW - dp(24)));
+        LayoutParams cardLp = new LayoutParams(cardW, LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        root.setLayoutParams(cardLp);
+        overlay.addView(root);
 
         LinearLayout header = new LinearLayout(ctx);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(6), 0, dp(2), dp(14));
-
-        final android.app.Dialog[] dlgRef = new android.app.Dialog[1];
+        header.setPadding(dp(6), 0, dp(2), dp(16));
 
         TextView titleTv = new TextView(ctx);
         titleTv.setText(folderTitle);
@@ -1720,12 +2265,12 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         titleTv.setSingleLine(true);
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
         titleTv.setOnClickListener(v -> {
+            dismissFolderOverlay(false);
             showCreateOrRenameFolderDialog(folderIdx, -1);
-            if (dlgRef[0] != null) dlgRef[0].dismiss();
         });
         header.addView(titleTv, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
-        // 1. One UI Launcher circle-plus button (dynamic color)
+        // 1. One UI Launcher circle-plus button
         FrameLayout btnAdd = new FrameLayout(ctx);
         ImageView addIv = new ImageView(ctx);
         addIv.setImageDrawable(createOneUiIconDrawable(IC_CIRCLE_PLUS, fgColor));
@@ -1733,12 +2278,12 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(dp(36), dp(36));
         addLp.rightMargin = dp(4);
         btnAdd.setOnClickListener(v -> {
+            dismissFolderOverlay(false);
             showFolderItemDialog(folderIdx, -1);
-            if (dlgRef[0] != null) dlgRef[0].dismiss();
         });
         header.addView(btnAdd, addLp);
 
-        // 2. One UI Launcher folder color circle button (inner fill = current color, dynamic outline)
+        // 2. One UI Launcher folder color circle button
         FrameLayout btnColor = new FrameLayout(ctx);
         ImageView colIv = new ImageView(ctx);
         colIv.setImageDrawable(createFolderColorCircleDrawable(folderColor, night, cardBgContrast));
@@ -1746,57 +2291,72 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(dp(36), dp(36));
         colLp.rightMargin = dp(2);
         btnColor.setOnClickListener(v -> {
+            dismissFolderOverlay(false);
             showFolderColorPickerDialog(folderIdx, true);
-            if (dlgRef[0] != null) dlgRef[0].dismiss();
         });
         header.addView(btnColor, colLp);
 
-        // 3. Three dots menu button (dynamic color)
+        // 3. Three dots menu button
         FrameLayout btnMore = new FrameLayout(ctx);
         ImageView moreIv = new ImageView(ctx);
         moreIv.setImageDrawable(createOneUiIconDrawable(IC_MORE, fgColor));
         btnMore.addView(moreIv, new LayoutParams(dp(22), dp(22), Gravity.CENTER));
         LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(dp(32), dp(36));
         btnMore.setOnClickListener(v -> {
+            dismissFolderOverlay(false);
             showFolderOptionsDialog(folderIdx);
-            if (dlgRef[0] != null) dlgRef[0].dismiss();
         });
         header.addView(btnMore, moreLp);
         root.addView(header);
 
-        ScrollView scroll = new ScrollView(ctx);
-        LinearLayout gridBox = new LinearLayout(ctx);
+        final ScrollView scroll = new ScrollView(ctx);
+        scroll.setVerticalScrollBarEnabled(false);
+        final LinearLayout gridBox = new LinearLayout(ctx);
         gridBox.setOrientation(LinearLayout.VERTICAL);
+        gridBox.setMinimumHeight(dp(180));
 
-        if (count == 0) {
-            TextView empty = new TextView(ctx);
-            empty.setText("+ " + SBrowserXStrings.get("sp_add_site"));
-            empty.setTextColor(fgLight ? 0xCCFFFFFF : 0xFF0381FE);
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(dp(12), dp(28), dp(12), dp(28));
-            empty.setOnClickListener(v -> {
-                showFolderItemDialog(folderIdx, -1);
-                if (dlgRef[0] != null) dlgRef[0].dismiss();
-            });
-            gridBox.addView(empty);
-        } else {
+        final int fTouchSlop = android.view.ViewConfiguration.get(ctx).getScaledTouchSlop();
+        final int fDragSlop = Math.max(dp(10), fTouchSlop);
+        final long fLongDelay = android.view.ViewConfiguration.getLongPressTimeout();
+
+        mRebuildOpenFolderGrid = () -> {
+            gridBox.removeAllViews();
+            mOpenFolderCells.clear();
+            JSONObject curFolder = (mShortcuts != null && mOpenFolderIdx >= 0 && mOpenFolderIdx < mShortcuts.length())
+                    ? mShortcuts.optJSONObject(mOpenFolderIdx) : null;
+            JSONArray curItems = curFolder != null ? curFolder.optJSONArray("items") : null;
+            int curCount = curItems != null ? curItems.length() : 0;
+            if (curCount == 0) {
+                TextView empty = new TextView(ctx);
+                empty.setText("+ " + SBrowserXStrings.get("sp_add_site"));
+                empty.setTextColor(fgLight ? 0xCCFFFFFF : 0xFF0381FE);
+                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+                empty.setGravity(Gravity.CENTER);
+                empty.setPadding(dp(12), dp(36), dp(12), dp(36));
+                empty.setOnClickListener(v -> {
+                    int fi = mOpenFolderIdx;
+                    dismissFolderOverlay(false);
+                    if (fi >= 0) showFolderItemDialog(fi, -1);
+                });
+                gridBox.addView(empty);
+                return;
+            }
             int cols = 4;
-            int tileSize = Math.min(54, Math.max(46, SBrowserXPrefs.getStartPageTileSize(ctx) - 2));
-            int rows = (count + cols - 1) / cols;
+            int tileSize = Math.min(58, Math.max(50, SBrowserXPrefs.getStartPageTileSize(ctx)));
+            int rows = (curCount + cols - 1) / cols;
             for (int r = 0; r < rows; r++) {
                 LinearLayout row = new LinearLayout(ctx);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.TOP);
                 LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-                if (r > 0) rLp.topMargin = dp(14);
+                if (r > 0) rLp.topMargin = dp(16);
                 row.setLayoutParams(rLp);
 
                 for (int c = 0; c < cols; c++) {
                     final int itemIdx = r * cols + c;
-                    if (itemIdx < count) {
-                        JSONObject ch = items.optJSONObject(itemIdx);
+                    if (itemIdx < curCount) {
+                        JSONObject ch = curItems.optJSONObject(itemIdx);
                         final String u = ch != null ? ch.optString("url", "") : "";
                         final String h = extractHost(u);
                         final String t = (ch != null && !ch.optString("title", "").isEmpty())
@@ -1829,7 +2389,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                         ImageView iv = new ImageView(ctx);
                         int inner = Math.max(dp(22), Math.round(boxPx * 0.56f));
                         iv.setLayoutParams(new LayoutParams(inner, inner, Gravity.CENTER));
-                        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        applyRoundedFaviconOutline(iv, 0.28f);
                         iv.setVisibility(View.GONE);
                         ib.addView(iv);
                         loadFaviconInto(ctx, h, iv, fb);
@@ -1847,16 +2408,68 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                         lLp.topMargin = dp(5);
                         cell.addView(lbl, lLp);
 
-                        cell.setOnClickListener(v -> {
-                            dismissWithAnim(dlgRef[0], root);
-                            navigateToUrl(u);
+                        if (mDragActive && mDragMode == DRAG_FOLDER && itemIdx == mDragFolderItemIdx) {
+                            cell.setAlpha(0.18f);
+                        }
+
+                        final float[] cDown = new float[2];
+                        final boolean[] cArmed = new boolean[] { false };
+                        final boolean[] cMoved = new boolean[] { false };
+                        final Runnable cArmRun = () -> {
+                            if (cMoved[0] || !cell.isAttachedToWindow()) return;
+                            cArmed[0] = true;
+                            cell.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                            cell.animate().scaleX(1.08f).scaleY(1.08f).setDuration(110).start();
+                            scroll.requestDisallowInterceptTouchEvent(true);
+                        };
+                        cell.setOnTouchListener((v, ev) -> {
+                            int act = ev.getActionMasked();
+                            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                                cDown[0] = ev.getRawX();
+                                cDown[1] = ev.getRawY();
+                                cArmed[0] = false;
+                                cMoved[0] = false;
+                                sMainHandler.removeCallbacks(cArmRun);
+                                sMainHandler.postDelayed(cArmRun, fLongDelay);
+                                return true;
+                            } else if (act == android.view.MotionEvent.ACTION_MOVE) {
+                                float dist = (float) Math.hypot(ev.getRawX() - cDown[0], ev.getRawY() - cDown[1]);
+                                if (!cArmed[0]) {
+                                    if (dist > fTouchSlop) {
+                                        cMoved[0] = true;
+                                        sMainHandler.removeCallbacks(cArmRun);
+                                        return false;
+                                    }
+                                    return true;
+                                }
+                                if (!mDragActive && dist >= fDragSlop) {
+                                    startFolderItemDrag(v, mOpenFolderIdx, itemIdx, ev.getRawX(), ev.getRawY());
+                                }
+                                return true;
+                            } else if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) {
+                                sMainHandler.removeCallbacks(cArmRun);
+                                scroll.requestDisallowInterceptTouchEvent(false);
+                                v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
+                                if (mDragActive) return true;
+                                if (cArmed[0]) {
+                                    cArmed[0] = false;
+                                    if (act == android.view.MotionEvent.ACTION_UP) {
+                                        int fi = mOpenFolderIdx;
+                                        dismissFolderOverlay(false);
+                                        if (fi >= 0) showFolderItemDialog(fi, itemIdx);
+                                    }
+                                    return true;
+                                }
+                                if (act == android.view.MotionEvent.ACTION_UP && !cMoved[0]) {
+                                    dismissFolderOverlay(true);
+                                    navigateToUrl(u);
+                                }
+                                return true;
+                            }
+                            return false;
                         });
-                        cell.setOnLongClickListener(v -> {
-                            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-                            showFolderItemDialog(folderIdx, itemIdx);
-                            if (dlgRef[0] != null) dlgRef[0].dismiss();
-                            return true;
-                        });
+
+                        mOpenFolderCells.add(cell);
                         row.addView(cell, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
                     } else {
                         View spacer = new View(ctx);
@@ -1865,11 +2478,32 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 }
                 gridBox.addView(row);
             }
-        }
+        };
+        mRebuildOpenFolderGrid.run();
+
+        int maxScrollH = Math.round(ctx.getResources().getDisplayMetrics().heightPixels * 0.56f);
         scroll.addView(gridBox);
         root.addView(scroll, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        scroll.post(() -> {
+            if (scroll.getHeight() > maxScrollH) {
+                ViewGroup.LayoutParams lp = scroll.getLayoutParams();
+                lp.height = maxScrollH;
+                scroll.setLayoutParams(lp);
+            }
+        });
 
-        dlgRef[0] = showOneUiGlassDialog(ctx, root, 370, true);
+        mFolderOverlay = overlay;
+        mFolderCard = root;
+        addView(overlay);
+        if (mDragGhostView != null) {
+            mDragGhostView.bringToFront();
+        }
+        overlay.setAlpha(0f);
+        root.setScaleX(0.90f);
+        root.setScaleY(0.90f);
+        overlay.animate().alpha(1f).setDuration(160).start();
+        root.animate().scaleX(1f).scaleY(1f).setDuration(200)
+                .setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();
     }
 
     // --- One UI Folder Color Picker (Swatches 11x10 + 2D Spectrum + Brightness + Opacity + Hex/RGB + Recent) ---

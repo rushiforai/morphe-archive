@@ -42,16 +42,41 @@ public class LanguagesTest {
         assertEquals("zh-Hant", Languages.languageFor(Locale.TAIWAN));
         assertEquals("zh-Hans", Languages.languageFor(Locale.SIMPLIFIED_CHINESE));
         assertEquals("zh-Hant", Languages.languageFor(Locale.forLanguageTag("zh-Hant-TW")));
+        assertEquals("sr-Cyrl", Languages.languageFor(new Locale("sr", "RS")));
+        assertEquals("sr-Latn", Languages.languageFor(Locale.forLanguageTag("sr-Latn-RS")));
         assertEquals("he", Languages.languageFor(new Locale("iw")));
         assertEquals("en", Languages.languageFor(new Locale("am")));
     }
 
     @Test
+    public void readsCaptionTracksOfSerbianByScript() throws Exception {
+        assertEquals("sr-Cyrl", Languages.spokenLanguage("sr"));
+        assertEquals("sr-Latn", Languages.spokenLanguage("sr-Latn"));
+        assertEquals("sr-Latn", Languages.spokenLanguage("sr_LATN"));
+        assertEquals("hr", Languages.spokenLanguage("hr"));
+    }
+
+    @Test
     public void knowsItsCodes() throws Exception {
+        assertEquals(67, Languages.codes().size());
         assertTrue(Languages.isLanguageCode("de"));
         assertTrue(Languages.isLanguageCode("zh-Hant"));
+        assertTrue(Languages.isLanguageCode("sr-Latn"));
         assertFalse(Languages.isLanguageCode("zh"));
+        assertFalse(Languages.isLanguageCode("sr"));
         assertFalse(Languages.isLanguageCode("am"));
         assertEquals("Deutsch", Languages.name("de"));
+    }
+
+    @Test
+    public void namesTheLanguagesInEnglishAsTheExtension() throws Exception {
+        assertEquals("Japanese", Languages.englishName("ja"));
+        assertEquals("Simplified Chinese", Languages.englishName("zh-Hans"));
+        assertEquals("Welsh", Languages.englishName("cy"));
+        assertEquals("Croatian", Languages.englishName("hr"));
+        assertEquals("Javanese", Languages.englishName("jv"));
+        assertEquals("Burmese", Languages.englishName("my"));
+        assertEquals("Serbian (Cyrillic)", Languages.englishName("sr-Cyrl"));
+        assertEquals("Serbian (Latin)", Languages.englishName("sr-Latn"));
     }
 }

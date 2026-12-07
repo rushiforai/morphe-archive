@@ -28,7 +28,7 @@ public final class RefreshTargetHistory {
         try{
             View existing=original.findViewWithTag(Integer.valueOf(TAG));
             if(existing!=null){((Tabs)existing.getTag(TAG)).restore();return;}
-            if(!enabled(original.getContext()))return;
+            if(HistoryPopupOptions.visible(original.getContext()).equals(Arrays.asList(0,2,3,4)))return;
             if(original.isAttachedToWindow())return;
             Tabs tabs=new Tabs(popup,original);
             popup.setContentView(tabs.root);tabs.restore();
@@ -49,7 +49,9 @@ public final class RefreshTargetHistory {
         final java.lang.reflect.Method read,write;
         int selected,generation;
         NativeHistoryTabs standardTabs;
-        final View fallbackTabs;
+        final LinearLayout fallbackTabs;
+        final View[] cells=new View[5];
+        List<Integer> visibleTabs;
         long nextNativeAttempt;
         NativeTargetHistory.Binding targetBinding;
         Tabs(PopupWindow popup,View original)throws Exception{
@@ -72,12 +74,11 @@ public final class RefreshTargetHistory {
             android.util.TypedValue highlight=new android.util.TypedValue();
             accent=context.getTheme().resolveAttribute(android.R.attr.colorAccent,highlight,true)?highlight.data:0xff0086b3;
             LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.BOTTOM);
-        String[] labels={"スレ","更新対象","板","書き込み","画像"};
             for(int i=0;i<buttons.length;i++){
                 final int tab=i;
                 TextView button=new TextView(context);buttons[i]=button;
                 textColors[i]=button.getTextColors();
-                button.setText(labels[i]);button.setTextSize(12);button.setGravity(Gravity.CENTER);
+                button.setText(HistoryPopupOptions.LABELS[i]);button.setTextSize(12);button.setGravity(Gravity.CENTER);
                 button.setMinHeight(Math.round(48*context.getResources().getDisplayMetrics().density));
                 button.setFocusable(true);button.setClickable(true);
                 android.util.TypedValue selectable=new android.util.TypedValue();
@@ -88,7 +89,7 @@ public final class RefreshTargetHistory {
                 View indicator=new View(context);indicators[i]=indicator;
                 indicator.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 cell.addView(indicator,new LinearLayout.LayoutParams(-1,Math.max(1,Math.round(3*context.getResources().getDisplayMetrics().density))));
-                row.addView(cell,new LinearLayout.LayoutParams(0,-2,1));
+                cells[i]=cell;
             }
             content=new FrameLayout(context);content.addView(original,new FrameLayout.LayoutParams(-1,-1));
             status=new TextView(context);status.setGravity(Gravity.CENTER);status.setPadding(16,16,16,16);
@@ -109,7 +110,7 @@ public final class RefreshTargetHistory {
                     try {
                         int nativeTab = ((Number)read.invoke(flow)).intValue();
                         int tab = nativeTab == 0 ? 0 : Math.max(2, Math.min(4, nativeTab + 1));
-                        if (selected != tab) {
+                        if (selected != tab && visibleTabs.contains(tab)) {
                             selected = tab;
                             rememberSelected();
                             updateSelection();
@@ -129,9 +130,14 @@ public final class RefreshTargetHistory {
 
         }
         void restore(){
+            List<Integer> order=HistoryPopupOptions.visible(root.getContext());
+            if(!order.equals(visibleTabs)){
+                visibleTabs=order;
+                fallbackTabs.removeAllViews();
+                for(int tab:order)fallbackTabs.addView(cells[tab],new LinearLayout.LayoutParams(0,-2,1));
+            }
             prepareNativeTabs();
             nativeTabs.setVisibility(standardTabs==null?View.GONE:View.VISIBLE);
-            ((View)buttons[1].getParent()).setVisibility(enabled(root.getContext())?View.VISIBLE:View.GONE);
             select(selected);
         }
         void updateSelection(){
@@ -149,20 +155,19 @@ public final class RefreshTargetHistory {
             if(standardTabs==null&&now<nextNativeAttempt)return;
             nextNativeAttempt=now+500;
             try{
-                boolean targets=enabled(root.getContext());
                 if(standardTabs==null){
                     NativeHistoryTabs ready=new NativeHistoryTabs(nativeTabs,this::select);
-                    ready.configure(targets);standardTabs=ready;
+                    ready.configure(visibleTabs);standardTabs=ready;
                     fallbackTabs.setVisibility(View.GONE);nativeTabs.setVisibility(View.VISIBLE);
                     FrameLayout.LayoutParams statusParams=(FrameLayout.LayoutParams)status.getLayoutParams();
                     statusParams.bottomMargin=Math.round(56*root.getResources().getDisplayMetrics().density);
                     status.setLayoutParams(statusParams);
                     nativeContent.setVisibility(View.VISIBLE);
-                }else if(standardTabs.targets!=targets)standardTabs.configure(targets);
+                }else if(!visibleTabs.equals(standardTabs.tabs))standardTabs.configure(visibleTabs);
             }catch(Exception unavailable){/* Native state can arrive asynchronously; retain the usable fallback until ready. */}
         }
         void select(int tab){
-            if(tab==1&&!enabled(root.getContext()))tab=0;
+            if(!visibleTabs.contains(tab))tab=visibleTabs.get(0);
             if(targetBinding!=null){
                 try{targetBinding.restore();}
                 catch(Exception error){android.util.Log.w("Haiagaru","Native history adapter restore unavailable",error);}
@@ -239,7 +244,7 @@ public final class RefreshTargetHistory {
             }
             if (swiping) {
                 if (action == android.view.MotionEvent.ACTION_UP) {
-                    tabs.select(adjacentTab(tabs.selected, dx < 0, enabled(getContext())));
+                    tabs.select(HistoryPopupOptions.adjacent(tabs.visibleTabs, tabs.selected, dx < 0));
                     swiping = false;
                 } else if (action == android.view.MotionEvent.ACTION_CANCEL) swiping = false;
                 return true;

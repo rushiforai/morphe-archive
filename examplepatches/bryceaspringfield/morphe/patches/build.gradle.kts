@@ -2,7 +2,7 @@ group = "io.github.bryceaspringfield"
 
 patches {
     about {
-        name = "bryceaspringfield's Morphe patches"
+        name = "Bryce"
         description = "Reddit Keyword Filter (hides Reddit posts and comments by keyword, community, account, flair, post type, score, and number of comments, with Fix search media taps, Morphe branding, and Say subreddits) and YouTube Extras (channel-scoped filters, video length and category filters, auto feedback, and fixes). Select it together with Morphe Patches."
         source = "https://github.com/bryceaspringfield/morphe"
         author = "bryceaspringfield"

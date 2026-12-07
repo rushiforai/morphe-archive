@@ -1,0 +1,59 @@
+package app.zaxor.patches.zalo
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
+import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
+
+private object EnableStoryFeatureFingerprint : Fingerprint(
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = emptyList(),
+    filters = listOf(string("ENABLE_STORY")),
+)
+
+@Suppress("unused")
+val hideStoriesBarPatch = patch(
+    name = "Hide Stories bar",
+    description = "Opt-in toggle in Zaxor Settings to hide the Stories bar and story rings across Timeline, Contacts, and Profiles.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x0068FF,
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32)),
+    ))
+
+    dependsOn(nativeSignaturePatch)
+    extendWith("extensions/zalo.mpe")
+
+    execute {
+        registerApplied(PatchId.HIDE_STORIES_BAR)
+        check(EnableStoryFeatureFingerprint.matchAll(1..1).size == 1)
+        val method = EnableStoryFeatureFingerprint.method
+        val impl = method.implementation!!
+        check(impl.registerCount >= 1)
+        val first = impl.instructions.first()
+        method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static {}, $ZAXOR_EXTRAS->isStoriesHidden()Z
+                move-result v0
+                if-eqz v0, :zaxor_allow_stories
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+            ExternalLabel("zaxor_allow_stories", first),
+        )
+        registerHooks(PatchId.HIDE_STORIES_BAR, method)
+        attachZaxorSettings("attachHideStories")
+    }
+}

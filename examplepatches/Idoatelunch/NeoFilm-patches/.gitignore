@@ -144,3 +144,4 @@ local.properties
 work/
 delivery/
 delivery-*/
+**/build-candidate/

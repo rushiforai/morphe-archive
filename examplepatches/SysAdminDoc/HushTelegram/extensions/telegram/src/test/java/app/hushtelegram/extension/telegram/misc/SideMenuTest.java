@@ -51,15 +51,20 @@ public class SideMenuTest {
 
     private final List<String> asked = new ArrayList<>();
     private ActivityController<Activity> controller;
+    /** Whether the main screen has a Contacts page, as Telegram has it with News off. */
+    private boolean contactsPage = true;
 
     @Before public void reset() {
         restore();
+        contactsPage = true;
         SideMenu.opener = new SideMenu.Opener() {
             @Override public void start(Activity activity, Intent intent) {
                 asked.add("start " + intent.getAction() + " " + intent.getDataString() + " " + intent.getComponent().getClassName());
             }
 
             @Override public void turnTo(Object screen, int page) { asked.add("turn " + page); }
+
+            @Override public boolean contactsPage(Object screen) { return contactsPage; }
 
             @Override public void accounts(Object screen, View anchor) { asked.add("accounts"); }
 
@@ -207,6 +212,13 @@ public class SideMenuTest {
     @Test public void contactsOpensTheContactListWhenItsTabIsHidden() {
         Activity activity = activity();
         Settings.HIDE_CONTACTS_TAB.save(true);
+        SideMenu.open(SideMenu.Row.CONTACTS, new Object(), activity);
+        assertEquals(List.of("start new_dialog null " + activity.getClass().getName()), asked);
+    }
+
+    @Test public void contactsOpensTheContactListWhereNewsTookItsPage() {
+        Activity activity = activity();
+        contactsPage = false;
         SideMenu.open(SideMenu.Row.CONTACTS, new Object(), activity);
         assertEquals(List.of("start new_dialog null " + activity.getClass().getName()), asked);
     }

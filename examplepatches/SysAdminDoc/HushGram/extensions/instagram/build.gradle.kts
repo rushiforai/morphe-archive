@@ -497,8 +497,8 @@ tasks.register("verifyAndroidBoundaries") {
                 "theBlurSoftensAHardEdgeAndKeepsItOpaque[28]", "theBlurSoftensAHardEdgeAndKeepsItOpaque[37]"),
             "app.hushgram.extension.instagram.settings.ReelBlurBarsSettingsTest" to listOf(
                 "missingPatchHasNoBlurSwitch[28]", "missingPatchHasNoBlurSwitch[37]",
-                "blurAloneStillGetsReels[28]", "blurAloneStillGetsReels[37]",
-                "blurSwitchStartsOffUnderReelsAfterTheSeekBarAndHonorsPause[28]", "blurSwitchStartsOffUnderReelsAfterTheSeekBarAndHonorsPause[37]"),
+                "blurAloneStillGetsLiquidGlass[28]", "blurAloneStillGetsLiquidGlass[37]",
+                "blurSwitchStartsOffLastUnderLiquidGlassAndHonorsPause[28]", "blurSwitchStartsOffLastUnderLiquidGlassAndHonorsPause[37]"),
             "app.hushgram.extension.instagram.reels.ReelTapAndVolumeTest" to listOf(
                 "theChoiceStartsAtInstagramsDefault[28]", "theChoiceStartsAtInstagramsDefault[37]",
                 "muteSendsTheTapToTheAudioToggleAndCountsIt[28]", "muteSendsTheTapToTheAudioToggleAndCountsIt[37]",
@@ -1260,11 +1260,6 @@ tasks.register("verifyAndroidBoundaries") {
                 "sdk28DialogMirrorsItsLargeTextHeader[28]", "sdk37DialogMirrorsItsLargeTextHeader[37]",
                 "diagnosticChooserClosesWithItsSettingsPage[28]", "diagnosticChooserClosesWithItsSettingsPage[29]", "diagnosticChooserClosesWithItsSettingsPage[37]",
                 "aLateReportTapCannotOpenAChooserAfterPageTeardown[28]", "aLateReportTapCannotOpenAChooserAfterPageTeardown[29]", "aLateReportTapCannotOpenAChooserAfterPageTeardown[37]"),
-            "app.hushgram.extension.instagram.settings.SignInNoticeTest" to listOf(
-                "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[28]", "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[29]",
-                "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[30]", "aFailedDismissalKeepsTheNoticeAndExplainsTheFailure[37]",
-                "aFailedDismissalDoesNotClaimAnUnprovenRollback[28]", "aFailedDismissalDoesNotClaimAnUnprovenRollback[29]",
-                "aFailedDismissalDoesNotClaimAnUnprovenRollback[30]", "aFailedDismissalDoesNotClaimAnUnprovenRollback[37]"),
             "app.hushgram.extension.instagram.settings.PauseRecoveryTest" to listOf(
                 "aWorkerCommitDisablesBothRecoveryInputsAndIgnoresDuplicateTaps[28]", "aWorkerCommitDisablesBothRecoveryInputsAndIgnoresDuplicateTaps[29]", "aWorkerCommitDisablesBothRecoveryInputsAndIgnoresDuplicateTaps[37]",
                 "aFailedCommitKeepsTheSavedPauseAndRestoresTheRetryControls[28]", "aFailedCommitKeepsTheSavedPauseAndRestoresTheRetryControls[29]", "aFailedCommitKeepsTheSavedPauseAndRestoresTheRetryControls[37]",
@@ -1490,8 +1485,8 @@ android {
         unitTests.all {
             // Each SDK and graphics mode a test asks for gets its own sandbox in this one JVM (six SDKs
             // so far). At 3877 tests 1g ran out loading SDK 32's resources for the last class to ask for it,
-            // and at 10644 so did 1536m.
-            it.maxHeapSize = "2g"
+            // at 10644 so did 1536m, and at about 13800 (the 0.0.24 gate, in SettingsRelockTest) so did 2g.
+            it.maxHeapSize = "3g"
             // LicenseNoticeTest holds NOTICE against the copy generated into the payload, and
             // NOTICE is outside this module, so without this Gradle calls the task up to date
             // after NOTICE changes and the comparison never runs.

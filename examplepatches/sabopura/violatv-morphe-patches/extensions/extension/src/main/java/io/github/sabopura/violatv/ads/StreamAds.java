@@ -5,6 +5,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.View;
 
 import org.json.JSONObject;
@@ -41,6 +42,8 @@ public final class StreamAds {
     /** Ad bars ViolaTV turned black, with the background each had. */
     private static final Map<View, Drawable> COVERED = new WeakHashMap<>();
     private static Handler main;
+    /** Players whose break is on a channel the viewer supports (A8), until when at most; their ads and ad bar stay as Twitch's. */
+    private static final Map<Object, Long> ASIDE = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** A break on one player: whether its sound was off before, and what turns it back on in time. */
     static final class Break {
@@ -70,8 +73,20 @@ public final class StreamAds {
         String kind = cue.optString("CLASS");
         if (STITCHED.equals(kind)) {
             long millis = breakMillis(cue);
+            if (Support.watchesPlayer(media(player))) {
+                Long before = ASIDE.put(player, System.currentTimeMillis() + millis);
+                if (before == null || before < System.currentTimeMillis()) {
+                    Log.i(Guard.TAG, "an ad break on a channel you support: it plays as Twitch's");
+                    Trace.note(FEATURE, "an ad break on a channel you support: it plays as Twitch's");
+                }
+                // The channel may have been added during the break: what was turned off comes back.
+                post(() -> end(player));
+                return;
+            }
+            ASIDE.remove(player);
             post(() -> begin(player, millis));
         } else if (SOURCE.equals(kind) && "live".equals(cue.optString("X-TV-TWITCH-STREAM-SOURCE"))) {
+            ASIDE.remove(player);
             post(() -> end(player));
         }
     }
@@ -93,6 +108,7 @@ public final class StreamAds {
     /** Hook (SkipIf at the entry of the player's load, which never skips): a new stream ends any break. */
     public static boolean loading(Object player) {
         try {
+            ASIDE.remove(player);
             post(() -> end(player));
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
@@ -129,7 +145,14 @@ public final class StreamAds {
             if (video != null) video.setForeground(new ColorDrawable(Color.BLACK));
             Trace.note(FEATURE, "an ad break of " + millis / 1000 + " s at most: sound off" + (wasMuted ? " (it was off)" : "") + (video != null ? ", video covered" : ""));
         }
-        Runnable timeout = () -> end(player);
+        // Run by the main thread's queue, outside the hook's catch: it catches for itself (QA 1.1.0, R3-18).
+        Runnable timeout = () -> {
+            try {
+                end(player);
+            } catch (Throwable error) {
+                Guard.failed(FEATURE, error);
+            }
+        };
         BREAKS.put(player, new Break(wasMuted, timeout));
         main().postDelayed(timeout, millis);
     }
@@ -176,7 +199,7 @@ public final class StreamAds {
             View root = rootOf(bar);
             boolean playing;
             try {
-                playing = on() && countdownOf(state) != null;
+                playing = on() && countdownOf(state) != null && !aside();
             } catch (ClassCastException notPlaying) {
                 playing = false;
             }
@@ -185,6 +208,26 @@ public final class StreamAds {
             Guard.failed(FEATURE, error);
         }
         return false;
+    }
+
+    /**
+     * Whether the ad bar stays as Twitch's: a break on a channel the viewer supports is on, and no break is covered.
+     * (The bar doesn't tell its player; the players that pass these hooks are the one on screen and few others.)
+     */
+    static boolean aside() {
+        if (!Support.on() || !BREAKS.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        synchronized (ASIDE) {
+            for (Long until : ASIDE.values()) {
+                if (until != null && until >= now) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether some player's break is covered now (for A9). */
+    static boolean covering() {
+        return !BREAKS.isEmpty();
     }
 
     /** Turns [root] black while [playing], and gives it back its own background after. */

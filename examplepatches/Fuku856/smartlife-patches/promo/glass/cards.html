@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartLife Patches cards</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1c1f; color: #ddd; font: 13px system-ui, sans-serif; }
+  #bar { display: flex; gap: 10px; align-items: center; padding: 8px 12px; background: #26272b; }
+  #stage { display: flex; justify-content: center; align-items: center; height: calc(100% - 46px); }
+  canvas { max-width: 96%; max-height: 96%; background: #fff; }
+  #status { margin-left: auto; opacity: 0.7; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <label>Card <select id="card"></select></label>
+  <label>t <input id="t" type="range" min="0" max="8" step="0.01" value="0" style="width:300px"></label>
+  <button id="play">Play</button>
+  <span id="status"></span>
+</div>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<script>
+'use strict';
+/*
+ * The promo video's scenes, drawn on a 1920x1080 canvas as a function of time (deterministic, so
+ * they export frame by frame like the glass clips: exportCard below, frames to
+ * promo/out/<name>/frames/ through server.mjs). The title and end cards (storyboard scenes 0 and
+ * 7, promo/NOTES.md) and the feature scenes between them (SCENES): text on the left, the glass
+ * clips (promo/out/clips, served at /clips/) in a phone on the right.
+ */
+const W = 1920, H = 1080;
+const ACCENT = '#1F7EFF'; // the glass bar's active color, also the rings in the before/after clips
+const INK = '#14171c', SUB = '#5b6470', MUTED = '#8a929e', LINE = '#dfe3ea';
+const FONT = 'Manrope';
+const CARDS = {
+  title: { duration: 3.5 },
+  end: { duration: 7.0 },
+};
+const SCREEN_RATIO = 2440 / 1110; // the exported clips' screens (423x930dp)
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const ui = (id) => document.getElementById(id);
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const easeOut = (x) => 1 - (1 - clamp01(x)) ** 3;
+/** 0 → 1 with a small overshoot, settled at 1. */
+const spring = (x) => { x = clamp01(x); return x >= 1 ? 1 : 1 - Math.exp(-6 * x) * Math.cos(2 * Math.PI * 1.05 * x); };
+/** Progress of an entrance that starts at `at` and lasts `dur` seconds. */
+const enter = (t, at, dur = 0.7) => clamp01((t - at) / dur);
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+/** Text that rises 26px into place, fading in and sharpening from a slight blur. */
+function riseText(str, x, y, p, font, color, align = 'center', spacing = 0) {
+  if (p <= 0) return;
+  const e = easeOut(p);
+  ctx.save();
+  ctx.globalAlpha = clamp01(p * 1.6);
+  ctx.filter = e < 1 ? `blur(${(1 - e) * 8}px)` : 'none';
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.letterSpacing = spacing + 'px';
+  ctx.fillText(str, x, y + (1 - e) * 26);
+  ctx.restore();
+}
+
+/** Words of one line, each rising in turn, centered as a whole. */
+function riseWords(words, cx, y, t, at, stagger, font, color, spacing = 0) {
+  ctx.font = font;
+  ctx.letterSpacing = spacing + 'px';
+  const space = ctx.measureText(' ').width;
+  const widths = words.map((w) => ctx.measureText(w).width);
+  let x = cx - (widths.reduce((a, b) => a + b, 0) + space * (words.length - 1)) / 2;
+  words.forEach((w, i) => {
+    riseText(w, x, y, enter(t, at + i * stagger, 0.8), font, color, 'left', spacing);
+    x += widths[i] + space;
+  });
+}
+
+/** A pill with centered text, popping in on a spring. */
+function pill(str, cx, cy, p, { font, color, fill, stroke, h, pad }) {
+  if (p <= 0) return 0;
+  ctx.font = font;
+  ctx.letterSpacing = '0px';
+  const w = ctx.measureText(str).width + pad * 2;
+  const s = 0.82 + 0.18 * spring(p);
+  ctx.save();
+  ctx.globalAlpha = clamp01(p * 3);
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  roundRect(-w / 2, -h / 2, w, h, h / 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke(); }
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(str, 0, 2);
+  ctx.restore();
+  return w;
+}
+
+/** A soft wash of the app's light-blue gradient at the top, so the white is not flat. */
+function background(t) {
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W / 2, -260 + t * 6, 80, W / 2, -260 + t * 6, 1100);
+  g.addColorStop(0, 'rgba(219,234,249,0.95)');
+  g.addColorStop(0.55, 'rgba(232,241,251,0.55)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawTitle(t) {
+  background(t);
+  // A very slow push-in keeps the still text alive.
+  const z = 1 + 0.018 * (t / CARDS.title.duration);
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(z, z);
+  ctx.translate(-W / 2, -H / 2);
+  riseText('PATCHES FOR MORPHE', W / 2, 372, enter(t, 0.15), `600 26px ${FONT}`, ACCENT, 'center', 6);
+  riseWords(['SmartLife', 'Patches'], W / 2, 520, t, 0.3, 0.14, `700 140px ${FONT}`, INK, -3);
+  riseText('A cleaner Smart Life on Android.', W / 2, 606, enter(t, 0.75), `500 46px ${FONT}`, SUB);
+  const chips = ['Built for Morphe', 'Modular', 'Open source'];
+  const style = { font: `600 26px ${FONT}`, color: '#3a4250', stroke: LINE, fill: 'rgba(255,255,255,0.85)', h: 58, pad: 28 };
+  ctx.font = style.font;
+  ctx.letterSpacing = '0px';
+  const ws = chips.map((c) => ctx.measureText(c).width + style.pad * 2);
+  const gap = 18;
+  let x = W / 2 - (ws.reduce((a, b) => a + b, 0) + gap * (chips.length - 1)) / 2;
+  chips.forEach((c, i) => {
+    pill(c, x + ws[i] / 2, 712, enter(t, 1.25 + i * 0.12, 0.8), style);
+    x += ws[i] + gap;
+  });
+  ctx.restore();
+}
+
+/* End card: five screens of the patched app in generic phone frames, under the call to action. */
+const SCREENS = ['explore', 'taprun', 'home', 'automation', 'me'];
+const images = {};
+
+function phone(img, x, y, w, p, lift, dark) {
+  if (p <= 0) return;
+  const e = easeOut(p);
+  const bezel = w * 0.03, r = w * 0.15;
+  const sh = w * SCREEN_RATIO;
+  const pw = w + bezel * 2, ph = sh + bezel * 2;
+  const yy = y + (1 - e) * 220 - lift;
+  ctx.save();
+  ctx.globalAlpha = clamp01(p * 2.2);
+  ctx.shadowColor = 'rgba(20,32,54,0.20)';
+  ctx.shadowBlur = 48;
+  ctx.shadowOffsetY = 22;
+  roundRect(x, yy, pw, ph, r);
+  ctx.fillStyle = '#16181c';
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  if (dark) { ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.stroke(); }
+  ctx.save();
+  roundRect(x + bezel, yy + bezel, w, sh, r - bezel);
+  ctx.clip();
+  // img: an image or video, or a function painting the screen into (x, y, w, h).
+  if (typeof img === 'function') img(x + bezel, yy + bezel, w, sh);
+  else ctx.drawImage(img, x + bezel, yy + bezel, w, sh);
+  ctx.restore();
+  // A plain punch-hole camera: a generic phone, not any maker's.
+  ctx.fillStyle = '#16181c';
+  ctx.beginPath();
+  ctx.arc(x + pw / 2, yy + bezel + w * 0.03, w * 0.012, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawEnd(t) {
+  background(t);
+  // Phones first, so the text sits on the white above them.
+  const w = 300, gap = 46, bezel = w * 0.03, pw = w + bezel * 2;
+  const total = SCREENS.length * pw + (SCREENS.length - 1) * gap;
+  const drift = 14 * clamp01((t - 1.2) / 6.8); // a slow rise after they land
+  SCREENS.forEach((name, i) => {
+    const center = Math.abs(i - 2);
+    const x = (W - total) / 2 + i * (pw + gap);
+    const y = 448 + center * 26;
+    phone(images[name], x, y, w, enter(t, 0.05 + center * 0.1, 1.0), drift);
+  });
+  riseWords(['SmartLife', 'Patches'], W / 2, 150, t, 0.35, 0.12, `700 88px ${FONT}`, INK, -2);
+  riseText('Modular patches. Choose only what you need.', W / 2, 214, enter(t, 0.55), `500 34px ${FONT}`, SUB);
+  // Call to action: the button and the repository, centered as one row.
+  const btn = { font: `700 30px ${FONT}`, color: '#ffffff', fill: ACCENT, h: 68, pad: 38 };
+  ctx.font = btn.font;
+  ctx.letterSpacing = '0px';
+  const bw = ctx.measureText('Add to Morphe').width + btn.pad * 2;
+  ctx.font = `600 30px ${FONT}`;
+  const url = 'github.com/Fuku856/smartlife-patches';
+  const uw = ctx.measureText(url).width;
+  const rowX = W / 2 - (bw + 30 + uw) / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(31,126,255,0.35)';
+  ctx.shadowBlur = 24 * clamp01((t - 0.8) / 0.6);
+  ctx.shadowOffsetY = 8;
+  pill('Add to Morphe', rowX + bw / 2, 300, enter(t, 0.8, 0.8), btn);
+  ctx.restore();
+  riseText(url, rowX + bw + 30, 311, enter(t, 0.95), `600 30px ${FONT}`, '#3a4250', 'left');
+  riseText('Open source (GPLv3)  ·  Not affiliated with Tuya  ·  Liquid Glass adapted from nich87-patches',
+    W / 2, 392, enter(t, 1.15), `500 21px ${FONT}`, MUTED);
+}
+
+/* ------------------------------------------------------------------ feature scenes */
+
+/*
+ * One scene per feature (storyboard scenes 1-6). phone/panel: { clip, from, hold } plays that
+ * exported clip from `from` seconds (and stays on its frame at `hold` seconds into the scene);
+ * panel is the bar close-up beside the phone. Wording matches the
+ * patches (patch names, descriptions and the settings screen); dark scenes alternate with light.
+ */
+const SCENES = {
+  glass: {
+    duration: 7.0, dark: false,
+    eyebrow: 'Liquid Glass navigation bar',
+    head: ['Liquid Glass,', 'now in Smart Life.'],
+    body: 'A floating glass bar refracts the screen behind it. Press and drag, and a lens follows your finger.',
+    note: 'Full refraction on Android 13 and newer',
+    phone: { clip: 'glass_demo', from: 0.2 }, panel: { clip: 'glass_demo_closeup', from: 0.2 },
+  },
+  ai: {
+    duration: 7.0, dark: true,
+    eyebrow: 'Hide AI assistant',
+    head: ['Hey Tuya,', 'goodbye.'],
+    body: 'The Hey Tuya AI bar and the AI Plus badge leave Home, along with the recommended cards.',
+    note: 'Each one has its own switch',
+    phone: { clip: 'cleanup', from: 0.5 },
+  },
+  ads: {
+    duration: 6.6, dark: false,
+    eyebrow: 'Hide ads & recommendations',
+    head: ['No ads. No', '“recommended', 'for you.”'],
+    body: 'Ads are stripped when you patch. The Smart App tab and the scene recommendations can go too.',
+    note: 'Ads and telemetry are removed at patch time',
+    phone: { clip: 'smartTab', from: 0.3 },
+  },
+  telemetry: {
+    duration: 5.0, dark: true,
+    eyebrow: 'Disable telemetry',
+    head: ['Your home,', 'not their', 'analytics.'],
+    body: 'Analytics, crash reports, page tracking, log upload and attribution never start.',
+    note: 'Removed at patch time',
+    telemetry: ['Firebase Analytics', 'Crashlytics', 'Page tracking', 'Log upload', 'API events', 'AppsFlyer attribution'],
+  },
+  tabs: {
+    duration: 4.2, dark: false,
+    eyebrow: 'Hide navigation tabs',
+    head: ['Just the tabs', 'you use.'],
+    body: 'Hide Mall, Explore or Smart. The glass bar shares its width among the tabs that stay.',
+    note: 'Changes apply after the app restarts',
+    // Held on the frame before the clip's swipe (3.2s): the swipe is shown in the glass scene.
+    phone: { clip: 'tabs', from: 0, hold: 3.1 }, panel: { clip: 'tabs_closeup', from: 0, hold: 3.1 },
+  },
+  labels: {
+    duration: 4.0, dark: false,
+    eyebrow: 'Show tab labels',
+    head: ['Icons only,', 'if you like.'],
+    body: 'Turn the labels off and the icons settle in the middle of the bar.',
+    note: 'Changes apply after the app restarts',
+    // Held before the clip's drag (2.6s).
+    phone: { clip: 'labels', from: 0, hold: 2.5 }, panel: { clip: 'labels_closeup', from: 0, hold: 2.5 },
+  },
+  settings: {
+    duration: 7.0, dark: false,
+    eyebrow: 'In-app settings',
+    head: ['Everything, one', 'long-press away.'],
+    body: 'Long-press the settings button on the Me tab to open SmartLife Patches. Every patch has its own switch.',
+    note: 'Built into the app',
+    settings: true,
+  },
+};
+for (const [name, sc] of Object.entries(SCENES)) CARDS[name] = sc;
+
+const videos = {};
+async function loadVideo(clip) {
+  if (videos[clip]) return videos[clip];
+  // As a blob, so seeking works without range requests.
+  const blob = await (await fetch(`/clips/${clip}.mp4`)).blob();
+  const v = document.createElement('video');
+  v.muted = true;
+  v.preload = 'auto';
+  v.src = URL.createObjectURL(blob);
+  await new Promise((res) => { v.onloadeddata = res; });
+  videos[clip] = v;
+  return v;
+}
+function seek(v, time) {
+  const target = Math.min(v.duration - 0.001, Math.max(0, time));
+  if (Math.abs(v.currentTime - target) < 1e-4) return Promise.resolve();
+  return new Promise((res) => { v.onseeked = () => res(); v.currentTime = target; });
+}
+/** Seeks a scene's clips to time t (between frames, so each lands on one frame). */
+async function prepare(name, t) {
+  const sc = SCENES[name];
+  if (!sc) return;
+  for (const part of [sc.phone, sc.panel]) {
+    if (part) await seek(await loadVideo(part.clip), part.from + Math.min(t, part.hold ?? Infinity) + 0.5 / 60);
+  }
+}
+
+function theme(dark) {
+  return dark
+    ? { bg: '#0b0c0f', ink: '#f3f5f9', sub: '#a3acb9', muted: '#6e7785', accent: '#5AA2FF' }
+    : { bg: '#ffffff', ink: INK, sub: SUB, muted: MUTED, accent: ACCENT };
+}
+
+function sceneBackground(th, dark, t) {
+  ctx.fillStyle = th.bg;
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(1280, 540 - t * 4, 60, 1280, 540 - t * 4, 900);
+  g.addColorStop(0, dark ? 'rgba(31,126,255,0.16)' : 'rgba(219,234,249,0.9)');
+  g.addColorStop(0.6, dark ? 'rgba(31,126,255,0.04)' : 'rgba(236,243,251,0.4)');
+  g.addColorStop(1, dark ? 'rgba(31,126,255,0)' : 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function wrap(str, font, width) {
+  ctx.font = font;
+  ctx.letterSpacing = '0px';
+  const lines = [];
+  let line = '';
+  for (const word of str.split(' ')) {
+    const next = line ? line + ' ' + word : word;
+    if (ctx.measureText(next).width > width && line) { lines.push(line); line = word; } else line = next;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** The text column: eyebrow, headline, body and note, vertically centered, rising in turn. */
+function sceneText(sc, th, t) {
+  const x = 150, colW = 640;
+  const headFont = `700 ${sc.head.length > 2 ? 76 : 82}px ${FONT}`;
+  const headLH = sc.head.length > 2 ? 86 : 94;
+  const bodyFont = `500 30px ${FONT}`;
+  const body = wrap(sc.body, bodyFont, colW - 40);
+  const blockH = 40 + sc.head.length * headLH + 30 + body.length * 46 + 34 + 30;
+  let y = 540 - blockH / 2 + 26;
+  riseText(sc.eyebrow, x, y, enter(t, 0.15), `700 28px ${FONT}`, th.accent, 'left');
+  y += 40 + headLH - 16;
+  sc.head.forEach((line, i) => {
+    riseText(line, x, y, enter(t, 0.28 + i * 0.1, 0.8), headFont, th.ink, 'left', -1.5);
+    y += headLH;
+  });
+  y += 30 - headLH + 46;
+  const at = 0.45 + sc.head.length * 0.1;
+  body.forEach((line, i) => {
+    riseText(line, x, y, enter(t, at + i * 0.05), bodyFont, th.sub, 'left');
+    y += 46;
+  });
+  y += 34;
+  // The note, after a short accent rule.
+  const p = enter(t, at + 0.3);
+  if (p > 0) {
+    ctx.save();
+    ctx.globalAlpha = clamp01(p * 1.6);
+    ctx.fillStyle = th.accent;
+    ctx.fillRect(x, y - 9, 28 * easeOut(p), 3);
+    ctx.restore();
+    riseText(sc.note, x + 42, y, p, `600 22px ${FONT}`, th.muted, 'left');
+  }
+}
+
+/** The bar close-up in a rounded panel. */
+function panel(v, x, y, w, p, dark) {
+  if (p <= 0) return;
+  const h = w * 624 / 1110;
+  const s = 0.9 + 0.1 * spring(p);
+  ctx.save();
+  ctx.globalAlpha = clamp01(p * 2.5);
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.scale(s, s);
+  ctx.translate(-w / 2, -h / 2);
+  ctx.shadowColor = dark ? 'rgba(0,0,0,0.5)' : 'rgba(20,32,54,0.22)';
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 20;
+  roundRect(0, 0, w, h, 30);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.save();
+  roundRect(0, 0, w, h, 30);
+  ctx.clip();
+  ctx.drawImage(v, 0, 0, w, h);
+  ctx.restore();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.18)' : LINE;
+  roundRect(0, 0, w, h, 30);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* The telemetry scene: the subsystems the patch stops, switched off one after another. */
+function telemetryCard(items, th, t) {
+  const x = 1010, w = 760, rowH = 92, pad = 34;
+  const h = pad * 2 + 56 + items.length * rowH;
+  const y = 540 - h / 2;
+  const p = enter(t, 0.1, 0.9);
+  if (p <= 0) return;
+  const e = easeOut(p);
+  ctx.save();
+  ctx.globalAlpha = clamp01(p * 2);
+  ctx.translate(0, (1 - e) * 60);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 60;
+  ctx.shadowOffsetY = 24;
+  roundRect(x, y, w, h, 36);
+  ctx.fillStyle = '#15171c';
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.stroke();
+  ctx.font = `700 22px ${FONT}`;
+  ctx.letterSpacing = '3px';
+  ctx.fillStyle = th.muted;
+  ctx.fillText('TRACKING AT STARTUP', x + pad + 6, y + pad + 26);
+  ctx.letterSpacing = '0px';
+  items.forEach((name, i) => {
+    const ry = y + pad + 56 + i * rowH;
+    if (i > 0) { ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(x + pad, ry, w - pad * 2, 2); }
+    const off = enter(t, 1.3 + i * 0.32, 0.45); // the switch flips
+    const k = spring(off);
+    const cy = ry + rowH / 2;
+    // Name, dimming as it is switched off, with a line drawn through it.
+    ctx.font = `600 32px ${FONT}`;
+    const tw = ctx.measureText(name).width;
+    ctx.fillStyle = `rgba(243,245,249,${1 - 0.55 * clamp01(off * 1.5)})`;
+    ctx.fillText(name, x + pad + 6, cy + 11);
+    if (off > 0) {
+      ctx.fillStyle = 'rgba(243,245,249,0.5)';
+      ctx.fillRect(x + pad + 6, cy - 1, tw * easeOut(off * 1.4), 3);
+    }
+    // The switch: accent track on, gray off; the knob slides with a little spring.
+    const sw = 84, sh = 46, sx = x + w - pad - sw - 6, sy = cy - sh / 2;
+    const on = 1 - clamp01(off * 1.6);
+    roundRect(sx, sy, sw, sh, sh / 2);
+    ctx.fillStyle = `rgba(${Math.round(31 + (58 - 31) * (1 - on))},${Math.round(126 + (62 - 126) * (1 - on))},${Math.round(255 + (71 - 255) * (1 - on))},1)`;
+    ctx.fill();
+    const kx = sx + sh / 2 + (sw - sh) * (1 - k);
+    ctx.beginPath();
+    ctx.arc(kx, cy, sh / 2 - 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+/*
+ * The settings scene, from the user's screenshots: the Me tab, a long-press on its settings
+ * button (top right, 395x70dp), then the SmartLife Patches screen slides in and scrolls.
+ */
+function settingsScreen(t) {
+  return (x, y, w, h) => {
+    const k = w / 423; // px per dp
+    ctx.drawImage(images.me, x, y, w, h);
+    // The long-press: a gray touch ripple that grows and holds on the button.
+    const press = clamp01((t - 0.7) / 0.9);
+    if (t > 0.7 && t < 1.9) {
+      ctx.save();
+      ctx.globalAlpha = t < 1.6 ? 0.22 : 0.22 * (1 - (t - 1.6) / 0.3);
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(x + 395 * k, y + 70 * k, (10 + 16 * easeOut(press)) * k, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    // The settings screen slides in from the right (Android's open transition), then scrolls.
+    const slide = easeOut((t - 1.6) / 0.55);
+    if (slide <= 0) return;
+    const sx = x + w * (1 - slide);
+    const img = images.settings;
+    const ih = w * img.height / img.width;
+    const scroll = (ih - h) * 0.62 * (1 - Math.cos(Math.PI * clamp01((t - 2.6) / 4.0))) / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,' + 0.18 * slide + ')';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#f3f2f7';
+    ctx.fillRect(sx, y, w, h);
+    ctx.drawImage(img, sx, y - scroll, w, ih);
+    // The status bar stays put: page color behind the clean 9:41 bar.
+    ctx.fillStyle = '#f3f2f7';
+    ctx.fillRect(sx, y, w, 44 * k);
+    statusBar(sx, y, k);
+    ctx.restore();
+  };
+}
+
+/** The clean status bar of the clips (scene.js drawStatus), at k px per dp. */
+function statusBar(x, y, k) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  const W = 423, ink = '#141517';
+  ctx.font = `600 13px Roboto, sans-serif`;
+  ctx.letterSpacing = '0px';
+  ctx.fillStyle = ink;
+  ctx.fillText('9:41', 23.6, 32);
+  ctx.beginPath(); ctx.roundRect(W - 44, 22.5, 22, 11, 3);
+  ctx.lineWidth = 1.2; ctx.strokeStyle = ink; ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(W - 42, 24.5, 15, 7, 1.5); ctx.fill();
+  ctx.fillRect(W - 21.5, 26, 1.6, 4);
+  ctx.beginPath();
+  ctx.moveTo(W - 59, 33);
+  ctx.arc(W - 59, 33, 10, -Math.PI * 0.75, -Math.PI * 0.25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawScene(sc, t) {
+  const th = theme(sc.dark);
+  sceneBackground(th, sc.dark, t);
+  sceneText(sc, th, t);
+  if (sc.telemetry) { telemetryCard(sc.telemetry, th, t); return; }
+  const w = 404, bezel = w * 0.03, ph = w * SCREEN_RATIO + bezel * 2;
+  const px = sc.panel ? 930 : 1130;
+  const py = (H - ph) / 2;
+  const drift = 10 * clamp01(t / sc.duration);
+  const screen = sc.settings ? settingsScreen(t) : videos[sc.phone.clip];
+  phone(screen, px, py, w, enter(t, 0.05, 1.0), drift, sc.dark);
+  if (sc.panel) panel(videos[sc.panel.clip], 1300, 640 - drift, 540, enter(t, 0.55, 0.8), sc.dark);
+}
+
+function draw(name, t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.filter = 'none';
+  if (name === 'title') drawTitle(t);
+  else if (name === 'end') drawEnd(t);
+  else drawScene(SCENES[name], t);
+}
+
+async function load() {
+  for (const [w, file] of [['500', 'Medium'], ['600', 'Medium'], ['700', 'Bold']]) {
+    const face = new FontFace(FONT, `url(assets/fonts/Manrope-${file}.ttf)`, { weight: w });
+    document.fonts.add(await face.load());
+  }
+  for (const name of SCREENS) {
+    const img = new Image();
+    img.src = `assets/cards/${name}.png`;
+    await img.decode();
+    images[name] = img;
+  }
+  // The settings screen (all switches off, as the user captured it), for the settings scene.
+  images.settings = new Image();
+  images.settings.src = 'assets/before/settings-light.jpg';
+  await images.settings.decode();
+  await document.fonts.load('600 13px Roboto');
+  for (const sc of Object.values(SCENES)) {
+    for (const part of [sc.phone, sc.panel]) if (part) await loadVideo(part.clip);
+  }
+  for (const name of Object.keys(CARDS)) ui('card').add(new Option(name));
+}
+
+/** Renders a card frame by frame to promo/out/<name>/frames/ (see server.mjs). */
+window.exportCard = async ({ name, card, fps = 60 }) => {
+  playing = false;
+  held = true; // the preview loop stays off the clips while frames are taken
+  await fetch(`/reset?name=${encodeURIComponent(name)}`, { method: 'POST' });
+  const frames = Math.round(CARDS[card].duration * fps);
+  for (let f = 0; f < frames; f++) {
+    await prepare(card, f / fps);
+    draw(card, f / fps);
+    const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+    await fetch(`/frame?name=${encodeURIComponent(name)}&i=${f}`, { method: 'POST', body: blob });
+    ui('status').textContent = `export ${name}: ${f + 1}/${frames}`;
+  }
+  held = false;
+  return frames;
+};
+
+let playing = false, start = 0, busy = false, held = false;
+async function tick(now) {
+  const card = ui('card').value;
+  if (playing) {
+    const t = ((now - start) / 1000) % CARDS[card].duration;
+    ui('t').value = t;
+  }
+  if (!busy && !held) {
+    busy = true;
+    const t = parseFloat(ui('t').value);
+    await prepare(card, t);
+    draw(card, t);
+    busy = false;
+  }
+  requestAnimationFrame(tick);
+}
+/** Draws one frame for checking (awaits the clips' seek). */
+window.show = async (card, t) => {
+  playing = false; held = true;
+  while (busy) await new Promise((r) => setTimeout(r, 10));
+  ui('card').value = card; ui('t').value = t;
+  await prepare(card, t);
+  draw(card, t);
+};
+window.release = () => { held = false; };
+ui('play').onclick = () => { playing = !playing; start = performance.now() - parseFloat(ui('t').value) * 1000; };
+load().then(() => requestAnimationFrame(tick));
+</script>
+</body>
+</html>

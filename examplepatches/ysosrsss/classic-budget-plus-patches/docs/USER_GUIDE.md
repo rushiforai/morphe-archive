@@ -40,6 +40,7 @@ Open **Plus → Budgeting** and pick a month. The table shows budgeted, spent an
 | Work on several categories | Use **Quick budget** to fill empty budgeted amounts. **Zero month** resets the budgeted amount. **Available → 0** adjusts the budgeted amount to bring the available balance to zero. Each bulk operation has its own exclusions. |
 | Set a monthly target | In the category menu choose a goal. **Set aside each month** checks what you added this month. **Refill using the opening balance** also considers money carried into the month. The goal view shows what's still needed. |
 | Review a category | View its transactions for the month, add a category note, or choose how overspending carries forward. |
+| Manage categories | In the category menu, **Rename category**, **Category note** and **Hide category** work as on the desktop: a hidden category keeps its transactions and budget. Tap a group header to add a category, rename the group or edit its note. The **Categories** button adds a group or a category and lists **Hidden categories**; tap one to show it again. Changes sync like budget edits. [Category menu](screenshots/category-menu.png) · [Categories button](screenshots/categories-button.png) |
 | See if a change synced | Tap the sync indicator below the month name. **Budget notes** also shows the status of its background refresh. |
 
 ## Scheduled transactions
@@ -70,19 +71,36 @@ Open **Plus → Reports**. Use the filters at the top to choose dates and, where
 
 ## Bank notifications
 
-Pre-release, in the optional **Notification profiles** patch. Plus reads notifications from banking apps on the phone and turns recognized purchases into prefilled expenses. Nothing is sent anywhere.
+In the **Notification profiles** patch (selected by default). Nothing is read until you allow notification access. Plus reads notifications from banking apps on the phone and turns recognized purchases into prefilled expenses. Nothing is sent anywhere.
 
 1. Open **Plus settings → Notification profiles → Manage profiles…** and tap **Android notification access**. Allow it for YNAB Plus. On Android 13 and later you may first need **App info → ⋮ → Allow restricted settings**.
 2. Tap **Learn from a notification…**, pick your banking app and wait for its next notification. Press and hold the amount, then tap **Selected = amount**; do the same for the payee and, optionally, the card or account ending. Plus shows how it reads the notification before you tap **Save rule**.
 3. New purchases appear in **To review** in the navigation drawer. **Add expense** opens Add Transaction with the amount, payee, date and account filled in. **Account and payee…** remembers which account a card ending belongs to and which payee to use.
 
+If the account has a scheduled transaction with the same amount, dated up to three days after or seven days before the notification, **Add expense** offers **Enter scheduled** instead of a second entry: the scheduled one is entered with the notification's date and the schedule moves on.
+
+One notification can carry several payments, for example the interest and the capital of a loan payment on separate lines. Give each line its own rule; each payment then gets its own card.
+
 A notification from a profiled app that no rule reads, such as a refund, also waits in **To review** when it shows an amount next to a currency. **Create a rule** opens the wizard on it, and once the rule is saved the notification becomes a normal card to enter; **Ignore** dismisses it once or always for that title. Plus keeps at most 20 of these for 7 days, on the phone only.
 
-**Import profile from file** and **Paste a shared profile** add profiles made by others; the first notification read with an imported profile asks you to confirm it. **Share or save the profile** replaces example amounts, shops and numbers before sharing. You can send it to the [profile catalog](https://github.com/ysosrsss/classic-budget-patterns) by e-mail or through its GitHub form.
+**Browse the profile catalog…** lists the profiles of the public catalog, banking apps on the phone first. **Import profile from file** and **Paste a shared profile** add profiles made by others; the first notification read with an imported profile asks you to confirm it. **Share or save the profile** replaces example amounts, shops and numbers before sharing. You can send it to the [profile catalog](https://github.com/ysosrsss/classic-budget-patterns) by e-mail or through its GitHub form. After you save a new rule, Plus asks whether to send it.
 
 [Learning a notification](screenshots/learn-notification.png) · [To review](screenshots/to-review.png)
 
 The same patch includes a bank import through your own Enable Banking registration (EU banks only). Its screens follow the Plus language, English or Polish.
+
+### Set up Enable Banking (EU banks)
+
+You register your own application with Enable Banking, limited to your own accounts for personal use. Nobody else gets access, and the budget changes only after you review and save. **Plus settings → Bank import → Set up the connection** shows these steps with what is already done (pre-release v1.0.5-dev.1).
+
+1. Create a free account at [enablebanking.com](https://enablebanking.com/cp/applications) and sign in to the control panel.
+2. In Plus, section **1. This phone's key**: **Create key**, then **Copy public certificate**. The private key stays in the Android keystore.
+3. In the control panel: **API applications** → add an application in the **Production** environment, choose **Generate outside the browser and import public certificate**, paste the certificate and set the **Redirect URL** to the return address Plus shows (**Copy the return address**).
+4. Still in the panel: **Activate by linking accounts**: choose your bank and country and allow your own accounts. See [Enable Banking: linked accounts](https://enablebanking.com/docs/api/linked-accounts/).
+5. In Plus, section **2**: paste the application ID (UUID) and tap **Save and check**.
+6. Section **3. Banks → Add bank**: the same country and bank, and consent for the same accounts. Then tap the bank and assign each account to a budget account.
+
+If a bank shows 0 accounts, check that the accounts are linked to the same application and country in the panel, then disconnect the bank in Plus and add it again.
 
 ## Appearance and widgets
 

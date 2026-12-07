@@ -442,6 +442,7 @@ public final class SelectionCheck {
         hook(calls, flags, "sharedLinkTracking", "misc/LinkRouting", "cleanShareIntent");
         hook(calls, flags, "copiedLinkTracking", "misc/LinkRouting", "cleanCopiedLink");
         hook(calls, flags, "pastedLinkTracking", "misc/LinkRouting", "watchPaste");
+        hook(calls, flags, "sentLinkTracking", "misc/LinkRouting", "cleanSent");
         hook(calls, flags, "mentionById", "misc/MentionById", "add");
         hook(calls, flags, "firebaseCertificateHeader", "misc/FirebasePush", "certificateHeader");
         hook(calls, flags, "repairFirebasePush", "misc/FirebasePush", "registerDeviceAnswer");

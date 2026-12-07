@@ -19,22 +19,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.2](https://github.com/Saurabh825/morphe-patches/releases/tag/v1.0.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
-<details open>
-<summary>📦 BlaBlaCar&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
+> **[v1.1.0](https://github.com/Saurabh825/morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-**🎯 Supported versions:**
-
-| 6.38.0 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Remove Ads](#remove-ads) | Prevents Various Ads From Loading |  |
-
-</details>
-
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**BlaBlaCar**](PATCHES.md#blablacar-comcomuto) | 1 | `6.41.0` | [`com.comuto`](https://play.google.com/store/apps/details?id=com.comuto) |
+| 2 | [**Flipkart**](PATCHES.md#flipkart-comflipkartandroid) | 3 | `9.16` | [`com.flipkart.android`](https://play.google.com/store/apps/details?id=com.flipkart.android) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

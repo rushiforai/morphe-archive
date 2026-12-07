@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.interaction.playlist
@@ -12,6 +12,7 @@ package app.morphe.patches.youtube.interaction.playlist
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -64,4 +65,17 @@ internal fun queueSaveEditSuccessFingerprint(callbackType: String) = Fingerprint
     parameters = listOf("L"),
     returnType = "V",
     filters = listOf(methodCall("Ljava/util/List;->iterator()Ljava/util/Iterator;"))
+)
+
+/** Feature flag that decides if the playlist below the player is opened with a round button. */
+internal const val PLAYLIST_ROUND_BUTTON_FEATURE_FLAG = 45798642L
+
+/**
+ * Every method that reads the flag. YouTube 21.39 and newer read it inline in each class that uses it,
+ * and older targets never read it.
+ */
+internal object PlaylistRoundButtonFeatureFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(PLAYLIST_ROUND_BUTTON_FEATURE_FLAG)
+    )
 )

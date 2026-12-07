@@ -1,5 +1,5 @@
 {
-  "version": "v1.61.0",
+  "version": "v1.62.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -1502,6 +1502,26 @@
       "options": []
     },
     {
+      "name": "Enable Shorts scrolling in incognito",
+      "description": "Adds an option to scroll through Shorts while in incognito mode.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.39.525",
+          "21.45.90",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Enable audio/video switch",
       "description": "Adds an option to switch between the audio and the video version of a track by redirecting videoId.",
       "use": true,
@@ -1734,10 +1754,11 @@
     },
     {
       "name": "Force animations",
-      "description": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions.",
+      "description": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus.",
       "use": true,
       "dependencies": [
         "BytecodePatch",
+        "ResourcePatch",
         "ResourcePatch",
         "ResourcePatch",
         "ResourcePatch"
@@ -2631,6 +2652,7 @@
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": {
@@ -3146,7 +3168,7 @@
     },
     {
       "name": "Playlist improvements",
-      "description": "Adds options to widen playlist drag handles, reorder videos by long press, and hide removal confirmations.",
+      "description": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
       "use": true,
       "dependencies": [
         "BytecodePatch",
@@ -3455,6 +3477,7 @@
       "use": true,
       "dependencies": [
         "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",

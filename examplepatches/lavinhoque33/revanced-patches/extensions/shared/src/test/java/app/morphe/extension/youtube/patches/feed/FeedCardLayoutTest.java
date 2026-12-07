@@ -46,6 +46,9 @@ import org.robolectric.annotation.Config;
 
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.*;
+import app.morphe.extension.youtube.patches.components.FeedVideoElementFixtures;
+import app.morphe.extension.youtube.patches.components.PremiumExclusiveVideoFilter;
+import app.morphe.extension.youtube.patches.components.VideoDurationFilter;
 import app.morphe.extension.youtube.patches.feed.FeedCardLayoutPatch.FeedCardLayout;
 import app.morphe.extension.youtube.settings.Settings;
 
@@ -151,24 +154,77 @@ public class FeedCardLayoutTest {
         // The converter learns the current lockup template before converting classic cards to it.
         FeedCardLayoutPatch.setFeedCardLayout(element(nativeVideo()).toByteArray(), CARDS);
         LockupViewModel source = lockup(nativeVideo());
-        VideoWithContextModel classic = VideoWithContextModel.newBuilder()
-                .setData(VideoWithContextData.newBuilder()
-                        .setAccessibilityText("A video")
-                        .setInlinePlayback(source.getInlinePlayback().getInlinePlayback())
-                        .setOnTap(source.getRendererContext().getCommandContext().getOnTap())
-                        .setMenuOnTap(source.getMetadata().getLockupMetadataViewModel().getMenuButton()
-                                .getButtonViewModel().getOnTap().toByteString())
-                        .setVideoData(VideoData.newBuilder()
-                                .setThumbnail(VideoThumbnail.newBuilder().setImage(THUMBNAIL))
-                                .setLockupMetadata(source.getMetadata())))
-                .build();
-        Element input = element(component(CLASSIC_URI, ElementModel.newBuilder().setVideoWithContextModel(classic)));
+        Element input = classicVideo(source);
         ComponentType output = render(input.toByteArray(), CARDS);
 
         assertCardInsets(output.getModel().getLockupModel());
         assertEquals(0, lockup(output).getMetadata().getLockupMetadataViewModel().getActionButtonsCount());
         assertEquals(source.getRendererContext().getCommandContext(),
                 lockup(output).getRendererContext().getCommandContext());
+    }
+
+    @Test
+    public void classicPremiumVideosKeepTheirBadgesForTheFilterWhileTheSettingIsOn() {
+        FeedCardLayoutPatch.setFeedCardLayout(element(nativeVideo()).toByteArray(), CARDS);
+        byte[] premium = FeedVideoElementFixtures.withClassicMetadataBadge(
+                classicVideo(lockup(nativeVideo())).toByteArray(), FeedVideoElementFixtures.PREMIUM_BADGE_STYLE);
+        byte[] ordinary = FeedVideoElementFixtures.withClassicMetadataBadge(
+                classicVideo(lockup(nativeVideo())).toByteArray(), 12);
+
+        try {
+            Settings.HIDE_PREMIUM_EXCLUSIVE_VIDEOS.save(true);
+            // The card has no row of badges, so the video is left in its layout for the filter to read.
+            assertSame(premium, FeedCardLayoutPatch.setFeedCardLayout(premium, CARDS));
+            assertTrue(PremiumExclusiveVideoFilter.isHiddenPremiumVideo(premium));
+            assertNotSame(ordinary, FeedCardLayoutPatch.setFeedCardLayout(ordinary, CARDS));
+
+            Settings.HIDE_PREMIUM_EXCLUSIVE_VIDEOS.save(false);
+            assertNotSame(premium, FeedCardLayoutPatch.setFeedCardLayout(premium, CARDS));
+        } finally {
+            Settings.HIDE_PREMIUM_EXCLUSIVE_VIDEOS.resetToDefault();
+        }
+    }
+
+    @Test
+    public void cardPremiumVideosKeepTheirBadgesForTheFilterWhileTheSettingIsOn() throws Exception {
+        learnClassicTemplate();
+        byte[] card = element(nativeVideo()).toByteArray();
+        byte[] premium = FeedVideoElementFixtures.withCardMetadataBadge(card,
+                FeedVideoElementFixtures.PREMIUM_BADGE_STYLE);
+
+        try {
+            Settings.HIDE_PREMIUM_EXCLUSIVE_VIDEOS.save(true);
+            // The classic layout has no row of badges, so the video is left as a card for the filter to read.
+            assertSame(premium, FeedCardLayoutPatch.setFeedCardLayout(premium, CLASSIC));
+            assertTrue(PremiumExclusiveVideoFilter.isHiddenPremiumVideo(premium));
+
+            Settings.HIDE_PREMIUM_EXCLUSIVE_VIDEOS.save(false);
+            assertTrue(render(premium, CLASSIC).getModel().hasVideoWithContextModel());
+        } finally {
+            Settings.HIDE_PREMIUM_EXCLUSIVE_VIDEOS.resetToDefault();
+        }
+    }
+
+    @Test
+    public void convertedClassicVideoKeepsTheDurationOverTheBadgesAroundIt() throws Exception {
+        learnClassicTemplate();
+
+        for (String[] badges : new String[][] {{"45:41", "4K"}, {"4K", "45:41"}, {"CC", "45:41", "4K"}}) {
+            String timestamp = convertedTimestamp(badges);
+
+            assertEquals(Arrays.toString(badges), "45:41", timestamp);
+            // The duration filter reads the converted video like the one of the card.
+            assertEquals(2741, VideoDurationFilter.parseDurationSeconds(timestamp));
+        }
+    }
+
+    @Test
+    public void convertedClassicVideoKeepsTheLastTextWhenNoBadgeIsADuration() throws Exception {
+        learnClassicTemplate();
+
+        assertEquals("LIVE", convertedTimestamp("LIVE"));
+        assertEquals("LIVE", convertedTimestamp("4K", "LIVE"));
+        assertEquals("4K", convertedTimestamp("4K"));
     }
 
     @Test
@@ -361,6 +417,56 @@ public class FeedCardLayoutTest {
 
     private static LockupViewModel lockup(ComponentType component) {
         return component.getModel().getLockupModel().getViewModel().getLockupViewModel();
+    }
+
+    private static Element classicVideo(LockupViewModel source) {
+        VideoWithContextModel classic = VideoWithContextModel.newBuilder()
+                .setData(VideoWithContextData.newBuilder()
+                        .setAccessibilityText("A video")
+                        .setInlinePlayback(source.getInlinePlayback().getInlinePlayback())
+                        .setOnTap(source.getRendererContext().getCommandContext().getOnTap())
+                        .setMenuOnTap(source.getMetadata().getLockupMetadataViewModel().getMenuButton()
+                                .getButtonViewModel().getOnTap().toByteString())
+                        .setVideoData(VideoData.newBuilder()
+                                .setThumbnail(VideoThumbnail.newBuilder().setImage(THUMBNAIL))
+                                .setLockupMetadata(source.getMetadata())))
+                .build();
+
+        return element(component(CLASSIC_URI, ElementModel.newBuilder().setVideoWithContextModel(classic)));
+    }
+
+    /** The converter learns the template of the classic layout from an element of it, to convert cards to it. */
+    private static void learnClassicTemplate() {
+        FeedCardLayoutPatch.setFeedCardLayout(classicVideo(lockup(nativeVideo())).toByteArray(), CLASSIC);
+    }
+
+    /** @return The text of the thumbnail of the classic video that a card with the badges is converted to. */
+    private static String convertedTimestamp(String... badgeTexts) throws Exception {
+        ComponentType output = render(element(nativeVideoWithBadges(badgeTexts)).toByteArray(), CLASSIC);
+        assertTrue(output.getModel().hasVideoWithContextModel());
+
+        return output.getModel().getVideoWithContextModel().getData().getVideoData().getThumbnail()
+                .getTimestampText();
+    }
+
+    /** A card of a video with the badges of the bottom of its thumbnail, after the badge of its queue button. */
+    private static ComponentType nativeVideoWithBadges(String... badgeTexts) {
+        ComponentType video = nativeVideo();
+        LockupViewModel source = lockup(video);
+        ThumbnailBottomOverlayViewModel.Builder overlay = ThumbnailBottomOverlayViewModel.newBuilder();
+        for (String text : badgeTexts) {
+            overlay.addBadges(ThumbnailBadge.newBuilder().setThumbnailBadgeViewModel(
+                    ThumbnailBadgeViewModel.newBuilder().setText(text)));
+        }
+
+        ThumbnailViewModel thumbnail = source.getContentImage().getThumbnailViewModel().toBuilder()
+                .addOverlays(ThumbnailOverlay.newBuilder().setThumbnailBottomOverlayViewModel(overlay)).build();
+        LockupViewModel withBadges = source.toBuilder()
+                .setContentImage(source.getContentImage().toBuilder().setThumbnailViewModel(thumbnail)).build();
+
+        return video.toBuilder().setModel(ElementModel.newBuilder().setLockupModel(
+                video.getModel().getLockupModel().toBuilder().setViewModel(
+                        LockupViewModelHolder.newBuilder().setLockupViewModel(withBadges)))).build();
     }
 
     private static Element element(ComponentType component) {

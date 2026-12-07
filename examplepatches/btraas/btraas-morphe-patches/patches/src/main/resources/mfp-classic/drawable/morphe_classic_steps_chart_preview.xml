@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector android:height="84.0dp" android:width="232.0dp" android:viewportWidth="232.0" android:viewportHeight="84.0"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <path android:fillColor="#00000000" android:pathData="M-0,82.01L232,82.01" android:strokeColor="?colorNeutralsQuinary" android:strokeWidth="2.0" />
+    <path android:fillColor="#00000000" android:pathData="M-0,58.079L232,58.079" android:strokeColor="?colorNeutralsQuinary" android:strokeWidth="1.0" android:strokeAlpha="0.5" android:fillAlpha="0.5" />
+    <path android:fillColor="#00000000" android:pathData="M-0,34.811L232,34.811" android:strokeColor="?colorNeutralsQuinary" android:strokeWidth="1.0" android:strokeAlpha="0.5" android:fillAlpha="0.5" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M35.5,29.667L35.5,29.667A3.5,3.5 0,0 1,39 33.167L39,77.167A3.5,3.5 0,0 1,35.5 80.667L35.5,80.667A3.5,3.5 0,0 1,32 77.167L32,33.167A3.5,3.5 0,0 1,35.5 29.667z" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M58.5,22.667L58.5,22.667A3.5,3.5 0,0 1,62 26.167L62,77.167A3.5,3.5 0,0 1,58.5 80.667L58.5,80.667A3.5,3.5 0,0 1,55 77.167L55,26.167A3.5,3.5 0,0 1,58.5 22.667z" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M81.5,40.667L81.5,40.667A3.5,3.5 0,0 1,85 44.167L85,77.167A3.5,3.5 0,0 1,81.5 80.667L81.5,80.667A3.5,3.5 0,0 1,78 77.167L78,44.167A3.5,3.5 0,0 1,81.5 40.667z" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M104.5,45.667L104.5,45.667A3.5,3.5 0,0 1,108 49.167L108,77.167A3.5,3.5 0,0 1,104.5 80.667L104.5,80.667A3.5,3.5 0,0 1,101 77.167L101,49.167A3.5,3.5 0,0 1,104.5 45.667z" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M127.5,40.667L127.5,40.667A3.5,3.5 0,0 1,131 44.167L131,77.167A3.5,3.5 0,0 1,127.5 80.667L127.5,80.667A3.5,3.5 0,0 1,124 77.167L124,44.167A3.5,3.5 0,0 1,127.5 40.667z" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M150.5,13.667L150.5,13.667A3.5,3.5 0,0 1,154 17.167L154,77.167A3.5,3.5 0,0 1,150.5 80.667L150.5,80.667A3.5,3.5 0,0 1,147 77.167L147,17.167A3.5,3.5 0,0 1,150.5 13.667z" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M173.5,32.667L173.5,32.667A3.5,3.5 0,0 1,177 36.167L177,77.167A3.5,3.5 0,0 1,173.5 80.667L173.5,80.667A3.5,3.5 0,0 1,170 77.167L170,36.167A3.5,3.5 0,0 1,173.5 32.667z" />
+    <path android:fillColor="?colorBrandQuaternary" android:pathData="M196.5,42.667L196.5,42.667A3.5,3.5 0,0 1,200 46.167L200,77.167A3.5,3.5 0,0 1,196.5 80.667L196.5,80.667A3.5,3.5 0,0 1,193 77.167L193,46.167A3.5,3.5 0,0 1,196.5 42.667z" />
+</vector>

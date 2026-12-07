@@ -150,7 +150,8 @@ object BackgroundMedia {
     private fun classOf(name: String): Class<*>? = try { Class.forName(name, false, BackgroundMedia::class.java.classLoader) } catch (_: Throwable) { null }
 
     private fun staticField(className: String, name: String): Any? = try {
-        val field = classOf(className)!!.getDeclaredField(name)
+        val cls = classOf(className) ?: return null
+        val field = cls.getDeclaredField(name)
         field.isAccessible = true
         field.get(null)
     } catch (_: Throwable) { null }
@@ -338,9 +339,10 @@ object BackgroundMedia {
         if (activity == null || Build.VERSION.SDK_INT < 26) return false
         return try {
             val prefs = prefs()
-            if (prefs != null && prefs.optBoolean("backgroundMediaAudio", true) && isPlaying(currentAudioPlayer())) {
+            val audioPlayer = currentAudioPlayer()
+            if (prefs != null && prefs.optBoolean("backgroundMediaAudio", true) && audioPlayer != null && isPlaying(audioPlayer)) {
                 // Start the service while Discord is still in front: Android 12+ refuses it a moment later.
-                startAudio(currentAudioPlayer()!!)
+                startAudio(audioPlayer)
             }
             if (prefs == null || !prefs.optBoolean("backgroundMediaVideo", true)) return false
             // In a call Discord's own picture-in-picture shows the call; never take it over.
@@ -414,7 +416,8 @@ object BackgroundMedia {
                     call(call(wrapper, "getPlayerView"), "setResizeMode", 0)
                     call(wrapper, "getView") as View
                 } else {
-                    val pv = classOf(EXO_PLAYER_VIEW)!!.getConstructor(Context::class.java).newInstance(activity) as View
+                    val exoClass = classOf(EXO_PLAYER_VIEW) ?: throw IllegalStateException("ExoPlayerView missing")
+                    val pv = exoClass.getConstructor(Context::class.java).newInstance(activity) as View
                     call(pv, "setUseController", false)
                     call(pv, "setResizeMode", 0)
                     pv

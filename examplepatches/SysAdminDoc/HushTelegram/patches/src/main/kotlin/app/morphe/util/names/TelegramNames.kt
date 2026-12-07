@@ -36,7 +36,7 @@ object TelegramNames {
     private const val IDENTITY_BUILD = "identity"
 
     /** The version codes with a table, one per supported Telegram build. */
-    private val BUILDS = listOf("73469", "73461", "22710")
+    private val BUILDS = listOf("74079", "74071", "22790")
 
     /** A member's name and descriptor in one build: a method's `(params)return`, a field's type. */
     data class Member(val owner: String, val name: String, val descriptor: String)
@@ -434,6 +434,9 @@ object TelegramNames {
                     "f" -> with(table!!) {
                         fieldFwd["${p[1]}->${p[2]}"] = Member(p[4], p[5], p[6])
                         fieldBack["${p[4]}->${p[5]}:${p[6]}"] = p[2]
+                        // 13.4's R8 narrows an int whose one value fits a byte or short (BuildVars.APP_ID);
+                        // a patch that widens it back to the source's type keeps the source name.
+                        if (p[3].length == 1 && p[6].length == 1 && p[3] != p[6]) fieldBack["${p[4]}->${p[5]}:${p[3]}"] = p[2]
                     }
                     "r" -> with(table!!) {
                         val id = java.lang.Long.parseLong(p[3], 16).toInt()

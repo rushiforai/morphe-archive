@@ -78,6 +78,7 @@ internal val PHONE_MATCH_REGISTERS = PHONE_MATCH.sumOf { if (it == "J" || it == 
 private const val FILTERED_TEXT = 6
 private val LOWERS = setOf(Opcode.SUB_INT_2ADDR, Opcode.SUB_INT, Opcode.ADD_INT_LIT8)
 private val MOVE_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
+private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /**
  * The places main search sends its text, and the line it shows when nothing matched. The first five
@@ -404,9 +405,19 @@ private fun BytecodePatchContext.phonesEdit(hooks: ChatSearchHooks, found: Helpe
     hooks.shape(body.getOrNull(after) != null && body[after].opcode !in MOVE_RESULTS && flow.into(after) == listOf(found.call) &&
         found.owner <= 15 && found.owner != found.text && (found.loaded + 1..found.call).none { found.owner in body[it].writes() },
         "the username lookup's text can't be read back after it")
-    // The text came from the step's own field, and the step holds chat search beside it.
+    // The text came from the step's own field, and the step holds chat search beside it: 13.4's R8
+    // types that field as the subclass the chats screen makes.
+    fun isSearch(type: String): Boolean {
+        val seen = mutableSetOf<String>()
+        var at: String? = type
+        while (at != null && seen.add(at)) {
+            if (at == adapter || tgClassDefByOrNull(at)?.origType == adapter) return true
+            at = tgClassDefByOrNull(at)?.superclass
+        }
+        return false
+    }
     val held = tgClassDefByOrNull(step.definingClass)?.fields
-        ?.filter { it.origType == adapter && !AccessFlags.STATIC.isSet(it.accessFlags) }.orEmpty()
+        ?.filter { (it.origType == adapter || isSearch(it.type)) && !AccessFlags.STATIC.isSet(it.accessFlags) }.orEmpty()
     hooks.shape(found.field.origDefiningClass == step.origDefiningClass && held.size == 1,
         "the username lookup's step no longer holds chat search")
     val shown = listChanged(hooks, adapter)
@@ -415,7 +426,7 @@ private fun BytecodePatchContext.phonesEdit(hooks: ChatSearchHooks, found: Helpe
         "invoke-static/range {v$first .. v${first + PHONE_MATCH_REGISTERS - 1}}, ${hooks.phones}",
         "move-result v${found.text}",
         "if-eqz v${found.text}, :hush_phones_shown",
-        "iget-object v${found.text}, v${found.owner}, ${step.definingClass}->${held.single().name}:$adapter",
+        "iget-object v${found.text}, v${found.owner}, ${step.definingClass}->${held.single().name}:${held.single().type}",
         "invoke-virtual {v${found.text}}, $shown",
         ":hush_phones_shown",
         "nop",
@@ -510,10 +521,16 @@ private fun BytecodePatchContext.tabEdit(hooks: ChatSearchHooks, pager: MutableM
     return SearchEdit(lookup, pager, on, hooks.gate(answer), empty)
 }
 
-/** The String field that's read and tested by `iget-object`, `TextUtils.isEmpty`, `move-result` and the `if-eqz` at [at]. */
+/**
+ * The String field that's read and tested by `iget-object`, `TextUtils.isEmpty`, `move-result` and the `if-eqz` at [at].
+ * 13.4's R8 reads the tab's list for the empty box path between the result and the branch.
+ */
 private fun emptyCheck(body: List<Instruction>, at: Int): FieldReference? {
-    if (at < 3 || body[at].opcode != Opcode.IF_EQZ) return null
-    val (load, test, result) = Triple(body[at - 3], body[at - 2], body[at - 1])
+    if (body[at].opcode != Opcode.IF_EQZ) return null
+    val tested = body[at].namedRegisters().single()
+    val answered = (at - 1 downTo maxOf(0, at - 2)).firstOrNull { tested in body[it].writes() } ?: return null
+    if (answered < 2 || (answered + 1 until at).any { body[it].opcode != Opcode.IGET_OBJECT }) return null
+    val (load, test, result) = Triple(body[answered - 2], body[answered - 1], body[answered])
     val field = load.field()?.takeIf { load.opcode == Opcode.IGET_OBJECT && it.origType == STRING } ?: return null
     val read = load.namedRegisters()[0]
     return field.takeIf { test.opcode == Opcode.INVOKE_STATIC && test.namedRegisters() == listOf(read) &&
@@ -552,9 +569,13 @@ private fun BytecodePatchContext.filteredEdit(hooks: ChatSearchHooks, pager: Mut
                 call.origDefiningClass == UTILITIES && call.origName == "runOnUIThread" } == true } } },
         "the filtered search no longer posts a message search")
     val kind = if (lookup == SearchLookup.CHAT_FILTERS) Opcode.IGET_OBJECT else Opcode.CHECK_CAST
+    // 13.4 moves the cast page into the call's first register.
+    fun source(at: Int, register: Int): Instruction? {
+        val write = (at - 1 downTo 0).firstOrNull { register in body[it].writes() } ?: return null
+        return if (body[write].opcode in MOVE_OBJECTS) source(write, body[write].namedRegisters()[1]) else body[write]
+    }
     val call = calls.filter { at -> body[at].namedRegisters().firstOrNull()?.let { view ->
-        (at - 1 downTo 0).firstOrNull { view in body[it].writes() }?.let { body[it].opcode == kind &&
-            (body[it].field()?.type ?: body[it].reference()) == filtered.origDefiningClass } } == true }
+        source(at, view)?.let { it.opcode == kind && (it.field()?.type ?: it.reference()) == filtered.origDefiningClass } } == true }
         .one("${lookup.name.lowercase()} filtered search", hooks::refuse)
     val passed = body[call].namedRegisters()
     val text = passed.getOrNull(1 + filtered.params().take(FILTERED_TEXT).sumOf { if (it == "J" || it == "D") 2 else 1 })

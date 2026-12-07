@@ -460,6 +460,31 @@ Ignore mentions in muted chats	Ignorar menções em chats silenciados
 Mentions and replies in groups or channels you've muted no longer notify you. Chats you haven't muted notify as before.	Menções e respostas em grupos ou canais que você silenciou não notificam mais. As conversas que você não silenciou notificam como antes.
 Hide blocked users in groups	Ocultar usuários bloqueados em grupos
 Messages from people you've blocked are left out of groups and supergroups you open, and don't notify you. Nothing is deleted. Private chats and channel posts stay as they are.	Mensagens de pessoas que você bloqueou ficam de fora dos grupos e supergrupos que você abre e não geram notificações. Nada é apagado. Conversas privadas e publicações de canais continuam como estão.
+# context: a switch under Hide blocked users in groups (#127). With it on, a person's profile menu (the three dots on their profile) offers Ignore in groups, and the people ignored are left out of groups on this phone only
+Ignore list for groups	Lista de ignorados para grupos
+# context: that switch's summary. Ignore in groups is the profile menu row it adds, translated the same as that row
+A person's profile menu gets Ignore in groups. What they write in groups and supergroups is left out, with their media, joins and quotes in replies, and it doesn't notify you. Nobody is blocked or told, and the list stays on this phone.	O menu do perfil de uma pessoa ganha Ignorar em grupos. O que ela escreve em grupos e supergrupos fica de fora, com a mídia, as entradas e as citações em respostas, e não gera notificações. Ninguém é bloqueado nem avisado, e a lista fica neste celular.
+# context: the Ignored users row under Ignore list for groups, which lists the people ignored
+Ignored users	Usuários ignorados
+# context: title of the list the Ignored users row opens. A tap on a person takes them off the list at once
+Tap someone to stop ignoring them	Toque em alguém para parar de ignorar
+# context: summary of the Ignored users row when nobody is on the list, and the short message when it's tapped then
+Nobody ignored yet	Ninguém ignorado ainda
+# context: summary of the Ignored users row; %1$d is how many people are on the list
+%1$d person ignored	%1$d pessoa ignorada
+%1$d people ignored	%1$d pessoas ignoradas
+# context: a row in a person's profile menu (the three dots on their profile) with Ignore list for groups on. A tap puts them on the ignore list
+Ignore in groups	Ignorar em grupos
+# context: the same profile menu row for someone already on the ignore list. A tap takes them off it
+Stop ignoring in groups	Parar de ignorar em grupos
+# context: short message after Ignore in groups. Two short lines at most
+Ignored in groups	Ignorado em grupos
+# context: short message after Stop ignoring in groups, or after a tap in the Ignored users list. Two short lines at most
+No longer ignored	Não é mais ignorado
+# context: Count of people on the ignore list in the settings import preview, one person
+%1$d person	%1$d pessoa
+# context: Count of people on the ignore list in the settings import preview, more than one
+%1$d people	%1$d pessoas
 Hide Telegram Features and Invite Friends	Ocultar Recursos do Telegram e Convidar amigos
 Removes the Telegram Features row from Settings and Invite Friends from Contacts. With no contacts yet, the invite list goes too.	Remove a linha Recursos do Telegram das configurações e Convidar amigos dos contatos. Se você ainda não tem contatos, a lista de convites também some.
 Add Repeat to the message menu	Adicionar Repetir ao menu de mensagens
@@ -1329,6 +1354,17 @@ Clean links when you copy or paste	Limpar links ao copiar ou colar
 A link you copy in Telegram, or paste into the message box, loses the same tracking tags. Only text that is one link and nothing else is changed.	Um link que você copia no Telegram ou cola na caixa de mensagem perde as mesmas marcas de rastreamento. Só muda o texto que é um link e nada mais.
 copied links	links copiados
 pasted links	links colados
+# context: Switch under Links (#142) that removes tracking tags from the links in a message as you send it, links behind formatted words included.
+Clean links in messages you send	Limpar links nas mensagens que você envia
+Links in a message you send lose their tracking tags before it goes out, links hidden behind words too. Bold, italics and other formatting stay where they were.	Os links de uma mensagem que você envia perdem as etiquetas de rastreamento antes de ela sair, inclusive links escondidos atrás de palavras. Negrito, itálico e outras formatações ficam onde estavam.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Strip link tracking that cleans the links in messages as you send them (#142).
+links in messages you send	links nas mensagens que você envia
+# context: Switch under Links (#142). ClearURLs is the name of an open-source project and its list of tracking tags; keep the name as it is.
+Use the ClearURLs list	Usar a lista do ClearURLs
+Wherever links are cleaned, the ClearURLs rule list picks which tags go. It knows the tracking tags of about 200 sites and leaves the rest of a link alone. The list is built into this app and never downloaded.	Onde quer que os links sejam limpos, a lista de regras do ClearURLs decide quais etiquetas saem. Ela conhece as etiquetas de rastreamento de cerca de 200 sites e deixa o resto do link como está. A lista vem embutida neste app e nunca é baixada.
+# context: Switch under Links (#142). A redirect link is a tracker's address that only forwards you to the real page, like Google's /url?q= links.
+Skip redirect links	Pular links de redirecionamento
+Wherever links are cleaned, a link that only bounces you through a tracker, like Google's or YouTube's, becomes the address it leads to.	Onde quer que os links sejam limpos, um link que só faz você passar por um rastreador, como o do Google ou do YouTube, vira o endereço para onde ele leva.
 # context: Third switch under Faster downloads on the Playback page (#53). An upload is sending a file to Telegram; pieces are the chunks it is cut into.
 Faster uploads	Envios mais rápidos
 Uploads keep four times as many pieces on their way at once. Telegram's servers still decide how fast an account can send. The next upload picks this up.	Os envios mantêm quatro vezes mais partes a caminho ao mesmo tempo. Os servidores do Telegram ainda decidem a velocidade de envio de uma conta. O próximo envio já usa isso.
@@ -2636,3 +2672,111 @@ Plus's own storage folder settings	Configurações de pasta de armazenamento do 
 Plus Settings > Shared Media shows Use external main folder, Use Telegram data path and Move Files Now again, which this Plus build hides. Use external main folder moves Plus's files out of Android/data into Internal storage, where file managers can open them, and asks for All files access the first time.	Plus Settings > Mídias Compartilhadas volta a mostrar Use external main folder, Use Telegram data path e Move Files Now, que esta versão do Plus esconde. Use external main folder move os arquivos do Plus de Android/data para Armazenamento interno, onde gerenciadores de arquivos podem abri-los, e pede Acesso a todos os arquivos na primeira vez.
 # context: Noun phrase in a status line, shown only in a patched Plus Messenger. It names the part of Save downloaded files that brings back Plus Messenger's own storage folder rows.
 Plus Messenger's own storage folder settings	configurações de pasta de armazenamento do próprio Plus Messenger
+# context: Row in a message's long-press menu and in the three-dot menu on a person's, bot's, group's or channel's profile (#144). It opens the Telegram object behind it as JSON text
+View JSON	Ver JSON
+# context: Short toast after Copy in the View JSON dialog put the whole JSON text on the clipboard
+JSON copied	JSON copiado
+# context: Shown in the View JSON dialog in place of the text when nothing matches what was typed in its search box
+No lines match.	Nenhuma linha corresponde.
+# context: Checkbox under the search box in the View JSON dialog (#144). Access hashes and file references are Telegram API field names (access_hash, file_reference) that work like keys, so they're hidden until this is ticked
+Show access hashes and file references	Mostrar hashes de acesso e referências de arquivo
+# context: Switch title on HushTelegram's Conversations page, under Add Repeat to the message menu. It adds View JSON to the message menu and to the profile menu
+Add View JSON to message and profile menus	Adicionar Ver JSON aos menus de mensagens e perfis
+# context: Summary under the View JSON switch. Show user and chat IDs is the HushTelegram patch whose profile menu hook the profile item rides; use that patch's translated name. Copy and Share are the dialog's buttons
+A message's menu gets View JSON, and so does the menu on a person's, bot's, group's or channel's profile when Show user and chat IDs is in. It shows the Telegram data this phone holds for it, IDs, flags, entities, media and rights included, with a search box, Copy and Share as a .json file.	O menu de uma mensagem ganha Ver JSON, e o menu no perfil de uma pessoa, bot, grupo ou canal também, quando Mostrar IDs de usuário e chat está incluído. Ele mostra os dados do Telegram que este celular guarda, incluindo IDs, flags, entidades, mídia e permissões, com uma caixa de busca, Copiar e Compartilhar como arquivo .json.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names View JSON in the message and profile menus.
+showing a message's or profile's JSON	mostrar o JSON de uma mensagem ou perfil
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminChangeGroupInfo, applied value from translations.telegram.org (English where the language has none)
+Change Group Info	Alterar Dados do Grupo
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminChangeChannelInfo, applied value from translations.telegram.org (English where the language has none)
+Change Channel Info	Alterar Dados do Canal
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminPostMessages, applied value from translations.telegram.org (English where the language has none)
+Post Messages	Postar Mensagens
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminEditMessages, applied value from translations.telegram.org (English where the language has none)
+Edit Messages of Others	Editar Mensagens de Outros
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminGroupDeleteMessages, applied value from translations.telegram.org (English where the language has none)
+Delete Messages	Apagar Mensagens
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminDeleteMessages, applied value from translations.telegram.org (English where the language has none)
+Delete Messages of Others	Apagar Mensagens de Outros
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group or channel; Telegram key EditAdminBanUsers, applied value from translations.telegram.org (English where the language has none)
+Ban Users	Banir Usuários
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminAddUsers, applied value from translations.telegram.org (English where the language has none)
+Add Users	Adicionar Usuários
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminAddUsersViaLink, applied value from translations.telegram.org (English where the language has none)
+Invite Users via Link	Convidar Usuários via Link
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminPinMessages, applied value from translations.telegram.org (English where the language has none)
+Pin Messages	Fixar Mensagens
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group or channel; Telegram key EditAdminPostStories, applied value from translations.telegram.org (English where the language has none)
+Post Stories	Postar Stories
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group or channel; Telegram key EditAdminEditStories, applied value from translations.telegram.org (English where the language has none)
+Edit Stories of Others	Editar Stories de Outros
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group or channel; Telegram key EditAdminDeleteStories, applied value from translations.telegram.org (English where the language has none)
+Delete Stories of Others	Apagar Stories de Outros
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a channel; Telegram key EditAdminManageDirect, applied value from translations.telegram.org (English where the language has none)
+Manage Direct Messages	Gerenciar Mensagens Diretas
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group with topics; Telegram key ManageTopicsPermission, applied value from translations.telegram.org (English where the language has none)
+Manage topics	Gerenciar tópicos
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminEditTags, applied value from translations.telegram.org (English where the language has none)
+Edit Member Tags	Editar Etiquetas de Membros
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group or channel; Telegram key StartVoipChatPermission, applied value from translations.telegram.org (English where the language has none)
+Manage Live Streams	Gerenciar Transmissões Ao Vivo
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group; Telegram key EditAdminSendAnonymously, applied value from translations.telegram.org (English where the language has none)
+Remain Anonymous	Permanecer Anônimo
+# context: In the Administrators list (#143), one admin right turned on for the admin tapped, as Telegram's Edit Admin screen labels it in a group or channel; Telegram key EditAdminAddAdmins, applied value from translations.telegram.org (English where the language has none)
+Add New Admins	Adicionar Novos Admins
+# context: In the Administrators list (#143), the title under the chat's owner when they set none of their own; Telegram key ChannelCreator, applied value from translations.telegram.org
+Owner	Dono
+# context: Shown in the Administrators dialog (#143) while Telegram answers; Telegram key Loading, applied value from translations.telegram.org
+Loading...	Carregando...
+# context: In the Administrators list (#143), the name of an admin whose account is gone; Telegram key HiddenName, applied value from translations.telegram.org
+Deleted Account	Conta Excluída
+# context: In the Administrators list (#143), the detail dialog of an admin of a basic group, for whom Telegram sends a title but no rights
+Telegram doesn't list this admin's rights.	O Telegram não lista as permissões deste admin.
+# context: In the Administrators list (#143), the detail dialog of an admin whose rights Telegram sent with every right turned off
+No admin rights are turned on.	Nenhuma permissão de admin ativada.
+# context: In the Administrators dialog (#143), shown when Telegram refuses the admin list to someone who isn't an admin of the group or channel
+Telegram only shows this chat's administrators to its admins.	O Telegram só mostra os administradores deste chat para os admins dele.
+# context: In the Administrators dialog (#143), shown when Telegram's answer lists no admins at all
+No administrators to show.	Nenhum administrador para mostrar.
+# context: Switch title on HushTelegram's Look and feel page, Profiles group, under Show user and chat IDs (#143). Administrators is Telegram's own name for the list (key ChannelAdministrators)
+Show a group's or channel's administrators	Mostrar os administradores de um grupo ou canal
+# context: Summary under the administrators switch (#143). Administrators is the profile menu row's name, the same word the switch title uses
+A group's or channel's profile menu gets Administrators, with the count, even when you aren't an admin there. It lists each admin with their title, and tapping one shows the admin rights Telegram reports for them. Telegram is asked for the list when you open it. Some chats only share it with their admins.	O menu do perfil de um grupo ou canal ganha Administradores, com a contagem, mesmo quando você não é admin lá. Ele lista cada admin com seu título, e tocar em um mostra as permissões de admin que o Telegram informa para ele. A lista é pedida ao Telegram quando você a abre. Alguns chats só a mostram para os admins.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Administrators list in a group's or channel's profile menu.
+the administrators list	a lista de administradores
+# context: Message menu item in a group or channel on a sticker (#128). Hides that one sticker everywhere on this phone
+Hide this sticker	Ocultar este sticker
+# context: Message menu item in a group or channel on a GIF (#128). Hides that one GIF everywhere on this phone
+Hide this GIF	Ocultar este GIF
+# context: Message menu item in a group or channel on a photo, video or file (#128). Hides that one file everywhere on this phone
+Hide this media	Ocultar esta mídia
+# context: Message menu item in a group or channel on a sticker (#128). Hides every sticker from that sticker's pack
+Hide this sticker pack	Ocultar este pacote de stickers
+# context: Message menu item in a group or channel on a forwarded message (#128). Hides every message forwarded from the same channel, group or person
+Hide forwards from this source	Ocultar encaminhamentos desta fonte
+# context: Switch title under Hide for me on the message menu page (#128)
+Hide stickers and forwards you pick	Ocultar stickers e encaminhamentos que você escolher
+# context: Summary under that switch (#128). The quoted names are the message menu items above: Hide this sticker, Hide this GIF and Hide this media share one phrase here
+A message's menu in groups and channels gets Hide this sticker, GIF or media, Hide this sticker pack and Hide forwards from this source. What you pick is left out of every group and channel on this phone, from the next time a chat opens. Your own messages stay, and nothing is sent to Telegram.	O menu de uma mensagem em grupos e canais ganha Ocultar este sticker, GIF ou mídia, Ocultar este pacote de stickers e Ocultar encaminhamentos desta fonte. O que você escolher fica de fora de todos os grupos e canais neste celular, a partir da próxima vez que um chat abrir. Suas próprias mensagens ficam, e nada é enviado ao Telegram.
+# context: Row under that switch that lists what was hidden (#128). Also the name of the list in the settings import preview
+Hidden stickers and sources	Stickers e fontes ocultos
+# context: That row's summary while the list is empty, and a toast when it is tapped then (#128)
+Nothing hidden yet	Nada oculto ainda
+# context: Count of hidden stickers and sources on that row and in the settings import preview, one entry
+%1$d entry	%1$d item
+# context: Count of hidden stickers and sources on that row and in the settings import preview, more than one
+%1$d entries	%1$d itens
+# context: Title of the dialog that lists hidden stickers and sources; tapping one shows it again (#128)
+Tap one to show it again	Toque em um para mostrá-lo de novo
+# context: Toast after a tap in that dialog: the sticker, pack or source shows in chats again (#128)
+Shown again	Exibido de novo
+# context: Line in that dialog for a hidden forward source. %1$s is the channel, group or person's name, or its ID
+Forwards from %1$s	Encaminhamentos de %1$s
+# context: Line in that dialog for a hidden sticker. %1$s is its emoji, or its ID
+Sticker %1$s	Sticker %1$s
+# context: Line in that dialog for a hidden sticker pack. %1$s is the pack's ID
+Sticker pack %1$s	Pacote de stickers %1$s
+# context: Line in that dialog for a hidden GIF. %1$s is its file name, or its ID
+GIF %1$s	GIF %1$s
+# context: Line in that dialog for a hidden photo, video or file. %1$s is its file name, or its ID
+Media %1$s	Mídia %1$s

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="Blackmagic Camera icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#546E7A"/><stop offset="1" stop-color="#1A1A24"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<rect x="13" y="23" width="46" height="30" rx="6" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M27 23l4-6h10l4 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="36" cy="38" r="11" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="36" cy="38" r="4.5" fill="#fff" opacity=".9"/><circle cx="51" cy="29" r="2.4" fill="#fff"/>
+</svg>

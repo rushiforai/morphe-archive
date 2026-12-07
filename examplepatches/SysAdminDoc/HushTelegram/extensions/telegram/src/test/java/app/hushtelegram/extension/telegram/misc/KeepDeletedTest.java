@@ -314,6 +314,14 @@ public class KeepDeletedTest {
         assertEquals(Arrays.asList("-42=[5, 6] reactions=false", "0=[7] reactions=false"), controller.notifications.calls);
     }
 
+    @Test public void theBridgeFillsA134SparseArrayWhosePutTakesTheKeyFirst() throws Exception {
+        KeyFirstController controller = new KeyFirstController();
+        KeepDeletedBridge bridge = KeepDeletedBridge.of(controller);
+        bridge.clearNotifications(ids(5, 6), 42);
+        bridge.clearNotifications(ids(7), 0);
+        assertEquals(Arrays.asList("-42=[5, 6] reactions=false", "0=[7] reactions=false"), controller.notifications.calls);
+    }
+
     @Test public void aKeptMessageOnScreenIsDrawnAgainSoTheOpenChatShowsItsLabel() {
         Settings.KEEP_DELETED_MESSAGES.save(true);
         Object first = new Object();
@@ -1016,6 +1024,41 @@ public class KeepDeletedTest {
         public void removeDeletedHisoryFromNotifications(Object counts) {
             throw new AssertionError("the history cleanup isn't this one");
         }
+    }
+
+    /** 13.4's controller: its notification cleanup takes a sparse array whose put has the key first. */
+    public static final class KeyFirstController {
+        final KeyFirstNotifications notifications = new KeyFirstNotifications();
+        final Storage storage = new Storage();
+
+        public Storage getMessagesStorage() { return storage; }
+
+        public KeyFirstNotifications getNotificationsController() { return notifications; }
+    }
+
+    public static final class KeyFirstNotifications {
+        final List<String> calls = new ArrayList<>();
+
+        public void removeDeletedMessagesFromNotifications(KeyFirstSparseArray deleted, boolean reactions) {
+            calls.add(deleted.key + "=" + deleted.value + " reactions=" + reactions);
+        }
+    }
+
+    /** Shaped like 13.4's R8 LongSparseArray: androidx's (long, Object) put, a typed put and a put that answers. */
+    public static final class KeyFirstSparseArray {
+        long key = Long.MIN_VALUE;
+        Object value;
+
+        public KeyFirstSparseArray() { }
+
+        public void k(long key, Object value) {
+            this.key = key;
+            this.value = value;
+        }
+
+        public Object g(long key, Object value) { throw new AssertionError("not the put"); }
+
+        public void a(long key, Long value) { throw new AssertionError("not the put"); }
     }
 
     /** Shaped like R8's androidx LongSparseArray in the fixtures: one (Object, long) put among other one-letter methods. */

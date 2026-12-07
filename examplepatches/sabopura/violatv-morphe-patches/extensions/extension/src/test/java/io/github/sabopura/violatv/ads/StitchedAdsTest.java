@@ -57,7 +57,10 @@ public class StitchedAdsTest {
         failed.setAccessible(true);
         Arrays.fill((boolean[]) failed.get(null), false);
         switches(true);
+        io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
         StitchedAds.RENDITIONS.clear();
+        StitchedAds.avoidedAt = 0;
+        StitchedAds.AVOIDED_ON.clear();
     }
 
     private static void switches(boolean on) throws ReflectiveOperationException {
@@ -68,7 +71,15 @@ public class StitchedAdsTest {
         enabled.set(null, values);
     }
 
+    /** How long each answer takes, in milliseconds (a slow network). */
+    private long slow;
+
     private String answer(String url, String post) throws IOException {
+        try {
+            Thread.sleep(slow);
+        } catch (InterruptedException woken) {
+            Thread.currentThread().interrupt();
+        }
         String key = post == null ? url.replaceAll("play_session_id=\\w+", "play_session_id=new") : post.contains("mobile_feed") ? "gql:mobile_feed" : "gql:picture-by-picture";
         asked.add(key);
         String answer = answers.get(key);
@@ -92,6 +103,8 @@ public class StitchedAdsTest {
             ads.when(() -> StitchedAds.lockOf(any())).thenAnswer(call -> ((Request) call.getArgument(0)).lock);
             ads.when(() -> StitchedAds.cancelled(any())).thenAnswer(call -> ((Request) call.getArgument(0)).cancelled);
             ads.when(() -> StitchedAds.fetchText(anyString(), any())).thenAnswer(call -> answer(call.getArgument(0), call.getArgument(1)));
+            ads.when(() -> StitchedAds.fetchText(anyString(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyLong()))
+                    .thenAnswer(call -> answer(call.getArgument(0), call.getArgument(1)));
             boolean taken = StitchedAds.consume(ByteBufferConsumer.of(request, ByteBufferConsumer.provider(body, 7000, null)), request.callback());
             return taken ? request : null;
         }
@@ -111,6 +124,7 @@ public class StitchedAdsTest {
         String live = PlaylistTest.media(1000, 1000, "live", "live", "live");
         assertEquals(live, played(MAIN_1080, live));
         assertTrue(asked.isEmpty());
+        assertFalse("no break was avoided yet", StitchedAds.avoiding());
 
         answers.put("gql:mobile_feed", token("FEED"));
         answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
@@ -122,6 +136,11 @@ public class StitchedAdsTest {
         assertFalse(served.contains("twitch-assignment"));
         assertFalse(served.contains("DISCONTINUITY"));
         assertEquals(Arrays.asList("gql:mobile_feed", backupUsher("FEED"), FEED_1080), asked);
+        assertTrue("a break is being avoided (A9 reads it)", StitchedAds.avoiding());
+        assertTrue("on its channel", StitchedAds.avoiding(StitchedAds.channelOf(USHER)));
+        assertFalse(StitchedAds.avoiding("someone_else"));
+        StitchedAds.avoidedAt = System.currentTimeMillis() - StitchedAds.AVOIDING_MILLIS;
+        assertFalse("the last one served long ago", StitchedAds.avoiding());
 
         // The break goes on: the open session serves it.
         answers.put(FEED_1080, PlaylistTest.media(78, 1002, "live", "live", "live", "live"));
@@ -140,7 +159,7 @@ public class StitchedAdsTest {
     /** A playlist of the real preroll captured from Twitch on 2026-11-27 (stitched/preroll), [source] "site" or "feed". */
     static String captured(int poll, String source) {
         try (java.io.InputStream in = StitchedAdsTest.class.getClassLoader().getResourceAsStream(String.format("stitched/preroll/%03d-%s.m3u8", poll, source))) {
-            return new String(StitchedAds.all(in), StandardCharsets.UTF_8);
+            return new String(StitchedAds.all(in, StitchedAds.MOST), StandardCharsets.UTF_8);
         } catch (IOException missing) {
             throw new AssertionError(missing);
         }
@@ -202,6 +221,29 @@ public class StitchedAdsTest {
         assertTrue(later.contains("#EXT-X-DISCONTINUITY\n#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:14"));
         // A window never starts before the last one did.
         assertTrue(played(MAIN_1080, PlaylistTest.media(1002, 1002, "live", "live", "live", "live")).contains("#EXT-X-MEDIA-SEQUENCE:1003\n"));
+    }
+
+    @Test
+    public void aChannelYouSupportGetsItsAdsAsTwitchServesThem() {
+        SupportTest.support("CohhCarnage");
+        played(USHER, MAIN_MASTER);
+        String ads = PlaylistTest.media(1000, 1000, "live", "Amazon|1");
+        assertEquals(ads, played(MAIN_1080, ads));
+        ads = PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2");
+        assertEquals(ads, played(MAIN_1080, ads));
+        assertTrue("no second session is asked for", asked.isEmpty());
+
+        // Taken off the list during a break, the next playlist is served from a session without ads.
+        SupportTest.support();
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(77, 1002, "live", "live"));
+        assertFalse(played(MAIN_1080, PlaylistTest.media(1002, 1002, "Amazon|2", "Amazon|3")).contains("Amazon"));
+        // Back on the list: the ads play again, under the stream's numbers the player now has.
+        SupportTest.support("cohhcarnage");
+        String served = played(MAIN_1080, PlaylistTest.media(1004, 1004, "Amazon|3", "Amazon|4"));
+        assertTrue(served.contains("Amazon"));
+        assertEquals(3, asked.size());
     }
 
     @Test
@@ -268,6 +310,21 @@ public class StitchedAdsTest {
     }
 
     @Test
+    public void aZippedBodyLargerThanMostOnceUnzippedIsRefused() throws IOException {
+        // A small zip of a huge text was unzipped whole (QA 1.1.0, R3-21; Q6-V10: unzipping without the limit passed every test).
+        ByteArrayOutputStream zipped = new ByteArrayOutputStream();
+        try (OutputStream zip = new GZIPOutputStream(zipped)) {
+            zip.write(new byte[StitchedAds.MOST + 1]);
+        }
+        try {
+            StitchedAds.text(zipped.toByteArray());
+            throw new AssertionError("a body past MOST once unzipped was read");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("longer than " + StitchedAds.MOST));
+        }
+    }
+
+    @Test
     public void aBodyThatCantBeReadOrAPlayerThatLeftIsHandledAsIvsWould() throws ReflectiveOperationException {
         Request failing = new Request(USHER);
         try (MockedStatic<StitchedAds> ads = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
@@ -305,7 +362,10 @@ public class StitchedAdsTest {
     public void requestsGoOverHttpAndOnlyA200Counts() throws IOException {
         try (ServerSocket server = serve("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok",
                 "HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\npost",
-                "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")) {
+                "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nlonger",
+                "HTTP/1.1 200 OK\r\nContent-Length: " + (StitchedAds.MOST + 1) + "\r\nConnection: close\r\n\r\n"
+                        + new String(new char[StitchedAds.MOST + 1]).replace('\0', 'x'))) {
             String base = "http://127.0.0.1:" + server.getLocalPort();
             assertEquals("ok", StitchedAds.fetchText(base + "/get", null));
             assertEquals("post", StitchedAds.fetchText(base + "/gql", "{}"));
@@ -315,8 +375,140 @@ public class StitchedAdsTest {
             } catch (IOException expected) {
                 assertTrue(expected.getMessage().endsWith("answered 403"));
             }
+            try {
+                StitchedAds.fetchText(base + "/long", null, 5);
+                throw new AssertionError("a body past its limit was read");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("longer than 5 bytes"));
+            }
+            // Without a limit of its own, an answer stops at MOST: a playlist is a few kB (QA 1.1.0, R3-21).
+            try {
+                StitchedAds.fetchText(base + "/huge", null);
+                throw new AssertionError("a body past MOST was read");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("longer than " + StitchedAds.MOST + " bytes"));
+            }
         }
         assertTrue(StitchedAds.backupMaster("https://u/a.m3u8", new String[] {"t+1", "s"}).startsWith("https://u/a.m3u8?token=t%2B1&sig=s&play_session_id="));
+    }
+
+    @Test
+    public void openingTheSecondSessionStopsAtItsTimeAndTheAdsPlay() throws Exception {
+        long before = StitchedAds.openMillis;
+        StitchedAds.openMillis = 20;
+        try {
+            assertEquals(MAIN_MASTER, played(USHER, MAIN_MASTER));
+            // A slow network: the first type's token comes late and its master not at all; the next type isn't tried.
+            slow = 60;
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put("gql:picture-by-picture", token("PBYP"));
+            String ads = PlaylistTest.media(1001, 1001, "live", "live", "Amazon|1", "Amazon|2");
+            assertEquals(ads, played(MAIN_1080, ads));
+            assertFalse(asked.contains("gql:picture-by-picture"));
+        } finally {
+            StitchedAds.openMillis = before;
+            slow = 0;
+        }
+        // Past its time, a read isn't even begun.
+        try {
+            StitchedAds.fetchText("http://127.0.0.1:9/never", null, StitchedAds.MOST, System.currentTimeMillis() - 1);
+            throw new AssertionError("a read past its time was begun");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("no time left"));
+        }
+    }
+
+    @Test
+    public void aReadKeepsToTheTimeLeftOfItsSession() throws Exception {
+        // The second session for stitched ads stops at five seconds: a read near its end may not wait its own three
+        // seconds, nor take the whole trickle's time (QA 1.1.0, Q13b: neither was tested).
+        try (java.net.ServerSocket server = new java.net.ServerSocket(0, 2, java.net.InetAddress.getByName("127.0.0.1"))) {
+            Thread answers = new Thread(() -> {
+                try (java.net.Socket silent = server.accept()) {
+                    Thread.sleep(StitchedAds.TIMEOUT_MILLIS + 500);
+                } catch (IOException | InterruptedException closed) {
+                    // The reader gave up, or the test ended.
+                }
+            });
+            answers.start();
+            String base = "http://127.0.0.1:" + server.getLocalPort();
+            long start = System.currentTimeMillis();
+            try {
+                StitchedAds.fetchText(base + "/silent", null, StitchedAds.MOST, start + 400);
+                throw new AssertionError("a server that never answered was waited for");
+            } catch (IOException expected) {
+                assertTrue("waited " + (System.currentTimeMillis() - start) + " ms", System.currentTimeMillis() - start < StitchedAds.TIMEOUT_MILLIS - 1000);
+            }
+            answers.interrupt();
+            answers.join(5000);
+        }
+        try (java.net.ServerSocket server = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
+            Thread trickle = new Thread(() -> {
+                try (java.net.Socket client = server.accept()) {
+                    java.io.OutputStream out = client.getOutputStream();
+                    out.write("HTTP/1.1 200 OK\r\nContent-Length: 40\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+                    for (int i = 0; i < 40; i++) {
+                        out.write('x');
+                        out.flush();
+                        Thread.sleep(50);
+                    }
+                } catch (IOException | InterruptedException closed) {
+                    // The reader gave up.
+                }
+            });
+            trickle.start();
+            try {
+                StitchedAds.fetchText("http://127.0.0.1:" + server.getLocalPort() + "/slow", null, StitchedAds.MOST, System.currentTimeMillis() + 400);
+                throw new AssertionError("an answer trickling past the session's end was taken");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage(), expected.getMessage().contains("slower than"));
+            }
+            trickle.join(5000);
+        }
+    }
+
+    @Test
+    public void anAnswerTricklingInPastItsTimeIsAFailure() throws Exception {
+        // Each piece came within the read timeout, so the whole could take for ever (QA 1.1.0, Q6-V6).
+        long before = StitchedAds.totalMillis;
+        StitchedAds.totalMillis = 300;
+        try (java.net.ServerSocket server = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
+            Thread trickle = new Thread(() -> {
+                try (java.net.Socket client = server.accept()) {
+                    java.io.OutputStream out = client.getOutputStream();
+                    out.write("HTTP/1.1 200 OK\r\nContent-Length: 40\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+                    for (int i = 0; i < 40; i++) {
+                        out.write('x');
+                        out.flush();
+                        Thread.sleep(50);
+                    }
+                } catch (IOException | InterruptedException closed) {
+                    // The reader gave up.
+                }
+            });
+            trickle.start();
+            try {
+                StitchedAds.fetchText("http://127.0.0.1:" + server.getLocalPort() + "/slow", null);
+                throw new AssertionError("an answer trickling past its time was taken");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage(), expected.getMessage().contains("slower than 300 ms"));
+            }
+            trickle.join(5000);
+        } finally {
+            StitchedAds.totalMillis = before;
+        }
+    }
+
+    @Test
+    public void aPlaylistFromIvsLargerThanMostIsAFailure() throws Throwable {
+        // Read whole before, then made a String: a playlist larger than any real one held the memory (QA 1.1.0, Q6-V6).
+        try {
+            StitchedAds.read(ByteBufferConsumer.provider(new byte[StitchedAds.MOST + 1], 16 * 1024, null));
+            throw new AssertionError("a playlist past MOST was read");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("longer than " + StitchedAds.MOST));
+        }
+        assertEquals(StitchedAds.MOST, StitchedAds.read(ByteBufferConsumer.provider(new byte[StitchedAds.MOST], 16 * 1024, null)).length);
     }
 
     /** A server on this computer that answers [answers] in turn, one connection each. */
@@ -342,6 +534,25 @@ public class StitchedAdsTest {
         thread.setDaemon(true);
         thread.start();
         return server;
+    }
+
+    @Test
+    public void aStreamsBreakIsStillAvoidedAfterSeveralOtherStreamsOpenedTheirRenditions() {
+        played(USHER, MAIN_MASTER);
+        // Streams watched together (a collab's, the previews) open about ten renditions each.
+        for (int stream = 0; stream < 7; stream++) {
+            StringBuilder master = new StringBuilder("#EXTM3U\n");
+            for (int height = 0; height < 10; height++) {
+                master.append("#EXT-X-STREAM-INF:BANDWIDTH=").append(100000 + height).append(",RESOLUTION=640x").append(160 + height)
+                        .append('\n').append("https://apn11.playlist.ttvnw.net/v1/playlist/other").append(stream).append('_').append(height).append(".m3u8\n");
+            }
+            played("https://usher.ttvnw.net/api/channel/hls/nightowl" + stream + ".m3u8?allow_source=true&token=T&sig=s&play_session_id=1&p=5", master.toString());
+        }
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(77, 1001, "live", "live", "live", "live"));
+        String served = played(MAIN_1080, PlaylistTest.media(1001, 1001, "live", "live", "Amazon|1", "Amazon|2"));
+        assertTrue("the first stream's break is served without ads", served != null && !served.contains("Amazon"));
     }
 
     @Test

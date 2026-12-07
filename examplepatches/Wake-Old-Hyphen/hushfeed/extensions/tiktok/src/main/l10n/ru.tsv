@@ -3205,6 +3205,9 @@ Sort loaded videos in collections	Сортировать загруженные 
 Same as Favorites grids	Как в сетках «Избранное»
 Hide the summary on LIVE previews	Скрывать сводку в превью LIVE
 A LIVE in the feed can show a Summary card that sums up the stream. This keeps it hidden.	LIVE в ленте может показывать карточку «Сводка» с кратким описанием эфира. С этим она остаётся скрытой.
+# context: Playback > LIVE controls: a switch that has a LIVE preview in the feed play the stream as it is now instead of the highlight clip TikTok picked from earlier in it (#625)
+Show the LIVE itself, not its highlight	Показывать сам LIVE, а не яркий момент
+A LIVE in the feed can play a highlight from earlier in the stream, with a label over it, until you open it. This plays what's on the LIVE right now instead.	LIVE в ленте может показывать яркий момент из более ранней части трансляции с меткой поверх, пока вы его не откроете. Эта функция показывает то, что происходит в LIVE прямо сейчас.
 Look up a commenter's country	Узнать страну автора комментария
 Press and hold a comment to find Show account country in its menu. It asks TikTok where that account is based, or where its latest videos were posted from.	Нажмите и удерживайте комментарий, чтобы найти в меню пункт «Показать страну аккаунта». Он спрашивает у TikTok, где находится этот аккаунт или откуда опубликованы его последние видео.
 Show account country	Показать страну аккаунта
@@ -4086,7 +4089,7 @@ The circles in the trays at the top of the Inbox and the Following feed. The nam
 # context: Inbox page: title of a pick for the color of the ring TikTok draws around a story the viewer hasn't watched yet (#449)
 Story ring color	Цвет кольца историй
 # context: Inbox page, note under Story ring color: only the ring of an unwatched story changes, watched ones keep TikTok's gray ring, and the pick takes effect after a restart (#449)
-The ring around a story you haven't watched yet. Rings around stories you've seen stay gray. Restart TikTok to apply this.	Кольцо вокруг истории, которую вы ещё не посмотрели. Кольца вокруг просмотренных историй остаются серыми. Перезапустите TikTok, чтобы это применить.
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.	Кольцо вокруг истории, которую вы ещё не посмотрели. Кольца вокруг просмотренных историй остаются серыми.
 # context: Inbox page: switch that hides the Thoughts circles (accounts' note bubbles) in the stories tray at the top of the Inbox (#449). Thoughts is TikTok's feature name; follow the existing 'Hide Thoughts on profiles' entry
 Hide Thoughts in the Inbox	Скрывать Thoughts во Входящих
 # context: Inbox page: note under 'Hide Thoughts in the Inbox' (#449). 'Hide Thoughts on profiles' is another Hushfeed switch's title; use its translation

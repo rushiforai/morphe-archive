@@ -266,7 +266,8 @@ private fun BytecodePatchContext.barStubs(screen: String, dialogGetter: String, 
     controlMembers(TRANSLATE_CONTROLLER, "isDialogTranslatable(J)Z", "isFeatureAvailable(J)Z", "setHideTranslateDialog(JZZ)V")
     controlMembers(BAR_BASE, "getUserConfig()$BAR_ACCOUNT")
     controlMembers(BAR_ACCOUNT, "getClientUserId()J")
-    controlMembers(BAR_MESSAGES, "static getInstance(I)$BAR_MESSAGES", "getTranslateController()$TRANSLATE_CONTROLLER")
+    // 13.4's R8 inlines getTranslateController() away, so the stub reads the field it returned.
+    controlMembers(BAR_MESSAGES, "static getInstance(I)$BAR_MESSAGES", "translateController:$TRANSLATE_CONTROLLER")
     controlMembers(BAR_DIALOGS, "static isEncryptedDialog(J)Z")
     return listOf(
         AlwaysBarStub("stockOffered", 3, controllerBridge(BAR_OFFERED)),
@@ -285,8 +286,7 @@ private fun BytecodePatchContext.barStubs(screen: String, dialogGetter: String, 
             move-result v0
             invoke-static {v0}, $BAR_MESSAGES->getInstance(I)$BAR_MESSAGES
             move-result-object v0
-            invoke-virtual {v0}, $BAR_MESSAGES->getTranslateController()$TRANSLATE_CONTROLLER
-            move-result-object v0
+            iget-object v0, v0, $BAR_MESSAGES->translateController:$TRANSLATE_CONTROLLER
             return-object v0
         """),
         AlwaysBarStub("chatDialog", 3, """

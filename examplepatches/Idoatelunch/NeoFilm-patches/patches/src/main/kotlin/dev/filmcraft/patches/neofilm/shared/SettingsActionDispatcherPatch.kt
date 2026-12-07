@@ -27,14 +27,15 @@ internal object SettingsAboutCardFingerprint : Fingerprint(
     filters = listOf(
         string("\$this\$SettingsGroupCard"),
         resourceLiteral(ResourceType.STRING, "settings_permissions_title"),
-        resourceLiteral(ResourceType.STRING, "settings_version_title"),
-        resourceLiteral(ResourceType.STRING, "settings_version_template")
+        resourceLiteral(ResourceType.STRING, "settings_check_update_title")
     )
 )
 
 internal data class SettingsActionHandles(
     val lambdaCtor: MethodReference,
     val clickableMethod: MethodReference,
+    val settingsRowMethod: MethodReference,
+    val modifierCompanionField: FieldReference,
     val unitField: FieldReference
 )
 
@@ -42,11 +43,10 @@ internal fun resolveSettingsActionHandles(): SettingsActionHandles {
     val aboutMatch = SettingsAboutCardFingerprint
     val insns = aboutMatch.originalMethod.implementation!!.instructions.toList()
     val permIdx = aboutMatch.instructionMatches[1].index
-    val versionTitleIdx = aboutMatch.instructionMatches[2].index
-    val versionTemplateIdx = aboutMatch.instructionMatches[3].index
+    val updateTitleIdx = aboutMatch.instructionMatches[2].index
 
     var lambdaCtorRef: MethodReference? = null
-    for (i in permIdx until versionTitleIdx) {
+    for (i in permIdx until updateTitleIdx) {
         val insn = insns[i]
         if (insn.opcode == Opcode.INVOKE_DIRECT && insn is ReferenceInstruction) {
             val ref = insn.reference as? MethodReference ?: continue
@@ -64,15 +64,23 @@ internal fun resolveSettingsActionHandles(): SettingsActionHandles {
         ?: throw PatchException("Could not locate Context action lambda constructor in Settings About card")
 
     var clickableMethodRef: MethodReference? = null
-    for (i in versionTitleIdx - 1 downTo permIdx) {
+    for (i in permIdx until updateTitleIdx) {
         val insn = insns[i]
-        if (insn.opcode == Opcode.INVOKE_STATIC && insn is ReferenceInstruction) {
+        if ((insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            insn is ReferenceInstruction
+        ) {
             val ref = insn.reference as? MethodReference ?: continue
-            if (ref.definingClass.startsWith("Landroidx/compose/foundation/") &&
-                ref.parameterTypes.size == 5 &&
+            val isLegacyClickable = ref.parameterTypes.size == 5 &&
                 ref.parameterTypes[1] == "Z" &&
                 ref.parameterTypes[2] == "Ljava/lang/String;" &&
                 ref.parameterTypes[4] == "I"
+            val isModernClickable = ref.parameterTypes.size == 6 &&
+                ref.parameterTypes[1] == "Z" &&
+                ref.parameterTypes[2] == "Ljava/lang/String;" &&
+                ref.parameterTypes[5] == "I"
+            if (ref.definingClass.startsWith("Landroidx/compose/foundation/") &&
+                (isLegacyClickable || isModernClickable) &&
+                ref.returnType == ref.parameterTypes[0]
             ) {
                 clickableMethodRef = ref
                 break
@@ -82,10 +90,50 @@ internal fun resolveSettingsActionHandles(): SettingsActionHandles {
     val resolvedClickable = clickableMethodRef
         ?: throw PatchException("Could not locate Compose clickable helper in Settings About card")
 
-    var unitFieldRef: FieldReference? = null
-    for (i in insns.lastIndex downTo versionTemplateIdx) {
+    var settingsRowRef: MethodReference? = null
+    for (i in permIdx until updateTitleIdx) {
         val insn = insns[i]
+        if ((insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            insn is ReferenceInstruction
+        ) {
+            val ref = insn.reference as? MethodReference ?: continue
+            if (ref.parameterTypes.size == 7 &&
+                ref.parameterTypes[0] == "Ljava/lang/String;" &&
+                ref.parameterTypes[1] == "Ljava/lang/String;" &&
+                ref.parameterTypes[5] == "I" &&
+                ref.parameterTypes[6] == "I" &&
+                ref.returnType == "V"
+            ) {
+                settingsRowRef = ref
+                break
+            }
+        }
+    }
+    val resolvedSettingsRow = settingsRowRef
+        ?: throw PatchException("Could not locate SettingsRow composable in Settings About card")
+
+    val modifierType = resolvedClickable.parameterTypes[0].toString()
+    val modifierPkg = modifierType.substringBeforeLast('/') + "/"
+    var modifierCompanionFieldRef: FieldReference? = null
+    for (insn in insns) {
         if (insn.opcode == Opcode.SGET_OBJECT && insn is ReferenceInstruction) {
+            val ref = insn.reference as? FieldReference ?: continue
+            if (ref.definingClass.startsWith(modifierPkg) && ref.type == ref.definingClass) {
+                modifierCompanionFieldRef = ref
+                break
+            }
+        }
+    }
+    val resolvedModifierField = modifierCompanionFieldRef
+        ?: throw PatchException("Could not locate Modifier.Companion field in Settings About card")
+
+    var unitFieldRef: FieldReference? = null
+    for (i in insns.lastIndex - 1 downTo updateTitleIdx) {
+        val insn = insns[i]
+        if (insn.opcode == Opcode.SGET_OBJECT &&
+            insns[i + 1].opcode == Opcode.RETURN_OBJECT &&
+            insn is ReferenceInstruction
+        ) {
             unitFieldRef = insn.reference as? FieldReference
             if (unitFieldRef != null) break
         }
@@ -96,6 +144,8 @@ internal fun resolveSettingsActionHandles(): SettingsActionHandles {
     return SettingsActionHandles(
         lambdaCtor = resolvedLambdaCtor,
         clickableMethod = resolvedClickable,
+        settingsRowMethod = resolvedSettingsRow,
+        modifierCompanionField = resolvedModifierField,
         unitField = resolvedUnitField
     )
 }

@@ -1,17 +1,14 @@
 package dev.hyzor.patches.chesscom.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
 import dev.hyzor.patches.chesscom.home.HomeContentToStringFingerprint
 import dev.hyzor.patches.chesscom.misc.settings.MoreMenuStateToStringFingerprint
 import dev.hyzor.patches.chesscom.misc.settings.settingsPatch
@@ -120,28 +117,8 @@ val hidePremiumPatch = patch(
                 .forEach { addInstructions(it, filter) }
         }
 
-        // The More screen draws a fixed "Try Premium" banner from com.chess.home.premium.c;
-        // skip drawing it.
-        mutableClassDefByOrNull("Lcom/chess/home/premium/c;")?.methods
-            ?.filter { method ->
-                method.name == "b" && method.returnType == "V" &&
-                    method.parameterTypes.map(CharSequence::toString) == listOf(
-                        "Lkotlin/jvm/functions/Function0;", "Landroidx/compose/ui/b;", "Z",
-                        "Lkotlin/jvm/functions/Function0;", "Landroidx/compose/runtime/a;", "I",
-                    )
-            }
-            ?.forEach { method ->
-                method.addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-static { }, $PREMIUM->hideBanner()Z
-                        move-result v0
-                        if-eqz v0, :morphe_banner
-                        return-void
-                    """,
-                    ExternalLabel("morphe_banner", method.getInstruction(0)),
-                )
-            }
+        // The More screen's "Try Premium" banner: 4.10.33 draws it from the More list instead of
+        // a composable of its own, so Premium.moreItems drops it with the Membership row.
 
         // Bots: the bot groups loader drops Premium-only bots, then groups left empty.
         val groupType = BotGroupToStringFingerprint.originalClassDef.type
@@ -197,29 +174,35 @@ val hidePremiumPatch = patch(
         }
 
         // The redesigned Home: no diamond in its toolbar (LoggedIn(avatar, streak, friend
-        // requests, connection, shouldShowDiamond, ...)) and no sale banner in its content.
-        mutableClassDefBy(HomeToolbarStateToStringFingerprint.originalClassDef).methods.single {
-            it.name == "<init>" && it.parameterTypes.size == 8
-        }.apply {
-            // The diamond is the first boolean; shouldShowLogo follows it.
-            val diamond = parameterTypes.indexOfFirst { it.toString() == "Z" }
-            if (diamond < 0) throw PatchException("Unexpected Home toolbar state")
+        // requests, connection, shouldShowPaywallIcon, paywallIcon, ...)) and no sale banner in
+        // its content. The flag sits just before the icon the toolbar draws from it, so the
+        // icon's type finds the flag however many booleans precede it.
+        val toolbarState = mutableClassDefBy(HomeToolbarStateToStringFingerprint.originalClassDef).methods
+            .filter { it.name == "<init>" }.maxByOrNull { it.parameterTypes.size }
+            ?: throw PatchException("The Home toolbar state has no constructor")
+        toolbarState.apply {
+            val icon = parameterTypes.map { type -> type.toString() }
+                .indexOfFirst { type -> type.startsWith("Lcom/chess/gopremium/icon/") }
+            val paywall = (icon - 1).takeIf { it >= 0 && parameterTypes[it].toString() == "Z" }
+                ?: throw PatchException("Unexpected Home toolbar state: $parameterTypes")
             addInstructions(
                 0,
                 """
-                    invoke-static/range { p${diamond + 1} .. p${diamond + 1} }, $PREMIUM->showDiamond(Z)Z
-                    move-result p${diamond + 1}
+                    invoke-static/range { p${paywall + 1} .. p${paywall + 1} }, $PREMIUM->showDiamond(Z)Z
+                    move-result p${paywall + 1}
                 """,
             )
         }
-        mutableClassDefBy(HomeContentToStringFingerprint.originalClassDef).methods
-            .filter { it.name == "<init>" }.maxByOrNull { it.parameterTypes.size }!!.apply {
-                // 4.10.27 replaced the paywall Offer parameter with the banner state model.
-                val bannerType = "Lcom/chess/internal/paywall/a\$b;"
-                val banner = parameterTypes.indexOfFirst { it.toString() == bannerType }
-                if (banner < 0) throw PatchException("The Home sale banner was not found")
-                nullOffer(0, "p${banner + 1}", bannerType)
-            }
+        val contentState = mutableClassDefBy(HomeContentToStringFingerprint.originalClassDef).methods
+            .filter { it.name == "<init>" }.maxByOrNull { it.parameterTypes.size }
+            ?: throw PatchException("The Home content state has no constructor")
+        contentState.apply {
+            // 4.10.33 replaced the paywall Offer parameter with the banner state model.
+            val banner = parameterTypes.map { type -> type.toString() }
+                .indexOfFirst { type -> type.startsWith("Lcom/chess/gopremium/banner/") }
+            if (banner < 0) throw PatchException("The Home sale banner was not found")
+            nullOffer(0, "p${banner + 1}", parameterTypes[banner].toString())
+        }
 
         // More: no Membership row.
         mutableClassDefBy(MoreMenuStateToStringFingerprint.originalClassDef).methods.single {

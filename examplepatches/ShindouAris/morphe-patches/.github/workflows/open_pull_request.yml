@@ -30,10 +30,10 @@ jobs:
             exit 0
           fi
 
-          # Check if there are any commits between branches
-          COMMITS=$(gh api "repos/${{ github.repository }}/compare/${TARGET_BRANCH}...${SOURCE_BRANCH}" --jq '.total_commits')
-          if [ "$COMMITS" -eq 0 ]; then
-            echo "No commits between $TARGET_BRANCH and $SOURCE_BRANCH. Skipping PR creation."
+          # Syncing a stable release can leave only prerelease notes on dev.
+          HAS_CHANGES=$(gh api "repos/${{ github.repository }}/compare/${TARGET_BRANCH}...${SOURCE_BRANCH}" --jq 'any(.files[]; .filename != "CHANGELOG.md")')
+          if [ "$HAS_CHANGES" = false ]; then
+            echo "No changes to promote from $SOURCE_BRANCH to $TARGET_BRANCH."
             exit 0
           fi
 

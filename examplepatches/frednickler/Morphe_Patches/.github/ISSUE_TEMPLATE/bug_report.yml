@@ -1,0 +1,43 @@
+name: 🐞 Bug report
+description: Report a bug or version-update breakage in one of the supported apps.
+title: "bug: "
+labels: ["Bug report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # Morphe_Patches Bug Report
+
+        Before creating a new bug report, please keep the following in mind:
+        - Check existing issues [here](https://github.com/frednickler/Morphe_Patches/issues?q=label%3A%22Bug+report%22).
+        - Confirm the target app version listed in the [README](https://github.com/frednickler/Morphe_Patches/blob/main/README.md).
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options:
+        - Into the Dead 2 (com.pikpok.dr2.play)
+        - True Surf (com.trueaxis.truesurf)
+        - Swellnet (com.app.swellnet)
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: Target App Version
+      placeholder: e.g. 1.89.0 / 1.2.32 / 5.3.1
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: Describe the issue and steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error / Logcat output
+      description: Capture relevant logs via `adb logcat | grep -E "AndroidRuntime|Unity|Purchases|Trueaxis"`.
+      render: shell

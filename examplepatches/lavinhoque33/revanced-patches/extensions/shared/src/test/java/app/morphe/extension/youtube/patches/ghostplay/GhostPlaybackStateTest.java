@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-25.
  */
 
@@ -67,5 +68,29 @@ public class GhostPlaybackStateTest {
         assertTrue(state.currentIsProtected(SELECTED));
         state.dismissed();
         assertFalse(state.currentIsProtected(SELECTED));
+    }
+
+    @Test
+    public void linkOfAnotherAppKeepsItsLongerWindowForThatVideoOnly() {
+        GhostPlaybackState state = new GhostPlaybackState();
+        state.request(SELECTED, 100, 60_000);
+        // The usual launch window is over by now, as the app may start cold for such a link.
+        assertTrue(state.pendingMatches(SELECTED, 15_200));
+        assertTrue(state.pendingMatches(SELECTED, 60_099));
+        assertFalse(state.pendingMatches(SELECTED, 60_100));
+        assertFalse(state.pendingMatches(OTHER, 101));
+    }
+
+    @Test
+    public void cancelForgetsOnlyThePendingLaunchOfThatVideo() {
+        GhostPlaybackState state = new GhostPlaybackState();
+        state.request(SELECTED, 100, 60_000);
+
+        state.cancel(OTHER);
+        assertTrue(state.pendingMatches(SELECTED, 101));
+
+        state.cancel(SELECTED);
+        assertFalse(state.pendingMatches(SELECTED, 101));
+        assertFalse(state.started(SELECTED, 102));
     }
 }

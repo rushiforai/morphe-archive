@@ -1,0 +1,12 @@
+{
+  "NOTE": "Release date of each supported app version, shown next to the version in the README. Use the post_date in the info.json of the version's APKM file from APKMirror. Add the date whenever a new version is supported.",
+  "com.google.android.apps.chromecast.app": {
+    "4.39.10.1": "2026-11-20"
+  },
+  "com.myfitnesspal.android": {
+    "26.46.0": "2026-11-17"
+  },
+  "com.yahoo.mobile.client.android.fantasyfootball": {
+    "12.13.1": "2026-11-26"
+  }
+}

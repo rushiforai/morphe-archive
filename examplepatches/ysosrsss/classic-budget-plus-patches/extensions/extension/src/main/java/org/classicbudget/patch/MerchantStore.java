@@ -64,6 +64,21 @@ final class MerchantStore {
         }
     }
 
+    /**
+     * All payments of one notification. Each has its own id (amount and payee are part of it), so two payments of one
+     * notification are two entries. NEW if any was new, FAILED if any could not be stored, SKIPPED for none.
+     */
+    static synchronized Record recordAll(Context context, String source, String notificationKey, long postedAt, List<AlertProfile.Hit> hits) {
+        if (hits.isEmpty()) return Record.SKIPPED;
+        Record result = Record.KNOWN;
+        for (AlertProfile.Hit hit : hits) {
+            Record one = record(context, source, notificationKey, postedAt, hit);
+            if (one == Record.FAILED) result = Record.FAILED;
+            else if (one == Record.NEW && result != Record.FAILED) result = Record.NEW;
+        }
+        return result;
+    }
+
     static int count(Context context) {
         return list(context).size();
     }

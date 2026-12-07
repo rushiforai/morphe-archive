@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.30.74.1] (2026-12-06)
+
+**Hotfix: the audio-partner rows no longer break 5.29 builds, which is what made Waze's dark mode
+look dead on Android Auto.**
+
+On 5.29 those two rows wrote 5.28 partner shapes into the obfuscated `aw`/`av` model. The verifier
+rejected `com.waze.sdk.aw.h(Context, boolean)` - the method `car_lib` loads for the car screen - so the
+app died with `VerifyError` before the navigation screen could honour the night mode. Reported as
+"dark theme in AA" (issue #35) and as a dark-mode toggle that does nothing.
+
+- Both audio-partner rows stand down on 5.29 instead of patching: they log the stand-down and change
+  nothing, so the build starts and every other row behaves.
+- 5.28.4.900 builds are untouched - the guard only fires when the obfuscated 5.29 model exists.
+- The real 5.29 registration lives on the dev line (0.30.75); it changes the entry class, the method
+  and the register set, so it is not backportable as a small fix.
+- Verified on Waze 5.29.0.0: bundle applies, app boots, crash buffer clean, dark mode Off -> 249.9 and
+  On -> 38.3 mean map brightness, and `verify-dex-branches.py` reports 0 broken branch targets across
+  462,990 methods.
+
 ## [0.30.74] (2026-12-06)
 
 **5.29.0.0 is a normal target now, and the audio rows stopped being twins.**

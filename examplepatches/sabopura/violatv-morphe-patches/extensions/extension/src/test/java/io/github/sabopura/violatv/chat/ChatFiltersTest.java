@@ -307,6 +307,32 @@ public class ChatFiltersTest {
     }
 
     @Test
+    public void aReplayCommentsTextIsMadeOnceAndTwitchsErrorGoesOnToTwitch() {
+        try (MockedStatic<ChatFilters> filters = mockStatic(ChatFilters.class, CALLS_REAL_METHODS)) {
+            IllegalStateException twitchs = new IllegalStateException("twitch");
+            filters.when(() -> ChatFilters.spansOf(any(), any())).thenThrow(twitchs).thenReturn(null);
+            try {
+                ChatFilters.commentSpans(new Object(), "comment");
+                org.junit.Assert.fail("Twitch's own error is Twitch's");
+            } catch (IllegalStateException thrown) {
+                assertSame(twitchs, thrown);
+            }
+            filters.verify(() -> ChatFilters.spansOf(any(), any()), org.mockito.Mockito.times(1));
+            assertFalse(Guard.failed(Features.CHAT_FILTERS));
+            // No text is Twitch's answer too: it is not asked for again.
+            assertNull(ChatFilters.commentSpans(new Object(), "comment"));
+            filters.verify(() -> ChatFilters.spansOf(any(), any()), org.mockito.Mockito.times(2));
+            // A verdict that fails stops the filters, and the comment keeps Twitch's text.
+            android.text.SpannedString text = mock(android.text.SpannedString.class);
+            filters.when(() -> ChatFilters.spansOf(any(), any())).thenReturn(text);
+            filters.when(() -> ChatFilters.commenter(any())).thenThrow(new IllegalStateException("a newer Twitch"));
+            assertSame(text, ChatFilters.commentSpans(new Object(), "comment"));
+            filters.verify(() -> ChatFilters.spansOf(any(), any()), org.mockito.Mockito.times(3));
+        }
+        assertTrue(Guard.failed(Features.CHAT_FILTERS));
+    }
+
+    @Test
     public void itemsThatAreNotRowsAreAddedAndRememberedAsSuch() {
         try (MockedStatic<ChatFilters> filters = mockStatic(ChatFilters.class, CALLS_REAL_METHODS)) {
             filters.when(() -> ChatFilters.rowId(any())).thenThrow(new ClassCastException("not a row"));
@@ -329,6 +355,32 @@ public class ChatFiltersTest {
             filters.when(() -> ChatFilters.tokens(any())).thenReturn(Arrays.asList("TextToken(text=Hey)"));
             assertEquals(ChatFilters.HIGHLIGHT, ChatFilters.verdict(new Object()));
             assertNull(ChatFilters.plain(null));
+        }
+    }
+
+    @Test
+    public void aWordIsMatchedWithWhatTheMessageSaysNotHowItsTokensPrint() throws ReflectiveOperationException {
+        // The words of the token's print ("text", "flags", "userName") once matched every message (QA 1.1.0, R2-01).
+        keep(Features.LIST_CHAT_FILTERS_HIDDEN_WORDS, "text", "userName", "flags");
+        keep(Features.LIST_CHAT_FILTERS_HIGHLIGHT_WORDS, "sora");
+        try (MockedStatic<ChatFilters> filters = mockStatic(ChatFilters.class, CALLS_REAL_METHODS)) {
+            filters.when(() -> ChatFilters.sender(any())).thenReturn(null);
+            filters.when(() -> ChatFilters.tokens(any())).thenReturn(Arrays.asList("TextToken(text=hi )",
+                    "MentionToken(text=@sora, userName=sora, isLocalUser=false)"));
+            assertEquals(ChatFilters.HIGHLIGHT, ChatFilters.verdict(new Object()));
+            keep(Features.LIST_CHAT_FILTERS_HIDDEN_WORDS, "hi");
+            assertEquals(ChatFilters.HIDE, ChatFilters.verdict(new Object()));
+        }
+    }
+
+    @Test
+    public void aWordTwitchStarredIsStillMatched() throws ReflectiveOperationException {
+        // The message still says the word the viewer hides; Twitch only draws it as stars (QA 1.1.0, Q6-W1).
+        keep(Features.LIST_CHAT_FILTERS_HIDDEN_WORDS, "badword");
+        try (MockedStatic<ChatFilters> filters = mockStatic(ChatFilters.class, CALLS_REAL_METHODS)) {
+            filters.when(() -> ChatFilters.sender(any())).thenReturn(null);
+            filters.when(() -> ChatFilters.tokens(any())).thenReturn(Arrays.asList("TextToken(text=you )", ChatTextTest.censored("badword")));
+            assertEquals(ChatFilters.HIDE, ChatFilters.verdict(new Object()));
         }
     }
 

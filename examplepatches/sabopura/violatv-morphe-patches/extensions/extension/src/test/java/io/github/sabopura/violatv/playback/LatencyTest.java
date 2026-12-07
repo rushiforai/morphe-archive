@@ -102,6 +102,29 @@ public class LatencyTest {
     }
 
     @Test
+    public void aCountTwitchStyledKeepsItsStyleWithTheDelay() {
+        android.text.SpannableString styled = mock(android.text.SpannableString.class);
+        when(styled.length()).thenReturn(4);
+        when(styled.getSpans(0, 4, Object.class)).thenReturn(new Object[] {new Object()});
+        when(view.getText()).thenReturn(styled);
+        Latency.metadata(player);
+        java.util.List<CharSequence> set = new java.util.ArrayList<>();
+        doAnswer(call -> set.add(call.getArgument(0))).when(view).setText(any(CharSequence.class));
+        try (org.mockito.MockedConstruction<android.text.SpannedString> copies = org.mockito.Mockito.mockConstruction(android.text.SpannedString.class);
+             org.mockito.MockedConstruction<android.text.SpannableStringBuilder> built = org.mockito.Mockito.mockConstruction(android.text.SpannableStringBuilder.class,
+                     (builder, made) -> when(builder.append(any(CharSequence.class))).thenReturn(builder))) {
+            Latency.Follow follow = new Latency.Follow(view, handler);
+            tick(follow, 2345);
+            assertEquals(1, copies.constructed().size());
+            assertEquals(1, built.constructed().size());
+            assertEquals(built.constructed().get(0), set.get(0));
+            verify(built.constructed().get(0)).append("  2.3s delay");
+        }
+        // A text without styling is written as plain text, as before.
+        assertEquals("plain", Latency.kept("plain"));
+    }
+
+    @Test
     public void aNewCountIsFollowedAgainAndOurOwnWritesAreNotACount() {
         Latency.metadata(player);
         Latency.Follow follow = new Latency.Follow(view, handler);
@@ -170,6 +193,18 @@ public class LatencyTest {
     }
 
     @Test
+    public void aFailureWhileTakingTheDelayBackStillLeavesTwitchsScreenGoing() {
+        Latency.metadata(player);
+        Latency.Follow follow = new Latency.Follow(view, handler);
+        tick(follow, 2345);
+        // The row can't be read, and the count can't be written either: neither reaches Twitch's main loop.
+        when(view.getParent()).thenThrow(new IllegalStateException("a view in a bad state"));
+        org.mockito.Mockito.doThrow(new IllegalStateException("a view in a bad state")).when(view).setText(any(CharSequence.class));
+        tick(follow, 2345);
+        assertTrue(Guard.failed(Features.PLAYBACK_LATENCY));
+    }
+
+    @Test
     public void japaneseReadsInSeconds() {
         assertEquals("  遅延 1.2 秒", Latency.suffix(1240, true));
         assertEquals("", Latency.suffix(0, false));
@@ -186,5 +221,19 @@ public class LatencyTest {
         attached = false;
         new Latency.Follow(view, handler).start();
         verify(handler, never()).postDelayed(any(), anyLong());
+    }
+
+    @Test
+    public void aCountLetGoIsLetGoByTheTable() throws InterruptedException {
+        // The follower in the table's value held its count, the key: every stream's count stayed for good (QA 1.1.0, Q13d).
+        java.util.Map<?, ?> followed = (java.util.Map<?, ?>) PlayerFixture.read(Latency.class, "FOLLOWED");
+        followed.clear();
+        Latency.stats(new TextView(null));
+        assertEquals(1, followed.size());
+        for (int i = 0; i < 100 && !followed.isEmpty(); i++) {
+            System.gc();
+            Thread.sleep(10);
+        }
+        assertTrue("the count let go is let go", followed.isEmpty());
     }
 }

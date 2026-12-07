@@ -4,6 +4,8 @@ import android.graphics.Bitmap;
 import android.os.*;
 import android.text.*;
 import android.widget.*;
+import android.view.View;
+import android.view.ViewTreeObserver;
 import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.concurrent.*;
@@ -23,6 +25,7 @@ final class SiteCards {
         @Override protected int sizeOf(String key,Bitmap value){return value.getAllocationByteCount();}
     };
     private static final java.util.WeakHashMap<TextView,Boolean> VIEWS=new java.util.WeakHashMap<>();
+    private static final WeakHashMap<TextView, VisibleBind> PENDING_VIEWS=new WeakHashMap<>();
     private static final ThreadLocal<TextView> WRITING=new ThreadLocal<>();
     private static int revision;
     private static volatile int generation;
@@ -105,32 +108,97 @@ final class SiteCards {
         }
         return exclusions;
     }
+    private static Marker marker(CharSequence text) {
+        if (!(text instanceof Spanned)) return null;
+        Marker[] markers=((Spanned)text).getSpans(0,text.length(),Marker.class);
+        return markers.length == 0 ? null : markers[0];
+    }
+
+    /** Native rows may receive their text before the view is attached or shown. */
+    private static final class VisibleBind implements View.OnAttachStateChangeListener,
+            ViewTreeObserver.OnPreDrawListener {
+        private final WeakReference<TextView> view;
+        private ViewTreeObserver observer;
+
+        VisibleBind(TextView view) {
+            this.view=new WeakReference<>(view);
+            view.addOnAttachStateChangeListener(this);
+            if (view.isAttachedToWindow()) onViewAttachedToWindow(view);
+        }
+
+        @Override public void onViewAttachedToWindow(View attached) {
+            observer=attached.getViewTreeObserver();
+            observer.addOnPreDrawListener(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View detached) {
+            stopObserving();
+        }
+
+        private void stopObserving() {
+            if (observer!=null && observer.isAlive()) observer.removeOnPreDrawListener(this);
+            observer=null;
+        }
+
+        void dispose(TextView owner) {
+            stopObserving();
+            owner.removeOnAttachStateChangeListener(this);
+        }
+
+        @Override public boolean onPreDraw() {
+            TextView owner=view.get();
+            if (owner==null) stopObserving();
+            else if (owner.isShown() && owner.getWindowVisibility()==View.VISIBLE) {
+                cancelVisibleBind(owner);
+                owner.post(() -> onBound(owner));
+            }
+            return true;
+        }
+    }
+
+    private static void cancelVisibleBind(TextView view) {
+        VisibleBind bind=PENDING_VIEWS.remove(view);
+        if (bind!=null) bind.dispose(view);
+    }
+
     static void onBound(Object object){
         if(!DirectBodySelection.isBody(object)||writing(object)||Looper.myLooper()!=Looper.getMainLooper())return;
-        TextView view=(TextView)object;CharSequence text=view.getText();
-        if(!(text instanceof Spanned)||text instanceof Editable||text.length()>100000)return;
-        if(!Haiagaru.siteCardsEnabled()) {if(strip(text)!=text)write(view,strip(text));return;}
-        Marker[] markers=((Spanned)text).getSpans(0,text.length(),Marker.class);
-        // Native binding calls us before the first row measurement, even while not shown.
-        // Apply memory-cached cards now rather than changing short-thread gravity after restore.
-        if(markers.length==0){
-            CharSequence warm=decorate(text,view);
-            if(warm!=text){write(view,warm);text=view.getText();}
+        TextView view=(TextView)object;
+        CharSequence text=view.getText();
+        if(text instanceof Editable||text.length()>100000||!Haiagaru.siteCardsEnabled()){
+            cancelVisibleBind(view);
+            if(!(text instanceof Editable)&&strip(text)!=text)write(view,strip(text));
+            return;
         }
-        if(!view.isShown())return;
         CharSequence raw=strip(text);
-        List<String> urls=urls(raw);if(urls.isEmpty()){if(raw!=text)write(view,raw);return;}
+        List<String> urls=urls(raw);
+        if(urls.isEmpty()){
+            cancelVisibleBind(view);
+            if(raw!=text)write(view,raw);
+            return;
+        }
         VIEWS.put(view,true);
-        for(String url:urls)lookup(url,view);
-        markers=((Spanned)text).getSpans(0,text.length(),Marker.class);
-        if(markers.length>0&&markers[0].current(view))return;
-        CharSequence rendered=decorate(raw,view);
-        if(rendered!=text&&(!rendered.toString().equals(text.toString())||markers.length>0))write(view,rendered);
+        Marker existing=marker(text);
+        boolean visible=view.isShown()&&view.getWindowVisibility()==View.VISIBLE;
+        if(visible){
+            cancelVisibleBind(view);
+            for(String url:urls)lookup(url,view);
+        }else if(!PENDING_VIEWS.containsKey(view)){
+            PENDING_VIEWS.put(view,new VisibleBind(view));
+        }
+        if(existing!=null&&existing.current(view))return;
+        CharSequence rendered=decorate(raw,view,urls);
+        if(rendered!=text&&(existing!=null||rendered!=raw))write(view,rendered);
     }
+
     static CharSequence decorate(CharSequence source,TextView view){
         source=strip(source);if(!DirectBodySelection.isBody(view)||!Haiagaru.siteCardsEnabled())return source;
+        return decorate(source,view,urls(source));
+    }
+
+    private static CharSequence decorate(CharSequence source,TextView view,List<String> urls) {
         SpannableStringBuilder result=null;
-        for(String url:urls(source)) {
+        for(String url:urls) {
             Entry entry=CACHE.get(url);
             if(entry==null||entry.data==null||System.currentTimeMillis()>entry.data.savedAt+Haiagaru.siteCardCacheDurationMillis()+600_000)continue;
             if(result==null)result=new SpannableStringBuilder(source);

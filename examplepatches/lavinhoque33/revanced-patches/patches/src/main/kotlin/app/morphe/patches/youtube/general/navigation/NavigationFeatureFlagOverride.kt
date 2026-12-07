@@ -7,7 +7,7 @@
  * This file is part of the Morphe project and is licensed under
  * the GNU General Public License version 3 (GPLv3), with the Additional
  * Terms under Section 7 described in the LICENSE file.
- * Modified by lavinhoque33, 2026-11-10
+ * Modified by lavinhoque33, 2026-12-04
  *
  * https://www.gnu.org/licenses/gpl-3.0.html
  *
@@ -41,7 +41,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * Port of Morphe's control-flow-aware literal override, restricted to navigation feature flags.
+ * Port of Morphe's control-flow-aware literal override, used for navigation, status bar and playlist flags.
  * A flag literal can be reused by several calls and across branches. The first linear move-result
  * need not even belong to a flag call, so overriding only that result leaves layout readers unchanged.
  */
@@ -110,7 +110,7 @@ internal fun MutableMethod.overrideNavigationFeatureFlag(flag: Long, extensionMe
     }
 
     if (foundLiteral && results.isEmpty()) {
-        printWarn("Navigation flag $flag has no supported boolean read in $this; keeping the app value.")
+        printWarn("Feature flag $flag has no supported boolean read in $this; keeping the app value.")
     }
 
     var inserted = 0

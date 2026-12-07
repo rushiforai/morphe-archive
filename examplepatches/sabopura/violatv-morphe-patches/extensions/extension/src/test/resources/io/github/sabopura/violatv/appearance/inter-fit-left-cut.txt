@@ -1,0 +1,6 @@
+# The cuts of inter-fit-cuts.json that NocturneFit leaves as Twitch draws them: one "view \"text\" scale" a line.
+# NocturneFitTableTest fails while NocturneFit leaves any other, or fits one of these.
+# Fitted by its form (its digits at their widest), "11" needs more than the most closeness at font size 2.0.
+layout/sort_and_filter_button_layout#sort_and_filter_badge "11" 2.0
+# Finnish "Jaa" (share) at font size 2.0 needs 0.096 em closer, more than the most (Q1d dropped narrower letters).
+layout/callout_chat_item#pc_cta_button_as_text "Jaa" 2.0

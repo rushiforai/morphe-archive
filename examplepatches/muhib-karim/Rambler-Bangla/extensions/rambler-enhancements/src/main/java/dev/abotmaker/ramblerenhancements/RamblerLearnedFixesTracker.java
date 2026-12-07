@@ -168,6 +168,18 @@ public final class RamblerLearnedFixesTracker {
     private static Handler pollHandler;
     private static Runnable pollRunnable;
 
+    private static final class CachedEditorInfoLookup {
+        final Class<?> pcnClass;
+        final String methodName;
+        final Method method;
+
+        CachedEditorInfoLookup(Class<?> pcnClass, String methodName, Method method) {
+            this.pcnClass = pcnClass;
+            this.methodName = methodName;
+            this.method = method;
+        }
+    }
+
     private static volatile Class<?> cachedSurroundingPcnClass;
     private static volatile String cachedSurroundingMethodName;
     private static volatile Method cachedSurroundingMethod;
@@ -176,6 +188,8 @@ public final class RamblerLearnedFixesTracker {
     private static volatile String cachedAfterMethodName;
     private static volatile Method cachedBeforeMethod;
     private static volatile Method cachedAfterMethod;
+    private static volatile CachedEditorInfoLookup cachedEditorInfoLookup;
+    private static volatile Boolean manualIncognitoOverrideForTesting;
 
     // Per-session budget state.
     private static String sessionFieldKey;
@@ -223,6 +237,15 @@ public final class RamblerLearnedFixesTracker {
         settledEditExecutor = executor == null ? LEARN_EXECUTOR : executor;
     }
 
+    static void setManualIncognitoOverrideForTesting(Boolean override) {
+        manualIncognitoOverrideForTesting = override;
+    }
+
+    private static boolean isManualIncognitoActive() {
+        Boolean override = manualIncognitoOverrideForTesting;
+        return override != null ? override.booleanValue() : RamblerTextPipeline.isManualIncognitoActive();
+    }
+
     static int sessionPromotedWordsForTesting() {
         synchronized (LOCK) {
             return sessionPromotedWords;
@@ -246,6 +269,8 @@ public final class RamblerLearnedFixesTracker {
             cachedAfterMethodName = null;
             cachedBeforeMethod = null;
             cachedAfterMethod = null;
+            cachedEditorInfoLookup = null;
+            manualIncognitoOverrideForTesting = null;
             activeClock = SYSTEM_CLOCK;
             toastNotifier = SYSTEM_TOAST;
             dictionary = BRIDGE_DICTIONARY;
@@ -611,7 +636,7 @@ public final class RamblerLearnedFixesTracker {
             if (!RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
                 return;
             }
-            if (RamblerTextPipeline.isSensitiveOrIncognitoField(editorInfo)) {
+            if (isManualIncognitoActive() || RamblerTextPipeline.isSensitiveOrIncognitoField(editorInfo)) {
                 synchronized (LOCK) {
                     learningSuppressed = true;
                     sessionGeneration++;
@@ -654,7 +679,8 @@ public final class RamblerLearnedFixesTracker {
     /** Called when the active editor changes; settles whatever was being followed. */
     public static void onFieldChanged(Context context, EditorInfo editorInfo) {
         try {
-            boolean sensitive = RamblerTextPipeline.isSensitiveOrIncognitoField(editorInfo);
+            boolean sensitive = isManualIncognitoActive()
+                    || RamblerTextPipeline.isSensitiveOrIncognitoField(editorInfo);
             if (!sensitive && context != null
                     && !RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
                 return;
@@ -847,7 +873,7 @@ public final class RamblerLearnedFixesTracker {
             if (learningSuppressed || sessionGeneration != expectedGeneration) {
                 return false;
             }
-            if (RamblerTextPipeline.isManualIncognitoActive()) {
+            if (isManualIncognitoActive()) {
                 return false;
             }
             // Gate 4: per-session budget.
@@ -1037,13 +1063,33 @@ public final class RamblerLearnedFixesTracker {
     /**
      * Reads before/after cursor text from Gboard's input-context object using the exact method
      * names resolved at patch time in {@link RamblerDynamicConfig}. Fails closed (returns null) if
-     * any configured symbol is missing, invalid, or collides with {@code toString}.
+     * the active session or {@code contextObject}'s live {@link EditorInfo} is sensitive/incognito,
+     * or if any configured symbol is missing, invalid, or collides with {@code toString}.
      */
     static SurroundingText readSurroundingFromContextObject(Object contextObject, int reach) {
         if (contextObject == null || reach <= 0) {
             return null;
         }
+        if (learningSuppressed || isManualIncognitoActive()) {
+            abortTrackingForSensitiveOrIncognito();
+            return null;
+        }
         try {
+            Class<?> cls = contextObject.getClass();
+            Method editorInfoMethod = resolveEditorInfoMethod(cls);
+            if (editorInfoMethod != null) {
+                EditorInfo liveInfo;
+                try {
+                    Object res = editorInfoMethod.invoke(contextObject);
+                    liveInfo = res instanceof EditorInfo ? (EditorInfo) res : null;
+                } catch (Throwable ignored) {
+                    liveInfo = null;
+                }
+                if (RamblerTextPipeline.isSensitiveOrIncognitoField(liveInfo)) {
+                    abortTrackingForSensitiveOrIncognito();
+                    return null;
+                }
+            }
             String surrName = RamblerDynamicConfig.PCN_GET_SURROUNDING_METHOD;
             String beforeName = RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD;
             String afterName = RamblerDynamicConfig.PDX_AFTER_CURSOR_METHOD;
@@ -1055,7 +1101,6 @@ public final class RamblerLearnedFixesTracker {
                     || "toString".equals(afterName)) {
                 return null;
             }
-            Class<?> cls = contextObject.getClass();
             Method surrounding = resolveSurroundingMethod(cls, surrName);
             if (surrounding == null) {
                 return null;
@@ -1103,6 +1148,62 @@ public final class RamblerLearnedFixesTracker {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static void abortTrackingForSensitiveOrIncognito() {
+        synchronized (LOCK) {
+            learningSuppressed = true;
+            sessionGeneration++;
+            liveTracker = null;
+            cancelPollLocked();
+            activeContextObject = null;
+            latestSnapshot = null;
+            endSessionLocked();
+        }
+        finishTracking();
+    }
+
+    private static Method resolveEditorInfoMethod(Class<?> cls) {
+        if (cls == null) {
+            return null;
+        }
+        String preferred = RamblerDynamicConfig.PCN_GET_EDITOR_INFO_METHOD;
+        String key = preferred == null ? "" : preferred;
+        CachedEditorInfoLookup cached = cachedEditorInfoLookup;
+        if (cached != null && cached.pcnClass == cls && key.equals(cached.methodName)) {
+            return cached.method;
+        }
+        Method found = null;
+        if (!isBlank(preferred)) {
+            try {
+                Method m = cls.getMethod(preferred);
+                if (!Modifier.isStatic(m.getModifiers())
+                        && m.getParameterTypes().length == 0
+                        && m.getReturnType() == EditorInfo.class) {
+                    m.setAccessible(true);
+                    found = m;
+                }
+            } catch (Throwable ignored) {
+                // Fall through to signature scan.
+            }
+        }
+        if (found == null) {
+            try {
+                for (Method m : cls.getMethods()) {
+                    if (!Modifier.isStatic(m.getModifiers())
+                            && m.getParameterTypes().length == 0
+                            && m.getReturnType() == EditorInfo.class) {
+                        m.setAccessible(true);
+                        found = m;
+                        break;
+                    }
+                }
+            } catch (Throwable ignored) {
+                found = null;
+            }
+        }
+        cachedEditorInfoLookup = new CachedEditorInfoLookup(cls, key, found);
+        return found;
     }
 
     private static Method resolveSurroundingMethod(Class<?> cls, String methodName) {

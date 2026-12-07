@@ -73,6 +73,10 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_spacebar_long_press_rambler";
     public static final String PREF_KEY_SPACEBAR_LONG_PRESS_MODE =
             "pref_rambler_spacebar_long_press_mode";
+    public static final String PREF_KEY_DICTATION_HAPTICS_ENABLED =
+            "pref_rambler_dictation_haptics_enabled";
+    public static final String PREF_KEY_DICTATION_SOUNDS_ENABLED =
+            "pref_rambler_dictation_sounds_enabled";
     public static final String PREF_KEY_SEEDED_CONTACTS =
             "pref_rambler_contacts_seeded_names";
     public static final String PREF_KEY_AMOLED_DARK_KEYBOARD =
@@ -126,6 +130,8 @@ public final class RamblerEnhancementsSettings {
     public static final String SPACEBAR_MODE_HOLD = "hold";
     public static final String SPACEBAR_MODE_TOGGLE = "toggle";
     public static final String DEFAULT_SPACEBAR_LONG_PRESS_MODE = SPACEBAR_MODE_HYBRID;
+    public static final boolean DEFAULT_DICTATION_HAPTICS_ENABLED = false;
+    public static final boolean DEFAULT_DICTATION_SOUNDS_ENABLED = false;
     public static final boolean DEFAULT_AMOLED_DARK_KEYBOARD = false;
     public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
@@ -454,6 +460,11 @@ public final class RamblerEnhancementsSettings {
                 DEFAULT_SPACEBAR_LONG_PRESS_MODE));
     }
 
+    public static boolean readDictationHapticsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_DICTATION_HAPTICS_ENABLED, DEFAULT_DICTATION_HAPTICS_ENABLED);
+    }
+
     public static int readTypingBaselineWpm(Context context) {
         SharedPreferences prefs = preferencesOrNull(context);
         if (prefs == null) {
@@ -596,6 +607,19 @@ public final class RamblerEnhancementsSettings {
                 context,
                 PREF_KEY_SPACEBAR_LONG_PRESS_MODE,
                 normalizeSpacebarLongPressMode(mode));
+    }
+
+    public static boolean writeDictationHapticsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_DICTATION_HAPTICS_ENABLED, enabled);
+    }
+
+    public static boolean readDictationSoundsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_DICTATION_SOUNDS_ENABLED, DEFAULT_DICTATION_SOUNDS_ENABLED);
+    }
+
+    public static boolean writeDictationSoundsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_DICTATION_SOUNDS_ENABLED, enabled);
     }
 
     public static boolean isAmoledDarkKeyboardEnabled() {

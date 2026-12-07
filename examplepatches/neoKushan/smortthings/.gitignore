@@ -132,3 +132,7 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+### Kotlin
+# Kotlin compiler/plugin working directory (build noise)
+.kotlin/

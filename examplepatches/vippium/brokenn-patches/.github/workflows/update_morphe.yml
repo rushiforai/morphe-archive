@@ -147,7 +147,7 @@ jobs:
       - name: Find current pin and latest bundle commit
         id: version
         run: |
-          CURRENT=$(sed -E 's/.*changelog\.git#([^"]*).*/\1/' package.json)
+          CURRENT=$(grep -oE 'changelog[.]git#[^"]*' package.json | head -1 | cut -d'#' -f2)
           LATEST=$(git ls-remote https://github.com/MorpheApp/changelog.git bundle | cut -f1)
 
           echo "Current: $CURRENT | Latest bundle commit: $LATEST"

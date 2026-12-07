@@ -7,6 +7,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -17,7 +18,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.text.SpannableStringBuilder;
+import android.text.style.ImageSpan;
 import android.text.Spanned;
 import android.text.style.ReplacementSpan;
 import android.widget.TextView;
@@ -35,10 +39,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.After;
 import org.junit.Before;
@@ -47,13 +50,22 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import io.github.sabopura.violatv.core.Features;
+import io.github.sabopura.violatv.chat.ChatLook;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Retry;
+import io.github.sabopura.violatv.core.RetryTest;
+import io.github.sabopura.violatv.core.Served;
+import io.github.sabopura.violatv.core.Patched;
 import io.github.sabopura.violatv.core.Settings;
+import io.github.sabopura.violatv.core.Switches;
 
 /** A chat header's channel brings in its emotes; a message's words that are their codes become images. */
 public class EmotesTest {
     private static final long COHH = 26610234L;
     private final List<String> asked = new ArrayList<>();
+    /** Addresses the network fails for. */
+    private final java.util.Set<String> offline = new HashSet<>();
+    private static final long[] now = {1_000};
 
     @Before
     @After
@@ -67,8 +79,14 @@ public class EmotesTest {
         set("globalSets", none());
         set("channelSets", none());
         set("channelId", -1L);
-        set("globalAsked", false);
-        Emotes.io = Runnable::run;
+        Field globalRead = Emotes.class.getDeclaredField("globalRead");
+        globalRead.setAccessible(true);
+        Arrays.fill((Object[]) globalRead.get(null), null);
+        set("channelRead", new Object[3][]);
+        set("asked", false);
+        RetryTest.forget(Emotes.LISTS);
+        set("globalOverlays", Collections.emptySet());
+        set("channelOverlays", Collections.emptySet());
     }
 
     static List<Map<String, String>> none() {
@@ -92,12 +110,13 @@ public class EmotesTest {
     /** The services' answers by address; a missing one fails as a 404 does. */
     private String answer(String url) throws IOException {
         asked.add(url);
+        if (offline.contains(url)) throw new java.net.SocketTimeoutException("no network");
         if (url.equals(EmoteSets.BTTV_GLOBAL)) return "[{\"id\":\"1\",\"code\":\"KEKW\"}]";
         if (url.equals(EmoteSets.SEVENTV_GLOBAL)) return "not json";
         if (url.equals(EmoteSets.BTTV_CHANNEL + COHH)) return "{\"channelEmotes\":[{\"id\":\"2\",\"code\":\"cohhO\"}],\"sharedEmotes\":[]}";
         if (url.equals(EmoteSets.FFZ_CHANNEL + COHH)) return "{\"sets\":{\"3\":{\"emoticons\":[{\"name\":\"KEKW\",\"urls\":{\"1\":\"https://cdn.frankerfacez.com/k\"}}]}}}";
         if (url.equals(EmoteSets.SEVENTV_CHANNEL + COHH)) return "{\"emote_set\":{\"emotes\":[{\"name\":\"Wave\",\"data\":{\"host\":{\"url\":\"//cdn.7tv.app/emote/8\"}}}]}}";
-        throw new IOException(url + " answered 404");
+        throw new Retry.Refused(url + " answered 404");
     }
 
     /** The chat header shows [states] while the bridges read the channel Cohh's chat belongs to. */
@@ -136,30 +155,122 @@ public class EmotesTest {
     }
 
     @Test
-    public void eachServiceKeepsItsEmotesByNameAndTheMergedLookupPrefers7tvThenFfz() {
+    public void listsTheNetworkFailedForAreReadAgainAfterAWaitFromTheNextMessage() throws ReflectiveOperationException {
+        Retry.clock = () -> now[0];
+        offline.add(EmoteSets.BTTV_GLOBAL);
+        header("shown");
+        // The network failed for one list: the others are read all the same, each failure its own.
+        assertEquals(6, asked.size());
+        offline.clear();
+        decorate();
+        assertEquals(6, asked.size());
+        Field channel = Emotes.class.getDeclaredField("channel");
+        channel.setAccessible(true);
+        assertEquals(3, ((Map<?, ?>) channel.get(null)).size());
+        // A message before the wait went by asks nothing more; one after asks the list again.
+        header("shown");
+        assertEquals(6, asked.size());
+        now[0] += Retry.FIRST_MILLIS;
+        decorate();
+        Field global = Emotes.class.getDeclaredField("global");
+        global.setAccessible(true);
+        assertEquals(1, ((Map<?, ?>) global.get(null)).size());
+        // Read: nothing is asked again (7TV's list for everyone here isn't JSON: it may be a Wi-Fi's page, asked again).
+        now[0] += 100 * Retry.FIRST_MILLIS;
+        decorate();
+        header("shown");
+        assertEquals(1, asked.stream().filter(EmoteSets.FFZ_GLOBAL::equals).count());
+        assertEquals(2, asked.stream().filter(EmoteSets.BTTV_GLOBAL::equals).count());
+        assertEquals(1, asked.stream().filter((EmoteSets.BTTV_CHANNEL + COHH)::equals).count());
+    }
+
+    @Test
+    public void aListThatFailsAgainLeavesTheOthersReadAndAskedOnce() throws ReflectiveOperationException {
+        // 7TV's and BetterTTV's channel emotes came, FrankerFaceZ's didn't: asking again during a dropout emptied
+        // all three, and asked all three again (QA 1.1.0, Q13b).
+        Retry.clock = () -> now[0];
+        offline.add(EmoteSets.FFZ_CHANNEL + COHH);
+        header("shown");
+        Field channel = Emotes.class.getDeclaredField("channel");
+        channel.setAccessible(true);
+        assertEquals(2, ((Map<?, ?>) channel.get(null)).size());
+        now[0] += 2 * Retry.FIRST_MILLIS;
+        decorate();
+        assertEquals(2, ((Map<?, ?>) channel.get(null)).size());
+        assertEquals(1, asked.stream().filter((EmoteSets.SEVENTV_CHANNEL + COHH)::equals).count());
+        assertEquals(2, asked.stream().filter((EmoteSets.FFZ_CHANNEL + COHH)::equals).count());
+        offline.clear();
+        now[0] += 4 * Retry.FIRST_MILLIS;
+        decorate();
+        assertEquals(3, ((Map<?, ?>) channel.get(null)).size());
+    }
+
+    @Test
+    public void onceEveryListIsReadAMessageAsksNothing() throws ReflectiveOperationException {
+        // Every message went through each list's check, all of them read long ago (QA 1.1.0, Q13d).
         try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
-            emotes.when(() -> Emotes.fetchText("b")).thenReturn("[{\"id\":\"1\",\"code\":\"same\"},{\"id\":\"2\",\"code\":\"b\"},"
-                    + "{\"id\":\"3\",\"code\":\"B\"},{\"id\":\"4\",\"code\":\"a\"}]");
-            emotes.when(() -> Emotes.fetchText("f")).thenReturn("{\"sets\":{\"1\":{\"emoticons\":[{\"name\":\"same\",\"urls\":{\"1\":\"ffz\"}}]}}}");
-            emotes.when(() -> Emotes.fetchText("s")).thenThrow(new IOException("7TV answered 404"));
-            List<Map<String, String>> loaded = Emotes.load("b", "f", "s");
-            assertEquals(Arrays.asList("a", "B", "b", "same"), new ArrayList<>(loaded.get(1).keySet()));
-            assertTrue(loaded.get(0).isEmpty());
-            assertEquals("ffz", Emotes.merged(loaded).get("same"));
-            Map<String, String> seventv = Collections.singletonMap("same", "7tv");
-            assertEquals("7tv", Emotes.merged(Arrays.asList(seventv, loaded.get(1), loaded.get(2))).get("same"));
+            emotes.when(() -> Emotes.fetchText(anyString())).thenThrow(new Retry.Refused("answered 404"));
+            Emotes.watching(COHH);
+            Emotes.again();
+            emotes.verify(() -> Emotes.watching(anyLong()), times(1));
+            // A list not read yet: the next message asks again.
+            set("channelRead", new Object[3][]);
+            Emotes.again();
+            emotes.verify(() -> Emotes.watching(anyLong()), times(2));
         }
     }
 
     @Test
-    public void aServiceThatFailsAddsNothingAndTheOthersStillCount() {
+    public void aReadWaitingWhenTheChannelChangesOrTheSwitchGoesOffIsDropped() throws ReflectiveOperationException {
+        java.util.List<Runnable> work = new ArrayList<>();
+        Emotes.LISTS.io = work::add;
+        header("shown");
+        assertEquals(6, work.size());
+        // Another channel opens before their turn: the first channel's are not read.
+        Emotes.watching(42);
         try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
             emotes.when(() -> Emotes.fetchText(anyString())).thenAnswer(call -> answer(call.getArgument(0)));
-            List<Map<String, String>> loaded = Emotes.load("https://api.betterttv.net/3/cached/users/twitch/1", EmoteSets.FFZ_CHANNEL + COHH,
-                    EmoteSets.SEVENTV_CHANNEL + COHH);
-            assertEquals(2, Emotes.merged(loaded).size());
-            assertTrue(Emotes.merged(Emotes.load("a", "b", "c")).isEmpty());
+            for (int i = 0; i < 6; i++) work.remove(0).run();
+            assertTrue(asked.stream().noneMatch(url -> url.endsWith(String.valueOf(COHH))));
+            // Switched off: nothing waiting is read.
+            switches(false);
+            while (!work.isEmpty()) work.remove(0).run();
+            assertTrue(asked.stream().noneMatch(url -> url.endsWith("42")));
         }
+    }
+
+    /** A message's text goes through the chat's emotes, with the services answering as [answer]. */
+    private void decorate() {
+        TextView view = mock(TextView.class);
+        try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
+            emotes.when(() -> Emotes.fetchText(anyString())).thenAnswer(call -> answer(call.getArgument(0)));
+            Emotes.decorate(view, null);
+        }
+    }
+
+    @Test
+    public void eachServiceKeepsItsEmotesByNameAndTheMergedLookupPrefers7tvThenFfz() throws Exception {
+        try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
+            emotes.when(() -> Emotes.fetchText("b")).thenReturn("[{\"id\":\"1\",\"code\":\"same\"},{\"id\":\"2\",\"code\":\"b\"},"
+                    + "{\"id\":\"3\",\"code\":\"B\"},{\"id\":\"4\",\"code\":\"a\"}]");
+            emotes.when(() -> Emotes.fetchText("f")).thenReturn("{\"sets\":{\"1\":{\"emoticons\":[{\"name\":\"same\",\"urls\":{\"1\":\"https://cdn.frankerfacez.com/emote/9/1\"}}]}}}");
+            Map<String, String> bttv = Emotes.list(1, "b", new HashSet<>());
+            Map<String, String> ffz = Emotes.list(2, "f", new HashSet<>());
+            assertEquals(Arrays.asList("a", "B", "b", "same"), new ArrayList<>(bttv.keySet()));
+            assertEquals("https://cdn.frankerfacez.com/emote/9/1", Emotes.merged(Arrays.asList(Collections.emptyMap(), bttv, ffz)).get("same"));
+            Map<String, String> seventv = Collections.singletonMap("same", "7tv");
+            assertEquals("7tv", Emotes.merged(Arrays.asList(seventv, bttv, ffz)).get("same"));
+        }
+    }
+
+    @Test
+    public void aServiceThatFailsAddsNothingAndTheOthersStillCount() throws ReflectiveOperationException {
+        // A channel BetterTTV doesn't know (404): its list is empty for good, the others count.
+        header("shown");
+        Field channel = Emotes.class.getDeclaredField("channel");
+        channel.setAccessible(true);
+        assertEquals(3, ((Map<?, ?>) channel.get(null)).size());
+        assertTrue(Emotes.globalSets.get(2).isEmpty());
     }
 
     @Test
@@ -175,15 +286,11 @@ public class EmotesTest {
     }
 
     @Test
-    public void workOffTheMainThreadThatFailsTurnsTheFeatureOff() throws InterruptedException {
-        Emotes.io = null;
-        CountDownLatch done = new CountDownLatch(1);
-        Emotes.run(done::countDown);
-        assertTrue(done.await(5, TimeUnit.SECONDS));
-        Emotes.io = Runnable::run;
-        Emotes.run(() -> {
-            throw new IllegalStateException("a bad answer");
-        });
+    public void workOffTheMainThreadThatFailsTurnsTheFeatureOff() {
+        try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
+            emotes.when(() -> Emotes.fetchText(anyString())).thenThrow(new IllegalStateException("a bad answer"));
+            Emotes.watching(-1);
+        }
         assertTrue(Guard.failed(Features.EMOTES_THIRD_PARTY));
     }
 
@@ -212,6 +319,106 @@ public class EmotesTest {
         assertNull(Emotes.decorate(view, null));
     }
 
+    /** A chat message's view whose app has Twitch's Animated Emotes [on], or never set when null. */
+    private static TextView chatView(Boolean on) {
+        TextView view = mock(TextView.class);
+        when(view.getTextSize()).thenReturn(20f);
+        Context context = mock(Context.class);
+        SharedPreferences settings = mock(SharedPreferences.class);
+        when(view.getContext()).thenReturn(context);
+        when(context.getSharedPreferences(Emotes.TWITCH_CHAT_SETTINGS, Context.MODE_PRIVATE)).thenReturn(settings);
+        when(settings.getBoolean(Emotes.TWITCH_ANIMATED_EMOTES, true)).thenReturn(on == null || on);
+        return view;
+    }
+
+    @Test
+    public void emotesMoveInTheChatAsTwitchsAnimatedEmotesSaysAnd7tvGivesItsMovingImageThen() throws ReflectiveOperationException {
+        set("global", Collections.singletonMap("PETPET", "https://cdn.7tv.app/emote/7/2x_static.webp"));
+        List<List<Object>> made = new ArrayList<>();
+        try (MockedConstruction<SpannableStringBuilder> built = mockConstruction(SpannableStringBuilder.class);
+             MockedConstruction<EmoteDrawable> emotes = mockConstruction(EmoteDrawable.class,
+                     (emote, context) -> made.add(new ArrayList<>(context.arguments())))) {
+            Emotes.decorate(chatView(null), "PETPET");
+            Emotes.decorate(chatView(false), "PETPET");
+        }
+        assertEquals("https://cdn.7tv.app/emote/7/2x.webp", made.get(0).get(0));
+        assertEquals(true, made.get(0).get(3));
+        assertEquals("https://cdn.7tv.app/emote/7/2x_static.webp", made.get(1).get(0));
+        assertEquals(false, made.get(1).get(3));
+        // A view whose settings can't be read (no app yet) moves them, as Twitch does by default.
+        assertTrue(Emotes.moving(mock(TextView.class)));
+    }
+
+    @Test
+    public void aZeroWidthEmoteGoesOverTheEmoteRightBeforeItAndStandsAloneElsewhere() throws ReflectiveOperationException {
+        Map<String, String> everyone = new HashMap<>();
+        everyone.put("Wave", "global-wave");
+        everyone.put("Hat", "global-hat");
+        set("global", everyone);
+        set("globalOverlays", Collections.singleton("Hat"));
+        try (MockedConstruction<SpannableStringBuilder> built = mockConstruction(SpannableStringBuilder.class);
+             MockedConstruction<EmoteDrawable> emotes = mockConstruction(EmoteDrawable.class);
+             MockedConstruction<Overlay> overlays = mockConstruction(Overlay.class)) {
+            // Two hats over one wave, a word, then a hat with no emote before it.
+            Emotes.decorate(chatView(true), "Wave Hat  Hat x Hat");
+            SpannableStringBuilder out = built.constructed().get(0);
+            verify(out).setSpan(any(ImageSpan.class), eq(0), eq(4), eq(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE));
+            verify(out).setSpan(any(Overlay.class), eq(4), eq(8), eq(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE));
+            verify(out).setSpan(any(Overlay.class), eq(4), eq(13), eq(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE));
+            verify(out).setSpan(any(ImageSpan.class), eq(16), eq(19), eq(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE));
+            assertEquals(2, overlays.constructed().size());
+        }
+    }
+
+    @Test
+    public void aZeroWidthEmoteGoesOverTwitchsOwnEmoteToo() throws ReflectiveOperationException {
+        set("global", Collections.singletonMap("Hat", "global-hat"));
+        set("globalOverlays", Collections.singleton("Hat"));
+        String words = "Kappa Hat";
+        ReplacementSpan kappa = mock(ReplacementSpan.class);
+        Spanned text = mock(Spanned.class);
+        when(text.length()).thenReturn(words.length());
+        when(text.charAt(anyInt())).thenAnswer(call -> words.charAt(call.getArgument(0)));
+        when(text.subSequence(anyInt(), anyInt())).thenAnswer(call -> words.substring(call.getArgument(0), call.getArgument(1)));
+        when(text.getSpans(0, 5, ReplacementSpan.class)).thenReturn(new ReplacementSpan[] {kappa});
+        when(text.getSpans(6, 9, ReplacementSpan.class)).thenReturn(new ReplacementSpan[0]);
+        when(text.getSpanStart(kappa)).thenReturn(0);
+        when(text.getSpanEnd(kappa)).thenReturn(5);
+        List<List<Object>> made = new ArrayList<>();
+        try (MockedConstruction<SpannableStringBuilder> built = mockConstruction(SpannableStringBuilder.class);
+             MockedConstruction<EmoteDrawable> emotes = mockConstruction(EmoteDrawable.class);
+             MockedConstruction<Overlay> overlays = mockConstruction(Overlay.class,
+                     (overlay, context) -> made.add(new ArrayList<>(context.arguments())))) {
+            Emotes.decorate(chatView(true), text);
+            verify(built.constructed().get(0)).setSpan(any(Overlay.class), eq(5), eq(9), eq(Spanned.SPAN_EXCLUSIVE_EXCLUSIVE));
+        }
+        assertSame(kappa, made.get(0).get(1));
+        assertEquals(Arrays.asList(0, 5), made.get(0).subList(2, 4));
+    }
+
+    @Test
+    public void aCodeIsZeroWidthAsTheChannelsOwnOrTheGlobalEmoteItIs() throws ReflectiveOperationException {
+        set("globalOverlays", Collections.singleton("Hat"));
+        assertTrue(Emotes.overlay("Hat"));
+        // The channel's own "Hat" is an ordinary emote, and it is the one shown.
+        set("channel", Collections.singletonMap("Hat", "own-hat"));
+        assertFalse(Emotes.overlay("Hat"));
+        set("channelOverlays", Collections.singleton("Hat"));
+        assertTrue(Emotes.overlay("Hat"));
+        assertFalse(Emotes.overlay("Wave"));
+    }
+
+    @Test
+    public void loadingNotes7tvsZeroWidthEmotes() throws Exception {
+        try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
+            emotes.when(() -> Emotes.fetchText("s")).thenReturn("{\"emotes\":[{\"name\":\"RainTime\",\"flags\":1,"
+                    + "\"data\":{\"host\":{\"url\":\"//cdn.7tv.app/emote/1\"}}}]}");
+            java.util.Set<String> overlays = new HashSet<>();
+            assertEquals(1, Emotes.list(0, "s", overlays).size());
+            assertEquals(Collections.singleton("RainTime"), overlays);
+        }
+    }
+
     @Test
     public void wordsTwitchAlreadyDrawsAreLeftAlone() throws ReflectiveOperationException {
         set("global", Collections.singletonMap("Kappa", "global-kappa"));
@@ -221,7 +428,7 @@ public class EmotesTest {
         when(text.subSequence(0, 5)).thenReturn("Kappa");
         when(text.getSpans(0, 5, ReplacementSpan.class)).thenReturn(new ReplacementSpan[] {mock(ReplacementSpan.class)});
         assertSame(text, Emotes.decorate(mock(TextView.class), text));
-        assertFalse(Emotes.drawn("Kappa", 0, 5));
+        assertNull(Emotes.drawnOver("Kappa", 0, 5));
     }
 
     @Test
@@ -267,7 +474,8 @@ public class EmotesTest {
         String body = "[{\"id\":\"1\",\"code\":\"KEKW\"}]";
         try (ServerSocket server = serve(
                 "HTTP/1.1 200 OK\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n" + body,
-                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")) {
+                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")) {
             String base = "http://127.0.0.1:" + server.getLocalPort();
             assertEquals(body, Emotes.fetchText(base + "/ok"));
             try {
@@ -275,7 +483,46 @@ public class EmotesTest {
                 throw new AssertionError("a 404 was taken");
             } catch (IOException expected) {
                 assertTrue(expected.getMessage().endsWith("answered 404"));
+                assertTrue("a 404 is answered for good", expected instanceof Retry.Refused);
             }
+            // A busy server may answer later (QA 1.1.0, Q13c).
+            try {
+                Emotes.fetch(base + "/busy");
+                throw new AssertionError("a 503 was taken");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().endsWith("answered 503"));
+                assertTrue("a 503 is asked again", Retry.again(expected));
+            }
+        }
+    }
+
+    @Test
+    public void anAnswerTricklingInPastItsTimeIsAFailure() throws Exception {
+        // Each piece came within the read timeout, holding one of the two threads for ever (QA 1.1.0, Q7a-3, Q13c).
+        long before = Emotes.totalMillis;
+        Emotes.totalMillis = 300;
+        try (Served trickle = Served.trickling(40, 50)) {
+            try {
+                Emotes.fetch(trickle.at("/slow"));
+                throw new AssertionError("an answer trickling past its time was taken");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage(), expected.getMessage().endsWith("answered slower than 300 ms"));
+            }
+        } finally {
+            Emotes.totalMillis = before;
+        }
+    }
+
+    @Test
+    public void anAnswerLargerThanTheMostIsRefused() throws IOException {
+        StringBuilder body = new StringBuilder(Emotes.MOST + 1);
+        for (int i = 0; i <= Emotes.MOST; i++) body.append('a');
+        try (ServerSocket server = serve("HTTP/1.1 200 OK\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n" + body)) {
+            Emotes.fetch("http://127.0.0.1:" + server.getLocalPort() + "/huge");
+            throw new AssertionError("a huge answer was taken");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().endsWith("answered more than " + Emotes.MOST + " bytes"));
+            assertTrue("too big is answered for good", expected instanceof Retry.Refused);
         }
     }
 

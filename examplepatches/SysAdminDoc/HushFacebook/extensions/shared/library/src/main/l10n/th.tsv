@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	ค�
 Load whole reply threads	โหลดเธรดการตอบกลับทั้งหมด
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	เธรดการตอบกลับที่เปิดอยู่จะโหลดอย่างต่อเนื่องเมื่อคุณเลื่อนดู จึงไม่ต้องแตะ "ดูการตอบกลับเพิ่มเติม"
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	แสดงความคิดเห็นที่ซ่อนอยู่
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	ความคิดเห็นที่ Facebook ซ่อนไว้หลัง "ดูความคิดเห็นที่ซ่อนอยู่" จะโหลดเองเมื่อคุณเลื่อนมาถึงแถวนั้น เหมือนกับการแตะ รวมถึงการตอบกลับที่ซ่อนอยู่ด้วย
 Hide replies button	ปุ่มซ่อนการตอบกลับ
 An open reply thread gets a Hide replies button, so you can close it again after reading.	เธรดการตอบกลับที่เปิดอยู่จะมีปุ่มซ่อนการตอบกลับ เพื่อให้คุณสามารถปิดได้หลังจากอ่านเสร็จ
 Hide replies	ซ่อนการตอบกลับ
@@ -839,6 +843,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android ไม่ได้ระบุว่าลิงก์ใดจะเปิดที่นี่ แตะเพื่อตรวจสอบในการตั้งค่าของ Android
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 ไม่ได้ระบุว่าลิงก์ใดจะเปิดที่นี่ แตะเพื่อเปิดการตั้งค่าของแอพนี้ จากนั้นเลือก "เปิดตามค่าเริ่มต้น"
 Choose which links open here	เลือกลิงก์ที่จะเปิดที่นี่
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	เปิดลิงก์ Instagram ใน
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	แอปที่ Android เลือก
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (ไม่ได้ติดตั้ง)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android ไม่สามารถยืนยัน Facebook ที่ได้รับการแพตช์สำหรับลิงก์ Facebook ได้ การเลือกที่อยู่เว็บด้วยตนเองจะส่งลิงก์เหล่านั้นมาเปิดที่นี่ การตั้งค่าลิงก์อื่นๆ ของคุณจะยังคงเดิม
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	ไม่สามารถเปิดการตั้งค่า Android สำหรับแอพนี้ได้ ให้เปิด "ข้อมูลแอพ" จากไอคอน Facebook จากนั้นเลือก "เปิดตามค่าเริ่มต้น"
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -1237,6 +1247,12 @@ Watch history shortcut	ทางลัดประวัติการรับ
 Watch history isn't available in this build.	ประวัติการรับชมไม่พร้อมใช้งานในเวอร์ชันบิลด์นี้
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	เพิ่มประวัติการรับชม (วิดีโอและ Reels ที่คุณเคยดู) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง และเพิ่มแถวประวัติการรับชมในการตั้งค่าและความเป็นส่วนตัว ทางลัดเดิมจะยังคงอยู่
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	เพิ่มประวัติการรับชม (วิดีโอและ Reels ที่คุณเคยดู) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง ทางลัดเดิมจะยังคงอยู่
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	การกดถูกใจและการแสดงความรู้สึก
+Likes and reactions shortcut	ทางลัดการกดถูกใจและการแสดงความรู้สึก
+Likes and reactions isn't available in this build.	การกดถูกใจและการแสดงความรู้สึกไม่พร้อมใช้งานในเวอร์ชันบิลด์นี้
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	เพิ่มการกดถูกใจและการแสดงความรู้สึก (โพสต์และความคิดเห็นที่คุณกดถูกใจหรือแสดงความรู้สึก) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง และเพิ่มแถวการกดถูกใจและการแสดงความรู้สึกในการตั้งค่าและความเป็นส่วนตัว ทางลัดเดิมจะยังคงอยู่
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	เพิ่มการกดถูกใจและการแสดงความรู้สึก (โพสต์และความคิดเห็นที่คุณกดถูกใจหรือแสดงความรู้สึก) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง ทางลัดเดิมจะยังคงอยู่
 # context: The optional matching mode for both post word lists.
 Match whole words	จับคู่ทั้งคำ
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	จับคู่เฉพาะทั้งคำในทั้งสองรายการ ตัวอย่างเช่น "hat" จะตรงกับ "hat!" แต่ไม่ตรงกับ "what" หรือ "hats"
@@ -2923,6 +2939,9 @@ The see-through bars keep %1$s percent of their color.	แถบโปร่ง�
 Blur strength	ความแรงของความเบลอ
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	แถบโปร่งแสงจะเบลอฟีดด้านหลังมากแค่ไหน เป็นเปอร์เซ็นต์ของความเบลอปกติ ตั้งแต่ %1$s คือไม่เบลอ ถึง %2$s เว้นว่างไว้สำหรับ %3$s ความเบลอต้องใช้ Android 12 ขึ้นไป
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	ฟีดด้านหลังแถบสถานะ
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	ในหน้าหลัก ฟีดจะเลื่อนต่อขึ้นไปด้านหลังแถบสถานะของโทรศัพท์ โพสต์จึงเลื่อนผ่านใต้เวลาและแบตเตอรี่แทนที่จะหยุดอยู่ที่แถบสีเดียวกับแถบด้านบน เมื่อเปิดแถบแบบโปร่งใส แถบนั้นจะกลายเป็นกระจกฝ้าเหมือนแถบอื่นๆ ต้องใช้ Android 15 ขึ้นไป
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	แถบโปร่งแสงเบลอฟีดด้านหลังตามปกติ พิมพ์ตัวเลขเพื่อเปลี่ยน
 # context: summary of that row when it's 0

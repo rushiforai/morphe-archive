@@ -32,9 +32,17 @@ public final class BudgetExport {
         return (SQLiteDatabase) adapter.getClass().getMethod("c").invoke(adapter);
     }
 
-    static boolean outboxExists(SQLiteDatabase db) {
-        try (Cursor c = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cbBudgetOutbox'", null)) { return c.moveToFirst(); }
+    static boolean outboxExists(SQLiteDatabase db) { return tableExists(db, "cbBudgetOutbox"); }
+
+    static boolean tableExists(SQLiteDatabase db, String name) {
+        try (Cursor c = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", new String[]{name})) { return c.moveToFirst(); }
     }
+
+    /** Category and group items from cbCategoryOutbox (CategoryStore); their fields travel beside the item. */
+    static final String CATEGORY = "category", GROUP = "masterCategory";
+    static final Map<String, Object[]> CATEGORIES = new HashMap<String, Object[]>();
+
+    static boolean ours(Object type) { return TYPE.equals(type) || CATEGORY.equals(type) || GROUP.equals(type); }
 
     static void set(Object item, String name, Object value) throws Exception {
         Field f = item.getClass().getDeclaredField(name);
@@ -51,7 +59,8 @@ public final class BudgetExport {
     public static Object[] items(Object adapter, Object[] original) {
         try {
             SQLiteDatabase db = database(adapter);
-            if (!outboxExists(db)) return original;
+            boolean budget = outboxExists(db), categories = tableExists(db, "cbCategoryOutbox");
+            if (!budget && !categories) return original;
             Class<?> type = Class.forName(ITEM);
             Constructor<?> make = type.getDeclaredConstructor();
             make.setAccessible(true);
@@ -59,7 +68,7 @@ public final class BudgetExport {
             List<String[]> superseded = new ArrayList<String[]>();
             String sql = "SELECT o.guid, o.version, o.amount, o.categoryGuid, o.month, o.note, o.overspend, b.version"
                 + " FROM cbBudgetOutbox o LEFT JOIN monthlyBudgetTable b ON b.guid = o.guid AND b.deleted = 0 WHERE o.synced = 0";
-            try (Cursor c = db.rawQuery(sql, null)) {
+            if (budget) try (Cursor c = db.rawQuery(sql, null)) {
                 while (c.moveToNext()) {
                     String guid = c.getString(0), version = c.getString(1);
                     // An import replaced our row (desktop or another phone won): do not resend the older value.
@@ -79,6 +88,29 @@ public final class BudgetExport {
                 }
             }
             for (String[] s : superseded) db.execSQL("UPDATE cbBudgetOutbox SET synced = 2 WHERE guid = ? AND version = ?", s);
+            superseded.clear();
+            String categorySql = "SELECT o.guid, o.version, o.kind, o.name, o.masterGuid, o.sortable, o.note, o.expanded,"
+                + " CASE o.kind WHEN 'masterCategory' THEN (SELECT m.version FROM masterCategoryTable m WHERE m.guid = o.guid AND m.deleted = 0)"
+                + " ELSE (SELECT c.version FROM categoryTable c WHERE c.guid = o.guid AND c.deleted = 0) END"
+                + " FROM cbCategoryOutbox o WHERE o.synced = 0 ORDER BY o.rowid";
+            if (categories) try (Cursor c = db.rawQuery(categorySql, null)) {
+                while (c.moveToNext()) {
+                    String guid = c.getString(0), version = c.getString(1);
+                    if (!version.equals(c.getString(8))) { superseded.add(new String[]{guid, version}); continue; }
+                    Object item = make.newInstance();
+                    set(item, "entityId", guid);
+                    set(item, "entityType", c.getString(2));
+                    set(item, "entityVersion", version);
+                    set(item, "isTombstone", Boolean.FALSE);
+                    set(item, "isResolvedConflict", Boolean.FALSE);
+                    synchronized (CATEGORIES) {
+                        CATEGORIES.put(guid + "|" + version, new Object[]{c.getString(3), c.isNull(4) ? null : c.getString(4),
+                            c.getLong(5), c.isNull(6) ? null : c.getString(6), c.isNull(7) || c.getInt(7) != 0});
+                    }
+                    extra.add(item);
+                }
+            }
+            for (String[] s : superseded) db.execSQL("UPDATE cbCategoryOutbox SET synced = 2 WHERE guid = ? AND version = ?", s);
             if (extra.isEmpty()) return original;
             Object[] out = (Object[]) Array.newInstance(type, original.length + extra.size());
             System.arraycopy(original, 0, out, 0, original.length);
@@ -93,7 +125,9 @@ public final class BudgetExport {
 
     /** Hook: JSON object for our items, null for every other item (original serializer continues). */
     public static Object serialize(Object item) {
-        if (!TYPE.equals(get(item, "entityType"))) return null;
+        Object kind = get(item, "entityType");
+        if (CATEGORY.equals(kind) || GROUP.equals(kind)) return category(item, (String) kind);
+        if (!TYPE.equals(kind)) return null;
         try {
             Class<?> objectType = Class.forName("com.d.a.o");
             Object json = objectType.newInstance();
@@ -122,15 +156,64 @@ public final class BudgetExport {
         }
     }
 
+    /** A category or group item, field for field as desktop writes it (see real .ydiff files). */
+    static Object category(Object item, String kind) {
+        try {
+            Class<?> objectType = Class.forName("com.d.a.o");
+            Object json = objectType.newInstance();
+            java.lang.reflect.Method text = objectType.getMethod("a", String.class, String.class);
+            java.lang.reflect.Method number = objectType.getMethod("a", String.class, Number.class);
+            java.lang.reflect.Method flag = objectType.getMethod("a", String.class, Boolean.class);
+            String guid = (String) get(item, "entityId"), version = (String) get(item, "entityVersion");
+            Object[] f;
+            synchronized (CATEGORIES) { f = CATEGORIES.get(guid + "|" + version); }
+            if (f == null) throw new IllegalStateException("no fields for " + guid);
+            String name = (String) f[0], master = (String) f[1], note = (String) f[3];
+            long sortable = (Long) f[2];
+            if (GROUP.equals(kind)) {
+                text.invoke(json, "entityType", GROUP);
+                text.invoke(json, "note", note);
+                flag.invoke(json, "expanded", (Boolean) f[4]);
+                text.invoke(json, "name", name);
+                text.invoke(json, "type", "OUTFLOW");
+                flag.invoke(json, "deleteable", Boolean.TRUE);
+                flag.invoke(json, "isTombstone", Boolean.FALSE);
+                text.invoke(json, "entityVersion", version);
+                text.invoke(json, "madeWithKnowledge", null);
+                flag.invoke(json, "isResolvedConflict", Boolean.FALSE);
+                text.invoke(json, "entityId", guid);
+                number.invoke(json, "sortableIndex", sortable);
+            } else {
+                number.invoke(json, "sortableIndex", sortable);
+                text.invoke(json, "name", name);
+                text.invoke(json, "entityId", guid);
+                text.invoke(json, "entityType", CATEGORY);
+                text.invoke(json, "note", note);
+                text.invoke(json, "entityVersion", version);
+                flag.invoke(json, "isTombstone", Boolean.FALSE);
+                text.invoke(json, "cachedBalance", null);
+                text.invoke(json, "masterCategoryId", master);
+                flag.invoke(json, "isResolvedConflict", Boolean.FALSE);
+                text.invoke(json, "madeWithKnowledge", null);
+                text.invoke(json, "type", "OUTFLOW");
+            }
+            return json;
+        } catch (Throwable error) {
+            // A half-written category item must not be published: fail this export run.
+            throw new IllegalStateException("CATEGORY_ITEM_SERIALIZE", error);
+        }
+    }
+
     /** Hook: marks our items sent and returns the array without them for the original marker. */
     public static Object[] sent(Object adapter, Object[] items) throws Exception {
         if (items == null) return null;
         List<Object> keep = new ArrayList<Object>();
         SQLiteDatabase db = null;
         for (Object item : items) {
-            if (!TYPE.equals(get(item, "entityType"))) { keep.add(item); continue; }
+            Object kind = get(item, "entityType");
+            if (!ours(kind)) { keep.add(item); continue; }
             if (db == null) db = database(adapter);
-            db.execSQL("UPDATE cbBudgetOutbox SET synced = 1 WHERE guid = ? AND version = ?",
+            db.execSQL("UPDATE " + (TYPE.equals(kind) ? "cbBudgetOutbox" : "cbCategoryOutbox") + " SET synced = 1 WHERE guid = ? AND version = ?",
                 new Object[]{get(item, "entityId"), get(item, "entityVersion")});
         }
         if (keep.size() == items.length) return items;

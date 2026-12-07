@@ -11,7 +11,7 @@ Static notes on the Tumblr build HushTumblr targets, first taken from 46.9.1.100
 | SDK | minSdk 26 (Android 8.0), targetSdk 36 |
 | Shipped as | Split bundle only on APKMirror (base plus 4 ABI, 7 density and 14 language splits) |
 | Bundle | `tumblr-47.4.1.100-1470401100.apkm`, 43,444,436 bytes, SHA-256 `e9d2d337f866ae5955b48e55b3d26366c8939224f0406bca06cdc61f13fd7957` |
-| Merged APK | `tumblr-47.4.1.100-1470401100.apk`, 89,478,952 bytes, SHA-256 `1b3667a19588694e0cd2aca46ff0f7e649f55dce7f0e484dd139637262312dea`, made with `scripts/MergeSplits.java` |
+| Merged APK | `tumblr-47.4.1.100-1470401100.apk`, 89,508,368 bytes, SHA-256 `e7f284cf410b4e6dd9e07a05debd1b96c2b524abc5c3243a2d05ce772469e3dc`, made with `scripts/MergeSplits.java` the way desktop 2.6.3 merges |
 | Dex | 9 files in base.apk (one of them `assets/audience_network/classes.dex`), about 60 MB, 72,567 classes |
 | Application | `com.tumblr.App` |
 | Launcher | `com.tumblr.ui.activity.JumpoffActivity` |

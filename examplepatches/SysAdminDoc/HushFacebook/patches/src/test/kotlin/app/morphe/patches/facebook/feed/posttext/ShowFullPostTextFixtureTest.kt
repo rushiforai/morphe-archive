@@ -176,15 +176,13 @@ class ShowFullPostTextFixtureTest {
             "arm64-v8a-minapi28-storeless" to Place("LX/042d;", 5, 0, "LX/030M;", "LX/041X;"),
         ),
         // 588, read 2026-11-18 from the dex: the same names on both ABIs, the cut's answer in v4 as on 587.
-        "588.0.0.42.55" to mapOf(
-            "arm64-v8a" to Place("LX/044q;", 4, 2, "LX/02lM;", "LX/043g;"),
-            "armeabi-v7a" to Place("LX/044q;", 4, 2, "LX/02lM;", "LX/043g;"),
-            // Read 2026-11-20: `LX/0474;->A07` casts the story into v1 and keeps `LX/047J;->A06`'s cut in v4.
-            "arm64-v8a-minapi28-storeless" to Place("LX/0474;", 4, 1, "LX/02mH;", "LX/045u;"),
+        // 589, read 2026-12-05: the same names on both ABIs, the story cast into v2 and the cut kept in
+        // v4, and the Android 9 build the same registers under its own names.
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to Place("LX/03qJ;", 4, 2, "LX/02qW;", "LX/03nn;"),
+            "armeabi-v7a" to Place("LX/03qJ;", 4, 2, "LX/02qW;", "LX/03nn;"),
+            "arm64-v8a-minapi28-storeless" to Place("LX/03rt;", 4, 2, "LX/02rH;", "LX/03pN;"),
         ),
-        // 589, read 2026-12-02: `LX/03ps;->A05` casts the story into v2 at 10 and keeps the cut in v4,
-        // and `LX/02qV;->A1F` sets `LX/03nM;->A04`.
-        "589.0.0.103.55" to mapOf("arm64-v8a" to Place("LX/03ps;", 4, 2, "LX/02qV;", "LX/03nM;")),
     )
 
     /** Each declared build's reel caption component, by ABI. */
@@ -193,9 +191,11 @@ class ShowFullPostTextFixtureTest {
             "arm64-v8a-minapi28-storeless" to "LX/09bQ;"),
         "586.0.0.52.53" to mapOf("arm64-v8a" to "LX/09Dk;", "armeabi-v7a" to "LX/09Dk;",
             "arm64-v8a-minapi28-storeless" to "LX/09FO;"),
-        "588.0.0.42.55" to mapOf("arm64-v8a" to "LX/09Og;", "armeabi-v7a" to "LX/09Oj;",
-            "arm64-v8a-minapi28-storeless" to "LX/09TU;"),
-        "589.0.0.103.55" to mapOf("arm64-v8a" to "LX/09Ct;"),
+        "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to "LX/09DQ;",
+            "armeabi-v7a" to "LX/09DQ;",
+            "arm64-v8a-minapi28-storeless" to "LX/09Es;",
+        ),
     )
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()

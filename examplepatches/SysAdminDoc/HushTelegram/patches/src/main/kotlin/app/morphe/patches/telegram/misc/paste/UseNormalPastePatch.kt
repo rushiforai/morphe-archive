@@ -88,17 +88,20 @@ internal fun BytecodePatchContext.resolveNormalPaste(): List<NormalPasteSite> {
         controlShape(action <= 15 && self <= 15, "$capability parameter registers moved")
         val literal = body.indices.filter { body[it].opcode == Opcode.CONST && (body[it] as? NarrowLiteralInstruction)?.narrowLiteral == androidPaste }
             .controlSingle("$capability paste action")
+        // 13.4 loads the paste action first in both editors; the caption editor's two constants follow it.
         val branch = if (capability == "composePlainPaste") literal + 1 else literal + 3
-        controlShape(literal == if (capability == "composePlainPaste") 0 else 1, "$capability paste question moved")
+        controlShape(literal == 0, "$capability paste question moved")
         controlShape(body[branch].opcode == Opcode.IF_NE && body[branch].namedRegisters() == listOf(action, body[literal].namedRegisters().single()), "$capability paste question changed")
         val fallback = body.indices.filter { body[it].opcode == Opcode.INVOKE_SUPER && body[it].call()?.let {
             it.origName == "onTextContextMenuItem" && it.controlShape(listOf("I"), "Z")
         } == true }.controlSingle("$capability stock clipboard fallback")
         val flow = ControlFlow.of(method)
+        // The superclass's answer is returned as it comes back; 13.4 takes it into this's register.
+        val answer = body[fallback + 1].namedRegisters()
         controlShape(fallback == body.size - 3 && (capability != "composePlainPaste" || fallback in flow.normal[branch]) &&
             body[fallback].namedRegisters() == listOf(self, action) && body[fallback + 1].opcode == Opcode.MOVE_RESULT &&
-            body[fallback + 1].namedRegisters() == listOf(action) && body.last().opcode == Opcode.RETURN &&
-            body.last().namedRegisters() == listOf(action), "$capability stock clipboard fallback changed")
+            answer.size == 1 && body.last().opcode == Opcode.RETURN &&
+            body.last().namedRegisters() == answer, "$capability stock clipboard fallback changed")
         if (capability == "captionPlainPaste") {
             val copy = flow.normal[branch].single { it != branch + 1 }
             controlShape(body[copy].opcode == Opcode.CONST && (body[copy] as? NarrowLiteralInstruction)?.narrowLiteral == 0x1020021 &&

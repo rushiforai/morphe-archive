@@ -89,6 +89,11 @@ class ScreenshotsFixtureTest {
                             assertEquals(build.name, Opcode.IF_NEZ, next.opcode)
                             assertEquals(build.name, invoke.startRegister, (next as OneRegisterInstruction).registerA)
                         }
+                        // 13.4's conditions jump to `return true` on a yes; 13.3's jumped to `return false` on a no.
+                        site == ScreenshotSite.CONDITION -> {
+                            assertEquals(build.name, true, next.opcode == Opcode.IF_NEZ || next.opcode == Opcode.IF_EQZ)
+                            assertEquals(build.name, invoke.startRegister, (next as OneRegisterInstruction).registerA)
+                        }
                         else -> {
                             assertEquals(build.name, Opcode.IF_EQZ, next.opcode)
                             assertEquals(build.name, invoke.startRegister, (next as OneRegisterInstruction).registerA)

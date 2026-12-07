@@ -15,6 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -94,6 +95,7 @@ public class GesturesTest {
         screen = screen(activity, root);
         when(player.getParent()).thenReturn(container);
         when(container.getParent()).thenReturn(screen);
+        playerLarge(WIDTH);
         Fields.playerOnScreen(new Object(), player);
         ViewConfiguration touch = mock(ViewConfiguration.class);
         when(touch.getScaledTouchSlop()).thenReturn(10);
@@ -232,6 +234,113 @@ public class GesturesTest {
         verify(window).setAttributes(attributes);
         verify(note()).setText("Brightness 50%");
         verify(root).addView(eq(note()), any(ViewGroup.LayoutParams.class));
+        // Leaving the stream gives the app the phone's brightness back (QA 1.1.0, R1-19), once.
+        Gestures.tick(null);
+        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE, attributes.screenBrightness, 0.001f);
+        verify(window, times(2)).setAttributes(attributes);
+        Gestures.tick(null);
+        verify(window, times(2)).setAttributes(attributes);
+        // A window that can't give its attributes back stops the feature, not the app.
+        assertTrue(drag(LEFT));
+        Gestures.touch(screen, event(MotionEvent.ACTION_MOVE, LEFT, 200));
+        when(window.getAttributes()).thenThrow(new IllegalStateException("gone"));
+        Gestures.tick(null);
+        assertTrue(Guard.failed(Features.PLAYBACK_GESTURES));
+    }
+
+    /** The player on screen: attached and shown, in [activity], [width] wide in a window 900 wide. */
+    private void playerLarge(int width) {
+        Resources resources = mock(Resources.class);
+        when(resources.getConfiguration()).thenReturn(configuration);
+        when(player.getResources()).thenReturn(resources);
+        when(player.getContext()).thenReturn(activity);
+        when(player.isAttachedToWindow()).thenReturn(true);
+        when(player.isShown()).thenReturn(true);
+        when(player.getWindowVisibility()).thenReturn(View.VISIBLE);
+        when(player.getWidth()).thenReturn(width);
+        View decor = mock(View.class);
+        when(decor.getWidth()).thenReturn(WIDTH);
+        when(window.getDecorView()).thenReturn(decor);
+    }
+
+    /** The player on screen as the tick sees it, [width] wide, with this feature alone in the app. */
+    private void playerShown(int width) {
+        playerLarge(width);
+        // Only this feature and the player's hooks in, so the tick runs this feature alone.
+        PlayerFixture.write(PlayerEvents.class, "patched", io.github.sabopura.violatv.core.Patched.parse(
+                "{\"twitch\":\"32.2.0\",\"applied\":{\"core.player_hooks\":[],\"playback.gestures\":[]},\"skipped\":{}}"));
+    }
+
+    /** A drag up on the left, which sets the brightness to 0.5. */
+    private void brighten() {
+        attributes.screenBrightness = -1f;
+        assertTrue(drag(LEFT));
+        Gestures.touch(screen, event(MotionEvent.ACTION_MOVE, LEFT, 200));
+        Gestures.touch(screen, event(MotionEvent.ACTION_UP, LEFT, 200));
+        assertEquals(0.5f, attributes.screenBrightness, 0.001f);
+    }
+
+    private boolean givenBack() {
+        return attributes.screenBrightness == WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+    }
+
+    @Test
+    public void aLookAtThePlayerThatFailsStopsTheFeatureAndStillGivesTheBrightnessBack() {
+        playerShown(WIDTH);
+        brighten();
+        when(player.getResources()).thenThrow(new IllegalStateException("gone"));
+        OnScreen.tick();
+        assertTrue(Guard.failed(Features.PLAYBACK_GESTURES));
+        assertTrue(givenBack());
+    }
+
+    @Test
+    public void theBrightnessStaysWhileTheStreamIsWatchedInLandscapeAndGoesBackOnAnyWayOut() {
+        // The brightness went back only when the player left the window: the mini player, picture in picture,
+        // portrait, the switch off, another stream straight away and a failure kept it (QA 1.1.0, Q6-V3).
+        playerShown(WIDTH);
+        brighten();
+        for (int i = 0; i < 3; i++) OnScreen.tick();
+        assertFalse("watching on, it stays", givenBack());
+        Runnable[] waysOut = {
+            () -> when(player.getWidth()).thenReturn(WIDTH / 3),                                 // the mini player
+            () -> when(activity.isInPictureInPictureMode()).thenReturn(true),                     // picture in picture
+            () -> configuration.orientation = Configuration.ORIENTATION_PORTRAIT,                 // upright again
+            () -> Switches.set(Features.PLAYBACK_GESTURES, false),                                // the switch off
+            () -> Switches.tick(Features.CHECK_PLAYBACK_GESTURES_SWIPE, false),                   // the swipe unticked
+            () -> Switches.pause(true),                                                           // ViolaTV paused
+            () -> {                                                                               // another stream at once
+                View other = mock(View.class);
+                when(other.isAttachedToWindow()).thenReturn(true);
+                Fields.playerOnScreen(new Object(), other);
+            },
+            () -> Guard.failed(Features.PLAYBACK_GESTURES, new IllegalStateException("touch")), // a failure
+            () -> when(player.isAttachedToWindow()).thenReturn(false),                            // the stream left
+            // The screen off or locked, another app, or another screen over Twitch's: its window can't be seen (Q6-W4).
+            () -> when(player.getWindowVisibility()).thenReturn(View.GONE),
+            () -> when(player.isShown()).thenReturn(false),                                       // Twitch hid the player
+        };
+        for (int way = 0; way < waysOut.length; way++) {
+            waysOut[way].run();
+            OnScreen.tick();
+            assertTrue("way out " + way, givenBack());
+            org.mockito.Mockito.clearInvocations(window);
+            OnScreen.tick();
+            verify(window, never()).setAttributes(any());
+            // Back as it was for the next way out.
+            when(player.getWidth()).thenReturn(WIDTH);
+            when(player.isAttachedToWindow()).thenReturn(true);
+            when(player.getWindowVisibility()).thenReturn(View.VISIBLE);
+            when(player.isShown()).thenReturn(true);
+            when(activity.isInPictureInPictureMode()).thenReturn(false);
+            configuration.orientation = Configuration.ORIENTATION_LANDSCAPE;
+            Switches.set(Features.PLAYBACK_GESTURES, true);
+            Switches.tick(Features.CHECK_PLAYBACK_GESTURES_SWIPE, true);
+            Switches.pause(false);
+            Fields.playerOnScreen(new Object(), player);
+            Switches.unfail(Features.PLAYBACK_GESTURES);
+            if (way + 1 < waysOut.length) brighten();
+        }
     }
 
     @Test
@@ -314,6 +423,22 @@ public class GesturesTest {
     }
 
     @Test
+    public void theMiniPlayerOrPictureInPictureLeavesDragsToTwitch() {
+        // Browsing Twitch in landscape with the stream in the mini player, a drag on a side third set the volume or the
+        // brightness (QA 1.1.0, Q6-W4).
+        when(player.getWidth()).thenReturn(WIDTH / 3);
+        assertFalse("the mini player", drag(LEFT));
+        when(player.getWidth()).thenReturn(WIDTH);
+        when(activity.isInPictureInPictureMode()).thenReturn(true);
+        assertFalse("picture in picture", drag(LEFT));
+        when(activity.isInPictureInPictureMode()).thenReturn(false);
+        when(player.isShown()).thenReturn(false);
+        assertFalse("the player hidden", drag(LEFT));
+        when(player.isShown()).thenReturn(true);
+        assertTrue(drag(LEFT));
+    }
+
+    @Test
     public void offSwipesOffOrAnotherScreenDragsStayTwitchs() {
         Switches.tick(Features.CHECK_PLAYBACK_GESTURES_SWIPE, false);
         assertFalse(drag(LEFT));
@@ -371,11 +496,40 @@ public class GesturesTest {
     }
 
     @Test
+    public void theNoteIsNotHeldPastItsScreen() {
+        Gestures.showNote(screen, "a");
+        // The screen closes (back pressed) before the note goes: nothing static keeps it, nor the screen it was made in.
+        Object held = io.github.sabopura.violatv.Fields.read(Gestures.class, "note");
+        assertTrue(held instanceof java.lang.ref.WeakReference);
+        assertEquals(note(), ((java.lang.ref.WeakReference<?>) held).get());
+        ((java.lang.ref.WeakReference<?>) held).clear();
+        Gestures.hideNote(screen);
+        Gestures.showNote(screen, "b");
+        assertEquals(2, notes.constructed().size());
+    }
+
+    @Test
     public void aNoteTakenOffElsewhereIsMadeAgain() {
         Gestures.showNote(screen, "a");
         parents.clear();
         Gestures.showNote(screen, "b");
         assertEquals(2, notes.constructed().size());
         verify(root, never()).removeView(any(View.class));
+    }
+
+    @Test
+    public void dragsOnTheChatColumnBesideThePlayerAreLeftToTwitch() {
+        // QA 1.1.0, Q20-1: landscape column chat sits right of the 600px player inside the 900px theatre container.
+        playerLarge(600);
+        assertFalse("chat column scroll must stay Twitch's", drag(750));
+        assertTrue("right third of the player itself still adjusts volume", drag(500));
+        assertTrue("left third of the player itself still adjusts brightness", drag(100));
+        // Player shifted right (e.g. RTL chat on the left): touches left of the player are ignored too.
+        doAnswer(call -> {
+            ((int[]) call.getArgument(0))[0] = 300;
+            return null;
+        }).when(player).getLocationInWindow(any(int[].class));
+        assertFalse("left of an offset player stays Twitch's", drag(150));
+        assertTrue("left third of an offset player adjusts brightness", drag(400));
     }
 }

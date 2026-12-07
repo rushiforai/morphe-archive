@@ -4,6 +4,9 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -11,6 +14,7 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.backuprestore.gboarddata.GboardDataBackupArchive;
 import dev.jason.gboardpatches.extension.backuprestore.gboarddata.GboardDataBackupGateway;
+import dev.jason.gboardpatches.extension.backuprestore.gboarddata.GboardDataBackupResults;
 import dev.jason.gboardpatches.extension.backuprestore.gboarddata.GboardDataBackupSettings;
 import dev.jason.gboardpatches.extension.backuprestore.gboarddata.GboardDataBackupTargetBinding;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -28,6 +32,63 @@ final class GboardMigrationCoordinator {
             "dev.abotmaker.ramblerenhancements.RamblerBackupManager";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final long PROGRESS_TOAST_DELAY_MS = 700L;
+
+    interface RamblerBridge {
+        boolean isPresent();
+
+        String exportRawJson(Context context);
+
+        boolean importJson(Context context, String json);
+    }
+
+    private static final RamblerBridge DEFAULT_RAMBLER_BRIDGE = new RamblerBridge() {
+        @Override
+        public boolean isPresent() {
+            try {
+                Class.forName(RAMBLER_BACKUP_CLASS);
+                return true;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        @Override
+        public String exportRawJson(Context context) {
+            Object result = invokeRambler("exportJson", context);
+            return result instanceof String ? (String) result : null;
+        }
+
+        @Override
+        public boolean importJson(Context context, String json) {
+            Object result = invokeRambler("importJson", context, json);
+            if (result == null) {
+                return false;
+            }
+            try {
+                return Boolean.TRUE.equals(result.getClass().getField("success").get(result));
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+    };
+
+    interface GatewaySupplier {
+        GboardDataBackupGateway get();
+    }
+
+    private static final GatewaySupplier DEFAULT_GATEWAY_SUPPLIER =
+            GboardDataBackupTargetBinding::gateway;
+
+    private static volatile RamblerBridge ramblerBridge = DEFAULT_RAMBLER_BRIDGE;
+    private static volatile GatewaySupplier gatewaySupplier = DEFAULT_GATEWAY_SUPPLIER;
+
+    static void setRamblerBridgeForTesting(RamblerBridge bridge) {
+        ramblerBridge = bridge != null ? bridge : DEFAULT_RAMBLER_BRIDGE;
+    }
+
+    static void setGatewaySupplierForTesting(GatewaySupplier supplier) {
+        gatewaySupplier = supplier != null ? supplier : DEFAULT_GATEWAY_SUPPLIER;
+    }
 
     private GboardMigrationCoordinator() {
     }
@@ -49,38 +110,53 @@ final class GboardMigrationCoordinator {
                     text(context, R.string.gboard_patches_backup_export_failed));
             return;
         }
-        String ramblerJson = exportRamblerJson(context);
-        GboardDataBackupGateway gateway = GboardDataBackupTargetBinding.gateway();
+        boolean ramblerPresent = ramblerBridge.isPresent();
+        String ramblerJson = ramblerPresent ? exportRamblerJson(context) : null;
+        if (ramblerPresent && ramblerJson == null) {
+            MAIN.removeCallbacks(progress);
+            GboardPatchesSettingsContract.showMessage(host,
+                    text(context, R.string.gboard_migration_export_rambler_failed));
+            return;
+        }
+        GboardDataBackupGateway gateway = gatewaySupplier.get();
         if (gateway == null) {
             MAIN.removeCallbacks(progress);
-            writeBundle(host, patchesJson, ramblerJson, null);
+            writeBundle(host, patchesJson, ramblerJson, null, false);
             return;
         }
         gateway.export(context, null, (archive, error) -> {
             MAIN.removeCallbacks(progress);
-            writeBundle(host, patchesJson, ramblerJson,
-                    archive == null ? null : archive.getData());
+            if (error != null || archive == null || archive.getData() == null
+                    || archive.getData().length == 0) {
+                GboardPatchesSettingsContract.showMessage(host,
+                        text(host.getContext(), R.string.gboard_migration_export_failed));
+                return;
+            }
+            boolean partial = archive.getFailures() != null && !archive.getFailures().isEmpty();
+            writeBundle(host, patchesJson, ramblerJson, archive.getData(), partial);
         });
     }
 
     private static void writeBundle(
             GboardPatchesSettingsContract.FeatureHost host, String patchesJson,
-            String ramblerJson, byte[] gboardData) {
-        Context context = host.getContext();
+            String ramblerJson, byte[] gboardData, boolean partial) {
         byte[] bundle;
         try {
             bundle = GboardMigrationBundle.write(patchesJson, ramblerJson, gboardData);
         } catch (Throwable failure) {
             GboardPatchesSettingsContract.showMessage(host,
-                    text(context, R.string.gboard_migration_export_failed));
+                    text(host.getContext(), R.string.gboard_migration_export_failed));
             return;
         }
+        final int doneRes = partial
+                ? R.string.gboard_migration_export_partial
+                : R.string.gboard_migration_export_done;
         GboardPatchesSettingsContract.createBinaryDocument(host,
                 GboardMigrationBundle.CANONICAL_FILE_NAME,
                 GboardMigrationBundle.MIME_TYPE,
                 bundle,
                 () -> GboardPatchesSettingsContract.showMessage(host,
-                        text(context, R.string.gboard_migration_export_done)));
+                        text(host.getContext(), doneRes)));
     }
 
     // ---------------------------------------------------------------------------------------
@@ -88,7 +164,6 @@ final class GboardMigrationCoordinator {
     // ---------------------------------------------------------------------------------------
 
     static void startImport(GboardPatchesSettingsContract.FeatureHost host) {
-        Context context = host.getContext();
         GboardPatchesSettingsContract.openBinaryDocument(host,
                 new String[] {
                         GboardMigrationBundle.MIME_TYPE, "application/x-zip-compressed",
@@ -102,7 +177,7 @@ final class GboardMigrationCoordinator {
                         parts = GboardMigrationBundle.read(data);
                     } catch (Throwable invalid) {
                         MAIN.post(() -> GboardPatchesSettingsContract.showMessage(host,
-                                text(context, R.string.gboard_migration_import_invalid)));
+                                text(host.getContext(), R.string.gboard_migration_import_invalid)));
                         return;
                     }
                     if (parts == null) {
@@ -129,7 +204,7 @@ final class GboardMigrationCoordinator {
      * Wraps a standalone JSON export so it restores through the same one-tap path. Returns
      * {@code null} when the bytes are neither a Patches nor a Rambler JSON export.
      */
-    private static GboardMigrationBundle.Parts singlePartFromJson(byte[] data) {
+    static GboardMigrationBundle.Parts singlePartFromJson(byte[] data) {
         if (data == null || data.length == 0) {
             return null;
         }
@@ -137,9 +212,20 @@ final class GboardMigrationCoordinator {
         if (json.isEmpty() || json.charAt(0) != '{') {
             return null;
         }
-        boolean rambler = json.contains("\"rambler-enhancements\"");
+        JSONObject obj;
         try {
-            byte[] bundle = rambler
+            obj = new JSONObject(json);
+        } catch (JSONException invalid) {
+            return null;
+        }
+        boolean isPatches = GboardPatchesBackupManager.FORMAT.equals(obj.optString("format", ""));
+        boolean isRambler = "rambler-enhancements".equals(obj.optString("app", ""))
+                && obj.optInt("schemaVersion", 0) > 0;
+        if (!isPatches && !isRambler) {
+            return null;
+        }
+        try {
+            byte[] bundle = isRambler
                     ? GboardMigrationBundle.write(null, json, null)
                     : GboardMigrationBundle.write(json, null, null);
             return GboardMigrationBundle.read(bundle);
@@ -238,7 +324,7 @@ final class GboardMigrationCoordinator {
         }
     }
 
-    private static void restore(
+    static void restore(
             GboardPatchesSettingsContract.FeatureHost host, GboardMigrationBundle.Parts parts) {
         Context context = host.getContext();
         Runnable progress = delayedMessage(host,
@@ -248,8 +334,16 @@ final class GboardMigrationCoordinator {
         boolean ramblerOk = true;
         if (parts.hasPatches()) {
             try {
-                GboardPatchesBackupManager.restoreBackup(context, parts.patchesJson);
-                restored++;
+                GboardPatchesBackupManager.RestoreResult result =
+                        GboardPatchesBackupManager.restoreBackup(context, parts.patchesJson);
+                if (result != null && result.isSuccess()) {
+                    restored++;
+                } else {
+                    patchesOk = false;
+                    if (result != null && result.isPartialSuccess()) {
+                        restored++;
+                    }
+                }
             } catch (Throwable failure) {
                 patchesOk = false;
             }
@@ -265,17 +359,17 @@ final class GboardMigrationCoordinator {
             return;
         }
         MAIN.removeCallbacks(progress);
-        finish(host, restored, patchesOk, ramblerOk);
+        finish(host, restored, patchesOk, ramblerOk, true);
     }
 
     private static void restoreGboardData(
             GboardPatchesSettingsContract.FeatureHost host, byte[] data, Runnable progress,
             int restoredBefore, boolean patchesOk, boolean ramblerOk) {
         Context context = host.getContext();
-        GboardDataBackupGateway gateway = GboardDataBackupTargetBinding.gateway();
+        GboardDataBackupGateway gateway = gatewaySupplier.get();
         if (gateway == null) {
             MAIN.removeCallbacks(progress);
-            finish(host, restoredBefore, patchesOk, ramblerOk);
+            finish(host, restoredBefore, patchesOk, ramblerOk, false);
             return;
         }
         // Restoring every provider the archive holds is the point of a one-tap migration.
@@ -285,23 +379,57 @@ final class GboardMigrationCoordinator {
                     GboardDataBackupArchive.readManifest(data)));
         } catch (Throwable invalid) {
             MAIN.removeCallbacks(progress);
-            GboardPatchesSettingsContract.showMessage(host,
-                    text(context, R.string.gboard_migration_import_invalid));
+            if (restoredBefore > 0) {
+                finish(host, restoredBefore, patchesOk, ramblerOk, false);
+            } else {
+                GboardPatchesSettingsContract.showMessage(host,
+                        text(context, R.string.gboard_migration_import_invalid));
+                GboardPatchesSettingsContract.refresh(host);
+            }
+            return;
+        }
+        if (everything.isEmpty()) {
+            MAIN.removeCallbacks(progress);
+            finish(host, restoredBefore, patchesOk, ramblerOk, false);
             return;
         }
         gateway.restore(context, data, everything, (result, error) -> {
             MAIN.removeCallbacks(progress);
-            finish(host, restoredBefore + (result != null ? 1 : 0), patchesOk, ramblerOk);
+            boolean gboardDataOk = error == null && result != null && result.isCompleteSuccess();
+            boolean anyGboardRestored = gboardDataOk
+                    || (error == null && result != null && hasAnyRestoredOutcome(result));
+            finish(host, restoredBefore + (anyGboardRestored ? 1 : 0),
+                    patchesOk, ramblerOk, gboardDataOk);
         });
     }
 
-    private static void finish(GboardPatchesSettingsContract.FeatureHost host, int restored,
-            boolean patchesOk, boolean ramblerOk) {
+    private static boolean hasAnyRestoredOutcome(GboardDataBackupResults.Restore result) {
+        if (result == null) {
+            return false;
+        }
+        for (GboardDataBackupResults.Outcome outcome : result.getOutcomes()) {
+            GboardDataBackupResults.Status status = outcome.getStatus();
+            if (status == GboardDataBackupResults.Status.RESTORED
+                    || status == GboardDataBackupResults.Status.PARTIAL) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static void finish(GboardPatchesSettingsContract.FeatureHost host, int restored,
+            boolean patchesOk, boolean ramblerOk, boolean gboardDataOk) {
         Context context = host.getContext();
-        GboardPatchesSettingsContract.showMessage(host,
-                restored <= 0
-                        ? text(context, R.string.gboard_migration_import_failed)
-                        : text(context, R.string.gboard_migration_import_done));
+        boolean allOk = patchesOk && ramblerOk && gboardDataOk;
+        int messageRes;
+        if (restored <= 0) {
+            messageRes = R.string.gboard_migration_import_failed;
+        } else if (allOk) {
+            messageRes = R.string.gboard_migration_import_done;
+        } else {
+            messageRes = R.string.gboard_migration_import_partial;
+        }
+        GboardPatchesSettingsContract.showMessage(host, text(context, messageRes));
         GboardPatchesSettingsContract.refresh(host);
     }
 
@@ -309,21 +437,20 @@ final class GboardMigrationCoordinator {
     // Helpers
     // ---------------------------------------------------------------------------------------
 
-    private static String exportRamblerJson(Context context) {
-        Object result = invokeRambler("exportJson", context);
-        return result instanceof String json && !json.trim().isEmpty() ? json : null;
+    static String exportRamblerJson(Context context) {
+        String raw = ramblerBridge.exportRawJson(context);
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty() || "{}".equals(trimmed)) {
+            return null;
+        }
+        return raw;
     }
 
     private static boolean importRamblerJson(Context context, String json) {
-        Object result = invokeRambler("importJson", context, json);
-        if (result == null) {
-            return false;
-        }
-        try {
-            return Boolean.TRUE.equals(result.getClass().getField("success").get(result));
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return ramblerBridge.importJson(context, json);
     }
 
     private static Object invokeRambler(String method, Context context, Object... extra) {

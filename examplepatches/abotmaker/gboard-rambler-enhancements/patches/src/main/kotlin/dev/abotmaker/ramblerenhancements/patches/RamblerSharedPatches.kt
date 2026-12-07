@@ -25,6 +25,7 @@ import org.w3c.dom.Element
 import java.util.WeakHashMap
 
 internal const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
+internal const val VERIFIED_GBOARD_18_8_3_VERSION = "18.8.3.1022711984-release-arm64-v8a"
 internal const val VERIFIED_GBOARD_VERSION = "18.5.4.993608717-release-arm64-v8a"
 internal const val EXPERIMENTAL_GBOARD_VERSION = "18.8.0.1022711984-beta-arm64-v8a"
 internal val COMPATIBILITY_GBOARD = Compatibility(
@@ -33,9 +34,14 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
     appIconColor = 0x1A73E8,
     targets = listOf(
         AppTarget(
+            version = VERIFIED_GBOARD_18_8_3_VERSION,
+            isExperimental = false,
+            description = "Verified target (works alongside Gboard Patches / GboardWu 5.0+).",
+        ),
+        AppTarget(
             version = VERIFIED_GBOARD_VERSION,
             isExperimental = false,
-            description = "Verified target (works alongside Gboard Patches / GboardWu).",
+            description = "Verified target (works alongside Gboard Patches / GboardWu 4.7.x).",
         ),
         AppTarget(
             version = EXPERIMENTAL_GBOARD_VERSION,
@@ -740,6 +746,10 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("FLAG_NAME_FIELD", flags?.flagNameField ?: "a")
     putStr("FLAG_RECOMPUTE_METHOD", flags?.recomputeMethod?.name ?: "x")
     putStr("FLAG_NOTIFY_METHOD", flags?.notifyMethod ?: "t")
+    putStr("FLAG_MANAGER_CLASS", flags?.flagManagerClass?.ifEmpty { null } ?: "okf")
+    putStr("FLAG_EDITOR_FACTORY_METHOD", flags?.flagEditorFactoryMethod?.ifEmpty { null } ?: "g")
+    putStr("FLAG_LAYER_ENUM_CLASS", flags?.flagLayerEnumClass?.ifEmpty { null } ?: "olk")
+    putStr("FLAG_EDITOR_SET_BOOL_METHOD", flags?.flagEditorSetBoolMethod?.ifEmpty { null } ?: "e")
 
     // Waveform bindings (resolved or 18.5.4 defaults)
     val wf = state.waveformTargets
@@ -762,6 +772,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putStr("MUSE_STATS_CLASS", ms?.museStatsClass ?: "scf")
     putStr("MUSE_STATS_DEFAULT_FIELD", ms?.museStatsDefaultField ?: "a")
     putStr("MUSE_STATS_WORDS_FIELD", ms?.museStatsWordsField ?: "b")
+    putStr("MUSE_STATS_EXTRA_DELETE_FIELDS", ms?.museStatsExtraDeleteFields ?: "")
     putStr("MUSE_WORD_CLASS", ms?.museWordClass ?: "sce")
     putStr("MUSE_WORD_DEFAULT_FIELD", ms?.museWordDefaultField ?: "a")
     putStr("MUSE_WORD_TEXT_FIELD", ms?.museWordTextField ?: "b")
@@ -928,6 +939,7 @@ internal const val RESELECT_AFTER_EDIT_PREF_KEY = "pref_rambler_reselect_after_e
 internal const val APP_CONTEXT_PREF_KEY = "pref_rambler_app_context_enabled"
 internal const val AUTO_PARALLEL_RETRY_PREF_KEY = "pref_rambler_auto_parallel_retry"
 internal const val JETSON_VOICE_SETTINGS_XML = "res/xml/setting_jetson_voice.xml"
+internal const val RAMBLER_VOICE_TYPING_SETTINGS_XML = "res/xml/setting_rambler_voice_typing.xml"
 
 internal object RamblerResourceStateStore {
     private val byContext = WeakHashMap<ResourcePatchContext, LinkedHashSet<RamblerFeature>>()
@@ -1007,9 +1019,16 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
 
         var injectedCount = 0
 
-        // 3. Inject exhaustive native controls into Gboard's Rambler voice typing screen
-        if (get(JETSON_VOICE_SETTINGS_XML).isFile) {
-            document(JETSON_VOICE_SETTINGS_XML).use { doc ->
+        // 3. Inject exhaustive native controls into Gboard's Rambler voice typing screens
+        //    (Gboard 18.8+ switches JetsonVoiceSettingsFragment from setting_jetson_voice.xml to
+        //    setting_rambler_voice_typing.xml when enable_rambler_voice_correction_list_setting is true).
+        val ramblerVoiceXmls = listOf(
+            JETSON_VOICE_SETTINGS_XML,
+            RAMBLER_VOICE_TYPING_SETTINGS_XML,
+        )
+        for (xmlPath in ramblerVoiceXmls) {
+            if (!get(xmlPath).isFile) continue
+            document(xmlPath).use { doc ->
                 injectExhaustiveJetsonVoicePreferences(doc, selected)
             }
             injectedCount++
@@ -1029,7 +1048,7 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
         }
         if (injectedCount == 0) {
             throw PatchException(
-                "Could not locate any Gboard Voice typing settings XML ($JETSON_VOICE_SETTINGS_XML, ${voiceXmls.joinToString()})",
+                "Could not locate any Gboard Voice typing settings XML (${ramblerVoiceXmls.joinToString()}, ${voiceXmls.joinToString()})",
             )
         }
     }

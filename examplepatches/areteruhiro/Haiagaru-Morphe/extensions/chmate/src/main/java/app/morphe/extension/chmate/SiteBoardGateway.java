@@ -19,12 +19,16 @@ import org.jsoup.nodes.Element;
 public final class SiteBoardGateway {
     static final String PREFS="haiagaru.site-boards";
     static final String BLOCK_BAKUSAI_COOKIES="blockBakusaiCookies";
+    static final String EXTEND_BAKUSAI_LIST_TIMEOUT = "extendBakusaiListTimeout";
+    static final String EXTEND_BAKUSAI_THREAD_TIMEOUT = "extendBakusaiThreadTimeout";
+    static final String BAKUSAI_PARTIAL_PREVIEW = "bakusaiPartialResponsePreview";
     static final String PACE_BAKUSAI_LIST = "paceBakusaiList";
+    static final boolean BAKUSAI_LIST_PACING_DEFAULT = false;
     static final String BAKUSAI_LIST_INTERVAL = "bakusaiListIntervalMs";
     static final int MAX_BAKUSAI_LIST_INTERVAL = 10_000;
 
     int bakusaiListInterval() {
-        if (!prefs.getBoolean(PACE_BAKUSAI_LIST, true)) return 0;
+        if (!prefs.getBoolean(PACE_BAKUSAI_LIST, BAKUSAI_LIST_PACING_DEFAULT)) return 0;
         return configuredBakusaiListInterval();
     }
 
@@ -33,7 +37,7 @@ public final class SiteBoardGateway {
                 prefs.getInt(BAKUSAI_LIST_INTERVAL, BAKUSAI_READ_INTERVAL_MS)));
     }
     static boolean backupSetting(String key){
-        return "enabled".equals(key)||"boards".equals(key)||BLOCK_BAKUSAI_COOKIES.equals(key)||PACE_BAKUSAI_LIST.equals(key)||BAKUSAI_LIST_INTERVAL.equals(key)||key.startsWith("boardEnabled:")||key.startsWith("listLimit:")||key.startsWith("cookies:")
+        return "enabled".equals(key)||"boards".equals(key)||BLOCK_BAKUSAI_COOKIES.equals(key)||EXTEND_BAKUSAI_LIST_TIMEOUT.equals(key)||EXTEND_BAKUSAI_THREAD_TIMEOUT.equals(key)||BAKUSAI_PARTIAL_PREVIEW.equals(key)||PACE_BAKUSAI_LIST.equals(key)||BAKUSAI_LIST_INTERVAL.equals(key)||key.startsWith("boardEnabled:")||key.startsWith("listLimit:")||key.startsWith("cookies:")
             ||key.startsWith("bbs.haiagaru_")&&key.endsWith(".enable");
     }
     static final String KEY_PATTERN="h(?:[bfa])?[a-f0-9]{32}";
@@ -55,6 +59,7 @@ public final class SiteBoardGateway {
     private static final long BAKUSAI_PAGINATION_BUDGET_MS = 90_000;
     final SharedPreferences prefs;final Transport transport;
     final Map<String,SiteBoardProtocol.Board> boards=new ConcurrentHashMap<>();
+    final BakusaiBoardPages bakusaiBoardPages = new BakusaiBoardPages();
     final Map<String,String> names=new ConcurrentHashMap<>();
     final Map<String,String> folders=new ConcurrentHashMap<>();
     private final Map<String,String> newsSources=Collections.synchronizedMap(new LinkedHashMap<>());
@@ -494,6 +499,7 @@ public final class SiteBoardGateway {
         }throw new IOException("Header too large");
     }
     private void serve(Socket client){
+        BakusaiReadProgress bakusaiList = null;
         try{client.setSoTimeout(15000);InputStream input=new BufferedInputStream(client.getInputStream());String[] request=line(input,8192).split(" ");
             if(request.length!=3||!(request[0].equals("GET")||request[0].equals("POST"))){send(client,400,"text/plain",new byte[0]);return;}
             URI target=URI.create(request[1]);if(target.isAbsolute()||target.getRawAuthority()!=null||target.getRawPath().contains("%")){send(client,400,"text/plain",new byte[0]);return;}
@@ -568,8 +574,10 @@ public final class SiteBoardGateway {
                 if(isRanking(board)){send(client,200,"text/plain; charset=Shift_JIS",SiteNativeData.subject(rankingTopics()));return;}
                 if(board.kind.equals("futaba")&&board.host.equals("www.2chan.net")&&board.path.equals("script"))throw new IOException("ふたばの「配布」はスクリプト配布ページのため、スレ一覧はありません。元のURLをブラウザで開いてください");
                 if ("bakusai".equals(board.kind)) {
-                    try (BakusaiReadProgress progress = new BakusaiReadProgress(
-                            "127.0.0.1:" + port, key, null, bakusaiListInterval() != 0)) {
+                    BakusaiReadProgress progress = new BakusaiReadProgress(
+                            "127.0.0.1:" + port, key, null, board.indexUrl(), bakusaiListInterval() != 0);
+                    bakusaiList = progress;
+                    try (BakusaiReadProgress ignored = progress) {
                         progress.start();
                         data = subject(key, board, progress);
                     }
@@ -588,21 +596,37 @@ public final class SiteBoardGateway {
                     send(client,200,"text/plain; charset=Shift_JIS",SiteNativeData.dat(source,
                             new SiteBoardProtocol.ThreadPage(SiteBoardProtocol.futabaTitle(source,ranked.title),ranked.entries),mediaUrl->mediaUrl,link->link));return;
                 }
-                SiteBoardProtocol.Board resolved=newsSource(key,id,board);String html=page(resolved.threadUrl(id));if(board.kind.equals("animanch"))rememberAnimanchPage(id,html);if(newsBoard(key)){resolved=BakusaiNews.canonical(resolved.threadUrl(id),id,html);saveNews(id,resolved.threadUrl(id));prefs.edit().putInt("yamiCount:"+id,SiteBoardProtocol.bakusaiCount(Jsoup.parse(html))+1).apply();}SiteBoardProtocol.Board sourceBoard=resolved;SiteBoardProtocol.ThreadPage page;
+                SiteBoardProtocol.Board sourceBoard = newsSource(key, id, board);
+                SiteBoardProtocol.ThreadPage page;
                 if ("bakusai".equals(sourceBoard.kind)) {
                     try (BakusaiReadProgress progress = new BakusaiReadProgress(
-                            "127.0.0.1:" + port, key, Long.toString(SiteThreadIds.nativeId(id)), true)) {
-                        page = thread(sourceBoard,id,html,progress::remaining);
+                            "127.0.0.1:" + port, key, Long.toString(SiteThreadIds.nativeId(id)),
+                            sourceBoard.threadUrl(id), true)) {
+                        progress.start();
+                        String html = page(sourceBoard.threadUrl(id));
+                        if (newsBoard(key)) {
+                            sourceBoard = BakusaiNews.canonical(sourceBoard.threadUrl(id), id, html);
+                            saveNews(id, sourceBoard.threadUrl(id));
+                            prefs.edit().putInt("yamiCount:" + id, SiteBoardProtocol.bakusaiCount(Jsoup.parse(html)) + 1).apply();
+                        }
+                        java.util.function.Consumer<List<SiteBoardProtocol.Entry>> preview =
+                                prefs.getBoolean(BAKUSAI_PARTIAL_PREVIEW, false) ? progress::publish : null;
+                        page = thread(sourceBoard, id, html, progress::remaining, preview);
                     }
                 } else {
-                    page = thread(sourceBoard,id,html);
+                    String html = page(sourceBoard.threadUrl(id));
+                    if (board.kind.equals("animanch")) rememberAnimanchPage(id, html);
+                    page = thread(sourceBoard, id, html);
                 }
+                SiteBoardProtocol.Board linkBoard = sourceBoard;
                 if(!page.entries.isEmpty())SiteThreadMetadata.remember(key,id,SiteThreadDates.parse(page.entries.get(0).date));
                 data=SiteNativeData.dat(board,page,source->{if(board.kind.equals("animanch"))return origin()+"/m/"+key+URI.create(source).getPath()+".jpg";return source;},
-                        source->{String other=SiteBoardProtocol.threadIn(sourceBoard,source);if(other==null)return source;try{String targetKey=key;if(board.kind.equals("animanch")){String targetCategory=animanchCategories.get(other);if(targetCategory==null)return source;targetKey=null;for(Map.Entry<String,SiteBoardProtocol.Board> entry:boards.entrySet())if(boardEnabled(entry.getKey())&&entry.getValue().kind.equals("animanch")&&entry.getValue().path.equals(targetCategory)){targetKey=entry.getKey();break;}if(targetKey==null)return source;}return origin()+"/test/read.cgi/"+targetKey+"/"+SiteThreadIds.nativeId(other)+"/";}catch(IOException invalid){return source;}});
+                        source->{String other=SiteBoardProtocol.threadIn(linkBoard,source);if(other==null)return source;try{String targetKey=key;if(board.kind.equals("animanch")){String targetCategory=animanchCategories.get(other);if(targetCategory==null)return source;targetKey=null;for(Map.Entry<String,SiteBoardProtocol.Board> entry:boards.entrySet())if(boardEnabled(entry.getKey())&&entry.getValue().kind.equals("animanch")&&entry.getValue().path.equals(targetCategory)){targetKey=entry.getKey();break;}if(targetKey==null)return source;}return origin()+"/test/read.cgi/"+targetKey+"/"+SiteThreadIds.nativeId(other)+"/";}catch(IOException invalid){return source;}});
             }
             send(client,200,"text/plain; charset=Shift_JIS",data);
-        }catch(Exception error){android.util.Log.w("Haiagaru","Additional board request failed",error);try{
+        }catch(Exception error){
+            if (bakusaiList != null) bakusaiList.listFailed();
+            android.util.Log.w("Haiagaru","Additional board request failed",error);try{
             String detail=readFailure(error);
             String message=error instanceof BakusaiAccessError?detail:detail.isEmpty()?"取得できませんでした。認証・通信・対応形式を確認してください。":detail+"\n取得できませんでした。認証・通信・対応形式を確認してください。";
             send(client,503,"text/plain; charset=UTF-8",message.getBytes("UTF-8"));
@@ -611,23 +635,10 @@ public final class SiteBoardGateway {
         finally{clients.remove(client);try{client.close();}catch(IOException ignored){}}
     }
     private byte[] subject(String key, SiteBoardProtocol.Board board, BakusaiReadProgress progress) throws IOException {
-        long deadline = android.os.SystemClock.elapsedRealtime() + BAKUSAI_PAGINATION_BUDGET_MS;
+        if (progress != null) return bakusaiSubject(key, board, progress);
         String listing = page(board.indexUrl());
-        if (board.path.equals("yamibaito/") || SiteBoardProtocol.webDestination(board, listing) != null) {
-            prefs.edit().putBoolean("yamiBoard:" + key, true).apply();
-            return SiteNativeData.subject(newsTopics(), true);
-        }
-        prefs.edit().remove("yamiBoard:" + key).apply();
         List<SiteBoardProtocol.Topic> topics;
-        if (progress != null) {
-            topics = BakusaiCatalogue.topics(board, listing, url -> {
-                if (!boardEnabled(key)) throw new IOException("使用しない板です");
-                if (android.os.SystemClock.elapsedRealtime() >= deadline)
-                    throw new SocketTimeoutException("爆サイのスレ一覧の追加取得に時間がかかっています");
-                progress.waiting(bakusaiListInterval());
-                return page(url);
-            }, listLimit(key));
-        } else if ("futaba".equals(board.kind)) {
+        if ("futaba".equals(board.kind)) {
             topics = FutabaCatalogue.topics(board, listing, url -> {
                 if (!boardEnabled(key)) throw new IOException("使用しない板です");
                 return page(url);
@@ -644,13 +655,59 @@ public final class SiteBoardGateway {
         return SiteNativeData.subject(topics);
     }
 
+    private byte[] bakusaiSubject(String key, SiteBoardProtocol.Board board, BakusaiReadProgress progress)
+            throws IOException {
+        BakusaiBoardPages.Read read = bakusaiBoardPages.begin(key);
+        if (read.cachedOnly) return SiteNativeData.subject(read.previous.topics);
+        BakusaiCatalogue.Page snapshot = read.previous;
+        try {
+            if (read.previous != null) progress.waiting(bakusaiListInterval());
+            String url = read.previous == null ? board.indexUrl() : read.previous.next;
+            Document listing = Jsoup.parse(page(url), board.indexUrl());
+            if (read.previous == null && (board.path.equals("yamibaito/")
+                    || SiteBoardProtocol.webDestination(board, listing) != null)) {
+                prefs.edit().putBoolean("yamiBoard:" + key, true).apply();
+                return SiteNativeData.subject(newsTopics(), true);
+            }
+            prefs.edit().remove("yamiBoard:" + key).apply();
+            snapshot = BakusaiCatalogue.read(board, listing, read.previous, listLimit(key));
+            SiteThreadMetadata.listing(Haiagaru.applicationContextForExtension(), this, key, snapshot.topics);
+            return SiteNativeData.subject(snapshot.topics);
+        } catch (IOException unavailable) {
+            if (read.previous == null) throw unavailable;
+            progress.listFailed();
+            return SiteNativeData.subject(read.previous.topics);
+        } finally {
+            bakusaiBoardPages.finish(key, read, snapshot);
+        }
+    }
+
+    static SiteBoardGateway running() { return instance; }
+
+    String bakusaiBoardKey(String url) {
+        if (url == null) return null;
+        try {
+            String local = url.startsWith(origin() + "/") ? url
+                    : url.startsWith("https://bakusai.com/") || url.startsWith("http://bakusai.com/")
+                            ? localUrl(url) : null;
+            if (local == null) return null;
+            Matcher route = RoutePatterns.LOCAL_BOARD.matcher(URI.create(local).getPath());
+            if (!route.matches()) return null;
+            String key = route.group(1);
+            SiteBoardProtocol.Board board = boards.get(key);
+            return board != null && "bakusai".equals(board.kind) && boardEnabled(key) ? key : null;
+        } catch (IOException | IllegalArgumentException unavailable) {
+            return null;
+        }
+    }
+
     public static int bakusaiReadTimeout(Object url, int original) {
         if (instance == null || url == null || original <= 0 || original >= BAKUSAI_READ_TIMEOUT_MS)
             return original;
-        return isBakusaiReadingRoute(url.toString()) ? BAKUSAI_READ_TIMEOUT_MS : original;
+        return usesExtendedBakusaiTimeout(url.toString()) ? BAKUSAI_READ_TIMEOUT_MS : original;
     }
 
-    static boolean isBakusaiReadingRoute(String address) {
+    static boolean usesExtendedBakusaiTimeout(String address) {
         SiteBoardGateway gateway = instance;
         if (gateway == null || address == null || !address.startsWith("http://127.0.0.1:")) return false;
         int port = gateway.port;
@@ -662,7 +719,9 @@ public final class SiteBoardGateway {
         Matcher route = RoutePatterns.BOARD_ROUTE.matcher(path);
         if (!route.matches() || "SETTING.TXT".equals(route.group(2))) return false;
         SiteBoardProtocol.Board board = gateway.boards.get(route.group(1));
-        return board != null && "bakusai".equals(board.kind);
+        return board != null && "bakusai".equals(board.kind)
+                && (route.group(3) == null ? gateway.prefs.getBoolean(EXTEND_BAKUSAI_LIST_TIMEOUT, false)
+                        : gateway.prefs.getBoolean(EXTEND_BAKUSAI_THREAD_TIMEOUT, true));
     }
 
     private String page(String url)throws IOException{Response r=transport.get(url);if(r.status!=200)throw new IOException("HTTP "+r.status);return r.text();}
@@ -757,11 +816,12 @@ public final class SiteBoardGateway {
     private synchronized void mergeNews(List<BakusaiNews.Item> items)throws IOException{boolean changed=false;for(BakusaiNews.Item item:items)if(!newsSources.containsKey(item.id)){newsSources.put(item.id,item.url);changed=true;}SharedPreferences.Editor edit=prefs.edit();while(newsSources.size()>256){String oldest=newsSources.keySet().iterator().next();newsSources.remove(oldest);edit.remove("yamiCount:"+oldest);}if(changed&&!edit.putString("yamiSources",new JSONObject(newsSources).toString()).commit())throw new IOException("ニュースの元URLを保存できません");}
     private List<SiteBoardProtocol.Topic> newsTopics()throws IOException{SitePostProtocol.Plan plan=BakusaiNews.request();Response response=transport.post(plan,plan.url);if(response.status!=200)throw new IOException("関連ニュースの取得エラー（HTTP "+response.status+"）");List<BakusaiNews.Item> items=BakusaiNews.catalogue(response.text());mergeNews(items);List<SiteBoardProtocol.Topic> topics=new ArrayList<>();for(BakusaiNews.Item item:items)topics.add(new SiteBoardProtocol.Topic(item.id,item.title,prefs.getInt("yamiCount:"+item.id,0)));return topics;}
     private SiteBoardProtocol.ThreadPage thread(SiteBoardProtocol.Board board,String id,String html)throws IOException{
-        return thread(board,id,html,pages->{});
+        return thread(board,id,html,pages->{},null);
     }
 
     private SiteBoardProtocol.ThreadPage thread(SiteBoardProtocol.Board board,String id,String html,
-            java.util.function.IntConsumer remaining)throws IOException{
+            java.util.function.IntConsumer remaining,
+            java.util.function.Consumer<List<SiteBoardProtocol.Entry>> preview)throws IOException{
         if (board.kind.equals("animanch")) {
             Map<Integer,AnimanchAction> actions = new HashMap<>();
             SiteBoardProtocol.ThreadPage result = AnimanchPagination.thread(board,id,html,url->{
@@ -784,7 +844,7 @@ public final class SiteBoardGateway {
             if (android.os.SystemClock.elapsedRealtime() >= deadline)
                 throw new SocketTimeoutException("爆サイの過去ページ取得に時間がかかっています");
             return page(url);
-        }, remaining);
+        }, remaining, preview);
     }
     static final class AnimanchAction {
         final String page;

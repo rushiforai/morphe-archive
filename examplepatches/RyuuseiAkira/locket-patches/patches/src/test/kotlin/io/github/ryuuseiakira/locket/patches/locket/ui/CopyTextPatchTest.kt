@@ -16,7 +16,7 @@ class CopyTextPatchTest {
     @Test
     fun `patch declares metadata and defaults enabled`() {
         assertEquals("Long-press copy captions", copyTextPatch.name)
-        assertEquals(Constants.CATEGORY_FEED_PRIVACY, copyTextPatch.category)
+        assertEquals(Constants.CATEGORY_CAPTIONS, copyTextPatch.category)
         assertTrue(copyTextPatch.default)
     }
 

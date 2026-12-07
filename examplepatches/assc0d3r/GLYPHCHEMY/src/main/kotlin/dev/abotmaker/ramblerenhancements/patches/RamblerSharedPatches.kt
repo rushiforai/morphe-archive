@@ -106,6 +106,10 @@ internal const val TEXT_PIPELINE_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerTextPipeline;"
 internal const val DICTATION_STATS_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerDictationStats;"
+internal const val DICTATION_SOUNDS_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerDictationSounds;"
+internal const val VOICE_SOUND_MANAGER_TYPE =
+    "Lcom/google/android/inputmethod/latin/dictation/VoiceSoundManager;"
 internal const val TOOLBAR_ACCESS_POINT_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerToolbarAccessPoint;"
 internal const val SPACEBAR_TRIGGER_TYPE =
@@ -143,6 +147,7 @@ internal class RamblerPatchRunState {
     var activateHookTargets: ActivateHookTargets? = null
     var commitPipelineTargets: CommitPipelineTargets? = null
     var voiceLifecycleTargets: VoiceLifecycleTargets? = null
+    var voiceSoundManagerTargets: VoiceSoundManagerTargets? = null
     var accessPointTargets: AccessPointTargets? = null
     var spacebarTriggerTargets: SpacebarTriggerTargets? = null
     var nativeAtMentionTargets: NativeAtMentionTargets? = null
@@ -280,6 +285,9 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
                 val lifecycleTargets = RamblerDynamicResolver.resolveVoiceLifecycleTargets(agentic.extensionClass)
                 state.voiceLifecycleTargets = lifecycleTargets
                 installVoiceLifecycleStatsHooks(lifecycleTargets)
+                val vsmTargets = RamblerDynamicResolver.resolveVoiceSoundManagerTargets(this)
+                state.voiceSoundManagerTargets = vsmTargets
+                installVoiceSoundManagerHook(vsmTargets)
             }
         }
 
@@ -727,6 +735,28 @@ internal fun installVoiceLifecycleStatsHooks(targets: VoiceLifecycleTargets) {
     targets.onListeningStopMethod.addInstructions(
         0,
         "invoke-static {}, $DICTATION_STATS_TYPE->onListeningStop()V",
+    )
+    targets.onVoiceStopMethod.addInstructions(
+        0,
+        "invoke-static {}, $DICTATION_SOUNDS_TYPE->playListeningStop()V",
+    )
+    targets.onVoiceErrorMethod.addInstructions(
+        0,
+        "invoke-static {}, $DICTATION_SOUNDS_TYPE->playVoiceError()V",
+    )
+    targets.abortVoiceSessionMethod.addInstructions(
+        0,
+        "invoke-static {}, $DICTATION_SOUNDS_TYPE->playListeningStop()V",
+    )
+}
+
+internal fun installVoiceSoundManagerHook(targets: VoiceSoundManagerTargets) {
+    targets.playSoundMethod.addInstructions(
+        0,
+        """
+        move/from16 v0, p1
+        invoke-static {v0}, $DICTATION_SOUNDS_TYPE->onVoiceSoundPlayed(I)V
+        """.trimIndent(),
     )
 }
 

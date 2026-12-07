@@ -2,6 +2,43 @@
 
 Every HushTelegram release, newest first.
 
+## Unreleased
+
+### Fixed
+
+* **Telegram:** With **Always show Downloads button** on and nothing downloading, the button's arrow doesn't keep playing its download animation anymore. It sits still on Telegram's usual Downloads picture, and a real download still animates it the way Telegram always has. (#113)
+* **Tooling:** The whole-app walk reads the screen dump as UTF-8 and ignores the dot a settings section gets when something in it is new since you last looked. It used to read the dot as three stray characters, so a dotted section looked missing and the one above it looked stuck open. The first walk after 0.0.27 failed on settings that worked fine.
+
+## 0.0.28 (2026-12-06)
+
+### Added
+
+* **Telegram:** HushTelegram's settings speak Russian now. Switch Telegram to Russian and every HushTelegram page, switch, search result and message follows, with Russian's own plural forms for counts. (#126)
+* **Telegram:** Three new switches on the Conversations page next to the Ask before sending ones, all off by default. **Hide the record button** takes the microphone and camera button out of a chat's message box so no voice or round video message starts by accident. Typing still brings up Send. **Record voice messages only** keeps the button a microphone, and **Record round video messages only** keeps it on round video, so a tap can't switch it. (#140)
+* **Telegram:** New **Only stories from chats you're in** switch on the Chat list page, off by default. Channels and groups you haven't joined, like one you only opened from a link, stay out of the story bar above your chats. Their profiles still show their stories. (#117)
+* **Telegram:** New **Plus's own storage folder settings** switch on the Playback page, Plus Messenger only, off by default. Plus hides **Use external main folder**, **Use Telegram data path** and **Move Files Now** under Plus Settings > Shared Media on the APKMirror build and turns external storage off again at every start. With the switch on, those rows show and stay the way you set them. (#125)
+* **Telegram:** New **Copy profile names** switch on the Profiles page, off by default. A profile's three-dot menu gets Copy name, and a long press on the name at the top of a profile copies it. (#145)
+* **Telegram:** New **Hide selected messages** switch on the Message menu page, off by default. The bar that shows while you pick messages gets a Hide for me button that hides everything picked on this phone at once. It needs Add Hide for me to the message menu on. (#129)
+* **Telegram:** New **Open links without asking** switch on the Links page, off by default. A link hidden behind text or a bot's link button opens on the first tap without Telegram's Open Link question, and Open links externally still decides where it opens. An address that could pass for another site still asks. (#154)
+* **Telegram:** New **Banner opacity** and **Banner picture zoom** rows under Chat list banner on the Look and feel page, both at 100% by default. A lower opacity lets Telegram's own bar show through the banner, and a higher zoom shows the middle of your picture larger. (#116)
+* **Telegram:** New **Add View JSON to message and profile menus** switch on the Conversations page, off by default. A message's menu gets View JSON, and so does a person's, bot's, group's or channel's profile menu when Show user and chat IDs is on. It shows what this phone holds as JSON, with search, Copy and Share as a .json file. Access hashes and file references stay hidden unless you tick the box. (#144)
+* **Telegram:** New **Show a group's or channel's administrators** switch on the Look and feel page under Profiles, off by default. A group's or channel's profile menu gets Administrators, with each admin's title and rights, even when you aren't an admin there. Some chats only share the list with their admins, and the list says so when that happens. (#143)
+* **Telegram:** New **Ignore list for groups** switch on the Conversations page under **Hide blocked users in groups**, off by default. A person's profile menu gets Ignore in groups. What they write in groups and supergroups is left out, with their media, joins and quotes in replies, and it doesn't notify you. Nobody is blocked or told, the list stays on this phone, and **Ignored users** takes people off it. (#127)
+* **Telegram:** New **Hide stickers and forwards you pick** switch on the Conversations page, off by default. A message's menu in groups and channels gets Hide this sticker, GIF or media, Hide this sticker pack and Hide forwards from this source. What you pick stays out of every group and channel on this phone, your own messages stay, and **Hidden stickers and sources** takes an entry back off. (#128)
+* **Telegram:** Three new switches on the Links page, all off by default. **Clean links in messages you send** takes the tracking tags out of links before a message goes out, links hidden behind words too. **Use the ClearURLs list** picks the tags from the ClearURLs project's rule list, which covers about 200 sites. The list ships inside the app and is never downloaded. **Skip redirect links** turns a link that only bounces through a tracker, like Google's or YouTube's, into the address it leads to. (#142)
+
+### Changed
+
+* **Telegram:** HushTelegram now patches Telegram 13.4.4, telegram.org's build (`org.telegram.messenger.web`, version code 74079) and the Google Play build (`org.telegram.messenger`, version code 74071). Plus Messenger moves to 13.4.3.0 (version code 22790). 13.3.1 and Plus 13.2.2.1 aren't offered anymore, so patch the new versions.
+* **Telegram:** Built on Morphe patcher 2.8.2, so it needs Morphe Manager 2.10.2 or newer. Update Manager before you refresh the source.
+* **Tooling:** A source census older than two weeks no longer stops a release. The preflight summary says how old it is and to run `scripts/audit-telegram-sources.ps1`, and a ledger that breaks its rules still stops it.
+* **Tooling:** `scripts/gen-l10n.py` writes each language's table to its own class, `L10nTranslations` plus the language, and keeps the lookup in `L10nTranslations`. With Russian in, the single file had grown to 3.3 MB, and Android lint won't read a source over 2,500 KB, so the release build's lint stopped on it.
+
+### Fixed
+
+* **Telegram:** Forwarding photos, videos and files from a protected channel with **Bypass channel restrictions** on now sends them by reference first, so Telegram reuses the file it already holds. Nothing has to download first, and captions keep their formatting. Albums stay one album. If Telegram turns that down for a file, the forward falls back to downloading it. (#84)
+* **Telegram:** With your own API ID, the notification status no longer shows APP_PUSH_APIKEY_MISSING as if something broke. It says in plain words that Telegram has no push key for your app and that Telegram's own connection brings your notifications instead. When Android blocks the Keep-Alive Service from starting in the background, HushTelegram starts it again the next time a Telegram screen opens, instead of only after Telegram fully restarts. (#123)
+
 ## 0.0.27 (2026-11-25)
 
 ### Added

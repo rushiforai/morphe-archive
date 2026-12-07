@@ -50,9 +50,10 @@ object SystemColors {
     @JvmStatic
     fun init(context: Context?) {
         appContext = context?.applicationContext ?: context
+        val ctx = context ?: return
         try {
-            val file = File(context!!.filesDir, SAVED)
-            if (!file.isFile || file.length() > MAX_ENTRIES * 12L + 16 || !savedOn(File(context.filesDir, PREFS))) return
+            val file = File(ctx.filesDir, SAVED)
+            if (!file.isFile || file.length() > MAX_ENTRIES * 12L + 16 || !savedOn(File(ctx.filesDir, PREFS))) return
             val parsed = parse(String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8))
             if (parsed != null) { table = parsed; enabled = true }
         } catch (_: Throwable) { }

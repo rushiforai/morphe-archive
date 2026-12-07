@@ -130,7 +130,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
         private final boolean railStyle;
         private final int alertScale;
         private final int style, position, sizePercent;
-        private final SpeedometerPlacement placement = new SpeedometerPlacement();
+        private final OverlayPlacement placement = new OverlayPlacement();
         private final Runnable reposition = this::layout;
         private boolean closed, showing;
         private int limit, speed = -1;
@@ -214,7 +214,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
             int width = (int) Math.ceil(WazeSpeedometer.width(style, diameter));
             int height = (int) Math.ceil(WazeSpeedometer.height(style, diameter));
             float minimum = Math.min(1, 32 * density / diameter);
-            SpeedometerPlacement.Result result = placement.fit(viewport, anchor(viewport, margin, width, height, right, bottom),
+            OverlayPlacement.Result result = placement.fit(viewport, anchor(viewport, margin, width, height, right, bottom),
                     right, minimum, Math.round(6 * density), cards);
             if (result == null) {
                 hideSpeedometer();
@@ -262,7 +262,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
 
         private final class Alerts extends Drawable {
             private final WazeAlertRail renderer;
-            private final SpeedometerPlacement placement = new SpeedometerPlacement();
+            private final OverlayPlacement placement = new OverlayPlacement();
             private List<Rect> obstacles = Collections.emptyList();
             private boolean attached;
             private float drawUnit;
@@ -284,7 +284,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
                 if (speedBounds != null) occupied.add(speedBounds);
                 if (!obstacles.equals(occupied)) obstacles = occupied;
                 float minimum = Math.min(1, 0.6f * density / unit);
-                SpeedometerPlacement.Result result = placement.fit(viewport,
+                OverlayPlacement.Result result = placement.fit(viewport,
                         anchor(viewport, margin, width, height, right, bottom), right, minimum, Math.round(6 * density), obstacles);
                 if (result == null) {
                     hide();

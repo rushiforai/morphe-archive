@@ -108,7 +108,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final String GBOARD_SETTINGS_ACTIVITY_CLASS =
             "com.google.android.apps.inputmethod.latin.preference.SettingsActivity";
     private static final String SUPPORTED_DEVELOPER_OPTIONS_TARGET_VERSION =
-            "18.5.4.993608717-release-arm64-v8a";
+            "18.8.3.1022711984-release-arm64-v8a";
     private static final String LIVE_TRANSCRIBE_PACKAGE_NAME =
             "com.google.audio.hearing.visualization.accessibility.scribe";
     private static final String SPEECH_SERVICES_PACKAGE_NAME =
@@ -161,6 +161,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final int NO_SCROLL_POSITION_REQUESTED = -1;
     private static final String TOOLBAR_TITLE_PATCHES = "Patches";
     private static final String ABOUT_AUTHOR_URL = "https://github.com/havaem";
+    private static final String ABOUT_SUPPORT_URL = "https://ko-fi.com/havaem";
     private static final String ABOUT_PATCH_REPOSITORY_URL =
             "https://github.com/havaem/Gboard-patches";
     private static final String DOCUMENT_TYPE_FALLBACK = "text/plain";
@@ -4336,7 +4337,8 @@ public final class GboardPatchesSettingsActivity extends Activity
                 BuildConfig.PATCH_AUTHOR,
                 BuildConfig.PATCH_VERSION,
                 () -> openExternalUrl(ABOUT_AUTHOR_URL),
-                () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL));
+                () -> openExternalUrl(ABOUT_PATCH_REPOSITORY_URL),
+                () -> openExternalUrl(ABOUT_SUPPORT_URL));
     }
 
     static GboardPatchesSettingsContract.Screen createRootScreen(
@@ -4345,7 +4347,8 @@ public final class GboardPatchesSettingsActivity extends Activity
             String aboutAuthor,
             String patchVersion,
             Runnable authorAction,
-            Runnable patchRepositoryAction) {
+            Runnable patchRepositoryAction,
+            Runnable supportAction) {
         List<GboardPatchesSettingsContract.Row> featureRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
         Context context = host == null ? null : host.getContext();
@@ -4389,6 +4392,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                 patchRepositoryAction)
                 .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
                         .leadingIcon(GboardPatchesIcons.TAG, "slate")));
+        aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
+                GboardSettingsText.get(context, R.string.gboard_patches_about_support_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_about_support_summary),
+                true,
+                supportAction)
+                .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                        .leadingIcon(GboardPatchesIcons.SPARKLE, "amber")));
         String rootTitle = GboardSettingsText.get(context, R.string.gboard_patches_activity_title);
         return new GboardPatchesSettingsContract.Screen(
                 rootTitle,

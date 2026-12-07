@@ -8,6 +8,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.*
 import com.android.tools.smali.dexlib2.iface.reference.*
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 
 private const val OPEN_TABS="Lapp/morphe/extension/chmate/OpenTabsRefresh;"
@@ -45,6 +46,37 @@ internal fun BytecodePatchContext.patchOpenTabsRefresh(version:String){
     val refresh=bridge.methods.single{it.name=="nativeRefresh"}
     val thread=mutableClassDefBy(if(old)"Lo/pa;" else "Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;")
     val board=mutableClassDefBy(if(old)"Lo/r8lambdaGCnF6WpW_bFarRe7yCX2B6KzQ;" else if(middle)"Lo/Yhp5;" else "Ljp/syoboi/a2chMate/ui/threadlist/ThreadListFragment;")
+
+    val paging = "Lapp/morphe/extension/chmate/BakusaiListPaging;"
+    val boardView = board.methods.single {
+        it.name == "onViewCreated" && it.parameterTypes == listOf("Landroid/view/View;", "Landroid/os/Bundle;")
+    }
+    // ChMate reuses parameter registers later in onViewCreated.
+    boardView.addInstructions(0,
+        "invoke-static/range {p0 .. p1}, $paging->bind(Ljava/lang/Object;Landroid/view/View;)V")
+    for (name in listOf("ThreadListActivity", "TabletHomeActivity")) {
+        val activity = mutableClassDefBy("Ljp/syoboi/a2chMate/activity/$name;")
+        val event = "Landroid/view/MotionEvent;"
+        val callback = "invoke-static/range {p0 .. p1}, $paging->touch(Landroid/app/Activity;$event)V"
+        val dispatch = activity.methods.singleOrNull {
+            it.name == "dispatchTouchEvent" && it.parameterTypes == listOf(event) && it.returnType == "Z"
+        }
+        if (dispatch != null) {
+            dispatch.addInstructions(0, callback)
+        } else {
+            val method = ImmutableMethod(activity.type, "dispatchTouchEvent",
+                listOf(ImmutableMethodParameter(event, emptySet(), null)), "Z",
+                1, emptySet(), emptySet(), ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList()))
+            activity.methods.add(MutableMethod(method).apply {
+                addInstructions(0, """
+                    $callback
+                    invoke-super {p0, p1}, ${activity.superclass}->dispatchTouchEvent($event)Z
+                    move-result v0
+                    return v0
+                """.trimIndent())
+            })
+        }
+    }
     fun command(owner:com.android.tools.smali.dexlib2.iface.ClassDef)=owner.methods.single{
         it.parameterTypes==listOf("I","Ljava/lang/Object;")&&it.returnType=="Z"&&it.implementation!=null
     }

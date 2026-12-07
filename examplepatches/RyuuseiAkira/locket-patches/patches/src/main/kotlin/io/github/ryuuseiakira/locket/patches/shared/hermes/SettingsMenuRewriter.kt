@@ -1,5 +1,5 @@
 // patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/shared/hermes/SettingsMenuRewriter.kt
-// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Injects "Locket Patches" cell into AccountManagementSheet
+// Kotlin / Morphe Patcher (JVM 11, Android API 26) / Injects "Akira Patches" cell into AccountManagementSheet
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
@@ -16,12 +16,14 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_BY_
 
 internal object SettingsMenuRewriter {
 
-    val SETTINGS_TITLE_CANDIDATES = listOf(
-        "beaker-outline",
-        "create-outline",
-        "cookie-outline",
-        "basket-outline",
-        "coffee-outline",
+    internal val SETTINGS_TITLE_CANDIDATES = listOf(
+        "build-outline",
+        "flame-outline",
+        "flask-outline",
+        "forum-outline",
+        "moped-outline",
+        "mouse-outline",
+        "movie-outline",
     )
 
     val SETTINGS_URL_CANDIDATES = listOf(

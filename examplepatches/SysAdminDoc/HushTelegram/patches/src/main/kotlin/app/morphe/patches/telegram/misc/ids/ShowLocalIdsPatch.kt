@@ -9,6 +9,7 @@ import app.morphe.util.names.loadsInt
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -66,6 +67,8 @@ val showLocalIdsPatch = bytecodePatch(
         val (forwardDates, forwardDatesMissing) = resolveForwardDates()
         // And the long press on a profile's name (#145); its menu row rides on the ID rows' hook.
         val (namePress, namePressMissing) = resolveProfileNamePress(plan)
+        // And the administrators list, whose stubs are rehearsed here and written last.
+        val adminList = resolveAdminList()
         plan.insert(MutableMethod(ImmutableMethod.of(plan.method)))
         val runtime = tgMutableClassDefBy(LOCAL_IDS)
         // Compile both bridges before changing any host method, runtime body or build flag.
@@ -120,6 +123,12 @@ val showLocalIdsPatch = bytecodePatch(
         } else {
             patchLog.warning("Show user and chat IDs: $namePressMissing. The patch goes on without copying a profile's name with a long press.")
         }
+        if (adminList.missing == null) {
+            adminList.apply(this)
+            enableCapability("adminList")
+        } else {
+            patchLog.warning("Show user and chat IDs: ${adminList.missing}. The patch goes on without the administrators list.")
+        }
         enableStatus("showLocalIds")
     }
 }
@@ -153,7 +162,7 @@ internal data class LocalIdsPlan(
 }
 
 internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
-    listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates").forEach(::requireStatusMethod)
+    listOf("showLocalIds", "profileLocalIds", "registrationDate", "memberJoinDates", "forwardDates", "adminList").forEach(::requireStatusMethod)
     controlHook(LOCAL_IDS, "addToProfile", listOf("Landroid/view/View;", "J", "J"), "V")
     controlHook(LOCAL_IDS, "nativeAddRow", listOf("Ljava/lang/Object;", "Ljava/lang/String;"), "Landroid/view/View;")
     controlHook(LOCAL_IDS, "nativeDismiss", listOf("Ljava/lang/Object;"), "V")
@@ -191,11 +200,13 @@ internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
     val icons = view.indices.filter { view[it].controlRef() == OVERFLOW_ICON }
     // 13.1 adds the overflow item in place: the icon, const/16 10, the (I, I) maker, its result and
     // the store. 13.2's R8 moved the icon and the 10 into a no-argument helper on the menu bar whose
-    // whole body is that call, so the store follows the helper's call and result.
+    // whole body is that call, so the store follows the helper's call and result. 13.4 inlines it
+    // again with the 10 right after the icon.
     val made = if (icons.isNotEmpty()) icons.controlSingle("profile overflow icon").let { more ->
-        controlShape(view[more].loadsInt() && view[more + 2].opcode == Opcode.CONST_16 &&
-            (view[more + 2] as? NarrowLiteralInstruction)?.narrowLiteral == 10, "profile overflow binding changed")
-        more + 3
+        val ten = (more + 1..more + 2).firstOrNull { view.getOrNull(it)?.opcode == Opcode.CONST_16 &&
+            (view[it] as? NarrowLiteralInstruction)?.narrowLiteral == 10 }
+        controlShape(view[more].loadsInt() && ten != null, "profile overflow binding changed")
+        ten!! + 1
     } else view.indices.filter { at ->
         view[at].opcode == Opcode.INVOKE_VIRTUAL && view[at].call()?.parameterTypes?.isEmpty() == true &&
             view.getOrNull(at + 2)?.opcode == Opcode.IPUT_OBJECT && overflowHelper(view[at].call()!!) != null
@@ -213,7 +224,7 @@ internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
     val menuClass = tgMutableClassDefBy(menu!!.type)
     // 13.2 splits the item into a searchable item over a plain base; the base is the FrameLayout.
     val menuLine = generateSequence(menuClass as ClassDef) { owner -> owner.superclass?.let { classDefByOrNull(it) } }
-        .takeWhile { it.origType.startsWith("Lorg/telegram/") }.take(3).toList()
+        .takeWhile { it.origType.inTelegramPackage("Lorg/telegram/") }.take(3).toList()
     val menuTypes = menuLine.map { it.origType }
     controlShape(menuLine.all { AccessFlags.PUBLIC.isSet(it.accessFlags) } && menuLine.last().origSuperclass == "Landroid/widget/FrameLayout;",
         "native overflow owner changed")
@@ -233,11 +244,17 @@ internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
         Opcode.CONST_4, Opcode.IGET_OBJECT, Opcode.CONST_4, Opcode.CONST_4, Opcode.MOVE_OBJECT, Opcode.MOVE, Opcode.MOVE,
         Opcode.MOVE_OBJECT, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), "native submenu factory changed")
     val core = factoryBody[8].call()
-    controlShape(factoryBody.map { it.namedRegisters() } == listOf(listOf(6), listOf(7, 8), listOf(3), listOf(5), listOf(0, 8),
-        listOf(1, 9), listOf(2, 10), listOf(4, 11), (0..7).toList(), listOf(9), listOf(9)) &&
+    // 13.4's R8 narrows the row builder's text to the String the factory takes; a CharSequence one takes either.
+    val coreText = core?.parameterTypes?.getOrNull(3)?.toString()
+    // 13.4 takes the row into this's register (v8) to return it, where 13.3 took it into the first id's (v9).
+    val row = factoryBody[9].namedRegisters()
+    controlShape(factoryBody.take(9).map { it.namedRegisters() } == listOf(listOf(6), listOf(7, 8), listOf(3), listOf(5), listOf(0, 8),
+        listOf(1, 9), listOf(2, 10), listOf(4, 11), (0..7).toList()) && row in listOf(listOf(8), listOf(9)) &&
+        factoryBody[10].namedRegisters() == row &&
         (factoryBody[0] as NarrowLiteralInstruction).narrowLiteral == 0 && (factoryBody[2] as NarrowLiteralInstruction).narrowLiteral == 0 &&
         (factoryBody[3] as NarrowLiteralInstruction).narrowLiteral == 1 && core?.origDefiningClass in menuTypes && core!!.origReturnType == add.origReturnType &&
-        core.parameterTypes.map { it.toString() } == listOf("I", "I", "Landroid/graphics/drawable/Drawable;", "Ljava/lang/CharSequence;", "Z", "Z", factoryBody[1].controlField()?.type),
+        (coreText == "Ljava/lang/CharSequence;" || coreText == "Ljava/lang/String;" && add.parameterTypes[2].toString() == coreText) &&
+        core.parameterTypes.map { it.toString() } == listOf("I", "I", "Landroid/graphics/drawable/Drawable;", coreText, "Z", "Z", factoryBody[1].controlField()?.type),
         "native submenu operands changed")
     val coreFactory = menuLine.flatMap { it.methods }.filter { it.toString() == core.toString() }.controlSingle("native submenu row builder")
     controlShape(coreFactory.controlCallable(false) && coreFactory.controlBody().none { it.controlRef()?.startsWith("Lorg/telegram/tgnet/") == true ||
@@ -251,15 +268,17 @@ internal fun BytecodePatchContext.resolveLocalIds(): LocalIdsPlan {
     val menuSelf = dismiss.localRegisterCount()
     val dismissFlow = ControlFlow.of(dismiss)
     // 13.2 first closes a shown submenu overlay, animated, and returns; the popup's dismissal follows unchanged.
+    // 13.4 has one local: the overlay's flag and the popup it dismisses go into this's register (v1), past its last read.
     val overlay = if (dismissal.size == 14) 6 else 0
-    controlShape(overlay == 0 || (menuSelf == 2 && dismissal.take(6).map { it.opcode } == listOf(Opcode.INVOKE_DIRECT, Opcode.MOVE_RESULT_OBJECT,
+    controlShape(overlay == 0 || (menuSelf in 1..2 && dismissal.take(6).map { it.opcode } == listOf(Opcode.INVOKE_DIRECT, Opcode.MOVE_RESULT_OBJECT,
         Opcode.IF_EQZ, Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
-        dismissal.take(6).map { it.namedRegisters() } == listOf(listOf(2), listOf(0), listOf(0), listOf(1), listOf(0, 1), emptyList()) &&
+        dismissal.take(6).map { it.namedRegisters() } == listOf(listOf(menuSelf), listOf(0), listOf(0), listOf(1), listOf(0, 1), emptyList()) &&
         dismissal[0].call()?.origDefiningClass in menuTypes && dismissFlow.normal[2].toSet() == setOf(3, 6)), "native menu dismissal changed")
     val tail = dismissal.drop(overlay)
+    val popup = tail.getOrNull(6)?.namedRegisters()?.singleOrNull()
     controlShape((overlay != 0 || menuSelf == 1) && tail.map { it.opcode } == listOf(Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL,
-        Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) &&
-        tail.map { it.namedRegisters() } == listOf(listOf(0, menuSelf), listOf(0), listOf(0), listOf(0), listOf(0), listOf(0, menuSelf), listOf(0), emptyList()) &&
+        Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID) && popup in listOf(0, menuSelf) &&
+        tail.map { it.namedRegisters() } == listOf(listOf(0, menuSelf), listOf(0), listOf(0), listOf(0), listOf(0), listOf(popup, menuSelf), listOf(popup), emptyList()) &&
         tail[0].controlField() == tail[5].controlField() && dismissFlow.normal[overlay + 1].toSet() == setOf(overlay + 2, overlay + 7) &&
         dismissFlow.normal[overlay + 4].toSet() == setOf(overlay + 5, overlay + 7), "native menu dismissal changed")
     controlMembers("Lorg/telegram/messenger/R\$drawable;", "static msg_copy:I")

@@ -11,7 +11,10 @@ import io.github.sabopura.violatv.core.Settings;
  * A few chat lines for the settings' preview (goal S2), each drawn as the chat features draw a real line now:
  * the time in front (E6), badges or none (E11) and a third-party badge (E5), pronouns in front of the message
  * (E5), Twitch's emote as an image or as its code (E11), a third-party emote (E1), a first message (E8), a
- * highlighted one (E3), a deleted one (E7), the spacing and the stripes (E2). The colours and sizes are the
+ * highlighted one (E3) or one that mentions the viewer (chat.mentions), a deleted one (E7), the sizes of emotes and
+ * badges (chat.image_size), the spacing and the stripes (E2), and the streamer's message kept in the bar over the chat
+ * (chat.streamer_notes) as the top line, under the strip that counts the cheers of a fast chat (chat.layers), and a
+ * message in another language with its translation under it (chat.translate). The colours and sizes are the
  * features' own, so the preview matches the chat.
  */
 public final class ChatSample {
@@ -33,7 +36,7 @@ public final class ChatSample {
         }
     }
 
-    /** One line: its parts, and the colour over the chat's background (0 for none). */
+    /** One line: its parts and the colour over the chat's background (0 for none). */
     public static final class Line {
         public final List<Part> parts;
         public final int background;

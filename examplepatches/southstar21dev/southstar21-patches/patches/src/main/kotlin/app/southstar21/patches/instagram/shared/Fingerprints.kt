@@ -30,3 +30,23 @@ internal object MainActivityConstructorFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
 )
+
+private const val SETTINGS_SCREEN_VIEW_MODEL = "Lcom/instagram/settings2/core/viewmodel/SettingsScreenViewModel;"
+
+/**
+ * onCreateView of Instagram's settings screen fragment, the one that shows Settings and activity
+ * and the screens opened from it. Its class is obfuscated, but it is the only fragment with a
+ * static getter for its own SettingsScreenViewModel, a class Instagram keeps the name of.
+ */
+internal object SettingsScreenCreateViewFingerprint : Fingerprint(
+    name = "onCreateView",
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
+    custom = { _, classDef ->
+        classDef.methods.any { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == SETTINGS_SCREEN_VIEW_MODEL &&
+                method.parameterTypes.map(Any::toString) == listOf(classDef.type)
+        }
+    },
+)

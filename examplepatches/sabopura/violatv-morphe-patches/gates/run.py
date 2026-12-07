@@ -16,6 +16,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 GATES = ROOT / "gates"
 sys.path.insert(0, str(GATES))
 import localenv  # noqa: E402,F401  (this computer's folders, from gates/local.env)
+import emulator  # noqa: E402
+import slot  # noqa: E402
 
 
 def build_env():
@@ -33,12 +35,23 @@ def build_env():
     return env
 
 
+def fresh_emulator():
+    """Restarts this run's emulator if its engine has swollen (gates/emulator.py), while the run holds its slot: a
+    release run is hours on one emulator, and one swelled to 128 GB, so the computer ran out of memory and the gates
+    after it failed for that alone (2026-12-02). Without the slot, someone else may be using the emulator."""
+    serial = os.environ.get("VIOLATV_SERIAL")
+    if serial and (slot.holder(serial) or {}).get("pid") == os.getpid():
+        emulator.refresh(serial)
+
+
 def step(name, command, env=None, expect_failure=False):
-    """Runs one gate. With [expect_failure] the gate must reject a known-bad input, which proves it still works."""
+    """Runs one gate. With [expect_failure] the gate must reject a known-bad input, which proves it still works:
+    exit code 1 is its rejection; any other failure (2: nothing was verified, or a crash) is not."""
+    fresh_emulator()
     start = time.time()
     result = subprocess.run(command, cwd=ROOT, env=env)
     seconds = round(time.time() - start, 1)
-    passed = (result.returncode != 0) if expect_failure else (result.returncode == 0)
+    passed = (result.returncode == 1) if expect_failure else (result.returncode == 0)
     print(f"== {name}: {'PASS' if passed else 'FAIL'} ({seconds}s)", flush=True)
     return {"gate": name, "passed": passed, "seconds": seconds}
 
@@ -55,25 +68,87 @@ def newest_mpp():
 
 
 def main():
+    # Worktrees share this computer's emulators and phone: a run waits for its emulator's slot (gates/slot.py).
+    serial = os.environ.get("VIOLATV_SERIAL")
+    if not serial:
+        return finish(*gates())
+    with slot.held(serial, f"gates in {ROOT}"):
+        results, mpp = gates()
+    # The release gates that use the emulator for an hour take its slot for one app at a time themselves.
+    if not any(r["passed"] is False for r in results):
+        results += release_gates(serial)
+    return finish(results, mpp)
+
+
+def gates():
     env = build_env()
     gradlew = str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew"))
     results = [
         step("gate tests", [sys.executable, "-I", "-m", "unittest", "discover", "-s", str(GATES / "tests"), "-q"]),
-        step("build", [gradlew, "--no-daemon", f"-Djava.io.tmpdir={env['BUILD_TEMP']}", ":registry:test", ":patches:test", ":extensions:extension:testDebugUnitTest", ":extensions:extension:lintDebug", ":patches:toolsClasses", "buildAndroid"], env),
+        step("G4 Twitch's code is called once", [sys.executable, "-I", str(GATES / "retry.py"),
+                                                 str(ROOT / "extensions" / "extension" / "src" / "main" / "java")]),
+        step("F1 no listener skips a frame", [sys.executable, "-I", str(GATES / "predraw.py"),
+                                              str(ROOT / "extensions" / "extension" / "src" / "main" / "java")]),
+        # D1: an address in the code is on a host the registry lists, never in the clear (QA 1.1.0, R1a).
+        step("D1 every address the code names is a listed destination", [sys.executable, "-I", str(GATES / "hosts.py"),
+                                                                          str(ROOT / "extensions" / "extension" / "src" / "main" / "java"),
+                                                                          str(ROOT / "registry" / "src" / "main" / "kotlin" / "io" / "github" / "sabopura" / "violatv" / "registry" / "Registry.kt")]),
+        # T1: a target looked for outside every feature takes the whole patch out when it misses (Q4-2).
+        step("T1 targets are looked for only inside features", [sys.executable, "-I", str(GATES / "targets.py"), "sources",
+                                                                str(ROOT / "patches" / "src" / "main" / "kotlin")]),
+        step("V1 every view hidden by name is in Twitch", [sys.executable, "-I", str(GATES / "view_names.py"),
+                                                          str(ROOT / "extensions" / "extension" / "src" / "main" / "java"),
+                                                          str(pathlib.Path(TWITCH_APKM).parent),
+                                                          str(ROOT / "patches" / "src" / "main" / "kotlin" / "io" / "github" / "sabopura" / "violatv" / "Core.kt")]),
+        step("build", [gradlew, "--no-daemon", f"-Djava.io.tmpdir={env['BUILD_TEMP']}", ":registry:test", ":patches:test", ":extensions:extension:testDebugUnitTest", ":extensions:extension:lintDebug", ":patches:toolsClasses", ":patches:twitchVersions", "buildAndroid"], env),
     ]
     mpp = newest_mpp()
     out = ROOT / "build" / "gates"
+    if results[-1]["passed"]:
+        results += fit_gates(out)
     if results[-1]["passed"] and mpp:
+        out = ROOT / "build" / "gates"
         results.append(step("G0 namespace", [sys.executable, "-I", str(GATES / "namespace.py"), str(mpp)]))
         results += art_gates(out)
         results += app_gates(out, env, gradlew)
+    return results, mpp
+
+
+def finish(results, mpp):
     failed = any(r["passed"] is False for r in results)
     incomplete = any(r["passed"] is None for r in results)
+    out = ROOT / "build" / "gates"
     out.mkdir(parents=True, exist_ok=True)
     summary = {"passed": not failed and not incomplete, "mpp": mpp.name if mpp else None, "results": results}
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print("ALL GATES", "FAIL" if failed else "INCOMPLETE (not releasable)" if incomplete else "PASS")
     return 1 if failed else 0
+
+
+def release_gates(serial):
+    """S3 and S4, before a release only: every Twitch version on this computer, and the update from the last release."""
+    if not os.environ.get("VIOLATV_RELEASE"):
+        return [skipped("S3 every Twitch version and S4 the update", "run before a release: set VIOLATV_RELEASE=1")]
+    out = ROOT / "build" / "gates"
+    env = build_env()
+    return [
+        step("S3 every Twitch version takes ViolaTV cleanly",
+             [sys.executable, "-I", str(GATES / "every_version.py"), str(ROOT / "patches" / "build" / "twitch-versions.json"),
+              str(pathlib.Path(TWITCH_APKM).parent), str(out / "every-version"), "--serial", serial], env),
+        step("S4 the last release updates to this one and keeps its settings",
+             [sys.executable, "-I", str(GATES / "upgrade.py"), serial, TWITCH_APKM, str(out / "upgrade")], env),
+    ]
+
+
+def fit_gates(out):
+    """F2: the views NocturneFit fits (InterFitTable) and the cuts it is tested on (inter-fit-cuts.json) are what the
+    Twitch versions the patches declare make (gates/inter_fit.py reads their layouts and fonts). That NocturneFit's own
+    code fits every one of those cuts is NocturneFitTableTest's, in the build's unit tests above."""
+    declared = ROOT / "patches" / "build" / "twitch-versions.json"
+    folder = pathlib.Path(TWITCH_APKM).parent
+    if not folder.is_dir():
+        return [skipped("F2 Twitch's texts fit in Inter", "needs the folder of Twitch APKMs (VIOLATV_TWITCH_APKM)")]
+    return [step("F2 Twitch's texts fit in Inter", [sys.executable, "-I", str(GATES / "inter_fit.py"), str(declared), str(folder), str(out / "inter-fit")])]
 
 
 def art_gates(out):
@@ -92,7 +167,7 @@ def art_gates(out):
 
 
 EXTENSION_CLASSES = ROOT / "extensions" / "extension" / "build" / "intermediates" / "javac" / "debug" / "compileDebugJavaWithJavac" / "classes"
-TWITCH_APKM = os.environ.get("VIOLATV_TWITCH_APKM", str(ROOT.parent / "violatv-apks" / "twitch" / "twitch-32.2.0-3202006.apkm"))
+TWITCH_APKM = os.environ.get("VIOLATV_TWITCH_APKM", str(ROOT.parent / "violatv-apks" / "twitch" / "twitch-32.3.0-3203006.apkm"))
 
 
 def app_gates(out, env, gradlew):
@@ -121,6 +196,9 @@ def app_gates(out, env, gradlew):
     if not all(r["passed"] for r in results):
         return results
     results += [
+        # T2: what each feature looks for, against the last release's record (gates/targets).
+        step("T2 a released feature takes no new target",
+             [sys.executable, "-I", str(GATES / "targets.py"), "check", TWITCH_APKM, str(out / "targets")], env),
         step("G9 every manifest change is recorded",
              [sys.executable, "-I", str(GATES / "manifest.py"), str(resigned / "patched.apk"), str(every / "patched.apk"),
               str(out / "manifest")]),
@@ -137,8 +215,16 @@ def app_gates(out, env, gradlew):
         step("B6 every patch, next to the official app",
              [sys.executable, "-I", str(GATES / "smoke.py"), serial, str(every / "patched.apk"), str(out / "smoke-all"),
               "--beside", TWITCH_APKM]),
+        # S2: the newest Twitch and the one before, patched as Morphe Manager does, leave out just what Core.kt says.
+        step("S2 every declared Twitch version takes its features",
+             [sys.executable, "-I", str(GATES / "versions.py"), str(ROOT / "patches" / "build" / "twitch-versions.json"),
+              str(pathlib.Path(TWITCH_APKM).parent), str(every / "patched.apk"), str(out / "versions"), "--serial", serial], env),
     ]
     original.unlink()
+    # G13: Twitch's real screens, past the start screen, one after another (gates/tour.py). The whole tour in both
+    # languages, with more taps, runs before a release.
+    tour = [sys.executable, "-I", str(GATES / "tour.py"), serial, patched, str(out / "tour")]
+    results.append(step("G13 the tour of Twitch's screens", tour + (["--long"] if os.environ.get("VIOLATV_RELEASE") else [])))
     results += phone_gates(out, env)
     if os.environ.get("VIOLATV_QUICK"):
         return results + [skipped("G3 and G6", "VIOLATV_QUICK is set")]
@@ -147,16 +233,32 @@ def app_gates(out, env, gradlew):
     # R5: a feature that makes Twitch close at start is found and stopped (gates-only crash patch).
     results.append(step("R5 a crash at start is traced to its feature",
                         [sys.executable, "-I", str(GATES / "crashloop.py"), serial, TWITCH_APKM, str(out / "crashloop")], env))
-    results.append(step("G8 every pair of switches, and no method two features change",
-                        [sys.executable, "-I", str(GATES / "pairwise.py"), serial, patched, str(out / "pairwise")]))
+    release = bool(os.environ.get("VIOLATV_RELEASE"))
+    # G8: the pairs and the groups of switches that share something start; before a release each setting also opens a
+    # stream and is checked there.
+    results.append(step("G8 every pair of switches, the groups that share something, and no method two features change",
+                        [sys.executable, "-I", str(GATES / "pairwise.py"), serial, patched, str(out / "pairwise")]
+                        + (["--tour"] if release else [])))
     # G6 compares with the store's APK itself: with B3 fixing what re-signing breaks (push registration),
     # the patched app with every switch off must look like the official one.
     results.append(step("G6 every switch off looks like the original",
                         [sys.executable, "-I", str(GATES / "offdiff.py"), serial, TWITCH_APKM, patched,
                          str(out / "offdiff")]))
+    # The screens past the start screen that the original opens signed out; before a release also the stream's, the
+    # video's and the clip's, with each settings page's switches turned on and then off there (gates/offtour.py).
+    results.append(step("G6 every switch off looks like the original past the start screen",
+                        [sys.executable, "-I", str(GATES / "offtour.py"), serial, TWITCH_APKM, patched,
+                         str(out / "offtour"), "--part", "both" if release else "open"]))
+    if not release:
+        return results + [skipped("G6's own check, P1, G10, G12", "run before a release: set VIOLATV_RELEASE=1")]
+    # G6 must reject a build that reaches one more host (it once compared 0 hosts with 0 and passed, GATES-1).
+    results.append(step("G6 rejects a build that reaches one more host",
+                        [sys.executable, "-I", str(GATES / "hostcanary.py"), serial, TWITCH_APKM, str(out / "hostcanary")],
+                        env, expect_failure=True))
+    # P1: the patches Morphe Manager lets a viewer leave out, every pair in and out.
+    results.append(step("P1 every pair of patches in and out",
+                        [sys.executable, "-I", str(GATES / "patchsets.py"), serial, TWITCH_APKM, str(out / "patchsets")], env))
     # G10 needs up to 120 cold starts per app to decide within 3%, so it runs only before a release.
-    if not os.environ.get("VIOLATV_RELEASE"):
-        return results + [skipped("G10 cold start", "runs before a release: set VIOLATV_RELEASE=1")]
     results.append(step("G10 cold start within 3% of the original",
                         [sys.executable, "-I", str(GATES / "startup_time.py"), serial, str(resigned / "patched.apk"),
                          patched, str(out / "startup")]))
@@ -179,9 +281,15 @@ def phone_gates(out, env):
                                 capture_output=True, text=True).stdout
     if "mode=pinned" in activities:  # another app's picture-in-picture window: another thread is testing
         return [skipped("G7 signed in on the phone", "the phone is in use (a picture-in-picture window is open)")]
-    lock = ROOT / "build" / "gates" / "phone.lock"
-    if lock.exists():  # a measurement (gates/ads_probe.py) holds the phone
-        return [skipped("G7 signed in on the phone", f"the phone is in use: {lock.read_text().strip()}")]
+    if not slot.take(slot.PHONE, f"G7 from {ROOT}", wait=False):  # a measurement or another worktree holds it
+        return [skipped("G7 signed in on the phone", f"the phone is in use: {slot.holder(slot.PHONE)}")]
+    try:
+        return phone_steps(out, env, serial, keystore, package)
+    finally:
+        slot.give(slot.PHONE)
+
+
+def phone_steps(out, env, serial, keystore, package):
     build = out / "apply-phone"
     results = [step("patch Twitch for the phone",
                     [sys.executable, "-I", str(GATES / "patch.py"), TWITCH_APKM, str(build),
@@ -190,6 +298,12 @@ def phone_gates(out, env):
         results.append(step("G7 signed in on the phone",
                             [sys.executable, "-I", str(GATES / "smoke.py"), serial, str(build / "patched.apk"),
                              str(out / "smoke-phone"), "--keep-data", "--expect", "ViewerLandingActivity"]))
+    if results[-1]["passed"]:
+        # The signed-in screens (Following, the own profile, the chat's menus) are where most of the viewer's
+        # problems were (2026-11-30). The phone keeps its own list of known failures.
+        results.append(step("G13 the tour signed in on the phone",
+                            [sys.executable, "-I", str(GATES / "tour.py"), serial, "--package", package, str(out / "tour-phone"),
+                             "--signed-in", "--known", str(GATES / "tour_known_phone.txt")]))
     return results
 
 

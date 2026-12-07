@@ -1,97 +1,43 @@
-# Reddit Keyword Filter for Morphe
+# Morphe patches by bryceaspringfield
 
-A Morphe patch bundle whose main patch, **Hide keyword content**, hides Reddit posts and comments by keyword,
-community, account, flair, post type, score, and number of comments. It can also hide the Inbox tab, sidebar rows,
-and the sidebar button's badge. Three more patches select together with it (see Other patches). Select the bundle
-together with the official Morphe Patches source.
-
-[Add this source to Morphe](https://morphe.software/add-source?github=bryceaspringfield/morphe-reddit-keyword-filter),
-or add it by hand:
-
-```text
-https://github.com/bryceaspringfield/morphe-reddit-keyword-filter
-```
+This repository builds an add-on patch bundle for Morphe. The source adds content filters and interface changes to the Android apps for Reddit, YouTube, and KICK.
 
 ## Use
 
-1. In Morphe, keep the Morphe Patches source and add this one.
-2. Patch Reddit with Morphe Patches' Reddit patches and **Hide keyword content** selected together.
-3. In the patched app, open Settings > Morphe (in General, under Account settings). The filters are in the section
-   Keyword filter, after Ads; the switches for the bottom bar and the sidebar join Morphe's own Navigation bar and
-   Sidebar sections.
+Select this bundle together with the official Morphe Patches when patching Reddit or YouTube. Add `https://github.com/bryceaspringfield/morphe` in Morphe's Sources. The earlier `/reddit` and `/youtube` source URLs point to the same release bundle. [Add this source to Morphe](https://morphe.software/add-source?github=bryceaspringfield/morphe), [Bundle releases](https://github.com/bryceaspringfield/morphe/releases).
 
-Settings apply as soon as they are saved. Every filter shows everything until it is set.
-
-### Keyword filter
-
-| Setting | Effect |
-|---|---|
-| Keywords to hide | Rules for every post, one a line (table below) |
-| Keywords apply to | The fields keyword rules read: post title, post text, flair, poster, community, and link domain (title and text by default) |
-| Show text-only, photo, video, repost (crosspost), and 18+ posts | A switch for each type: on shows the type beside the rest, off hides it (all on by default) |
-| Show only these post types | The types to show alone, every other post hidden; with two types chosen, a post of either type is shown |
-| Score (upvotes) | A lower bound, an upper bound, or both; posts outside the range are hidden |
-| Number of comments | The same, for the number of comments |
-| Hide communities by topic | A screen of checkboxes, one a built-in list (Zionism; Fascism, Nazism, and white supremacy; Incels), and your own list of communities to hide |
-| Subreddit filters | Every subreddit with filters of its own, and Add a subreddit (below) |
-| Profile filters | Every account with filters of its own, and Add a profile (below) |
-| Where post filters apply | Home, Popular, News, community pages, search results, profiles, and other feeds (custom feeds and Latest) |
-| Comment keywords to hide | Rules for comment text and authors (the same forms as for posts); replies under a hidden comment are hidden too |
-| Comment score (upvotes) | A lower bound, an upper bound, or both |
-
-| Rule | Hides posts |
-|---|---|
-| `r/name` | in the community `name` |
-| `u/name` | by the account `name` |
-| `flair:Meme` | with the flair Meme |
-| `!flair:Meme` | without the flair Meme |
-| `"phrase"` | containing the phrase as whole words |
-| any other text | containing the text anywhere |
-
-Rules ignore letter case. A rule typed with a subreddit or account and a colon in front (for example `r/pics: cat`
-or `u/name, r/news: !flair:Politics`) moves to that subreddit's or profile's filters. A translated post is checked in
-both its original language and the translation, including a translation shown after the feed loads.
-
-### A subreddit's or profile's filters
-
-Each subreddit or profile in Subreddit filters or Profile filters opens a screen of its own. Its filters apply to
-the subreddit's posts, or the account's posts and comments, in every feed.
-
-| Setting | Effect |
-|---|---|
-| Hide all posts from r/name (Hide all posts and comments by u/name) | Hides the subreddit or account whole |
-| Keywords to hide, Comment keywords to hide | Rules for its posts and comments only |
-| Show text-only, photo, video, repost, and 18+ posts; Show only these post types | The same switches as above, for its posts only |
-| Flairs (subreddits) | Each flair seen in the subreddit, and Add a flair: Off hides posts with the flair, On shows them, and Only shows them and hides the subreddit's posts with no Only flair |
-| Score (upvotes), Number of comments | Ranges for its posts only |
-| Remove all filters | Deletes its filters and its row in the list |
-
-### Navigation bar and Sidebar
-
-| Setting | Section | Effect |
+| App | Patches in the source | Target versions in the source |
 |---|---|---|
-| Hide Inbox button | Navigation bar | Removes the Inbox tab from the bottom bar; Morphe offers a restart when you leave its settings |
-| Hide Popular, News, Latest, Discover communities, Start a community, and Custom feeds | Sidebar | A switch for each sidebar row |
-| Hide Recently Visited shelf | Sidebar | Only when Morphe Patches' own switch of that name is absent |
-| Hide sidebar button badge | Sidebar | Hides the orange dot on the sidebar (menu) button; Morphe offers a restart when you leave its settings |
+| Reddit | The patches filter posts and comments by keyword and add navigation, sidebar, media, start page, and appearance controls. A patch also fixes search media taps. [Reddit settings](reddit/README.md) | `2026.48.0` and experimental `2026.49.0` |
+| YouTube | YouTube Extras adds channel, length, topic, and category filters, automatic feedback, and playback and interface fixes. Hide playlists on Home also covers playlist cards and mixes. [YouTube settings](youtube/README.md) | `21.47.483` and experimental `21.49.124` |
+| KICK | KICK Extras adds an Audio only setting, stream, clip, and chat filters, and switches for the Top gifted shelf. | `40.35.2` |
 
-A section Morphe Patches leaves out (its patch not selected) is added with the same title.
+## Repository layout
 
-## Other patches
+| Folder | Code and outputs |
+|---|---|
+| `patches/` | Kotlin patch definitions include `HideKeywordContentPatch.kt`, `YouTubeExtrasPatch.kt`, and `KickExtrasPatch.kt`. The build writes the `.mpp` bundle under `patches/build/libs/`. `PatchListGenerator.kt` reads the bundle to write `patches-list.json` at the repository root. |
+| `extensions/` | `reddit/`, `youtube/`, and `kick/` contain the Android code and resources the patches add to each app. Their Gradle configurations name the `.mpe` extensions. |
+| `reddit/` | Holds Reddit settings documentation, translations, and `tools/karma_farmers.py`. The workflow uses the script to write `karma_farmers.txt.gz`. |
+| `youtube/` | Holds YouTube settings documentation. Both app documentation folders include copies of the release bundle manifest. |
+| `.github/workflows/` | `karma_farmers.yml` refreshes the account list and replaces its release file. |
 
-Each patch below needs **Hide keyword content** selected too.
+## Build
 
-| Patch | Default | Effect |
-|---|---|---|
-| Fix search media taps | On | Opens the tapped post from a search's Media tab; after an account is blocked there, Reddit opens the post next to it |
-| Morphe branding | Off | Adds switches in Settings > Morphe > Branding, off until turned on, for Morphe's logo in place of the Snoo and Morphe's loading animation in place of Reddit's; its patch option Morphe launcher icon (off by default) sets Reddit's default launcher icon to Morphe's |
-| Say subreddits | Off | Renames communities to subreddits throughout Reddit's own text, in English and Spanish, and in this bundle's settings |
+From the project root:
 
-## Supported versions
+```sh
+./gradlew :patches:buildAndroid
+```
 
-The same Reddit versions as Morphe Patches: 2026.10.0, 2026.24.0, and 2026.40.0, with 2026.42.0, 2026.43.0, and
-2026.44.0 experimental. Tested on 2026.44.0 with Morphe Patches 2.1.0-dev.7.
+The build resolves Morphe dependencies through the configured Gradle repositories, including GitHub Packages, which uses the credentials configured for the build. `MORPHE_PATCHER_DIR` can point to a local patcher checkout. Add `-PnoKick` to omit the KICK patch sources. Run `./gradlew :patches:generatePatchesList` to generate the patch list.
+
+The root `patches-bundle.json` points Morphe to the `v0.3.17` release bundle. The target versions in the table come from the Kotlin compatibility declarations. The app guides also describe older versions.
+
+## Data sources
+
+The flagged-account list uses r/BotBouncer posts retrieved through Arctic Shift. The Reddit extension downloads the compressed list from a GitHub release. [Arctic Shift post search](https://arctic-shift.photon-reddit.com/api/posts/search), [Account list release](https://github.com/bryceaspringfield/morphe/releases/tag/karma-farmers).
 
 ## License
 
-GPLv3, from the [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
+GPLv3. [License](LICENSE).

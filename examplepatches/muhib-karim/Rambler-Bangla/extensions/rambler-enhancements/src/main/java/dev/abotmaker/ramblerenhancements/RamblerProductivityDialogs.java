@@ -59,6 +59,7 @@ final class RamblerProductivityDialogs {
             "30 minutes (1800s)",
             "Custom duration…"
     };
+    private static final int[] AUTO_STOP_PRESETS = {0, 3, 5, -1};
 
     private RamblerProductivityDialogs() {
     }
@@ -359,6 +360,96 @@ final class RamblerProductivityDialogs {
                             Toast.makeText(
                                             activity,
                                             "Enter between 30 and 3600 seconds.",
+                                            Toast.LENGTH_SHORT)
+                                    .show();
+                            return;
+                        }
+                        onSelect.accept(val);
+                        dialog.dismiss();
+                    } catch (NumberFormatException err) {
+                        Toast.makeText(activity, "Enter a valid number of seconds.", Toast.LENGTH_SHORT)
+                                .show();
+                    }
+                });
+            }
+        });
+        dialog.show();
+    }
+
+    static void showRamblerAutoStopDialog(
+            Activity activity, int currentSeconds, IntConsumer onSelect) {
+        boolean isPreset = false;
+        int checked = AUTO_STOP_PRESETS.length - 1;
+        for (int i = 0; i < AUTO_STOP_PRESETS.length - 1; i++) {
+            if (AUTO_STOP_PRESETS[i] == currentSeconds) {
+                checked = i;
+                isPreset = true;
+                break;
+            }
+        }
+        final boolean matchedPreset = isPreset;
+        String customLabel = (!matchedPreset && currentSeconds > 0)
+                ? ("Custom (" + currentSeconds + "s)…")
+                : "Custom (1–59 seconds)…";
+        String[] labels = {
+                "Off (Gboard default)",
+                "3 seconds",
+                "5 seconds",
+                customLabel
+        };
+        new AlertDialog.Builder(activity)
+                .setTitle("Rambler auto-stop (silence timeout)")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    int chosen = AUTO_STOP_PRESETS[which];
+                    if (chosen == -1) {
+                        showCustomRamblerAutoStopDialog(
+                                activity,
+                                (!matchedPreset && currentSeconds > 0) ? currentSeconds : 10,
+                                onSelect);
+                    } else {
+                        onSelect.accept(chosen);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static void showCustomRamblerAutoStopDialog(
+            Activity activity, int initialSeconds, IntConsumer onSelect) {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(activity, 20), dp(activity, 10), dp(activity, 20), dp(activity, 4));
+
+        EditText input = new EditText(activity);
+        input.setHint("Seconds of silence (1–59, e.g. 10)");
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setSingleLine(true);
+        if (initialSeconds >= RamblerEnhancementsSettings.MIN_RAMBLER_AUTO_STOP_SECONDS
+                && initialSeconds <= RamblerEnhancementsSettings.MAX_RAMBLER_AUTO_STOP_SECONDS) {
+            input.setText(Integer.toString(initialSeconds));
+            input.setSelection(input.getText().length());
+        }
+        box.addView(input, matchWrap());
+
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle("Custom silence auto-stop (seconds)")
+                .setView(box)
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> {
+            View saveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (saveBtn != null) {
+                saveBtn.setOnClickListener(v -> {
+                    String raw = input.getText() == null ? "" : input.getText().toString().trim();
+                    try {
+                        int val = Integer.parseInt(raw);
+                        if (val < RamblerEnhancementsSettings.MIN_RAMBLER_AUTO_STOP_SECONDS
+                                || val > RamblerEnhancementsSettings.MAX_RAMBLER_AUTO_STOP_SECONDS) {
+                            Toast.makeText(
+                                            activity,
+                                            "Enter between 1 and 59 seconds.",
                                             Toast.LENGTH_SHORT)
                                     .show();
                             return;

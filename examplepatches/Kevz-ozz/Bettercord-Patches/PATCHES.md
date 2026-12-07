@@ -1,4 +1,4 @@
-# Bettercord Patches (`v0.0.10`)
+# Bettercord Patches (`v0.0.11`)
 
 Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 
@@ -12,7 +12,7 @@ Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 | `Always expand profile bios` | Safe | On | Removes line clamping on user profile bios so full About Me text is readable without tapping View Full Bio. |
 | `Always open links externally` | Safe | On | Opens all web links directly in your default browser instead of Discord's in-app browser. |
 | `Always trust links and files` | Safe | On | Opens links and files without Discord's "Are you sure?" warnings. Based on AlwaysTrust by zt and Trwy. |
-| `Animation speed & smoothness` | Safe | On | Make Discord's UI transitions instant, snappy (0.5x), balanced (0.75x), or silky smooth (1.25x) across sheets, drawers, and lists. |
+| `Animation speed & smoothness` | Safe | On | Scales Reanimated 4 UI-thread worklets (sheets, drawers, modals, springs), CSS transitions, RN Animated, and screen/FormSheet transitions (0x, 0.25x, 0.5x, 0.75x, 1.25x, 1.5x) live with no restart. |
 | `Anonymous file names` | Safe | On | Files you send get a random name instead of the one on your phone. Based on Anonymous File Names by k1ng_op. |
 | `Auto-mute / deafen on voice join` | Safe | On | Automatically mute your mic or deafen when joining a voice channel without fighting manual unmuting. |
 | `Auto-mute new servers` | Safe | On | Automatically mutes and suppresses @everyone/@here/role pings on newly joined servers without touching existing ones. |
@@ -32,7 +32,7 @@ Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 | `Clean tracking links` | Safe | On | Strips tracking parameters like utm_*, fbclid, igsh and YouTube/Spotify si tokens when sending, copying or opening links. |
 | `Clean username display` | Safe | On | Hide noisy server tags, clan badges, and decorative username flair across chat rows and user profiles. |
 | `Clone emojis and stickers` | Safe | On | Tap a custom emoji or sticker in chat to add it to one of your servers. Based on ExpressionCloner by Ven. |
-| `Complete Quests automatically` | Account Risk | On | Account risk: Finishes video, Play and Activity Quests in the background using desktop heartbeats. Discord may pause Quests or restrict accounts. |
+| `Complete Quests automatically` | Account Risk | On | Account risk: Finishes Video Quests on mobile and includes an isolated Web Quest Runner for Play, Stream & Activity Quests without logging out. Discord may pause Quests or restrict accounts. |
 | `Complete badges automatically` | Account Risk | On | Account risk: Sends simulated desktop PC game heartbeats toward Hours Played and Unique Games badges. Violates Discord ToS. |
 | `Compress big files` | Safe | On | Photos, videos and audio over Discord's file size limit are made smaller to fit as you send them, instead of being refused. |
 | `Confirm before calling` | Safe | On | Asks before starting voice or video calls so you never dial by accident, or skips Discord's call prompt. |
@@ -43,7 +43,7 @@ Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 | `Copy code blocks` | Safe | On | Adds a Copy code block row to message hold menus to copy fenced code blocks cleanly without surrounding text. |
 | `Copy profile bios` | Safe | On | Hold a bio to select and copy it. |
 | `Copy profile info & connections` | Safe | On | One-tap copy sheet on user profiles for bio, display name, pronouns, status, and linked platform accounts. |
-| `Custom & local add-ons` | Safe | On | Opt-in, Safe-Mode-guarded loader to import and run local .js add-ons or scripts in an isolated sandbox. |
+| `Custom & local add-ons` | Safe | On | Experimental (untested on-device, OFF by default): Safe-Mode-guarded loader to import and run local .js add-ons in an isolated sandbox. |
 | `Custom Rich Presence` | Safe | On | Rich Presence Studio: custom Playing/Streaming/Listening/Watching/Competing status with images, 2 clickable buttons, party size, timers, and saved profiles. |
 | `Custom branding` | Safe | On | Optional: Install side-by-side next to stock Discord, or pick a custom app name, icon color, and icon picture. Leave OFF to keep the normal Discord name and package. |
 | `Custom idle time` | Safe | On | Choose how long Discord waits before setting you to Idle, or never. Discord's own time is 10 minutes. |

@@ -58,6 +58,8 @@ class MessageMenuFixtureTest {
         "Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/messenger/ImageLocation;", "Lorg/telegram/messenger/NotificationCenter;",
         "Lorg/telegram/tgnet/TLRPC\$DocumentAttribute;", "Lorg/telegram/tgnet/TLRPC\$TL_documentAttributeVideo;",
         "Lorg/telegram/tgnet/TLRPC\$TL_documentAttributeAudio;", "Lorg/telegram/tgnet/TLRPC\$TL_documentAttributeFilename;",
+        // View JSON's profile objects.
+        "Lorg/telegram/tgnet/TLRPC\$User;", "Lorg/telegram/tgnet/TLRPC\$UserFull;", "Lorg/telegram/tgnet/TLRPC\$ChatFull;",
     )
 
     private fun Instruction.shape() = listOf(opcode, namedRegisters(), origRef())

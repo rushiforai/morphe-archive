@@ -19,14 +19,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuPatch
-import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_SYSTEM_TOOLS
+import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_WIDGETS_SYSTEM
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_WIDGET_CONTROLLER_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.MAIN_ACTIVITY_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
 import io.github.ryuuseiakira.locket.patches.shared.PatchOptionId
 import io.github.ryuuseiakira.locket.patches.shared.applyPatchDefaultInMainApplication
-import io.github.ryuuseiakira.locket.patches.shared.indexAfterSuperCall
+import io.github.ryuuseiakira.locket.patches.shared.indexAfterSettingsInitOrSuper
 import io.github.ryuuseiakira.locket.patches.shared.localRegisterCount
 import io.github.ryuuseiakira.locket.patches.shared.mainActivityOnNewIntentFingerprint
 import io.github.ryuuseiakira.locket.patches.shared.mainApplicationOnCreateFingerprint
@@ -89,7 +89,7 @@ val widgetControlPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
-    category(CATEGORY_SYSTEM_TOOLS)
+    category(CATEGORY_WIDGETS_SYSTEM)
 
     dependsOn(spoofSignaturePatch, locketSettingsMenuPatch)
 
@@ -99,7 +99,7 @@ val widgetControlPatch = patch(
         title = "Widget refresh interval (minutes)",
         description = "0 = Manual only (push notifications still refresh the widget), 1-14 = AlarmManager (Doze may defer), 15-720 = WorkManager (live customizable in settings).",
         required = false,
-    ) { value -> value in 0..720 }
+    ) { value -> value == null || value in 0..720 }
 
     val stealthOpen by booleanOption(
         key = "stealthOpen",
@@ -107,7 +107,7 @@ val widgetControlPatch = patch(
         title = "Stealth widget open",
         description = "Open directly to the camera when tapping the home-screen widget without auto-launching Catch Up or logging opened_from_widget analytics (live toggleable in settings).",
         required = false,
-    )
+    ) { value -> value == null || value == true || value == false }
 
     execute {
         markFeatureAppliedInMainApplication(PatchFeatureId.WIDGET_CONTROL)
@@ -170,7 +170,7 @@ val widgetControlPatch = patch(
             workCancelMethod.name,
         ).joinToString("|")
         onCreate.addInstructions(
-            onCreate.indexAfterSuperCall("onCreate"),
+            onCreate.indexAfterSettingsInitOrSuper(),
             """
                 const-string v0, "$packedSpec"
                 invoke-static {v0}, $LOCKET_WIDGET_CONTROLLER_CLASS->configureReflectionPacked(Ljava/lang/String;)V
@@ -238,12 +238,13 @@ val widgetControlPatch = patch(
                 invoke-static {}, $LOCKET_WIDGET_CONTROLLER_CLASS->isFeatureActive()Z
                 move-result v0
                 if-eqz v0, :cond_alarm_stock
-                iget-object v0, p0, $alarmClassType->${alarmContextField.name}:$CONTEXT_TYPE
+                move-object/from16 v0, p0
+                iget-object v0, v0, $alarmClassType->${alarmContextField.name}:$CONTEXT_TYPE
                 invoke-static {v0}, $workClassType->${workCancelMethod.name}($CONTEXT_TYPE)V
                 invoke-static {}, $LOCKET_WIDGET_CONTROLLER_CLASS->isManualOnly()Z
                 move-result v0
                 if-eqz v0, :cond_alarm_stock
-                invoke-virtual {p0}, $alarmClassType->${alarmStopMethod.name}()V
+                invoke-virtual/range {p0 .. p0}, $alarmClassType->${alarmStopMethod.name}()V
                 return-void
                 :cond_alarm_stock
             """.trimIndent(),
@@ -275,6 +276,14 @@ val widgetControlPatch = patch(
                 move-result-wide $workRegName
             """.trimIndent(),
         )
+        val alarmInitSmali = if (workScheduleMethod.localRegisterCount() >= 2) {
+            """
+                move-object/from16 v1, p0
+                invoke-direct {v0, v1}, $alarmClassType-><init>($CONTEXT_TYPE)V
+            """.trimIndent()
+        } else {
+            "invoke-direct {v0, p0}, $alarmClassType-><init>($CONTEXT_TYPE)V"
+        }
         workScheduleMethod.addInstructions(
             0,
             """
@@ -282,12 +291,12 @@ val widgetControlPatch = patch(
                 move-result v0
                 if-eqz v0, :cond_work_stock
                 new-instance v0, $alarmClassType
-                invoke-direct {v0, p0}, $alarmClassType-><init>($CONTEXT_TYPE)V
+                $alarmInitSmali
                 invoke-virtual {v0}, $alarmClassType->${alarmStopMethod.name}()V
                 invoke-static {}, $LOCKET_WIDGET_CONTROLLER_CLASS->isManualOnly()Z
                 move-result v0
                 if-eqz v0, :cond_work_stock
-                invoke-static {p0}, $workClassType->${workCancelMethod.name}($CONTEXT_TYPE)V
+                invoke-static/range {p0 .. p0}, $workClassType->${workCancelMethod.name}($CONTEXT_TYPE)V
                 return-void
                 :cond_work_stock
             """.trimIndent(),
@@ -319,17 +328,17 @@ val widgetControlPatch = patch(
         } ?: throw PatchException("Could not locate onCreate(Bundle)V on $MAIN_ACTIVITY_CLASS.")
         mainOnCreate.addInstructions(
             0,
-            "invoke-static {p0}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeActivityWidgetIntent($ACTIVITY_TYPE)V",
+            "invoke-static/range {p0 .. p0}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeActivityWidgetIntent($ACTIVITY_TYPE)V",
         )
 
         mainActivityOnNewIntentFingerprint.method.addInstructions(
             0,
-            "invoke-static {p1}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeWidgetIntent($INTENT_TYPE)V",
+            "invoke-static/range {p1 .. p1}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeWidgetIntent($INTENT_TYPE)V",
         )
 
         cameraSplashOnCreateFingerprint.method.addInstructions(
             0,
-            "invoke-static {p0}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeActivityWidgetIntent($ACTIVITY_TYPE)V",
+            "invoke-static/range {p0 .. p0}, $LOCKET_WIDGET_CONTROLLER_CLASS->sanitizeActivityWidgetIntent($ACTIVITY_TYPE)V",
         )
     }
 }

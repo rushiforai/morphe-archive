@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3867
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
- * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -36,6 +36,9 @@ public class VideoDelayPatch {
      * Injection point.
      * <p>
      * Called by the audio renderer every playback loop, so this must stay cheap.
+     * <p>
+     * Video frames are released against the audio position. A positive delay reports an earlier position,
+     * which holds the video back. A negative delay reports a later position, which advances the video.
      */
     public static long delayPositionUs(long positionUs) {
         if (positionUs == Long.MIN_VALUE) {
@@ -53,7 +56,7 @@ public class VideoDelayPatch {
 
         if (lastLoggedDelayMs != delayMs) {
             lastLoggedDelayMs = delayMs;
-            Logger.printInfo(() -> "Delaying video by " + delayMs + " ms");
+            Logger.printDebug(() -> "Applying video sync offset of " + delayMs + " ms");
         }
 
         return positionUs - delayMs * 1000L;

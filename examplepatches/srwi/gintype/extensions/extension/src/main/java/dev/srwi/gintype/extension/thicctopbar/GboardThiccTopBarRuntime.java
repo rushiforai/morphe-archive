@@ -2024,7 +2024,9 @@ public final class GboardThiccTopBarRuntime {
         boolean selected = ThiccTopBarTextHelper.selectHistoryWordInTextField(
                 holderView, SENTENCE_BUFFER, lastColIdx, activeInEditor);
         if (selected) {
+            notifyMultiGlideSelectedForEdit(holderView, coreWord);
             showJumpToEndArrow(holderView, () -> {
+                notifyMultiGlideJumpToEnd(holderView);
                 ThiccTopBarTextHelper.jumpToEndOfTextField(holderView);
                 barView.clearHistorySelection();
                 hideJumpToEndArrow();
@@ -2041,8 +2043,12 @@ public final class GboardThiccTopBarRuntime {
             long now = SystemClock.uptimeMillis();
             lastHistoryInteractionTimestamp = now;
             lastHistoryReplaceTimestamp = now;
-            return ThiccTopBarTextHelper.replaceHistoryWord(
+            boolean replaced = ThiccTopBarTextHelper.replaceHistoryWord(
                     holderView, SENTENCE_BUFFER, histColIdx, oldWord, newWord);
+            if (replaced) {
+                GboardMultiGlideRuntime.onTopBarHistoryWordReplaced(oldWord, newWord);
+            }
+            return replaced;
         };
     }
 
@@ -2053,6 +2059,7 @@ public final class GboardThiccTopBarRuntime {
             lastHistoryInteractionTimestamp = SystemClock.uptimeMillis();
             boolean selected = ThiccTopBarTextHelper.selectHistoryWordInTextField(holderView, SENTENCE_BUFFER, histColIdx, word);
             if (selected) {
+                notifyMultiGlideSelectedForEdit(holderView, word);
                 showJumpToEndArrow(holderView, () -> handleJumpToEnd(holderView, barView));
             }
         };
@@ -2062,6 +2069,7 @@ public final class GboardThiccTopBarRuntime {
         lastWordNavTimestamp = 0;
         lastHistoryInteractionTimestamp = 0;
         activeOriginalSuggestions = null;
+        notifyMultiGlideJumpToEnd(holderView);
         ThiccTopBarTextHelper.jumpToEndOfTextField(holderView);
         barView.clearHistorySelection();
         hideJumpToEndArrow();
@@ -2077,6 +2085,35 @@ public final class GboardThiccTopBarRuntime {
             ThiccTopBarGboardReflector.updateHeaderViewsVisibility(attachTarget, holderView, false);
         }
         barView.post(() -> barView.fullScroll(View.FOCUS_RIGHT));
+    }
+
+    private static void notifyMultiGlideSelectedForEdit(ViewGroup holderView, String word) {
+        try {
+            InputConnection ic = ThiccTopBarTextHelper.getInputConnection(holderView);
+            String before = "";
+            String after = "";
+            if (ic != null) {
+                CharSequence beforeCs = ic.getTextBeforeCursor(64, 0);
+                CharSequence afterCs = ic.getTextAfterCursor(64, 0);
+                if (beforeCs != null) before = beforeCs.toString();
+                if (afterCs != null) after = afterCs.toString();
+            }
+            GboardMultiGlideRuntime.onTopBarWordSelectedForEdit(word, before, after);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void notifyMultiGlideJumpToEnd(ViewGroup holderView) {
+        try {
+            InputConnection ic = ThiccTopBarTextHelper.getInputConnection(holderView);
+            if (ic == null) return;
+            CharSequence beforeCs = ic.getTextBeforeCursor(64, 0);
+            CharSequence afterCs = ic.getTextAfterCursor(64, 0);
+            GboardMultiGlideRuntime.onTopBarJumpToEnd(
+                    beforeCs != null ? beforeCs.toString() : "",
+                    afterCs != null ? afterCs.toString() : "");
+        } catch (Throwable ignored) {
+        }
     }
 
     private static ViewGroup.LayoutParams copyLayoutParams(View sourceView) {

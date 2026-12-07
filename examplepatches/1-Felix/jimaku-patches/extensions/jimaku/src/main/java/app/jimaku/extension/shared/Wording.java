@@ -313,7 +313,7 @@ public final class Wording {
         m.put("ask_use_minutes", "Use $1 min?");
         m.put("ask_yes", "Yes");
         m.put("ask_yes_generate", "Generate");
-        m.put("ext_description", "Translate captions for free in 60 languages with AI, or create Premium subtitles from audio using Microsoft\u2019s speech recognition.");
+        m.put("ext_description", "Translate captions for free in 65 languages with AI, or create Premium subtitles from audio using Microsoft\u2019s speech recognition.");
         m.put("ext_name", "Jimaku");
         m.put("ext_store_name", "Jimaku \u2014 AI Subtitles for YouTube");
         m.put("fail_already_claimed", "This Google account already claimed the offer.");
@@ -394,7 +394,7 @@ public final class Wording {
         m.put("popup_preview_audio", "From the audio");
         m.put("popup_preview_captions", "From YouTube\u2019s captions");
         m.put("popup_retry", "Retry");
-        m.put("popup_search", "Search 60 languages");
+        m.put("popup_search", "Search 65 languages");
         m.put("popup_settings", "Default settings");
         m.put("popup_sign_in", "Sign in");
         m.put("popup_signed_in", "Signed in");

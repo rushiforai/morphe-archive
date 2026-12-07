@@ -48,13 +48,10 @@ public final class HomeTabs {
         try {
             boolean live = applied(Features.INTERFACE_HIDE_HOME_SECTIONS) && HomeSections.hidesLiveTab();
             boolean clips = applied(Features.INTERFACE_HIDE_CLIPS) && Clips.hidesHomeTab();
-            List<Object> shown = new ArrayList<>();
-            for (Object page : pages) {
-                Kind kind = kind(page);
-                boolean hidden = kind == Kind.LIVE ? live : kind == Kind.CLIPS && clips && !openingOnClips;
-                if (!hidden) shown.add(page);
-            }
-            // Signed out, Home has only Live and Clips: with both hidden it would have no page at all.
+            List<Object> shown = kept(pages, live, clips);
+            // Signed out, Home has only Live and Clips: with both hidden it would have no page at all. Live stays then,
+            // Home's own page; Clips still goes, as its switch says (it stayed with Live, 2026-12-01, Q3-3).
+            if (shown.isEmpty()) shown = kept(pages, false, clips);
             List<?> result = shown.isEmpty() || shown.size() == pages.size() ? pages : shown;
             lastProvider = provider;
             lastMade = pages;
@@ -64,6 +61,17 @@ public final class HomeTabs {
             Guard.failed(FEATURE, error);
             return pages;
         }
+    }
+
+    /** [pages] without Live's ([live]) and Clips' ([clips]) pages; Clips stays while Home opens on it. */
+    private static List<Object> kept(List<?> pages, boolean live, boolean clips) {
+        List<Object> shown = new ArrayList<>();
+        for (Object page : pages) {
+            Kind kind = kind(page);
+            boolean hidden = kind == Kind.LIVE ? live : kind == Kind.CLIPS && clips && !openingOnClips;
+            if (!hidden) shown.add(page);
+        }
+        return shown;
     }
 
     /**

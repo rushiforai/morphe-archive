@@ -292,7 +292,7 @@ public final class GboardMultiGlideTraceLogger {
         return sb.toString();
     }
 
-    private static void appendTokensArray(StringBuilder sb, List<MultiGlideInputToken> tokens) {
+    static void appendTokensArray(StringBuilder sb, List<MultiGlideInputToken> tokens) {
         sb.append('[');
         if (tokens != null && !tokens.isEmpty()) {
             long baseT0 = Long.MAX_VALUE;
@@ -381,10 +381,14 @@ public final class GboardMultiGlideTraceLogger {
         }
     }
 
-    private static void logToLogcatChunked(String line) {
+    static void logToLogcatChunked(String line) {
+        logToLogcatChunked(LOG_TAG, line);
+    }
+
+    static void logToLogcatChunked(String logTag, String line) {
         int len = line.length();
         if (len <= LOGCAT_CHUNK_CHARS) {
-            Log.i(LOG_TAG, line);
+            Log.i(logTag, line);
             return;
         }
         int totalParts = (len + LOGCAT_CHUNK_CHARS - 1) / LOGCAT_CHUNK_CHARS;
@@ -392,7 +396,7 @@ public final class GboardMultiGlideTraceLogger {
         for (int part = 0; part < totalParts; part++) {
             int start = part * LOGCAT_CHUNK_CHARS;
             int end = Math.min(len, start + LOGCAT_CHUNK_CHARS);
-            Log.i(LOG_TAG, "[chunk " + id + " " + (part + 1) + "/" + totalParts + "] "
+            Log.i(logTag, "[chunk " + id + " " + (part + 1) + "/" + totalParts + "] "
                     + line.substring(start, end));
         }
     }
@@ -564,7 +568,7 @@ public final class GboardMultiGlideTraceLogger {
         return negative ? -val : val;
     }
 
-    private static void readLinesInto(File file, List<String> dest) {
+    static void readLinesInto(File file, List<String> dest) {
         if (file == null || !file.isFile()) return;
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -578,7 +582,7 @@ public final class GboardMultiGlideTraceLogger {
         }
     }
 
-    private static File resolveTraceDir(Context context) {
+    static File resolveTraceDir(Context context) {
         if (context == null) return null;
         return context.getFilesDir();
     }
@@ -615,7 +619,7 @@ public final class GboardMultiGlideTraceLogger {
         return s.substring(s.length() - maxChars);
     }
 
-    private static void appendRounded1(StringBuilder sb, float v) {
+    static void appendRounded1(StringBuilder sb, float v) {
         if (Float.isNaN(v) || Float.isInfinite(v)) {
             sb.append("0");
             return;
@@ -623,7 +627,7 @@ public final class GboardMultiGlideTraceLogger {
         sb.append(String.format(Locale.US, "%.1f", v));
     }
 
-    private static void appendRounded3(StringBuilder sb, float v) {
+    static void appendRounded3(StringBuilder sb, float v) {
         if (Float.isNaN(v) || Float.isInfinite(v)) {
             sb.append("0");
             return;
@@ -631,7 +635,7 @@ public final class GboardMultiGlideTraceLogger {
         sb.append(String.format(Locale.US, "%.3f", v));
     }
 
-    private static void appendRounded4(StringBuilder sb, float v) {
+    static void appendRounded4(StringBuilder sb, float v) {
         if (Float.isNaN(v) || Float.isInfinite(v)) {
             sb.append("0");
             return;
@@ -639,7 +643,7 @@ public final class GboardMultiGlideTraceLogger {
         sb.append(String.format(Locale.US, "%.4f", v));
     }
 
-    private static void appendJsonString(StringBuilder sb, String value) {
+    static void appendJsonString(StringBuilder sb, String value) {
         if (value == null) {
             sb.append("null");
             return;

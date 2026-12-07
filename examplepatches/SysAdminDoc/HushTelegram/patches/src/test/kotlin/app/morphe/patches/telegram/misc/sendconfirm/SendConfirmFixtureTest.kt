@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructionsWithLabels
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -61,7 +62,7 @@ class SendConfirmFixtureTest {
         val params = m.origParameterTypes
         return AccessFlags.STATIC.isSet(m.accessFlags) && m.origReturnType == "V" && params.size == 7 &&
             params.take(5) == listOf(chat, "Ljava/lang/String;", "Z", "Ljava/lang/Boolean;", "Landroid/app/Activity;") &&
-            params[5].startsWith("Lorg/telegram/ui/ActionBar/") && params[6] == "Lorg/telegram/messenger/AccountInstance;"
+            params[5].inTelegramPackage("Lorg/telegram/ui/ActionBar/") && params[6] == "Lorg/telegram/messenger/AccountInstance;"
     }
 
     private val WIDE_GOTOS = setOf(Opcode.GOTO_16, Opcode.GOTO_32)

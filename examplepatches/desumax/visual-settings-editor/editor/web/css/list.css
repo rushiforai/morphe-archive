@@ -47,8 +47,9 @@
 .row.tmeas > .txt > .sum.open { max-height: 2.8em; }
 .row > .txt > .ttl.tsplit .tico { display: block; }
 .row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }
-/* the sub-options pill up in the card's top right corner, the toggle moved down under it (fitTitles) */
-.row > .txt > .ttl.tpill .tico > .kidbtn:last-child:not(.tghost) { position: absolute; left: var(--tpx, auto); top: var(--tpy, auto); margin: 0; }
+/* the sub-options pill up in the card's top right corner, the toggle moved down under it (fitTitles); the line's last
+   part not counting the glass's lens copy, which follows the pill while it is pressed (Dec 6: the pill fell back into the line) */
+.row > .txt > .ttl.tpill .tico > .kidbtn:not(.lenscopy, .tghost):not(:has(~ :not(.lenscopy, .tghost))) { position: absolute; left: var(--tpx, auto); top: var(--tpy, auto); margin: 0; }
 .row:has(> .txt > .ttl.tpill) > .side { padding-top: var(--tproom, 0px); }
 .row .sum { font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.4; margin-top: 2px; white-space: pre-line; overflow: hidden; max-height: 2.8em; transition: max-height 280ms var(--ease); }
 .row .sum.long:not(.open) { -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent 100%); mask-image: linear-gradient(180deg, #000 52%, transparent 100%); }

@@ -1,0 +1,141 @@
+package dev.mozkey.panta.patches.branding
+
+import com.akshaykadam.pixelboard.patches.gboard.shared.ANDROID_NS
+import com.akshaykadam.pixelboard.patches.gboard.shared.GBOARD_SETTINGS_XML_PATHS
+import com.akshaykadam.pixelboard.patches.gboard.shared.elements
+import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.ResourcePatchContext
+import com.akshaykadam.pixelboard.patches.shared.resourcePatch
+import java.io.File
+import org.w3c.dom.Attr
+import org.w3c.dom.Document
+
+private const val BRAND_NAME = "Panta"
+
+private val DENSITY_SIZES = listOf(
+    "mdpi" to 108,
+    "hdpi" to 162,
+    "xhdpi" to 216,
+    "xxhdpi" to 324,
+    "xxxhdpi" to 432,
+)
+
+internal val pantaRebrandResourcePatch = resourcePatch(
+    description = "Apply Panta launcher icon and user-visible Panta branding.",
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    finalize {
+        applyPantaIcons()
+        rebrandManifestAndSettings()
+        rebrandStringResources()
+    }
+}
+
+context(context: ResourcePatchContext)
+private fun applyPantaIcons() = with(context) {
+    val resDir = runCatching { get("res") }.getOrNull() ?: return@with
+    if (!resDir.isDirectory) return@with
+
+    val cl = object {}.javaClass.classLoader
+
+    // 1. Replace adaptive-icon XML files with resolution-independent vector adaptive icon.
+    val adaptiveBytes = cl.getResourceAsStream("panta/icons/drawable/panta_ic_adaptive.xml")
+        ?.use { it.readBytes() }
+    val monochromeBytes = cl.getResourceAsStream("panta/icons/drawable/panta_ic_monochrome.xml")
+        ?.use { it.readBytes() }
+
+    val monochromeTargets = mutableSetOf("drawable_0x7f080516.xml", "drawable_0x7f08054d.xml")
+    val mipmapDirs = resDir.listFiles { f -> f.isDirectory && f.name.startsWith("mipmap") } ?: emptyArray()
+    for (mipmapDir in mipmapDirs) {
+        val xmlFiles = mipmapDir.listFiles { f -> f.isFile && f.extension == "xml" } ?: emptyArray()
+        for (xmlFile in xmlFiles) {
+            val content = xmlFile.readText()
+            if (!content.contains("<adaptive-icon")) continue
+            Regex("""<monochrome[^>]*android:drawable="@drawable/([^"]+)"""")
+                .findAll(content)
+                .forEach { m -> monochromeTargets.add("${m.groupValues[1]}.xml") }
+            if (adaptiveBytes != null && adaptiveBytes.isNotEmpty()) {
+                xmlFile.writeBytes(adaptiveBytes)
+            }
+        }
+    }
+
+    // 2. Replace legacy density mipmap background/foreground webps (mipmap_0x7f110001 / 02).
+    for ((density, px) in DENSITY_SIZES) {
+        copyIconResource(cl, "panta/icons/mipmaps/bg_$px.webp", File(resDir, "mipmap-$density/mipmap_0x7f110001.webp"))
+        copyIconResource(cl, "panta/icons/mipmaps/fg_$px.webp", File(resDir, "mipmap-$density/mipmap_0x7f110002.webp"))
+    }
+
+    // 3. Replace monochrome vector drawables for Android 13+ Material You themed icons.
+    if (monochromeBytes != null && monochromeBytes.isNotEmpty()) {
+        for (targetName in monochromeTargets) {
+            val monoTarget = File(resDir, "drawable/$targetName")
+            monoTarget.parentFile?.mkdirs()
+            monoTarget.writeBytes(monochromeBytes)
+        }
+    }
+}
+
+private fun copyIconResource(cl: ClassLoader, resourcePath: String, target: File) {
+    val stream = cl.getResourceAsStream(resourcePath) ?: return
+    target.parentFile?.mkdirs()
+    stream.use { input ->
+        target.outputStream().use { output -> input.copyTo(output) }
+    }
+}
+
+context(context: ResourcePatchContext)
+private fun rebrandManifestAndSettings() = with(context) {
+    document("AndroidManifest.xml").use { manifestDoc ->
+        rebrandDocumentAttributes(manifestDoc, setOf("label"))
+    }
+    GBOARD_SETTINGS_XML_PATHS.forEach { path ->
+        runCatching {
+            document(path).use { doc ->
+                rebrandDocumentAttributes(doc, setOf("title"))
+            }
+        }
+    }
+}
+
+internal fun rebrandDocumentAttributes(doc: Document, attributeNames: Set<String>) {
+    doc.getElementsByTagName("*").elements().forEach { element ->
+        val attrs = element.attributes ?: return@forEach
+        for (i in 0 until attrs.length) {
+            val attr = attrs.item(i) as? Attr ?: continue
+            val local = attr.localName ?: attr.nodeName.substringAfter(':')
+            if (local !in attributeNames) continue
+            val isAndroid = attr.namespaceURI == ANDROID_NS || attr.nodeName.startsWith("android:")
+            if (!isAndroid) continue
+            val updated = rebrandLabelText(attr.value)
+            if (updated != null) {
+                attr.value = updated
+            }
+        }
+    }
+}
+
+context(context: ResourcePatchContext)
+private fun rebrandStringResources() = with(context) {
+    val resDir = runCatching { get("res") }.getOrNull() ?: return@with
+    if (!resDir.isDirectory) return@with
+    resDir.walkTopDown()
+        .filter { it.isFile && it.name == "strings.xml" }
+        .forEach { file ->
+            val original = file.readText()
+            val updated = rebrandLabelText(original)
+            if (updated != null && updated != original) {
+                file.writeText(updated)
+            }
+        }
+}
+
+internal fun rebrandLabelText(text: String?): String? {
+    if (text == null) return null
+    val replaced = text
+        .replace("PixelBoard Mozkey", BRAND_NAME)
+        .replace("PixelBoard-Mozkey", BRAND_NAME)
+        .replace("PixelBoard", BRAND_NAME)
+    return if (replaced == text) null else replaced
+}

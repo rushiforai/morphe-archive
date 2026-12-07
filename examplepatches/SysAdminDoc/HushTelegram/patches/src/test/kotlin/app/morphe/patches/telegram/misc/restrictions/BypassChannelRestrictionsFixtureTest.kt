@@ -12,6 +12,7 @@ import app.morphe.hostsOf
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.inTelegramPackage
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -157,7 +158,7 @@ class BypassChannelRestrictionsFixtureTest {
                 m.noForwardsGates().any { at -> m.implementation!!.instructions.elementAt(at).origRef() == CHAT_NO_FORWARDS }
             })
             assertTrue("$name: the chat screen, its cells, menus, shared media and the photo viewer, ${owners.map { it.type }}",
-                owners.count { it.type.startsWith("Lorg/telegram/ui/") } >= 10)
+                owners.count { it.type.inTelegramPackage("Lorg/telegram/ui/") } >= 10)
 
             // Every other method outside the network layer that reads the flag, story check aside.
             val stories = storyOwners(build)

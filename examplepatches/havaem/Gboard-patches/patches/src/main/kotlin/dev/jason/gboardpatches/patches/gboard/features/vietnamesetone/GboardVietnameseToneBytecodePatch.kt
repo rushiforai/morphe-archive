@@ -31,4 +31,4 @@ internal val gboardVietnameseToneBytecodePatch = bytecodePatch(
 }
 
 private const val INPUT_CONNECTION = "Landroid/view/inputmethod/InputConnection;"
-private val CONNECTION_GETTERS = listOf("Lpdf;" to "d", "Lpcy;" to "n")
+private val CONNECTION_GETTERS = listOf("Lpfw;" to "d", "Lpfp;" to "n")

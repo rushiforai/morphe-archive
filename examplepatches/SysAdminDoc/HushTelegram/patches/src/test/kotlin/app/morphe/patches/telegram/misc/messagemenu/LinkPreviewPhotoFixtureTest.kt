@@ -16,6 +16,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlField
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origType
@@ -26,9 +27,11 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
@@ -78,15 +81,15 @@ internal fun linkPreviewHosts(build: File, base: List<ClassDef>): List<ClassDef>
     }
     fun mentioned(methods: List<Method>) = methods.flatMap { it.controlBody() }.mapNotNull { it.reference() }
         .flatMap { reference -> REFERENCED_TYPE.findAll(reference).map { it.value } }
-        .filter { it.startsWith("Lorg/telegram/") }.toSet()
+        .filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
 
     val first = fetch(mentioned(base.flatMap { it.methods }.filter { it.isLinkPreviewMenu() }) + STUB_TYPES)
     fetch(mentioned(first.flatMap { it.methods }.filter { it.isLinkPreviewClick() }))
-    var parents = added.values.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet()
+    var parents = added.values.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
     while (true) {
         val fresh = fetch(parents)
         if (fresh.isEmpty()) break
-        parents = fresh.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet()
+        parents = fresh.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
     }
     added.values.toList()
 }
@@ -142,8 +145,22 @@ class LinkPreviewPhotoFixtureTest {
 
             // The new row is built like Telegram's, with the gallery icon and the given title.
             val row = context.stub("row").controlBody()
-            val rowInit = stock.subList(0, label).last { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference()!!.contains("<init>(ILandroid/content/Context;") }
+            // 13.3's row takes the context before the theme, 13.4's after it.
+            fun rowTypes(i: Instruction) = (((i as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { it.name == "<init>" }
+                ?.parameterTypes?.map { it.toString() }).orEmpty()
+            val rowInit = stock.subList(0, label).last { i ->
+                i.opcode == Opcode.INVOKE_DIRECT_RANGE && rowTypes(i).let { p ->
+                    p.size == 5 && p[0] == "I" && "Landroid/content/Context;" in p.subList(1, 3) && p[3] == "Z" && p[4] == "Z"
+                }
+            }
             assertTrue("$name: the row's constructor", row.any { it.reference() == rowInit.reference() })
+            // The stub hands the context over where the row takes it, and the theme in the other place.
+            val rowCall = row.single { it.reference() == rowInit.reference() }
+            val first = (rowCall as RegisterRangeInstruction).startRegister + 1
+            val contextAt = rowTypes(rowInit).indexOf("Landroid/content/Context;")
+            fun lastWrite(register: Int) = row.subList(0, row.indexOf(rowCall)).last { (it as? OneRegisterInstruction)?.registerA == register }
+            assertEquals("$name: the context", Opcode.MOVE_OBJECT, lastWrite(first + contextAt).opcode)
+            assertEquals("$name: the theme", Opcode.IGET_OBJECT, lastWrite(first + 3 - contextAt).opcode)
             val title = stock.subList(label, stock.size).first { it.reference()?.endsWith(ROW_TITLE) == true }
             assertTrue("$name: the row's title", row.any { it.reference() == title.reference() })
             assertTrue("$name: the icon", row.any { it.reference() == GALLERY_ICON })

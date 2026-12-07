@@ -1,6 +1,7 @@
 package app.sircoderin.patches.spotify
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
@@ -30,6 +31,10 @@ private const val LIST = "Ljava/util/List;"
  * On restore, the Home page reads the saved row count (`bundle.getInt("viewDataHoldersSize", 0)`) and only hands rows
  * to the adapter once `savedCount - 5 <= readyRows.size()`. Rows become ready top-down as the visible range moves,
  * and only about 16 are ready right after Back, so a deep scroll deadlocks with a blank page.
+ *
+ * Spotify 9.2.8 removed `viewDataHoldersSize` and restores Home through a helper class instead, which still opens Home
+ * at the wrong row after a deep scroll; for those versions the first two hooks below are replaced by the ones described
+ * at [hookRestoreHelper]. The rest apply to every version.
  *
  * This hooks these places (all found from bytecode, nothing hardcoded to obfuscated names):
  * - after the `getInt`: hide the list, return 0 so rows show immediately, scroll down to make the runtime ready more
@@ -62,8 +67,14 @@ val restoreHomeScrollPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        hookRestore()
-        hookSerialize()
+        if (ViewDataHoldersSizeRestoreFingerprint.methodOrNull != null) {
+            // Up to 9.2.4: Home restores through the saved row count.
+            hookRestore()
+            hookSerialize()
+        } else {
+            // 9.2.8+: Home restores through its own helper class (first visible row id and offset).
+            hookRestoreHelper()
+        }
         hookLoadStrategy()
         hookCarouselStates()
         hookListBridges()
@@ -151,6 +162,89 @@ private fun hookRestore() {
         loadIndex + 1,
         "invoke-static { v$listRegister, p1 }, $EXT->onEmission(Landroid/view/View;Ljava/lang/Object;)V",
     )
+}
+
+/**
+ * Spotify 9.2.8+ replaced `viewDataHoldersSize` with a restore helper (`p.b330`): its constructor receives the saved
+ * Bundle, the Home update handler gives it the id of every row, and it restores the saved first visible row by id.
+ * Rows are only built near the visible range after Back, so the saved row is often missing, and after 500 ms the helper
+ * falls back to the saved position, clipped to the last row built so far: Home opens at the wrong place.
+ *
+ * Hooks, all found from the helper class (located by its Bundle keys) and bytecode shape:
+ * - end of the constructor: register the helper (list, header row count) with the extension, which may take the
+ *   restore over (hidden list, nudged until the saved row exists) and then clears the helper's Bundle so its own
+ *   restore stays idle;
+ * - after the update handler stores the row ids in the helper: pass the ids (the extension's row keys) on;
+ * - start of the helper's save method (the Home page's `serialize()` delegates to it): note the top row and offset.
+ */
+private fun hookRestoreHelper() {
+    val helper = ScrollRestoreHelperFingerprint.classDef
+    val helperType = helper.type
+
+    fun singleField(what: String, predicate: (com.android.tools.smali.dexlib2.iface.Field) -> Boolean) =
+        helper.fields.filter { !com.android.tools.smali.dexlib2.AccessFlags.STATIC.isSet(it.accessFlags) && predicate(it) }
+            .also { check(it.size == 1) { "Restore helper: expected one $what field, found ${it.map { f -> f.name }}" } }
+            .single()
+
+    val listViewField = singleField("RecyclerView") { it.type == RECYCLER_VIEW }
+    val bundleField = singleField("Bundle") { it.type == BUNDLE }
+    val rowIdsField = singleField("List") { it.type == LIST }
+
+    // Constructor (RecyclerView, Bundle, boolean): the header row count is the int field it assigns.
+    val constructor = helper.methods.single { m ->
+        m.name == "<init>" && m.parameterTypes.map { it.toString() }.containsAll(listOf(RECYCLER_VIEW, BUNDLE))
+    }
+    val ctorInstructions = constructor.implementation!!.instructions.toList()
+    val headerField = ctorInstructions.mapNotNull { ins ->
+        ins.fieldRef()?.takeIf { ins.opcode == Opcode.IPUT && it.definingClass == helperType && it.type == "I" }
+    }.distinctBy { it.name }.also {
+        check(it.size == 1) { "Restore helper: expected one int field set in the constructor, found ${it.map { f -> f.name }}" }
+    }.single()
+    val returnIndex = ctorInstructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+    check(ctorInstructions.count { it.opcode == Opcode.RETURN_VOID } == 1) { "Restore helper constructor: expected one return-void" }
+    // At the final return-void the parameters are dead, so p1..p3 serve as scratch registers.
+    check(constructor.parameterTypes.size >= 3) { "Restore helper constructor: expected at least 3 parameters" }
+    constructor.addInstructions(
+        returnIndex,
+        """
+            iget-object p1, p0, ${fieldSmali(listViewField)}
+            iget-object p2, p0, ${fieldSmali(bundleField)}
+            iget p3, p0, $helperType->${headerField.name}:I
+            invoke-static { p0, p1, p2, p3 }, $EXT->onRestoreHelper(Ljava/lang/Object;Landroid/view/View;Landroid/os/Bundle;I)Landroid/os/Bundle;
+            move-result-object p2
+            iput-object p2, p0, ${fieldSmali(bundleField)}
+        """,
+    )
+
+    // The update handler: the only iput of the row-id List outside the helper itself.
+    val writers = Fingerprint(
+        filters = listOf(
+            fieldAccess(
+                opcode = Opcode.IPUT_OBJECT,
+                definingClass = helperType,
+                name = rowIdsField.name,
+                type = LIST,
+            ),
+        ),
+        custom = { _, classDef -> classDef.type != helperType },
+    ).matchAll()
+    check(writers.size == 1) { "Restore helper: expected one external writer of the row ids, found ${writers.size}" }
+    val writer = writers.single()
+    val putIndex = writer.instructionMatches.single().index
+    val put = writer.method.implementation!!.instructions.toList()[putIndex] as TwoRegisterInstruction
+    val idsRegister = put.registerA
+    val helperRegister = put.registerB
+    check(idsRegister <= 15 && helperRegister <= 15) { "Row-id registers out of range for invoke-static" }
+    writer.method.addInstructions(
+        putIndex + 1,
+        "invoke-static { v$helperRegister, v$idsRegister }, $EXT->onRowIds(Ljava/lang/Object;Ljava/util/List;)V",
+    )
+
+    // Save: the helper's only no-argument method returning a Bundle.
+    val save = helper.methods.filter { it.returnType == BUNDLE && it.parameterTypes.isEmpty() }
+        .also { check(it.size == 1) { "Restore helper: expected one save method, found ${it.size}" } }
+        .single()
+    save.addInstructions(0, "invoke-static { p0 }, $EXT->onSaveHelper(Ljava/lang/Object;)V")
 }
 
 private fun hookSerialize() {

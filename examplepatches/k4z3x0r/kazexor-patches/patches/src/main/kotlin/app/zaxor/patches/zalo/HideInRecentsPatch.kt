@@ -1,0 +1,43 @@
+package app.zaxor.patches.zalo
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+
+@Suppress("unused")
+val hideInRecentsPatch = patch(
+    name = "Hide preview in Recents",
+    description = "Opt-in toggle in Zaxor Settings to hide Zalo's thumbnail in the Android Recents switcher while keeping in-app screenshots enabled.",
+    default = true,
+) {
+    compatibleWith(Compatibility(
+        name = "Zalo",
+        packageName = "com.zing.zalo",
+        description = "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x0068FF,
+        targets = listOf(AppTarget(version = "26.12.01", minSdk = 32)),
+    ))
+
+    dependsOn(nativeSignaturePatch)
+    extendWith("extensions/zalo.mpe")
+
+    execute {
+        registerApplied(PatchId.HIDE_PREVIEW_IN_RECENTS, selfReportedHook = true)
+        val attach = mainApplicationAttachBaseContext()
+        var insertIndex = attachBaseContextSuperIndex(attach) + 1
+        if ((attach.implementation!!.instructions.getOrNull(insertIndex) as? ReferenceInstruction)
+                ?.reference?.toString() == "$ZAXOR_LOG->install(Landroid/content/Context;)V") {
+            insertIndex++
+        }
+        attach.addInstructions(
+            insertIndex,
+            "invoke-static {p0}, $RECENTS_PRIVACY->install(Landroid/content/Context;)V",
+        )
+        registerTouched(PatchId.HIDE_PREVIEW_IN_RECENTS, attach)
+        attachZaxorSettings("attachHideInRecents")
+    }
+}

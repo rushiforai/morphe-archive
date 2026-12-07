@@ -4,6 +4,7 @@ import android.os.BaseBundle;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import io.github.sabopura.violatv.core.Features;
@@ -39,34 +40,34 @@ public final class HomeSections {
         return arguments.getBoolean(key);
     }
 
-    /** Hook (SkipIf at the entry of the Continue Watching section's "am I empty?"): empty while hidden. */
-    public static boolean resumeWatching() {
+    /** Hook (ReplaceParam on Continue Watching's constructor): empty list while hidden, hiding header and items (QA 1.1.0, Q21-6). */
+    public static List<?> resumeWatching(List<?> vods) {
         try {
-            return hides(1);
+            if (hides(1)) return Collections.emptyList();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            return false;
         }
+        return vods;
     }
 
-    /** Hook (SkipIf at the entry of the offline channels section's "am I empty?"). */
-    public static boolean offline() {
+    /** Hook (ReplaceParam on offline channels' constructor): empty list while hidden, hiding header and rows (QA 1.1.0, Q21-6). */
+    public static List<?> offline(List<?> channels) {
         try {
-            return hides(1);
+            if (hides(1)) return Collections.emptyList();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            return false;
         }
+        return channels;
     }
 
-    /** Hook (SkipIf at the entry of the recommended live channels section's "am I empty?"). */
-    public static boolean recommended() {
+    /** Hook (ReplaceParam on recommended live channels' constructor): empty list while hidden (QA 1.1.0, Q21-6). */
+    public static List<?> recommended(List<?> channels) {
         try {
-            return hides(3);
+            if (hides(3)) return Collections.emptyList();
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
-            return false;
         }
+        return channels;
     }
 
     /** Hook (ReplaceReturn of the maker of a feed item's stream recap): no recap, so the feed makes no recap card. */

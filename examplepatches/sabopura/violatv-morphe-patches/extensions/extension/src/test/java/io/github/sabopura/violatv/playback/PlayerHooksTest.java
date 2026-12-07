@@ -187,8 +187,47 @@ public class PlayerHooksTest {
         requested[0] = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
         listeners.get(1).onViewDetachedFromWindow(view);
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, requested[0]);
+        Landscape.turn(view);
         when(activity.getRequestedOrientation()).thenThrow(new IllegalStateException("destroyed"));
-        listeners.get(1).onViewDetachedFromWindow(view);
+        listeners.get(2).onViewDetachedFromWindow(view);
+        assertTrue(Guard.failed(Features.PLAYBACK_LANDSCAPE));
+    }
+
+    @Test
+    public void landscapeSwitchedOffWhileTheStreamIsOpenTurnsTheScreenBackAtTheNextTick() {
+        // The screen stayed turned until the viewer left the stream, with the switch off or ViolaTV paused (G6, QA 1.1.0, Q6-V3).
+        Activity activity = mock(Activity.class);
+        int[] requested = {ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED};
+        when(activity.getRequestedOrientation()).thenAnswer(call -> requested[0]);
+        doAnswer(call -> requested[0] = call.getArgument(0)).when(activity).setRequestedOrientation(anyInt());
+        View view = fixture.theatreView();
+        when(view.getContext()).thenReturn(activity);
+        List<View.OnAttachStateChangeListener> listeners = new ArrayList<>();
+        doAnswer(call -> listeners.add(call.getArgument(0))).when(view).addOnAttachStateChangeListener(any());
+        PlayerFixture.write(PlayerEvents.class, "patched", io.github.sabopura.violatv.core.Patched.parse(
+                "{\"twitch\":\"32.2.0\",\"applied\":{\"core.player_hooks\":[],\"playback.landscape\":[]},\"skipped\":{}}"));
+        fixture.onScreen(player, view, media, 0);
+        Landscape.turn(view);
+        assertEquals(Landscape.TURNED, requested[0]);
+        OnScreen.tick();
+        assertEquals("on, it stays turned", Landscape.TURNED, requested[0]);
+        Switches.set(Features.PLAYBACK_LANDSCAPE, false);
+        OnScreen.tick();
+        assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, requested[0]);
+        requested[0] = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        OnScreen.tick();
+        assertEquals("once only: the viewer's own turn stays", ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, requested[0]);
+        // Turned to landscape by Twitch's own button (the same orientation this feature asks for), then the stream
+        // closes: the switch is off, so the screen stays as the viewer set it (G6, QA 1.1.0, Q6-W5).
+        requested[0] = Landscape.TURNED;
+        listeners.get(0).onViewDetachedFromWindow(view);
+        assertEquals(Landscape.TURNED, requested[0]);
+        requested[0] = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        Switches.set(Features.PLAYBACK_LANDSCAPE, true);
+        Landscape.turn(view);
+        when(activity.getRequestedOrientation()).thenThrow(new IllegalStateException("destroyed"));
+        Switches.set(Features.PLAYBACK_LANDSCAPE, false);
+        Landscape.tick();
         assertTrue(Guard.failed(Features.PLAYBACK_LANDSCAPE));
     }
 
@@ -258,7 +297,7 @@ public class PlayerHooksTest {
         assertFalse(Reload.longPress(this, press(120, 40)));
         assertTrue(Reload.longPress(this, inside));
         fixture.events.verify(() -> PlayerEvents.retry(player, 0, true));
-        fixture.events.when(() -> PlayerEvents.durationOf(media)).thenReturn(60_000L);
+        fixture.kind(player, false);
         assertFalse("a video keeps Twitch's hold for 2x", Reload.longPress(this, inside));
         Switches.set(Features.PLAYBACK_RELOAD, false);
         assertFalse(Reload.longPress(this, inside));
@@ -277,6 +316,48 @@ public class PlayerHooksTest {
         fixture.onScreen(player, view, media, 0);
         Reload.fromMenu();
         fixture.events.verify(() -> PlayerEvents.retry(player, 0, true));
+        assertTrue(Reload.shown());
+        // A video would start over at 0:00: no row, and a tap does nothing (QA 1.1.0, R1-24).
+        fixture.kind(player, false);
+        assertFalse(Reload.shown());
+        Reload.fromMenu();
+        fixture.events.verify(() -> PlayerEvents.retry(player, 0, true), org.mockito.Mockito.times(1));
+    }
+
+    @Test
+    public void reloadTellsALiveStreamByItsPresenterNotByTheLengthIvsKnows() {
+        // A video still loading has no length yet, and a live stream that failed early has no IVS player: by the length,
+        // the video got Reload (starting it over at 0:00) and the failed stream had none (QA 1.1.0, Q6-V7).
+        View view = fixture.theatreView();
+        fixture.onScreen(player, view, media, 0);
+        fixture.kind(player, false);
+        fixture.events.when(() -> PlayerEvents.stateOf(media)).thenReturn("BUFFERING");
+        assertFalse("a video still loading", Reload.shown());
+        Reload.fromMenu();
+        long[] now = {100_000};
+        try (MockedStatic<SystemClock> clock = mockStatic(SystemClock.class)) {
+            clock.when(SystemClock::uptimeMillis).thenAnswer(call -> now[0]);
+            Reload.tick(player, view);
+            now[0] += Reload.STALL_MILLIS;
+            Reload.tick(player, view);
+        }
+        fixture.events.verify(() -> PlayerEvents.retry(any(), any(), anyBoolean()), never());
+        fixture.events.when(() -> PlayerEvents.mediaOf(any())).thenReturn(null);
+        fixture.kind(player, true);
+        assertNull("no IVS player", OnScreen.media(player));
+        assertTrue("a live stream that failed before IVS started", Reload.shown());
+        Reload.fromMenu();
+        fixture.events.verify(() -> PlayerEvents.retry(player, 0, true));
+    }
+
+    @Test
+    public void reloadTellsALiveStreamByItsLength() {
+        View view = fixture.theatreView();
+        fixture.onScreen(player, view, media, 0);
+        fixture.reloads.when(() -> Reload.live(player)).thenCallRealMethod();
+        assertTrue("a live length", Reload.live(player));
+        fixture.events.when(() -> PlayerEvents.durationOf(media)).thenReturn(60_000L);
+        assertFalse("a video's length", Reload.live(player));
     }
 
     @Test
@@ -367,6 +448,40 @@ public class PlayerHooksTest {
     }
 
     @Test
+    public void keepLatencyLetsAClosedPlayerGoAndPutsNothingBackOnOneTwitchReleased() {
+        View view = fixture.theatreView();
+        fixture.onScreen(player, view, media, 0);
+        fixture.events.when(() -> PlayerEvents.latencyOf(media)).thenReturn(9_000L);
+        KeepLatency.tick(player);
+        fixture.events.verify(() -> PlayerEvents.setSpeed(media, KeepLatency.FASTER));
+        // The stream closed while it caught up; IVS refuses the player Twitch let go. A video comes next.
+        fixture.events.when(() -> PlayerEvents.setSpeed(media, 1f)).thenThrow(new IllegalStateException("released"));
+        fixture.events.when(() -> PlayerEvents.durationOf(media)).thenReturn(60_000L);
+        KeepLatency.tick(player);
+        assertFalse(Guard.failed(Features.PLAYBACK_KEEP_LATENCY));
+        KeepLatency.tick(player);
+        fixture.events.verify(() -> PlayerEvents.setSpeed(media, 1f), org.mockito.Mockito.times(1));
+    }
+
+    @Test
+    public void aLoadOffTheMainThreadIsToldOnce() {
+        io.github.sabopura.violatv.Fields.write(PlayerEvents.class, "toldOffMain", false);
+        android.os.Looper main = mock(android.os.Looper.class);
+        android.os.Looper other = mock(android.os.Looper.class);
+        try (org.mockito.MockedStatic<android.os.Looper> loopers = org.mockito.Mockito.mockStatic(android.os.Looper.class);
+             org.mockito.MockedStatic<android.util.Log> log = org.mockito.Mockito.mockStatic(android.util.Log.class)) {
+            loopers.when(android.os.Looper::getMainLooper).thenReturn(main);
+            loopers.when(android.os.Looper::myLooper).thenReturn(main);
+            PlayerEvents.loading(new Object());
+            log.verifyNoInteractions();
+            loopers.when(android.os.Looper::myLooper).thenReturn(other);
+            PlayerEvents.loading(new Object());
+            PlayerEvents.loading(new Object());
+            log.verify(() -> android.util.Log.w(eq(Guard.TAG), org.mockito.ArgumentMatchers.contains("off the main thread")), org.mockito.Mockito.times(1));
+        }
+    }
+
+    @Test
     public void keepLatencyWaitsForADelay() {
         View view = fixture.theatreView();
         fixture.onScreen(player, view, null, 0);
@@ -388,8 +503,19 @@ public class PlayerHooksTest {
             assertNull(PlayerEvents.liveControl(6, root));
             latency.verify(() -> Latency.stats(any()), org.mockito.Mockito.times(1));
         }
-        fixture.events.when(() -> PlayerEvents.find(7, root)).thenThrow(new IllegalStateException("bridge")).thenReturn(root);
-        assertSame("a failing look still finds the view", root, PlayerEvents.liveControl(7, root));
+        // Twitch's lookup runs once and its error goes on to Twitch, as without ViolaTV.
+        fixture.events.when(() -> PlayerEvents.find(7, root)).thenThrow(new IllegalStateException("bridge"));
+        try {
+            PlayerEvents.liveControl(7, root);
+            org.junit.Assert.fail("Twitch's error was swallowed");
+        } catch (IllegalStateException expected) {
+            fixture.events.verify(() -> PlayerEvents.find(7, root), org.mockito.Mockito.times(1));
+        }
+        // ViolaTV's own part failing leaves Twitch's view as found and stops the hooks.
+        try (MockedStatic<Latency> latency = mockStatic(Latency.class)) {
+            latency.when(() -> Latency.stats(count)).thenThrow(new IllegalStateException("broken"));
+            assertSame(count, PlayerEvents.liveControl(PlayerFixture.STATS, root));
+        }
         assertTrue(Guard.failed(Features.CORE_PLAYER_HOOKS));
     }
 
@@ -407,8 +533,6 @@ public class PlayerHooksTest {
         assertEquals(0, PlayerEvents.durationOf(null));
         assertEquals(0, PlayerEvents.latencyOf(null));
         PlayerEvents.setSpeed(null, 1f);
-        PlayerEvents.setMuted(null, true);
-        assertFalse(PlayerEvents.mutedOf(null));
         PlayerEvents.setLowLatency(null, true);
         assertNull(PlayerEvents.find(0, null));
         Fields.forgetLedger();

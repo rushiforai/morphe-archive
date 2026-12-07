@@ -1,3 +1,15 @@
+## [1.8.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.2...v1.8.0) (2026-12-06)
+
+### ✨ New Features
+
+* **Doctolib:** Availability service can search Doctolib Germany ([b9ad658](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b9ad658b38173c0c661ce761478283151b25c11b))
+
+## [1.8.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.2...v1.8.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* **Doctolib:** Availability service can search Doctolib Germany ([b9ad658](https://github.com/smtgpm/morphe-patches-smtgpm/commit/b9ad658b38173c0c661ce761478283151b25c11b))
+
 ## [1.7.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.7.1...v1.7.2) (2026-12-04)
 
 ### 🐛 Bug Fixes

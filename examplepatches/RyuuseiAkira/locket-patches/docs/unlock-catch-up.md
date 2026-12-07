@@ -21,5 +21,5 @@ Guarded behind `LocketPatchesSettings.isActive("unlock_catch_up")` (native) and 
 
 ## Notes
 
-- Enabled by default (`default: true`), toggleable in **Locket Patches** (`Restart` required).
+- Enabled by default in Morphe (`default: true`); **defaults OFF in Locket Patches Settings** (`Restart` required to apply).
 - After enabling or patching, re-adding or waiting for the home-screen widget to refresh updates its tap `PendingIntent` with the `locket://widget?type=catchup` URI.

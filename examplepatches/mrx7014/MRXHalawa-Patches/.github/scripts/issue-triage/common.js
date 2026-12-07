@@ -5,6 +5,7 @@ const LABEL_WAITING_ON_AUTHOR = 'waiting on author';
 const LABEL_QUESTION = 'question';
 const LABEL_BUG = 'bug';
 const LABEL_FEATURE = 'feature';
+const LABEL_EXPERIMENTAL = 'experimental';
 
 const LABEL_COLORS = {
   [LABEL_POSSIBLE_DUPLICATE]: 'cfd3d7',
@@ -89,15 +90,23 @@ async function removeLabelIfPresent(github, owner, repo, issueNumber, name) {
   }
 }
 
+// How long to wait after commenting before deleting an issue.
+const DELETE_DELAY_MS = 2 * 60 * 1000;
+
 /**
- * Comments on an issue and then deletes it, so the author gets the comment by email
+ * Comments on an issue, waits, and then deletes it, so the author gets the comment by email
  * but the issue does not stay in the repository.
  * The comment is posted with the workflow token, and the issue is deleted with
- * ISSUE_ADMIN_TOKEN, which must belong to an account with admin access to the repository.
+ * ISSUE_ADMIN_TOKEN, a Morphe app token with the Administration permission.
  * Without that token, or if deleting fails, the issue is closed instead.
  */
 async function commentAndDelete({ github, getOctokit, core, owner, repo, issue, comment }) {
   await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: comment });
+
+  // Notifications are sent some time after the comment is posted, and none are sent
+  // if the issue is already deleted. Wait so the author still gets the comment.
+  core.info(`Waiting ${DELETE_DELAY_MS / 1000} seconds before deleting #${issue.number}`);
+  await new Promise((resolve) => setTimeout(resolve, DELETE_DELAY_MS));
 
   const closeInstead = () =>
     github.rest.issues.update({
@@ -110,7 +119,7 @@ async function commentAndDelete({ github, getOctokit, core, owner, repo, issue, 
 
   const adminToken = process.env.ISSUE_ADMIN_TOKEN;
   if (!adminToken) {
-    core.warning(`ISSUE_ADMIN_TOKEN is not set, closing #${issue.number} instead of deleting it`);
+    core.warning(`No Morphe app token to delete issues, closing #${issue.number} instead of deleting it`);
     await closeInstead();
     return;
   }
@@ -127,7 +136,7 @@ async function commentAndDelete({ github, getOctokit, core, owner, repo, issue, 
     );
   } catch (error) {
     // Fail the run so maintainers are notified that the token needs fixing.
-    core.setFailed(`Could not delete #${issue.number}, closing it instead. Check ISSUE_ADMIN_TOKEN: ${error.message}`);
+    core.setFailed(`Could not delete #${issue.number}, closing it instead. Check the Morphe app token and its Administration permission: ${error.message}`);
     await closeInstead();
     return;
   }
@@ -154,6 +163,7 @@ module.exports = {
   LABEL_QUESTION,
   LABEL_BUG,
   LABEL_FEATURE,
+  LABEL_EXPERIMENTAL,
   MISSING_INFO_MARKER,
   VERSION_CLOSE_MARKER,
   POSSIBLE_DUPLICATE_PREFIX,

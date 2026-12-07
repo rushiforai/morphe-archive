@@ -419,6 +419,35 @@ public class PinMediaTest {
                 Map.of("image", COVER), Map.of("video", Map.of("video_list", issue58Videos()))))))).source.url);
     }
 
+    /**
+     * #58 as Pinterest 14.46.0 sent it for the reporter's pin: every HEVC MP4 tier says 720x1280,
+     * the source's size, while the T1 file is really 360 px wide. Only the file names tell them apart.
+     */
+    @Test public void issue58TheTierFileNameSaysHowWideItReallyIs() {
+        String base = "https://v1.pinimg.com/videos/iht/h265-pt-mp4/c9/68/df/c968dfebdfc3fbd093e2c596e98cef1f";
+        Map<String, Object> list = new HashMap<>();
+        list.put("V_HEVC_MP4_T1_V2", rendition(base + "_360w_t1.mp4", 720, 1280));
+        list.put("V_HEVC_MP4_T2_V2", rendition(base + "_720w_t1.mp4", 720, 1280));
+        list.put("V_HEVC_MP4_T3_V2", rendition(base + "_720w_t2.mp4", 720, 1280));
+        list.put("V_HLS_HEVC", rendition(HLS_HEVC, 720, 1280));
+        list.put("V_DASH_HEVC", rendition(DASH, 720, 1280));
+        assertEquals("the biggest 720 px tier, not the first key", base + "_720w_t2.mp4",
+                PinMedia.source(Map.of("id", "604045368818809323", "is_video", true, "images", COVER,
+                        "videos", Map.of("video_list", list))).url);
+
+        // With only the 360 px tier as an MP4, the 720p stream is bigger and wins.
+        list.remove("V_HEVC_MP4_T2_V2");
+        list.remove("V_HEVC_MP4_T3_V2");
+        assertEquals(HLS_HEVC, PinMedia.source(Map.of("id", "1", "images", COVER,
+                "videos", Map.of("video_list", list))).url);
+
+        assertEquals(360, PinMedia.namedWidth(base + "_360w_t1.mp4?x=1"));
+        assertEquals(2, PinMedia.namedTier(base + "_720w_t2.mp4"));
+        assertEquals(0, PinMedia.namedWidth(MP4_T1));
+        assertEquals(720.0 * 1280, PinMedia.videoArea(rendition(base + "_720w_t1.mp4", 720, 1280)), 0.001);
+        assertEquals(360.0 * 640, PinMedia.videoArea(rendition(base + "_360w_t1.mp4", 720, 1280)), 0.001);
+    }
+
     @Test public void atTheSameSizeAnMp4WinsThenH264BeforeHevcBeforeAv1() {
         Map<String, Object> list = issue58Videos();
         list.put("V_HEVC_MP4_T4_V2", rendition(MP4_T4, 720, 1280));

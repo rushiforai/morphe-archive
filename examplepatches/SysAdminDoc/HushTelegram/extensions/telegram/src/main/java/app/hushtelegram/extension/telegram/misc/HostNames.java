@@ -56,6 +56,36 @@ public final class HostNames {
         return type.getField(fieldName(type, name));
     }
 
+    /**
+     * The static int {@code name} of {@code type} by the source name, or {@code inlined} when the build
+     * has no such field: R8 drops a constant once every reader holds a copy of its value (13.4's
+     * NotificationCenter.updateInterfaces).
+     */
+    public static int intConstant(Class<?> type, String name, int inlined) throws IllegalAccessException {
+        Field found;
+        try {
+            found = field(type, name);
+        } catch (NoSuchFieldException dropped) {
+            return inlined;
+        }
+        return found.getInt(null);
+    }
+
+    /**
+     * {@code target.getter()} by the source name, or the field it returns when the build has no such
+     * getter: R8 drops a getter once every caller reads its field instead (13.4's
+     * MessagesStorage.getStorageQueue() and getDatabase()).
+     */
+    public static Object getterOrField(Object target, String getter, String field) throws ReflectiveOperationException {
+        Method found;
+        try {
+            found = method(target.getClass(), getter);
+        } catch (NoSuchMethodException dropped) {
+            return field(target.getClass(), field).get(target);
+        }
+        return found.invoke(target);
+    }
+
     /** {@link Class#getDeclaredField} by the source name. */
     public static Field declaredField(Class<?> type, String name) throws NoSuchFieldException {
         return type.getDeclaredField(fieldName(type, name));

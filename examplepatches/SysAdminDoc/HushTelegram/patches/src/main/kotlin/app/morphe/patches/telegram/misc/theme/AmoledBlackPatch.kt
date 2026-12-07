@@ -5,6 +5,7 @@
 package app.morphe.patches.telegram.misc.theme
 
 import app.morphe.util.names.addInstructions
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -71,6 +72,8 @@ internal const val PATTERN_INTENSITY = "$BLACK_THEME->patternIntensity($SPARSE_I
  */
 internal val WALLPAPER_SHAPE = listOf(null, null, SPARSE_INT_ARRAY, FILE, STRING, "I", "I", "I", "Z", "Z", "Z", "Z",
     "Lorg/telegram/tgnet/TLRPC\$Document;", "Z")
+/** 13.4 hands the wallpaper file over as its path. */
+internal const val WALLPAPER_FILE = 3
 internal const val WALLPAPER_PICKED = 1
 internal const val WALLPAPER_COLORS = 2
 internal const val WALLPAPER_INTENSITY = 6
@@ -212,9 +215,10 @@ internal fun BytecodePatchContext.resolveBlackTheme(): BlackThemeSite {
     controlHook(BLACK_THEME, "patternIntensity", listOf(SPARSE_INT_ARRAY, "Ljava/lang/Object;", "I"), "I")
     val wallpaper = tgMutableClassDefBy(reader.definingClass).methods.filter { m ->
         AccessFlags.STATIC.isSet(m.accessFlags) && m.parameterTypes.size == WALLPAPER_SHAPE.size &&
-            WALLPAPER_SHAPE.indices.all { WALLPAPER_SHAPE[it] == null || WALLPAPER_SHAPE[it] == m.origParameterTypes[it].toString() }
+            WALLPAPER_SHAPE.indices.all { WALLPAPER_SHAPE[it] == null || WALLPAPER_SHAPE[it] == m.origParameterTypes[it].toString() ||
+                it == WALLPAPER_FILE && m.origParameterTypes[it].toString() == STRING }
     }.controlSingle("chat background builder")
-    controlShape(wallpaper.parameterTypes[WALLPAPER_PICKED].toString().let { it.startsWith("Lorg/telegram/") && it != wallpaper.origParameterTypes[0].toString() },
+    controlShape(wallpaper.parameterTypes[WALLPAPER_PICKED].toString().let { it.inTelegramPackage("Lorg/telegram/") && it != wallpaper.origParameterTypes[0].toString() },
         "the chat background builder no longer takes a picked wallpaper")
     controlShape(wallpaper.implementation!!.registerCount <= 256, "the chat background builder has too many registers to copy its parameters")
     controlShape(ControlFlow.of(wallpaper).normal.none { 0 in it }, "something jumps back to the start of the chat background builder")

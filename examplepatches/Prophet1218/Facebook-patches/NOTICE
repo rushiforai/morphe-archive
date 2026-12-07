@@ -1,0 +1,32 @@
+Morphe NOTICE
+=============
+
+7c. Project Name Restriction
+----------------------------
+
+This license does not grant permission to use the name "Morphe", or any
+name, logo, or branding that is confusingly similar, as the name or
+primary identifying mark of any modified version, fork, or derivative work.
+
+Any redistribution or derivative work must adopt a distinct name and
+branding that clearly differentiates it from the Morphe project and does
+not cause confusion as to source or origin.
+
+References to Morphe are permitted solely for descriptive compatibility
+purposes (e.g., "compatible with Morphe" or "XYZ patches for use with Morphe"),
+provided that such references:
+
+- Are accurate, factual, and non-misleading;
+- Do not suggest authorship by the Morphe project; and
+- Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Facebook Patches includes ideas adapted from Hushfacebook (https://github.com/SysAdminDoc/Hushfacebook),
+licensed under the GNU General Public License v3: Facebook's main screen
+(com.facebook.katana.activity.FbMainTabActivity), its tab row class
+(com.facebook.navigation.tabbar.ui.TabBarContainerLayout) and the way the whole bar is found
+above that row.
+
+It also includes ideas adapted from HushMessenger (https://github.com/SysAdminDoc/HushMessenger),
+licensed under the GNU General Public License v3: Messenger's home screen
+(com.facebook.messenger.neue.MainActivity) and reading the floating tab bar's tabs through the
+accessibility nodes it gives each tab.

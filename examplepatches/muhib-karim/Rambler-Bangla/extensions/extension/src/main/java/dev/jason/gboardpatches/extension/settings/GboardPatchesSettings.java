@@ -81,6 +81,36 @@ public final class GboardPatchesSettings {
         }
     }
 
+    /**
+     * Opens a named credential-encrypted (CE) {@link SharedPreferences} file only, never falling
+     * back to device-protected (DE) storage while the device is locked in Direct Boot.
+     */
+    public static SharedPreferences credentialOnlyPreferencesOrNull(
+            Context context, String prefFile) {
+        if (context == null || prefFile == null || prefFile.isEmpty()) {
+            return null;
+        }
+        Context app = context.getApplicationContext();
+        Context base;
+        if (app != null && !app.isDeviceProtectedStorage()) {
+            base = app;
+        } else if (!context.isDeviceProtectedStorage()) {
+            base = context;
+        } else {
+            return null;
+        }
+        if (!isUserUnlocked(base)) {
+            return null;
+        }
+        try {
+            return base.getSharedPreferences(prefFile, Context.MODE_PRIVATE);
+        } catch (IllegalStateException directBootLocked) {
+            return null;
+        } catch (Throwable unavailable) {
+            return null;
+        }
+    }
+
     public static boolean isUserUnlocked(Context context) {
         if (context == null) return false;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return true;

@@ -19,10 +19,14 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_APP_CONTEXT = false;
     public static boolean FEATURE_PRODUCTIVITY_TOOLS = false;
 
-    // Flag class (oki in Gboard 18.5.4)
+    // Flag class (oki in Gboard 18.5.4, adfs in 18.8.0, omn in 18.8.3)
     public static String FLAG_NAME_FIELD = "a";
     public static String FLAG_RECOMPUTE_METHOD = "x";
     public static String FLAG_NOTIFY_METHOD = "t";
+    public static String FLAG_MANAGER_CLASS = "okf";
+    public static String FLAG_EDITOR_FACTORY_METHOD = "g";
+    public static String FLAG_LAYER_ENUM_CLASS = "olk";
+    public static String FLAG_EDITOR_SET_BOOL_METHOD = "e";
 
     // Waveform light bar (fkl / fkm in Gboard 18.5.4)
     public static String DRAWABLE_SHADER_FIELD = "e";
@@ -43,6 +47,7 @@ public final class RamblerDynamicConfig {
     public static String MUSE_STATS_CLASS = "scf";
     public static String MUSE_STATS_DEFAULT_FIELD = "a";
     public static String MUSE_STATS_WORDS_FIELD = "b";
+    public static String MUSE_STATS_EXTRA_DELETE_FIELDS = "";
     public static String MUSE_WORD_CLASS = "sce";
     public static String MUSE_WORD_DEFAULT_FIELD = "a";
     public static String MUSE_WORD_TEXT_FIELD = "b";

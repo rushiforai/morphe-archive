@@ -12,4 +12,9 @@ public final class BlockedSendersForTests {
     public static boolean on() {
         return BlockedSenders.on();
     }
+
+    /** Whether an ignored person's message in a group would be left out (#127). */
+    public static boolean ignoreListOn() {
+        return IgnoredUsers.on();
+    }
 }

@@ -47,7 +47,7 @@ internal object SignatureVerificationFingerprint : Fingerprint(
  */
 @Suppress("unused")
 val signatureKillerPatch = patch(
-    name = "1 Signature Killer",
+    name = "01 Signature Killer",
     description = "Удаляет проверку подписи приложения (Signature Killer): хэш подписи всегда сравнивается с пустой строкой, IsClone: True никогда не появляется. Выполняется самым первым. Автор: Айфона нет (4PDA).",
     default = true
 ) {

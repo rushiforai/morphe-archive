@@ -55,6 +55,7 @@ public final class MenuInfo {
             rows.add(new String[]{"Enable premium features (Splitwise)", flag(flags, "app.loki.menu.premium")});
             rows.add(new String[]{"Hide Pro ads and upsells", flag(flags, "app.loki.menu.proads")});
             rows.add(new String[]{"AMOLED black (Splitwise)", flag(flags, "app.loki.menu.amoled")});
+            rows.add(new String[]{"Material You (Splitwise)", flag(flags, "app.loki.menu.materialyou")});
             rows.add(new String[]{"GmsCore support (Splitwise)", flag(flags, "app.loki.menu.gmscore")});
         } else if (pkg.startsWith("com.truecaller")) {
             rows.add(new String[]{"Enable premium features (Truecaller)", flag(flags, "app.loki.menu.premium")});

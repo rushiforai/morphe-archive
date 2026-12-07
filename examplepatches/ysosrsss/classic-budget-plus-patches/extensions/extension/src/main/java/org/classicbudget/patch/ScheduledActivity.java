@@ -14,6 +14,8 @@ import java.util.*;
 public final class ScheduledActivity extends Activity {
     ScheduledStore store; LinearLayout body; TextView status; EditText search; boolean editing;
     static String tr(String en,String pl){return PlusLang.tr(en,pl);}
+    /** Amount as text in the Plus language (-36,99 in Polish), like the bank review. Input fields keep the dot. */
+    static String shown(long amount){java.text.NumberFormat f=java.text.NumberFormat.getNumberInstance(PlusLang.textLocale());f.setMinimumFractionDigits(2);f.setMaximumFractionDigits(2);return f.format(BigDecimal.valueOf(amount,2));}
     protected void onCreate(Bundle state){super.onCreate(state);PlusEdition.mark(this);setTitle(tr("Scheduled transactions","Zlecenia stałe"));list();}
     LinearLayout screen() {
         LinearLayout content = new LinearLayout(this);
@@ -79,13 +81,14 @@ public final class ScheduledActivity extends Activity {
         l.setFocusableInTouchMode(true);l.requestFocus();
     }
 
-    String money(long cents){java.text.NumberFormat f=java.text.NumberFormat.getNumberInstance(Locale.getDefault());f.setMinimumFractionDigits(2);f.setMaximumFractionDigits(2);return f.format(BigDecimal.valueOf(cents,2));}
+    // Amounts follow the Plus language like the dates (day()), not the phone's locale: -15,99 next to "8 gru 2026".
+    String money(long cents){return shown(cents);}
 
     String day(String iso){try{return new java.text.SimpleDateFormat("d MMM yyyy",PlusLang.textLocale()).format(ReportData.day(iso).getTime());}catch(Exception bad){return iso;}}
 
     /** One compact row per schedule (076): payee and amount, then date, repeat and account; the whole row opens it. */
     void rows(String query){body.removeAllViews();try{int count=0;for(final ScheduledStore.Entry e:store.entries()){
-        String label=e.date+" · "+frequencyName(e.frequency)+"\n"+e.accountName+" · "+(e.payeeName==null?"":e.payeeName)+"\n"+BigDecimal.valueOf(e.amount,2).toPlainString()+" · "+(e.memo==null?"":e.memo);
+        String label=e.date+" · "+frequencyName(e.frequency)+"\n"+e.accountName+" · "+(e.payeeName==null?"":e.payeeName)+"\n"+shown(e.amount)+" · "+(e.memo==null?"":e.memo);
         if(!SearchText.matches(label,query))continue;count++;
         LinearLayout row=new LinearLayout(this);row.setOrientation(1);row.setPadding(0,px(10),0,px(10));row.setMinimumHeight(px(56));
         row.setContentDescription("schedule-row:"+e.guid);
@@ -114,7 +117,7 @@ public final class ScheduledActivity extends Activity {
         return text.isEmpty()?tr("Linked transfer","Powiązany przelew"):text;
     }
     void details(ScheduledStore.Entry e){new PlusTheme.Alert(this).setTitle(tr("Schedule details","Szczegóły zlecenia"))
-        .setMessage(e.date+" · "+frequencyName(e.frequency)+"\n"+e.accountName+"\n"+BigDecimal.valueOf(e.amount,2).toPlainString()+"\n\n"+structure(e)+"\n\n"+tr("Editing this structure is not supported yet. Its linked entries must be changed together. Edit it in the desktop app for now.","Edycja tej struktury nie jest jeszcze obsługiwana. Powiązane wpisy muszą zmieniać się razem. Na razie edytuj ją w aplikacji komputerowej."))
+        .setMessage(e.date+" · "+frequencyName(e.frequency)+"\n"+e.accountName+"\n"+shown(e.amount)+"\n\n"+structure(e)+"\n\n"+tr("Editing this structure is not supported yet. Its linked entries must be changed together. Edit it in the desktop app for now.","Edycja tej struktury nie jest jeszcze obsługiwana. Powiązane wpisy muszą zmieniać się razem. Na razie edytuj ją w aplikacji komputerowej."))
         .setPositiveButton(tr("Close","Zamknij"),null).show();}
     final class Pick {long id;String name;Button button;}
     Pick choice(LinearLayout l,String label,String desc,final List<String[]> choices,long selected){
@@ -196,7 +199,7 @@ public final class ScheduledActivity extends Activity {
                 structure=account.name+" · "+payee.name+"\n"+category.name;
             }
             new PlusTheme.Alert(ScheduledActivity.this).setTitle(tr("Save definition?","Zapisać definicję?"))
-                .setMessage(e.date+" · "+frequencyName(e.frequency)+"\n"+structure+"\n"+BigDecimal.valueOf(e.amount,2).toPlainString()+"\n"+ScheduleEnd.strip(e.memo)+(ScheduleEnd.parse(e.memo)==null?"\n"+tr("No end date","Bez daty końca"):"\n"+endSummary(e.date,e.frequency,e.twiceDay,ScheduleEnd.parse(e.memo))))
+                .setMessage(e.date+" · "+frequencyName(e.frequency)+"\n"+structure+"\n"+shown(e.amount)+"\n"+ScheduleEnd.strip(e.memo)+(ScheduleEnd.parse(e.memo)==null?"\n"+tr("No end date","Bez daty końca"):"\n"+endSummary(e.date,e.frequency,e.twiceDay,ScheduleEnd.parse(e.memo))))
                 .setNegativeButton(tr("Cancel","Anuluj"),null).setPositiveButton(tr("Save","Zapisz"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{store.save(e,false);list();}catch(Exception error){problem(error);}}}).show();
         }catch(Exception error){problem(error);}}});
         if(old!=null)button(l,tr("Remove schedule…","Usuń zlecenie…"),"schedule-remove",new View.OnClickListener(){public void onClick(View v){new PlusTheme.Alert(ScheduledActivity.this).setTitle(tr("Remove this definition?","Usunąć tę definicję?"))

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-18.
  */
 
@@ -11,13 +12,16 @@ import static app.morphe.extension.youtube.patches.player.MiniplayerPatch.Minipl
 import static app.morphe.extension.youtube.patches.player.MiniplayerPatch.MiniplayerType.MINIMAL_BAR_2;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
@@ -111,15 +115,7 @@ public class GlassMinimalMiniplayerTest {
 
     @Test
     public void expandingThePlayerRestoresItsOutlineAndBackground() throws Exception {
-        var context = RuntimeEnvironment.getApplication();
-        PackageInfo info = new PackageInfo();
-        info.packageName = context.getPackageName();
-        info.versionName = "21.45.90";
-        info.applicationInfo = context.getApplicationInfo();
-        Shadows.shadowOf(context.getPackageManager()).installPackage(info);
-        var appContext = Utils.class.getDeclaredField("context");
-        appContext.setAccessible(true);
-        appContext.set(null, context);
+        var context = installAppContext();
 
         View container = new View(context);
         ColorDrawable originalBackground = new ColorDrawable(Color.BLUE);
@@ -137,5 +133,63 @@ public class GlassMinimalMiniplayerTest {
         assertSame(originalBackground, container.getBackground());
         assertSame(ViewOutlineProvider.BOUNDS, player.getOutlineProvider());
         assertFalse(player.getClipToOutline());
+    }
+
+    @Test
+    public void aDragThatIsReversedHandsTheGlassBackAndTakesTheSameOneAgain() throws Exception {
+        var context = installAppContext();
+        View container = new View(context);
+        ColorDrawable originalBackground = new ColorDrawable(Color.BLUE);
+        container.setBackground(originalBackground);
+        View player = new View(context);
+        GlassMinimalMiniplayer glass = new GlassMinimalMiniplayer(container, false);
+
+        glass.update(player, true);
+        Drawable slidingGlass = container.getBackground();
+        assertTrue(slidingGlass instanceof GlassCapsuleDrawable);
+
+        // Updated again for every frame, which must not take the glass as the background to give back.
+        glass.update(player, true);
+        glass.update(player, false);
+        assertSame(originalBackground, container.getBackground());
+
+        glass.update(player, true);
+        assertSame(slidingGlass, container.getBackground());
+
+        glass.update(player, false);
+        assertSame(originalBackground, container.getBackground());
+    }
+
+    @Test
+    public void theVideoCornersFollowTheFadeOfTheGlassAndAreGivenBackOnceItIsGone() throws Exception {
+        var context = installAppContext();
+        View container = new View(context);
+        View player = new View(context);
+        player.setOutlineProvider(ViewOutlineProvider.BOUNDS);
+        GlassMinimalMiniplayer glass = new GlassMinimalMiniplayer(container, true);
+        Rect clip = new Rect(0, 0, Dim.dp(360), Dim.dp(200));
+
+        glass.update(player, true);
+        glass.roundVideo(player, clip, Dim.dp(360), Dim.dp(200), 0, 0.5f);
+        assertTrue(player.getClipToOutline());
+        assertNotSame(ViewOutlineProvider.BOUNDS, player.getOutlineProvider());
+
+        glass.roundVideo(player, clip, Dim.dp(360), Dim.dp(200), 0, 0f);
+        assertSame(ViewOutlineProvider.BOUNDS, player.getOutlineProvider());
+        assertFalse(player.getClipToOutline());
+    }
+
+    private static Context installAppContext() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        PackageInfo info = new PackageInfo();
+        info.packageName = context.getPackageName();
+        info.versionName = "21.45.90";
+        info.applicationInfo = context.getApplicationInfo();
+        Shadows.shadowOf(context.getPackageManager()).installPackage(info);
+        var appContext = Utils.class.getDeclaredField("context");
+        appContext.setAccessible(true);
+        appContext.set(null, context);
+
+        return context;
     }
 }

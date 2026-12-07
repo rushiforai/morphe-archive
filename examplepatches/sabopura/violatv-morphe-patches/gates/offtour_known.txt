@@ -1,0 +1,6 @@
+# Known differences of gates/offtour.py (G6 past the start screen), one per line: "<finding id> <pattern>", the pattern
+# matching a difference's "part screen kind side item" (* and ? as in file names). Side A is the store's APKM (open
+# part) or "Watch without signing in" alone (watch part); side B is ViolaTV. A difference no line matches fails the
+# gate, and so does a line of a part that ran which matched nothing: remove it once its finding is fixed. "(sometimes)"
+# marks a line that is not required to show. The finding ids are those of the 1.1.0 review (violatv-tools/board/QA-1.1.0).
+

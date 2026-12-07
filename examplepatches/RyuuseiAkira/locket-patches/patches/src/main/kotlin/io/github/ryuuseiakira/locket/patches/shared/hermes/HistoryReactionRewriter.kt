@@ -17,7 +17,6 @@ internal object HistoryReactionRewriter {
         "cup-outline",
         "feed-merged",
         "format-size",
-        "propeller-3",
     )
 
     fun applyFixHistoryReactionPayload(

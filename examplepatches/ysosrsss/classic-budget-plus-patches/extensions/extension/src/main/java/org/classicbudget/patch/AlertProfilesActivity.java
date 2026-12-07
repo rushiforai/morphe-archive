@@ -2,6 +2,7 @@ package org.classicbudget.patch;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
@@ -31,6 +32,9 @@ public final class AlertProfilesActivity extends Activity {
     private boolean mapping;
 
     @Override public void onCreate(Bundle state) {
+        // The same light/dark Material theme as "To review" and Enable Banking: before it, this screen and its
+        // dialogs ("Rule saved", "Profile catalog") used the app's old Holo look.
+        AddonTheme.apply(this);
         super.onCreate(state);
         store = AlertProfileListener.prefs(this);
         if (state != null) {
@@ -77,6 +81,7 @@ public final class AlertProfilesActivity extends Activity {
         selected = "";
         mapping = false;
         page(tr("Notification profiles","Profile powiadomień"));
+        action(tr("Browse the profile catalog…","Przeglądaj katalog profili…"),this::catalog);
         action(tr("Import profile from file","Importuj profil z pliku"),() -> file(OPEN));
         action(tr("Paste a shared profile","Wklej udostępniony profil"),this::paste);
         action(tr("Learn from a notification…","Naucz z powiadomienia…"),() -> learnApp(null));
@@ -281,7 +286,7 @@ public final class AlertProfilesActivity extends Activity {
             view.setTextSize(12);
             int pad = (int) (16 * getResources().getDisplayMetrics().density);
             view.setPadding(pad, pad / 2, pad, pad / 2);
-            ScrollView scroll = new ScrollView(this);
+            ScrollView scroll = dialogScroll();
             scroll.addView(view);
             new AlertDialog.Builder(this)
                 .setTitle(tr("This is what you will share","Tak wygląda to, co udostępnisz"))
@@ -298,6 +303,79 @@ public final class AlertProfilesActivity extends Activity {
                 .setNegativeButton(tr("Cancel","Anuluj"),null)
                 .show();
         } catch (Exception e) { problem(e); }
+    }
+
+    /**
+     * "Browse the profile catalog…": downloads the public index only on this tap (GitHub sees the request, nothing
+     * else is sent), lists profiles of installed apps first, and imports the chosen one through the same confirmation
+     * as a file, so it starts switched off and waits for the first reading to be confirmed.
+     */
+    private void catalog() {
+        String base = ProfileCatalog.base(store.getString(ProfileCatalog.TEST_BASE,null));
+        ProgressDialog wait = ProgressDialog.show(this,null,tr("Reading the catalog…","Pobieranie katalogu…"),true,true);
+        java.util.Set<String> installed = new java.util.HashSet<>();
+        for (android.content.pm.ApplicationInfo app : getPackageManager().getInstalledApplications(0)) installed.add(app.packageName);
+        new Thread(() -> {
+            List<ProfileCatalog.Entry> list = null;
+            Exception error = null;
+            try { list = ProfileCatalog.parse(ProfileCatalog.index(base),installed); }
+            catch (Exception e) { error = e; }
+            final List<ProfileCatalog.Entry> found = list;
+            final Exception failed = error;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                wait.dismiss();
+                if (failed != null) catalogProblem(failed);
+                else showCatalog(base,found);
+            });
+        },"cb-profile-catalog").start();
+    }
+
+    private void catalogProblem(Exception e) {
+        message(tr("The catalog could not be read","Nie udało się pobrać katalogu"),
+            tr("Check the internet connection and try again. You can also download a profile file from the catalog page and import it.",
+                "Sprawdź połączenie z internetem i spróbuj ponownie. Możesz też pobrać plik profilu ze strony katalogu i go zaimportować.")
+            + "\n\n" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+    }
+
+    private void showCatalog(String base, List<ProfileCatalog.Entry> list) {
+        if (list.isEmpty()) {
+            message(tr("Profile catalog","Katalog profili"),tr("The catalog is empty.","Katalog jest pusty."));
+            return;
+        }
+        String[] items = new String[list.size()];
+        for (int i = 0; i < items.length; i++) {
+            ProfileCatalog.Entry e = list.get(i);
+            String status = "checked".equals(e.status) ? tr("checked","sprawdzony") : tr("from description","z opisu");
+            String own = store.contains("profile/" + e.source) ? " · " + tr("you have a profile for this app","masz profil tej aplikacji") : "";
+            items[i] = (e.installed ? "✓ " : "") + e.name + "\n" + e.country.toUpperCase(java.util.Locale.ROOT) + " · " + status
+                + (e.installed ? " · " + tr("app installed","aplikacja zainstalowana") : "") + own;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle(tr("Profile catalog","Katalog profili"))
+            .setItems(items,(d,which) -> catalogImport(base,list.get(which)))
+            .setNegativeButton(tr("Cancel","Anuluj"),null)
+            .show();
+    }
+
+    private void catalogImport(String base, ProfileCatalog.Entry entry) {
+        ProgressDialog wait = ProgressDialog.show(this,null,tr("Reading the catalog…","Pobieranie katalogu…"),true,true);
+        new Thread(() -> {
+            String text = null;
+            Exception error = null;
+            try {
+                text = ProfileCatalog.profile(base,entry);
+                ProfileCatalog.check(entry,text);
+            } catch (Exception e) { error = e; }
+            final String got = text;
+            final Exception failed = error;
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                wait.dismiss();
+                if (failed != null) { catalogProblem(failed); return; }
+                try { importText(got); } catch (Exception e) { problem(e); }
+            });
+        },"cb-profile-catalog").start();
     }
 
     static final String CATALOG_MAIL = "classicbudgetplus+wzory@gmail.com";
@@ -437,6 +515,12 @@ public final class AlertProfilesActivity extends Activity {
     private void learnSource(String pkg, String label) {
         List<String> options = new ArrayList<>();
         List<Runnable> run = new ArrayList<>();
+        // Notifications kept on the phone (7 days): also one whose other lines a rule already reads.
+        List<UnknownAlerts.Entry> kept = UnknownAlerts.recent(this,pkg);
+        if (!kept.isEmpty()) {
+            options.add(tr("Choose a recent notification","Wybierz z ostatnich powiadomień") + " (" + kept.size() + ")");
+            run.add(() -> learnRecent(pkg,label,kept));
+        }
         AlertProfileListener.Sample recent = AlertProfileListener.sample(pkg);
         if (recent != null && recent.titles != null) {
             options.add(tr("Use the notification received a moment ago","Użyj powiadomienia sprzed chwili"));
@@ -452,6 +536,20 @@ public final class AlertProfilesActivity extends Activity {
             "Dostęp do powiadomień jest wyłączony: działa tylko wklejenie. Włącz go w „Dostęp do powiadomień w Androidzie”.");
         new AlertDialog.Builder(this).setTitle(label + note)
             .setItems(options.toArray(new String[0]),(d,n) -> run.get(n).run()).setNegativeButton(tr("Cancel", "Anuluj"),null).show();
+    }
+
+    private void learnRecent(String pkg, String label, List<UnknownAlerts.Entry> kept) {
+        java.text.DateFormat when = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT,PlusLang.textLocale());
+        String[] items = new String[kept.size()];
+        for (int i = 0; i < kept.size(); i++) {
+            UnknownAlerts.Entry e = kept.get(i);
+            String first = e.body.split("\n",2)[0];
+            if (first.length() > 60) first = first.substring(0,60) + "…";
+            items[i] = when.format(new java.util.Date(e.at)) + " · " + e.title + "\n" + first;
+        }
+        new AlertDialog.Builder(this).setTitle(label)
+            .setItems(items,(d,n) -> learnMark(pkg,label,kept.get(n).title,kept.get(n).body,kept.get(n).kind))
+            .setNegativeButton(tr("Cancel","Anuluj"),null).show();
     }
 
     private void learnWait(String pkg, String label) {
@@ -570,7 +668,7 @@ public final class AlertProfilesActivity extends Activity {
         direction.addView(in);
         direction.check(out.getId());
         form.addView(direction);
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = dialogScroll();
         scroll.addView(form);
         editor(tr("Learn from a notification","Naucz z powiadomienia"),scroll,() -> {
             if (picks[1] == null && !payeeFromTitle[0]) throw new JSONException(tr("Mark the payee or choose the title.","Zaznacz płatnika albo wybierz tytuł."));
@@ -612,7 +710,37 @@ public final class AlertProfilesActivity extends Activity {
             details(pkg);
         }
         int handled = UnknownAlerts.prune(this,profile(pkg));
-        info(tr("Rule saved.","Reguła zapisana.") + (handled == 0 ? "" : " " + tr("Recognized notifications moved to the expenses in “To review”: ","Rozpoznane powiadomienia przeniesiono do wydatków w „Do przejrzenia”: ") + handled));
+        String moved = handled == 0 ? "" : tr("Recognized notifications moved to the expenses in “To review”: ","Rozpoznane powiadomienia przeniesiono do wydatków w „Do przejrzenia”: ") + handled;
+        offerShare(pkg,moved);
+    }
+
+    /** Pref key: the user does not want to be asked about the catalog after learning a rule. */
+    static final String ASK_SHARE_OFF = "ask-share-off";
+
+    /**
+     * After a rule learned from a real notification: the most useful moment to send the layout to the catalog,
+     * because nobody else has this bank's example yet. Nothing leaves the phone here; "Show and send…" opens the
+     * same preview of the masked text as "Share or save the profile…".
+     */
+    private void offerShare(String pkg, String moved) {
+        if (store.getBoolean(ASK_SHARE_OFF,false)) {
+            info(tr("Rule saved.","Reguła zapisana.") + (moved.isEmpty() ? "" : " " + moved));
+            return;
+        }
+        String text = (moved.isEmpty() ? "" : moved + "\n\n")
+            + tr("Other people with this bank app could use the same layout. Send the profile to the project catalog? "
+                + "First you will see the exact text: amounts, shops and accounts are masked.",
+                "Inne osoby z tą aplikacją banku mogą skorzystać z tego układu. Wysłać profil do katalogu projektu? "
+                + "Najpierw zobaczysz dokładny tekst: kwoty, sklepy i konta są zamaskowane.");
+        new AlertDialog.Builder(this)
+            .setTitle(tr("Rule saved","Reguła zapisana"))
+            .setMessage(text)
+            .setPositiveButton(tr("Show and send…","Pokaż i wyślij…"),(d,w) -> {
+                try { share(profile(pkg)); } catch (JSONException e) { problem(e); }
+            })
+            .setNeutralButton(tr("Don't ask again","Nie pytaj więcej"),(d,w) -> store.edit().putBoolean(ASK_SHARE_OFF,true).apply())
+            .setNegativeButton(tr("Not now","Nie teraz"),null)
+            .show();
     }
 
     private static JSONObject example() throws JSONException {
@@ -625,6 +753,7 @@ public final class AlertProfilesActivity extends Activity {
         EditText name = field(form,tr("Profile name","Nazwa profilu"),"");
         EditText pkg = field(form,tr("Android package","Pakiet Androida"),"");
         Button pick = new Button(this);
+        pick.setAllCaps(false);
         pick.setText(tr("Choose installed application","Wybierz zainstalowaną aplikację"));
         form.addView(pick);
         pick.setOnClickListener(v -> {
@@ -699,6 +828,7 @@ public final class AlertProfilesActivity extends Activity {
             }
             if (index >= 0 && p.rules.length() > 1) {
                 Button remove = new Button(this);
+                remove.setAllCaps(false);
                 remove.setText(tr("Remove this rule","Usuń tę regułę"));
                 form.addView(remove);
                 remove.setOnClickListener(v -> confirm(tr("Remove this rule?","Usunąć tę regułę?"),rule.optString("title"),() -> {
@@ -707,7 +837,7 @@ public final class AlertProfilesActivity extends Activity {
                     } catch (Exception e) { problem(e); }
                 }));
             }
-            ScrollView scroll = new ScrollView(this);
+            ScrollView scroll = dialogScroll();
             scroll.addView(form);
             form.setTag(editor(tr("Recognition rule","Reguła rozpoznawania"),scroll,() -> {
                 // Start from the stored rule so keys the form does not show (the masked "example") survive an edit.
@@ -738,8 +868,19 @@ public final class AlertProfilesActivity extends Activity {
             int selected = kind.getSelectedItemPosition();
             if (selected == 0) Arrays.fill(bodies,body.getText().toString());
             else bodies[selected - 1] = body.getText().toString();
-            message(tr("Result","Wynik"),result(p.read(new String[]{title.getText().toString()},bodies)));
+            message(tr("Result","Wynik"),results(p.readAll(new String[]{title.getText().toString()},bodies)));
         });
+    }
+
+    /** One block per payment: a notification with interest and capital shows both. */
+    private String results(List<AlertProfile.Hit> hits) {
+        if (hits.isEmpty()) return result(null);
+        StringBuilder out = new StringBuilder();
+        for (AlertProfile.Hit h : hits) {
+            if (out.length() > 0) out.append("\n\n");
+            out.append(result(h));
+        }
+        return out.toString();
     }
 
     private String result(AlertProfile.Hit h) {
@@ -759,7 +900,7 @@ public final class AlertProfilesActivity extends Activity {
                 String[] values = {s.titles[0],s.titles[1],s.bodies[0],s.bodies[1],s.bodies[2],s.bodies[3]};
                 for (int i = 0; i < fields.length; i++) if (!values[i].isEmpty()) text.append(fields[i]).append("\n").append(values[i]).append("\n\n");
             }
-            text.append(result(s.hit));
+            text.append(results(s.hits));
         } else text.append(tr("No recent sample.","Brak ostatniej próbki."));
         text.append("\n\n").append(tr("Capture the next alert from this app to see its Android fields for five minutes.",
             "Przechwyć kolejny alert tej aplikacji, aby przez pięć minut zobaczyć jego pola Androida."));
@@ -770,6 +911,22 @@ public final class AlertProfilesActivity extends Activity {
             info(tr("Waiting for one alert","Oczekiwanie na jeden alert"));
         });
         box.show();
+    }
+
+    /**
+     * A scrolling dialog body at most 55% of the screen high. On the Material theme a long custom view (the shared
+     * profile's JSON) otherwise grows past the screen and pushes the dialog's buttons out of reach.
+     */
+    ScrollView dialogScroll() {
+        final int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
+        return new ScrollView(this) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int mode = MeasureSpec.getMode(heightSpec);
+                int size = MeasureSpec.getSize(heightSpec);
+                int limit = mode == MeasureSpec.UNSPECIFIED ? max : Math.min(size, max);
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST));
+            }
+        };
     }
 
     void page(String title) {

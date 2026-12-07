@@ -25,6 +25,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.names.addInstructions
 import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origString
 import app.morphe.util.names.origType
 import app.morphe.util.names.tgMutableClassDefBy
@@ -48,6 +49,8 @@ internal const val WRONG_COUNTRY = "Lorg/telegram/messenger/R\$string;->WrongCou
 private const val EDIT_TEXT_GET_TEXT = "Landroid/widget/EditText;->getText()Landroid/text/Editable;"
 /** The phone screen's country state for a code no country has, the one Next answers with WrongCountry. */
 private const val UNKNOWN_COUNTRY_STATE = 2
+/** The reads of the country state, an int in the source that 13.4's R8 narrows to a byte, with the type each takes. */
+internal val COUNTRY_STATE_READS = mapOf(Opcode.IGET to "I", Opcode.IGET_SHORT to "S", Opcode.IGET_BYTE to "B")
 private val CONSTANT_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 private const val CELLS_PACKAGE = "Lorg/telegram/ui/Cells/"
 private const val CELL_INIT = "-><init>(Landroid/content/Context;I)V"
@@ -155,12 +158,12 @@ internal fun BytecodePatchContext.resolveTestNumberCode(): CountryCodeCheck {
         two.opcode == Opcode.CONST_4 && (two as OneRegisterInstruction).registerA == tested.registerB &&
             (two as NarrowLiteralInstruction).narrowLiteral == UNKNOWN_COUNTRY_STATE
     }, "the WrongCountry alert no longer waits on an unknown country code")
-    val read = (choose - 1 downTo 0).firstOrNull { body[it].opcode == Opcode.IGET && (body[it] as OneRegisterInstruction).registerA == state }
+    val read = (choose - 1 downTo 0).firstOrNull { body[it].opcode in COUNTRY_STATE_READS && (body[it] as OneRegisterInstruction).registerA == state }
     controlShape(read != null, "Next no longer reads the country state")
     val stateField = (body[read!!] as ReferenceInstruction).reference as FieldReference
     val screen = (body[read] as TwoRegisterInstruction).registerB
-    controlShape(stateField.definingClass == method.definingClass && stateField.type == "I",
-        "the country state is no longer the screen's own int")
+    controlShape(stateField.definingClass == method.definingClass && stateField.type == COUNTRY_STATE_READS[body[read].opcode],
+        "the country state is no longer the screen's own number")
     val next = body[read + 1]
     controlShape(next.opcode in CONSTANT_LOADS && (next as OneRegisterInstruction).registerA.let { it != state && it != screen },
         "Next no longer loads a constant right after reading the country state")
@@ -251,7 +254,7 @@ internal fun BytecodePatchContext.resolveTestServerSignIn(): TestBackendCheck {
     val label = body.indices.filter { body[it].controlRef() == DEBUG_TEST_BACKEND }.controlSingle("the Test Backend label")
     val cell = (label - 1 downTo 0).firstOrNull { body[it].opcode == Opcode.NEW_INSTANCE }
     val cellType = cell?.let { body[it].controlRef() }
-    controlShape(cell != null && cellType != null && cellType.startsWith(CELLS_PACKAGE) &&
+    controlShape(cell != null && cellType != null && cellType.inTelegramPackage(CELLS_PACKAGE) &&
         body[cell + 1].opcode == Opcode.INVOKE_DIRECT && body[cell + 1].controlRef() == cellType + CELL_INIT,
         "the Test Backend label no longer goes on a checkbox cell")
     val test = (cell!! - 1 downTo 2).firstOrNull { body[it].opcode == Opcode.IF_EQZ }

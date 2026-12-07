@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/1-Felix/jimaku-patches/compare/v1.0.4...v1.1.0) (2026-12-06)
+
+### ✨ New Features
+
+* subtitles in Welsh, Croatian, Javanese, Burmese and Serbian (Cyrillic or Latin), as in the extension with MAI-Transcribe 2.5 ([8f6d4b3](https://github.com/1-Felix/jimaku-patches/commit/8f6d4b3df9eb0c19a1d89fdfd2a7c8654a84001d))
+
 ## [1.0.4](https://github.com/1-Felix/jimaku-patches/compare/v1.0.3...v1.0.4) (2026-11-26)
 
 ### 🚀 Updated App Support

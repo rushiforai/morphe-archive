@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-01.
  */
 
@@ -155,7 +156,7 @@ public class ShortsAmbientLightTest {
         int[] glow = new int[width * height];
 
         ShortsAmbientLight.renderGlow(gridOf(RED, BLUE), PAGE_WIDTH, PAGE_HEIGHT, 0, WIDE_TOP, PAGE_WIDTH,
-                WIDE_BOTTOM, glow, width, height);
+                WIDE_BOTTOM, 0, PAGE_HEIGHT, glow, width, height);
 
         int[] aboveFar = {width / 2, 0};
         int[] aboveNear = {width / 2, WIDE_TOP * height / PAGE_HEIGHT - 1};
@@ -191,7 +192,8 @@ public class ShortsAmbientLightTest {
             }
         }
 
-        ShortsAmbientLight.renderGlow(grid, PAGE_WIDTH, PAGE_HEIGHT, 300, 0, 780, PAGE_HEIGHT, glow, width, height);
+        ShortsAmbientLight.renderGlow(grid, PAGE_WIDTH, PAGE_HEIGHT, 300, 0, 780, PAGE_HEIGHT, 0, PAGE_HEIGHT, glow,
+                width, height);
 
         int leftSide = glow[(height / 2) * width + 1];
         int rightSide = glow[(height / 2) * width + width - 2];
@@ -208,5 +210,92 @@ public class ShortsAmbientLightTest {
             assertTrue(strength > 0f);
             previous = strength;
         }
+    }
+
+    @Test
+    public void aBarColorIsRicherAndDarkerWithTheSameHueAndBlackStaysBlack() {
+        float[] red = {200f, 40f, 40f};
+        ShortsAmbientLight.toBarTone(red);
+        // No brighter than half, and the weakest channels are pulled down to a rich color of the same hue.
+        assertEquals(127.5f, red[0], 0.1f);
+        assertEquals(19.1f, red[1], 0.1f);
+        assertEquals(red[1], red[2], 0.001f);
+
+        float[] gray = {100f, 100f, 100f};
+        ShortsAmbientLight.toBarTone(gray);
+        assertEquals(gray[0], gray[1], 0.001f);
+        assertEquals(gray[1], gray[2], 0.001f);
+        assertTrue(gray[0] < 100f && gray[0] > 0f);
+
+        float[] black = {0f, 0f, 0f};
+        ShortsAmbientLight.toBarTone(black);
+        assertEquals(0f, black[0] + black[1] + black[2], 0f);
+    }
+
+    @Test
+    public void theRowsOfTheBarsAreDarkAndRichAndFadeIntoThePageWithoutASeam() {
+        int windowHeight = 2400;
+        int topBarEnd = 128;
+        int bottomBarStart = 2337;
+        int width = ShortsAmbientLight.glowEdge(PAGE_WIDTH, windowHeight);
+        int height = ShortsAmbientLight.glowEdge(windowHeight, windowHeight);
+        int[] glow = new int[width * height];
+        float[] grid = new float[ShortsAmbientLight.GRID_VALUES];
+        for (int index = 0; index < grid.length; index += ShortsAmbientLight.CHANNELS) {
+            grid[index] = 200f;
+            grid[index + 1] = 40f;
+            grid[index + 2] = 40f;
+        }
+
+        // A Short that fills the page, which lies between the two bars.
+        ShortsAmbientLight.renderGlow(grid, PAGE_WIDTH, windowHeight, 0, topBarEnd, PAGE_WIDTH, bottomBarStart,
+                topBarEnd, bottomBarStart, glow, width, height);
+
+        int statusBar = glow[width / 2];
+        int page = glow[(height / 2) * width + width / 2];
+        int navigationBar = glow[(height - 1) * width + width / 2];
+        // The bars show the color of the video, and are lit, not black.
+        assertTrue(red(statusBar) > 60 && red(navigationBar) > 60);
+        // They are darker and richer than the video itself.
+        assertTrue(red(statusBar) < red(page));
+        assertTrue(red(navigationBar) < red(page));
+        assertTrue((statusBar >> 8 & 0xFF) < (page >> 8 & 0xFF));
+
+        // From the status bar into the page the colors move towards the page, never back.
+        int previous = 0;
+        for (int row = 3; row < 8; row++) {
+            int current = red(glow[row * width + width / 2]);
+            assertTrue(current >= previous);
+            previous = current;
+        }
+    }
+
+    @Test
+    public void theBarsAreTheRowsThatTheSystemReservesAndOnlyThose() {
+        // The page starts under the status bar.
+        assertEquals(128, ShortsAmbientLight.topBarEnd(128, 128));
+        // The page reaches under the status bar, as with a window that is edge to edge.
+        assertEquals(100, ShortsAmbientLight.topBarEnd(0, 100));
+        // The app keeps more room than the status bar above the page.
+        assertEquals(300, ShortsAmbientLight.topBarEnd(300, 128));
+        // A hidden status bar leaves nothing to fill, whatever the page does.
+        assertEquals(0, ShortsAmbientLight.topBarEnd(128, 0));
+
+        assertEquals(2211, ShortsAmbientLight.bottomBarStart(2211, 2400, 63));
+        assertEquals(2337, ShortsAmbientLight.bottomBarStart(2400, 2400, 63));
+        assertEquals(2400, ShortsAmbientLight.bottomBarStart(2400, 2400, 0));
+        assertEquals(2400, ShortsAmbientLight.bottomBarStart(2400, 2400, -5));
+
+        // The window owns the rows of the system navigation buttons whatever the page and the bars of the app do.
+        assertEquals(2337, ShortsAmbientLight.systemNavStart(2400, 63));
+        assertEquals(2274, ShortsAmbientLight.systemNavStart(2400, 126));
+        assertEquals(2400, ShortsAmbientLight.systemNavStart(2400, 0));
+        assertEquals(2400, ShortsAmbientLight.systemNavStart(2400, -5));
+        assertEquals(0, ShortsAmbientLight.systemNavStart(100, 300));
+
+        assertFalse(ShortsAmbientLight.hasBarRows(2400, 0, 2400));
+        assertFalse(ShortsAmbientLight.hasBarRows(0, 128, 0));
+        assertTrue(ShortsAmbientLight.hasBarRows(2400, 128, 2400));
+        assertTrue(ShortsAmbientLight.hasBarRows(2400, 0, 2337));
     }
 }

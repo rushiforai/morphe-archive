@@ -34,6 +34,8 @@ public final class HomeScrollRestore {
     private static final String TAG = "SpotifyHomeRestore";
     private static final int ROW_SLACK = 5;
     private static final long DEADLINE_MS = 2500;
+    /** A pending restore gives up waiting once the list cannot scroll further and its rows stopped changing this long. */
+    private static final long SETTLE_MS = 500;
     private static final long SAVE_BURST_MS = 1000;
     private static final long RESTORE_ANCHOR_MS = 2000;
     private static final long SWAP_ANCHOR_MS = 1500;
@@ -67,12 +69,19 @@ public final class HomeScrollRestore {
     }
 
     private static Saved saved = new Saved();
+    /** 9.2.8+: Spotify's restore helper of each Home list (helper -> list). */
+    private static final Map<Object, WeakReference<View>> HELPERS = new WeakHashMap<>();
     private static long lastSaveTime;
 
     private static final class Anchor {
         boolean restore; // RESTORE, else SWAP
         String key; // null: the end of the list
         int offset;
+        /**
+         * The offset passed to scrollToPositionWithOffset. It positions the row's decorated top (9.2.8+ rows have a
+         * spacing decoration), while {@link #offset} is the row view's top, so corrections learn the difference.
+         */
+        int requested;
         long until;
         int corrections;
         long failedSignature = Long.MIN_VALUE;
@@ -80,7 +89,20 @@ public final class HomeScrollRestore {
     }
 
     private static final class State {
-        /** Ready rows of the latest Home update. Each row carries its section URI ("spotify:section:<id>|<type>"). */
+        /**
+         * Adapter rows before the first Home row (9.2.8+: a header row). Child positions minus this index into the
+         * row lists; the row lists themselves never include the header.
+         */
+        int header;
+        /**
+         * requested - wanted offset that puts a row view's top where wanted: scrollToPositionWithOffset positions the
+         * decorated top, and 9.2.8+ rows have a spacing decoration. Learned by anchor corrections, used by all anchors.
+         */
+        int decor;
+        /**
+         * Ready rows of the latest Home update. Up to 9.2.4 each row carries its section URI
+         * ("spotify:section:<id>|<type>"); from 9.2.8 the rows are Spotify's own row ids (strings).
+         */
         List<?> lastList = Collections.emptyList();
         /** The rows as of the list's last drawn layout: child positions on screen index into these. */
         List<?> drawnRows = Collections.emptyList();
@@ -90,6 +112,7 @@ public final class HomeScrollRestore {
         // Pending restore (list hidden until enough rows exist).
         boolean pending;
         int need;
+        long rowsChangedAt;
         Saved target;
         Runnable deadline;
         View.OnAttachStateChangeListener detachListener;
@@ -108,7 +131,7 @@ public final class HomeScrollRestore {
 
     // ---- entry points ----
 
-    /** Called right after getInt("viewDataHoldersSize"). Returns the count Spotify should use. */
+    /** Up to 9.2.4: called right after getInt("viewDataHoldersSize"). Returns the count Spotify should use. */
     public static int onRestore(final View list, Bundle bundle, int savedCount) {
         try {
             // Spotify restores an empty second page right after Home (saved=0): nothing to do.
@@ -119,30 +142,7 @@ public final class HomeScrollRestore {
                 Log.d(TAG, "onRestore saved=" + savedCount + ": nothing saved in this process, showing rows at once");
                 return 0;
             }
-            final State st = state(list);
-            cancelPending(st, list, false);
-            st.pending = true;
-            st.need = savedCount - ROW_SLACK;
-            st.target = saved;
-            st.anchor = null;
-            list.setAlpha(0f);
-            st.deadline = () -> {
-                Log.d(TAG, "restore: deadline, restoring best effort");
-                finishRestore(list, st);
-            };
-            HANDLER.postDelayed(st.deadline, DEADLINE_MS);
-            st.detachListener = new View.OnAttachStateChangeListener() {
-                @Override public void onViewAttachedToWindow(View v) {}
-
-                @Override public void onViewDetachedFromWindow(View v) {
-                    Log.d(TAG, "restore: list detached, cancelled");
-                    cancelPending(st, v, true);
-                }
-            };
-            list.addOnAttachStateChangeListener(st.detachListener);
-            hookPreDraw(list, st);
-            Log.d(TAG, "restore: waiting for " + st.need + " rows and section " + saved.key);
-            nudge(list, st);
+            beginRestore(list, savedCount - ROW_SLACK);
             return 0;
         } catch (Throwable t) {
             Log.d(TAG, "onRestore failed", t);
@@ -154,13 +154,104 @@ public final class HomeScrollRestore {
         }
     }
 
-    /** Called at the start of every Home update. */
+    /**
+     * 9.2.8+: called at the end of the constructor of Spotify's restore helper, with the list, the saved Bundle (null
+     * when nothing is restored) and the helper's header row count. Returns the Bundle the helper keeps: null when this
+     * class takes the restore over, which leaves the helper's own restore idle.
+     */
+    public static Bundle onRestoreHelper(Object helper, View list, Bundle bundle, int header) {
+        try {
+            HELPERS.put(helper, new WeakReference<>(list));
+            state(list).header = Math.max(0, header);
+            if (bundle == null) return null;
+            // Nothing saved in this process (it was restarted): Spotify's own restore does not leave Home blank in
+            // these versions, so let it run.
+            if (!saved.valid) {
+                Log.d(TAG, "onRestoreHelper: nothing saved in this process, using Spotify's restore");
+                return bundle;
+            }
+            beginRestore(list, 0);
+            return null;
+        } catch (Throwable t) {
+            Log.d(TAG, "onRestoreHelper failed", t);
+            try {
+                cancelPending(state(list), list, true);
+            } catch (Throwable ignored) {
+            }
+            return bundle;
+        }
+    }
+
+    /** 9.2.8+: called after each Home update stored its row ids in the restore helper. */
+    public static void onRowIds(Object helper, List<?> ids) {
+        try {
+            View list = helperList(helper);
+            if (list != null && ids != null) onRows(list, ids);
+        } catch (Throwable t) {
+            Log.d(TAG, "onRowIds failed", t);
+        }
+    }
+
+    /** 9.2.8+: called when the restore helper saves Home's state (leaving Home). */
+    public static void onSaveHelper(Object helper) {
+        try {
+            View list = helperList(helper);
+            if (list != null) onSave(list);
+        } catch (Throwable t) {
+            Log.d(TAG, "onSaveHelper failed", t);
+        }
+    }
+
+    private static View helperList(Object helper) {
+        WeakReference<View> ref = HELPERS.get(helper);
+        return ref == null ? null : ref.get();
+    }
+
+    /** Hides the list and waits (nudging it) until {@code need} rows and the saved top section exist. */
+    private static void beginRestore(final View list, int need) {
+        final State st = state(list);
+        cancelPending(st, list, false);
+        st.pending = true;
+        st.need = need;
+        st.rowsChangedAt = SystemClock.uptimeMillis();
+        st.target = saved;
+        st.anchor = null;
+        list.setAlpha(0f);
+        st.deadline = () -> {
+            Log.d(TAG, "restore: deadline, restoring best effort");
+            finishRestore(list, st);
+        };
+        HANDLER.postDelayed(st.deadline, DEADLINE_MS);
+        st.detachListener = new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+
+            @Override public void onViewDetachedFromWindow(View v) {
+                Log.d(TAG, "restore: list detached, cancelled");
+                cancelPending(st, v, true);
+            }
+        };
+        list.addOnAttachStateChangeListener(st.detachListener);
+        hookPreDraw(list, st);
+        Log.d(TAG, "restore: waiting for " + st.need + " rows and section " + saved.key);
+        nudge(list, st);
+    }
+
+    /** Up to 9.2.4: called at the start of every Home update. */
     public static void onEmission(View list, Object update) {
+        try {
+            List<?> rows = rowsOf(update);
+            if (rows != null) onRows(list, rows);
+        } catch (Throwable t) {
+            Log.d(TAG, "onEmission failed", t);
+        }
+    }
+
+    private static void onRows(View list, List<?> rows) {
         try {
             State st = state(list);
             List<?> oldRows = st.drawnRows;
-            List<?> rows = rowsOf(update);
-            if (rows != null) st.lastList = rows;
+            if (rows.size() != st.lastList.size()) st.rowsChangedAt = SystemClock.uptimeMillis();
+            st.lastList = rows;
             hookPreDraw(list, st);
             if (st.pending) {
                 if (!list.isAttachedToWindow()) {
@@ -174,7 +265,7 @@ public final class HomeScrollRestore {
             }
             keepTopRow(list, st, oldRows, st.lastList);
         } catch (Throwable t) {
-            Log.d(TAG, "onEmission failed", t);
+            Log.d(TAG, "onRows failed", t);
         }
     }
 
@@ -192,7 +283,7 @@ public final class HomeScrollRestore {
             if (st.pending) return; // the list shows a hidden, nudged state; keep the previous save
             View child0 = group.getChildAt(0);
             List<?> rows = st.drawnRows.isEmpty() ? st.lastList : st.drawnRows;
-            int pos = HomeListBridge.childPosition(child0);
+            int pos = HomeListBridge.childPosition(child0) - st.header;
             Saved s = new Saved();
             s.rows = rows;
             s.position = pos;
@@ -240,7 +331,15 @@ public final class HomeScrollRestore {
                         finishRestore(list, st);
                         return;
                     }
-                    if (list.canScrollVertically(1)) list.scrollBy(0, list.getHeight());
+                    if (list.canScrollVertically(1)) {
+                        list.scrollBy(0, list.getHeight());
+                    } else if (!st.lastList.isEmpty()
+                            && SystemClock.uptimeMillis() - st.rowsChangedAt > SETTLE_MS) {
+                        // Home was rebuilt without the saved section (for example its paginated end): stop waiting.
+                        Log.d(TAG, "restore: list settled at " + st.lastList.size() + " rows without the saved section");
+                        finishRestore(list, st);
+                        return;
+                    }
                     list.postOnAnimation(this);
                 } catch (Throwable t) {
                     Log.d(TAG, "nudge failed", t);
@@ -287,11 +386,12 @@ public final class HomeScrollRestore {
             st.anchor = a;
         } else if (!rows.isEmpty()) {
             int target = restoreTarget(s, rows);
-            boolean ok = HomeListBridge.scrollToPositionWithOffset(list, target, s.offset, 0);
+            boolean ok = HomeListBridge.scrollToPositionWithOffset(list, target + st.header, s.offset + st.decor, 0);
             Log.d(TAG, "restore: row " + target + " of " + rows.size() + " at " + s.offset + (ok ? "" : " (no scroll bridge)"));
             if (ok) {
                 a.key = rowKey(rows.get(target));
                 a.offset = s.offset;
+                a.requested = s.offset + st.decor;
                 if (a.key != null) st.anchor = a;
             }
         }
@@ -359,7 +459,7 @@ public final class HomeScrollRestore {
             }
             if (group.getChildCount() == 0 || !list.isAttachedToWindow()) return;
             View child0 = group.getChildAt(0);
-            int pos = HomeListBridge.childPosition(child0);
+            int pos = HomeListBridge.childPosition(child0) - st.header;
             if (pos < 0 || pos >= oldRows.size()) { Log.d(TAG, head + "top row position unknown (" + pos + ")"); return; }
             String key = rowKey(oldRows.get(pos));
             if (key == null) return;
@@ -367,6 +467,7 @@ public final class HomeScrollRestore {
             Anchor a = new Anchor();
             a.key = key;
             a.offset = child0.getTop() - list.getPaddingTop();
+            a.requested = a.offset + st.decor;
             a.until = SystemClock.uptimeMillis() + SWAP_ANCHOR_MS;
             st.anchor = a;
             Log.d(TAG, head + "anchor set: top row " + pos + " moved, keeping " + key + " at " + a.offset);
@@ -417,7 +518,7 @@ public final class HomeScrollRestore {
         }
         if (list.getChildCount() == 0) return false;
         View child0 = list.getChildAt(0);
-        int p = HomeListBridge.childPosition(child0);
+        int p = HomeListBridge.childPosition(child0) - st.header;
         int off = child0.getTop() - list.getPaddingTop();
         int target = -1;
         boolean ok;
@@ -450,8 +551,14 @@ public final class HomeScrollRestore {
             Log.d(TAG, "anchor corrected: scrolling back to the end");
             scrollToEnd(list);
         } else {
-            Log.d(TAG, "anchor corrected: top is row " + p + " at " + off + ", moving row " + target + " to " + a.offset);
-            if (!HomeListBridge.scrollToPositionWithOffset(list, target, a.offset, 0)) {
+            // The right row at the wrong offset: the last request landed (off - offset) away, so ask for that much less.
+            if (p == target) {
+                a.requested += a.offset - off;
+                st.decor = a.requested - a.offset;
+            }
+            Log.d(TAG, "anchor corrected: top is row " + p + " at " + off + ", moving row " + target + " to " + a.offset
+                    + " (requesting " + a.requested + ")");
+            if (!HomeListBridge.scrollToPositionWithOffset(list, target + st.header, a.requested, 0)) {
                 endAnchor(st, "no scroll bridge");
                 return false;
             }
@@ -491,6 +598,7 @@ public final class HomeScrollRestore {
     /** The row's section URI ("spotify:section:..."), or null. */
     private static String rowKey(Object row) throws Exception {
         if (row == null) return null;
+        if (row instanceof String) return (String) row; // 9.2.8+: Spotify's row id
         Class<?> cls = row.getClass();
         if (rowKeyOwner != cls) {
             rowKeyOwner = cls;

@@ -38,8 +38,8 @@ private val availabilityServiceManifestPatch = resourcePatch {
  * Adds AvailabilityService, which a companion app (Doctolib alerts) binds to in order to check
  * for free appointment slots while Doctolib is closed. The service runs the same read-only
  * requests as the app's search screen (search, profile booking info, availabilities) from a
- * hidden WebView on www.doctolib.fr, with the app's cookies. Only apps signed with one of the
- * certificates of the option are served.
+ * hidden WebView on www.doctolib.fr or www.doctolib.de, with the app's cookies. Only apps
+ * signed with one of the certificates of the option are served.
  */
 @Suppress("unused")
 val availabilityServicePatch = bytecodePatch(

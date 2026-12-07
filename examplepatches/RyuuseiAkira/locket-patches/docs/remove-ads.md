@@ -8,7 +8,7 @@
 
 ## Mechanism
 
-Rewrites client-side ad configuration and eligibility checks in `assets/index.android.bundle` via [`HermesHbc96`](../patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/shared/HermesHbc96.kt) and prevents native Nimbus ad SDK initialization:
+Rewrites client-side ad configuration and eligibility checks in `assets/index.android.bundle` via [`HbcMutations`](../patches/src/main/kotlin/io/github/ryuuseiakira/locket/patches/shared/hermes/HbcMutations.kt) and prevents native Nimbus ad SDK initialization:
 
 1. `androidHistoryAdsEnabled` (`getBoolean("android_history_ads_enabled")`) -> `LoadConstFalse; Ret; Unreachable` (`false`)
 2. `androidHistoryAdsReportingEnabled` (`getBoolean("android_history_ads_reporting_enabled")`) -> `LoadConstFalse; Ret; Unreachable` (`false`)

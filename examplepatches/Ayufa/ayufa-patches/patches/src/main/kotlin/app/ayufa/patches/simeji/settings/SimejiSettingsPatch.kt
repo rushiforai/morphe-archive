@@ -102,23 +102,9 @@ val simejiSettingsPatch = bytecodePatch(
         // resolver, which returns a non-null colour unchanged and
         // substitutes a sampled theme colour for a null one. There
         // is no runtime setting for this; it is always on.
-        KeyboardRootViewOnDrawFingerprint.method.substituteNavBarColor(
-            colorRegister = "v0",
-            tempRegister = "v1",
-            contextSetup =
-                "invoke-virtual { p0 }, Landroid/view/View;->getContext()Landroid/content/Context;\n" +
-                    "move-result-object v1"
-        )
-        ThemeManagerUpdateNavBarColorFingerprint.method.substituteNavBarColor(
-            colorRegister = "v7",
-            tempRegister = "v0",
-            contextSetup = "const/4 v0, 0x0"
-        )
+        KeyboardRootViewOnDrawFingerprint.method.substituteNavBarColor()
+        ThemeManagerUpdateNavBarColorFingerprint.method.substituteNavBarColor()
         OpenWnnUpdateSoftInputWindowLayoutParametersFingerprint.method
-            .substituteNavBarColor(
-                colorRegister = "v2",
-                tempRegister = "v5",
-                contextSetup = "const/4 v5, 0x0"
-            )
+            .substituteNavBarColor()
     }
 }

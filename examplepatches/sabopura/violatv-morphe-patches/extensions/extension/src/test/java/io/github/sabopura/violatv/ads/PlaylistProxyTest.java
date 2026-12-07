@@ -78,6 +78,15 @@ public class PlaylistProxyTest {
     }
 
     @Test
+    public void aChannelYouSupportPlaysFromTwitch() {
+        address("https://proxy.example/{channel}");
+        proxyAnswers(true);
+        SupportTest.support("Some_Channel");
+        assertEquals(USHER, PlaylistProxy.url(request));
+        proxy.verify(() -> PlaylistProxy.answers(anyString()), never());
+    }
+
+    @Test
     public void offTheAddressIsTwitchsAndTheProxyIsNeverAsked() {
         Switches.set(Features.ADS_PLAYLIST_PROXY, false);
         address("https://proxy.example/{channel}");
@@ -114,10 +123,17 @@ public class PlaylistProxyTest {
     }
 
     @Test
-    public void aBridgeThatFailsOnceIsReadAgainForTwitchsAddress() {
-        proxy.when(() -> PlaylistProxy.urlOf(request)).thenThrow(new IllegalStateException("bridge")).thenReturn(USHER);
-        assertEquals(USHER, PlaylistProxy.url(request));
-        assertTrue(Guard.failed(Features.ADS_PLAYLIST_PROXY));
+    public void aReadThatFailsGoesOnToIvsOnceAndLeavesTheProxyOn() {
+        IllegalStateException ivs = new IllegalStateException("ivs");
+        proxy.when(() -> PlaylistProxy.urlOf(request)).thenThrow(ivs).thenReturn(USHER);
+        try {
+            PlaylistProxy.url(request);
+            org.junit.Assert.fail("IVS's own error is IVS's");
+        } catch (IllegalStateException thrown) {
+            assertTrue(thrown == ivs);
+        }
+        proxy.verify(() -> PlaylistProxy.urlOf(request), times(1));
+        assertFalse(Guard.failed(Features.ADS_PLAYLIST_PROXY));
     }
 
     @Test
@@ -224,6 +240,33 @@ public class PlaylistProxyTest {
             assertFalse("refused", PlaylistProxy.answers(url));
             assertFalse("failed", PlaylistProxy.answers(url));
             answering.join(5000);
+        }
+    }
+
+    @Test
+    public void aServerThatTakesTheConnectionButNeverAnswersIsLeftAfterTheCheck() throws Exception {
+        proxy.close();
+        try (ServerSocket server = new ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+            java.util.List<java.net.Socket> held =java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+            Thread taking = new Thread(() -> {
+                try {
+                    held.add(server.accept());
+                } catch (IOException closed) {
+                    // The test is over.
+                }
+            });
+            taking.start();
+            String url = "http://127.0.0.1:" + server.getLocalPort() + "/live/a";
+            java.util.concurrent.FutureTask<Boolean> check = new java.util.concurrent.FutureTask<>(() -> PlaylistProxy.answers(url));
+            Thread checking = new Thread(check);
+            checking.setDaemon(true);
+            checking.start();
+            try {
+                // IVS waits on this check: it ends, as a proxy that is down, soon after its time is up.
+                assertFalse(check.get(PlaylistProxy.CHECK_MILLIS + 3_000, java.util.concurrent.TimeUnit.MILLISECONDS));
+            } finally {
+                for (java.net.Socket socket : held) socket.close();
+            }
         }
     }
 

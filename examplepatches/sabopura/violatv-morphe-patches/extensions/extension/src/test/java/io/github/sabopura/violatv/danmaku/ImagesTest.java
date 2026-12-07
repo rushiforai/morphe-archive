@@ -18,8 +18,6 @@ import android.graphics.BitmapFactory;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.Executor;
 
 import org.junit.After;
 import org.junit.Before;
@@ -29,22 +27,29 @@ import org.mockito.MockedStatic;
 import io.github.sabopura.violatv.Fields;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Retry;
+import io.github.sabopura.violatv.core.RetryTest;
+import io.github.sabopura.violatv.core.Switches;
 import io.github.sabopura.violatv.emotes.Emotes;
 
 /** An emote's image is read once in the background, then kept within a byte budget, the least used let go first. */
 public class ImagesTest {
     private static final byte[] BYTES = {1, 2, 3};
+    private static final long[] now = {1_000};
 
     @Before
     @After
     public void reset() throws ReflectiveOperationException {
         ((Map<?, ?>) Fields.read(Images.class, "KEPT")).clear();
-        ((Set<?>) Fields.read(Images.class, "ASKED")).clear();
         Fields.write(Images.class, "bytes", 0L);
-        Fields.write(Images.class, "io", (Executor) Runnable::run);
+        RetryTest.forget(Images.NETWORK);
+        Retry.clock = () -> now[0];
+        Retry.ready = () -> true;
         java.lang.reflect.Field failed = Guard.class.getDeclaredField("FAILED");
         failed.setAccessible(true);
         Arrays.fill((boolean[]) failed.get(null), false);
+        Switches.reset();
+        Switches.set(Features.DANMAKU_CHAT, true);
     }
 
     private static Bitmap bitmap(int bytes) {
@@ -63,12 +68,17 @@ public class ImagesTest {
             assertNull("the first time it is read, and isn't here yet", Images.get("kappa"));
             assertSame(image, Images.get("kappa"));
             emotes.verify(() -> Emotes.fetch("kappa"), times(1));
-            // Not an image: nothing is kept, and it isn't asked for again.
+            // Not an image (a Wi-Fi's login page, say): nothing is kept, and it is asked for again after a wait, not
+            // forgotten for good (QA 1.1.0, Q13b).
             emotes.when(() -> Emotes.fetch("text")).thenReturn(BYTES);
             decoder.when(() -> BitmapFactory.decodeByteArray(BYTES, 0, 3)).thenReturn(null);
             assertNull(Images.get("text"));
             assertNull(Images.get("text"));
             emotes.verify(() -> Emotes.fetch("text"), times(1));
+            now[0] += Retry.FIRST_MILLIS;
+            decoder.when(() -> BitmapFactory.decodeByteArray(BYTES, 0, 3)).thenReturn(image);
+            Images.get("text");
+            assertSame(image, Images.get("text"));
         }
     }
 
@@ -79,10 +89,29 @@ public class ImagesTest {
             assertNull(Images.get("offline"));
             assertNull(Images.get("offline"));
             emotes.verify(() -> Emotes.fetch(anyString()), times(1));
+            // Once the wait for the network went by, it is asked again (QA 1.1.0, Q6-R2-55); a refused one is not.
+            now[0] += Retry.FIRST_MILLIS;
+            assertNull(Images.get("offline"));
+            emotes.verify(() -> Emotes.fetch("offline"), times(2));
+            emotes.when(() -> Emotes.fetch("gone")).thenThrow(new Retry.Refused("answered 404"));
+            Images.get("gone");
+            now[0] += 100 * Retry.FIRST_MILLIS;
+            Images.get("gone");
+            emotes.verify(() -> Emotes.fetch("gone"), times(1));
             assertFalse(Guard.failed(Features.DANMAKU_CHAT));
             emotes.when(() -> Emotes.fetch("broken")).thenThrow(new IllegalStateException("a bad answer"));
             Images.get("broken");
             assertTrue(Guard.failed(Features.DANMAKU_CHAT));
+        }
+    }
+
+    @Test
+    public void aBadImageForAnotherFeatureStopsItAloneAndDanmakuFlies() {
+        try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
+            emotes.when(() -> Emotes.fetch("broken")).thenThrow(new IllegalStateException("a bad answer"));
+            assertNull(Images.get("broken", Features.EMOTES_THIRD_PARTY));
+            assertTrue(Guard.failed(Features.EMOTES_THIRD_PARTY));
+            assertFalse(Guard.failed(Features.DANMAKU_CHAT));
         }
     }
 
@@ -99,16 +128,47 @@ public class ImagesTest {
         Images.keep("huge", bitmap((int) Images.BUDGET + 1));
         assertEquals(Arrays.asList("huge"), Arrays.asList(kept.keySet().toArray()));
         // An image let go is read again when a message names it.
-        Images.get("small");
         Images.keep("small", bitmap(1));
         Images.keep("other", bitmap((int) Images.BUDGET));
-        assertFalse(((Set<?>) Fields.read(Images.class, "ASKED")).contains("small"));
+        assertFalse(kept.containsKey("small"));
+        assertTrue(Images.NETWORK.due("small"));
     }
 
     @Test
-    public void imagesAreReadOnAThreadOfTheirOwn() {
-        Fields.write(Images.class, "io", null);
+    public void aReadWaitingTooLongOrWhileOffOrWithoutANetworkIsLetGoAndAskedAgainLater() {
+        // A tunnel's queue of images read one after another for minutes after the stream was left (QA 1.1.0, Q13b).
+        java.util.List<Runnable> work = new java.util.ArrayList<>();
+        Images.NETWORK.io = work::add;
+        try (MockedStatic<Emotes> emotes = mockStatic(Emotes.class, CALLS_REAL_METHODS)) {
+            emotes.when(() -> Emotes.fetch(anyString())).thenThrow(new java.net.SocketTimeoutException("no network"));
+            for (int i = 0; i < 20; i++) Images.get("emote" + i);
+            assertEquals(20, work.size());
+            Retry.ready = () -> false;
+            while (!work.isEmpty()) work.remove(0).run();
+            emotes.verify(() -> Emotes.fetch(anyString()), times(0));
+            // Let go, not failed: asked again by the next message once the network is back.
+            assertTrue(Images.NETWORK.due("emote7"));
+            Retry.ready = () -> true;
+            Images.get("late");
+            now[0] += Images.STALE_MILLIS + 1;
+            work.remove(0).run();
+            emotes.verify(() -> Emotes.fetch("late"), times(0));
+            Images.get("off");
+            Switches.set(Features.DANMAKU_CHAT, false);
+            work.remove(0).run();
+            emotes.verify(() -> Emotes.fetch("off"), times(0));
+        }
+    }
+
+    @Test
+    public void imagesAreReadOnAThreadOfTheirOwn() throws InterruptedException {
+        // Off, the read on that thread is dropped and asks nothing; it ends before the next test starts.
+        Switches.set(Features.DANMAKU_CHAT, false);
+        Images.NETWORK.io = null;
         assertNull(Images.get("not an address"));
-        assertTrue(Fields.read(Images.class, "io") != null);
+        java.util.concurrent.ExecutorService thread = (java.util.concurrent.ExecutorService) Images.NETWORK.io;
+        thread.shutdown();
+        assertTrue(thread.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(Images.NETWORK.due("not an address"));
     }
 }

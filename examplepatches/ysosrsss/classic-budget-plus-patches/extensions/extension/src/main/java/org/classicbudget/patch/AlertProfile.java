@@ -165,6 +165,26 @@ final class AlertProfile {
         return value == null ? "" : value;
     }
 
+    /**
+     * The amount of "{value} suffix" is on the first line, as for every other field. Only when the first line does not
+     * match, one line further down may: a loan notification has the interest on the first line and the capital on the
+     * second ("-1000,00 PLN KREDYT - SPŁATA RATY"). Two such lines: nothing. Rules that read the first line read
+     * exactly as before; the fallback is for the amount only (it must still parse as money).
+     */
+    private static String amountField(String[] lines, String template) {
+        String first = field(lines, template, false);
+        if (first == null || !first.isEmpty()) return first;
+        if (!template.startsWith(SLOT) || template.contains(REST) || template.trim().equals(SLOT)) return first;
+        String found = null;
+        for (int i = 1; i < lines.length; i++) {
+            String one = field(new String[] {lines[i]}, template, false);
+            if (one == null || one.isEmpty()) continue;
+            if (found != null) return null;
+            found = one;
+        }
+        return found == null ? "" : found;
+    }
+
     static final class Hit {
         String amount, currency, payee, account, memo, date, direction;
         int rule;
@@ -173,10 +193,34 @@ final class AlertProfile {
                 && direction.equals(b.direction) && compatible(memo,b.memo) && compatible(date,b.date);
         }
         private static boolean compatible(String a, String b) { return a.isEmpty() || b.isEmpty() || a.equals(b); }
+        /** The same payment: amount, direction and currency (the payee may still disagree: see same()). */
+        boolean payment(Hit b) {
+            return amount.equals(b.amount) && currency.equals(b.currency) && direction.equals(b.direction);
+        }
     }
 
+    /** At most this many payments are taken from one notification; more means a rule reads too much. */
+    static final int MAX_PAYMENTS = 4;
+
+    /**
+     * The one payment of the notification, or null if none or several (callers that show one result: the wizard's
+     * own check, "Try a sample" of a single rule).
+     */
     Hit read(String[] titles, String[] bodies) throws JSONException {
-        Hit result = null;
+        java.util.List<Hit> all = readAll(titles, bodies);
+        return all.size() == 1 ? all.get(0) : null;
+    }
+
+    /**
+     * Every payment the notification holds. One notification may hold two (a loan instalment: interest and capital
+     * on separate lines); each is read by its own rule and becomes its own entry. Readings of the same payment (the
+     * same amount, direction and currency, from the short and the expanded text or from two rules) must agree,
+     * otherwise nothing is read. One rule reading two different amounts, or more than MAX_PAYMENTS payments, is also
+     * a broken layout: nothing is read. An exclusion word of any matching rule drops the whole notification.
+     */
+    java.util.List<Hit> readAll(String[] titles, String[] bodies) throws JSONException {
+        java.util.List<Hit> found = new java.util.ArrayList<>();
+        java.util.List<Hit> none = new java.util.ArrayList<>();
         for (int i = 0; i < rules.length(); i++) {
             JSONObject r = rules.getJSONObject(i);
             for (String title : titles) {
@@ -186,9 +230,9 @@ final class AlertProfile {
                     for (String word : exclude.split("\\|")) {
                         if (word.trim().isEmpty()) continue;
                         for (String part : bodies)
-                            if (clean(part).toLowerCase(Locale.ROOT).contains(word.trim().toLowerCase(Locale.ROOT))) return null;
+                            if (clean(part).toLowerCase(Locale.ROOT).contains(word.trim().toLowerCase(Locale.ROOT))) return none;
                         for (String part : titles)
-                            if (clean(part).toLowerCase(Locale.ROOT).contains(word.trim().toLowerCase(Locale.ROOT))) return null;
+                            if (clean(part).toLowerCase(Locale.ROOT).contains(word.trim().toLowerCase(Locale.ROOT))) return none;
                     }
                 }
                 for (int k = 0; k < bodies.length; k++) {
@@ -198,18 +242,26 @@ final class AlertProfile {
                     Hit hit = parse(r, clean(title), clean(bodies[k]));
                     if (hit == null) continue;
                     hit.rule = i;
-                    if (result != null) {
-                        if (!result.same(hit)) return null;
-                        if (!result.account.isEmpty() && !hit.account.isEmpty() && !result.account.equals(hit.account)) hit.account = "?";
-                        if (hit.account.isEmpty()) hit.account = result.account;
-                        if (hit.memo.isEmpty()) hit.memo = result.memo;
-                        if (hit.date.isEmpty()) hit.date = result.date;
+                    Hit earlier = null;
+                    for (Hit f : found) {
+                        if (f.payment(hit)) earlier = f;
+                        else if (f.rule == i) return none;
                     }
-                    result = hit;
+                    if (earlier == null) {
+                        if (found.size() >= MAX_PAYMENTS) return none;
+                        found.add(hit);
+                        continue;
+                    }
+                    if (!earlier.same(hit)) return none;
+                    if (!earlier.account.isEmpty() && !hit.account.isEmpty() && !earlier.account.equals(hit.account)) hit.account = "?";
+                    if (hit.account.isEmpty()) hit.account = earlier.account;
+                    if (hit.memo.isEmpty()) hit.memo = earlier.memo;
+                    if (hit.date.isEmpty()) hit.date = earlier.date;
+                    found.set(found.indexOf(earlier), hit);
                 }
             }
         }
-        return result;
+        return found;
     }
 
     static String maskedAccount(String account) {
@@ -222,7 +274,7 @@ final class AlertProfile {
 
     private static Hit parse(JSONObject r, String title, String body) throws JSONException {
         String[] lines = body.split("\\n");
-        String raw = field(lines,r.getString("amount"),false);
+        String raw = amountField(lines,r.getString("amount"));
         if (raw == null || raw.length() > 100) return null;
         Hit h = new Hit();
         h.currency = r.getString("currency");

@@ -1,27 +1,43 @@
 package io.github.sabopura.violatv.ads
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.ArrayPayload
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import io.github.sabopura.violatv.TWITCH
 import com.android.tools.smali.dexlib2.AccessFlags
 import io.github.sabopura.violatv.hooks.Arg
 import io.github.sabopura.violatv.hooks.Ext
 import io.github.sabopura.violatv.hooks.Hook
+import io.github.sabopura.violatv.hooks.Ledger
 import io.github.sabopura.violatv.hooks.Result
 import io.github.sabopura.violatv.hooks.applyFeature
 import io.github.sabopura.violatv.ledgerPatch
 import io.github.sabopura.violatv.registry.Group
 import io.github.sabopura.violatv.registry.Registry
 import io.github.sabopura.violatv.targets.adBar
+import io.github.sabopura.violatv.targets.adNotice
 import io.github.sabopura.violatv.targets.adPlaying
+import io.github.sabopura.violatv.targets.adRequestSite
 import io.github.sabopura.violatv.targets.clientAdCheck
 import io.github.sabopura.violatv.targets.descriptor
 import io.github.sabopura.violatv.targets.fieldAfter
 import io.github.sabopura.violatv.targets.find
 import io.github.sabopura.violatv.targets.firstCall
+import io.github.sabopura.violatv.targets.inTwitch
 import io.github.sabopura.violatv.targets.mutableMethod
 import io.github.sabopura.violatv.targets.playerCues
 import io.github.sabopura.violatv.targets.reactNativeRequest
@@ -35,6 +51,10 @@ private const val CLIENT_ADS = "Lio/github/sabopura/violatv/ads/ClientAds;"
 private const val STITCHED_ADS = "Lio/github/sabopura/violatv/ads/StitchedAds;"
 private const val IVS_NET = "Lcom/amazonaws/ivs/net/"
 private const val IVS_REQUEST = "${IVS_NET}Request;"
+private const val AD_NOTICE = "Lio/github/sabopura/violatv/ads/AdNotice;"
+private const val TEXT_VIEW = "Landroid/widget/TextView;"
+private const val SUPPORT = "Lio/github/sabopura/violatv/ads/Support;"
+private const val CHANNEL_MODEL = "Ltv/twitch/android/models/channel/ChannelModel;"
 private const val STREAM_ADS = "Lio/github/sabopura/violatv/ads/StreamAds;"
 private const val GET_BOOLEAN = "Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z"
 private const val MEDIA_PLAYER = "Lcom/amazonaws/ivs/player/MediaPlayer;"
@@ -42,6 +62,98 @@ private const val IVS_PLAYER = "Lcom/amazonaws/ivs/player/Player;"
 private const val RN_SLOT = "Lcom/twitchrn/player/PlaybackSlot;"
 private const val RN_CUSTODY = "Lcom/twitchrn/player/PlayerCustody;"
 private const val BASE_VIEW_DELEGATE = "Ltv/twitch/android/core/mvp/viewdelegate/BaseViewDelegate;"
+private const val OBJECT = "Ljava/lang/Object;"
+
+/**
+ * The field of the ad check's class that holds the ad request it checks. The check (a lambda R8 merged with others)
+ * keeps its objects in Object fields, reads them into registers, and casts them by case; the request is the one cast,
+ * in the case that reads the [staff] check, to a class whose only method takes nothing (the request's info). A register
+ * counts as holding a field only where every way to the cast read that field into it and nothing wrote it since, so a
+ * register another case reuses, or a field read inside the case, is told right (Q11b-8).
+ */
+internal fun requestHeldBy(check: Method, staff: String, classOf: (String) -> ClassDef?): String {
+    val code = check.implementation!!.instructions.toList()
+    val offsets = code.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+    val indexAt = offsets.withIndex().associate { it.value to it.index }
+    val next = code.indices.map { at -> successors(code, at, offsets, indexAt) }
+    val calls = code.indices.filter { ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.descriptor() == staff }
+    if (calls.isEmpty()) throw PatchException("the ad check reads no staff check")
+    val region = caseOf(code, next, calls)
+    // What each register surely holds at each instruction (a field of the check's own), over every way to it.
+    val held = arrayOfNulls<Map<Int, FieldReference>>(code.size)
+    held[0] = emptyMap()
+    val work = ArrayDeque(listOf(0))
+    while (work.isNotEmpty()) {
+        val at = work.removeFirst()
+        val out = afterwards(code[at], held[at]!!, check.definingClass)
+        for (to in next[at]) {
+            val before = held[to]
+            val merged = before?.filter { (register, field) -> out[register] == field } ?: out
+            if (merged != before) {
+                held[to] = merged
+                work += to
+            }
+        }
+    }
+    val requests = region.filter { code[it].opcode == Opcode.CHECK_CAST && held[it] != null }.mapNotNull { at ->
+        val field = held[at]!![(code[at] as OneRegisterInstruction).registerA] ?: return@mapNotNull null
+        val type = ((code[at] as ReferenceInstruction).reference as TypeReference).type
+        val methods = classOf(type)?.methods?.filter { it.name != "<init>" && it.name != "<clinit>" }
+        field.takeIf { inTwitch(type) && methods?.singleOrNull()?.parameterTypes?.isEmpty() == true }
+    }.distinctBy { it.name }
+    val request = requests.singleOrNull() ?: throw PatchException("the ad check holds ${requests.size} ad requests")
+    return "${request.definingClass}->${request.name}:$OBJECT"
+}
+
+/** The instructions [at] can go on to: a jump's target, a switch's cases, the next one unless it returns or throws. */
+private fun successors(code: List<Instruction>, at: Int, offsets: List<Int>, indexAt: Map<Int, Int>): List<Int> {
+    val instruction = code[at]
+    val opcode = instruction.opcode
+    if (instruction is SwitchPayload || instruction is ArrayPayload) return emptyList()
+    if (opcode == Opcode.RETURN_VOID || opcode == Opcode.RETURN || opcode == Opcode.RETURN_WIDE || opcode == Opcode.RETURN_OBJECT || opcode == Opcode.THROW) {
+        return emptyList()
+    }
+    val target = { offset: Int -> indexAt[offsets[at] + offset] ?: throw PatchException("the ad check jumps into an instruction") }
+    if (opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH) {
+        val payload = code[target((instruction as OffsetInstruction).codeOffset)] as SwitchPayload
+        return payload.switchElements.map { target(it.offset) } + (at + 1)
+    }
+    if (opcode == Opcode.GOTO || opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) return listOf(target((instruction as OffsetInstruction).codeOffset))
+    if (instruction is OffsetInstruction && opcode != Opcode.FILL_ARRAY_DATA) return listOf(target(instruction.codeOffset), at + 1)
+    return listOf(at + 1)
+}
+
+/**
+ * The instructions of the case that makes the [calls]: each case of the method's first switch from which a call can be
+ * reached, and all it reaches; the whole method when it has no switch.
+ */
+private fun caseOf(code: List<Instruction>, next: List<List<Int>>, calls: List<Int>): Set<Int> {
+    fun reach(from: Int): Set<Int> {
+        val seen = linkedSetOf(from)
+        val work = ArrayDeque(listOf(from))
+        while (work.isNotEmpty()) for (to in next[work.removeFirst()]) if (seen.add(to)) work += to
+        return seen
+    }
+    val switch = code.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
+    if (switch < 0) return code.indices.toSet()
+    return next[switch].map(::reach).filter { reached -> calls.any { it in reached } }.flatten().toSet()
+}
+
+/** What the registers surely hold after [instruction], from what they held before it ([held]). */
+private fun afterwards(instruction: Instruction, held: Map<Int, FieldReference>, owner: String): Map<Int, FieldReference> {
+    val opcode = instruction.opcode
+    // A cast checks the value and leaves it as it was.
+    if (opcode == Opcode.CHECK_CAST || !opcode.setsRegister()) return held
+    val written = (instruction as OneRegisterInstruction).registerA
+    val out = held - written - (if (opcode.setsWideRegister()) listOf(written + 1) else emptyList())
+    val field = ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+    return when {
+        opcode == Opcode.IGET_OBJECT && field != null && field.definingClass == owner && field.type == OBJECT -> out + (written to field)
+        opcode == Opcode.MOVE_OBJECT || opcode == Opcode.MOVE_OBJECT_FROM16 || opcode == Opcode.MOVE_OBJECT_16 ->
+            held[(instruction as TwoRegisterInstruction).registerB]?.let { out + (written to it) } ?: out
+        else -> out
+    }
+}
 
 @Suppress("unused")
 val adsPatch = bytecodePatch(name = Group.ADS.patchName, description = Group.ADS.description) {
@@ -102,8 +214,11 @@ val adsPatch = bytecodePatch(name = Group.ADS.patchName, description = Group.ADS
             val reads = calls.count { it.descriptor() == GET_BOOLEAN }
             if (reads != 3) throw PatchException("the ad check reads $reads test settings, not its 3")
             bridge(Ext(CLIENT_ADS, "isStaff"), staff.descriptor())
-            hook(check, Hook.ReplaceCalls(staff.descriptor(), Ext(CLIENT_ADS, "staff")))
-            hook(check, Hook.ReplaceCalls(GET_BOOLEAN, Ext(CLIENT_ADS, "preference")))
+            // The check holds the ad request it checks, so a channel the viewer supports (A8) is told by the request
+            // itself, whichever player asked; without it, the check declines every ad.
+            part("supported_channels") { bridge(Ext(CLIENT_ADS, "requestOf"), requestHeldBy(check, staff.descriptor(), ::classDefByOrNull)) }
+            hook(check, Hook.ReplaceCalls(staff.descriptor(), Ext(CLIENT_ADS, "staff"), withThis = true))
+            hook(check, Hook.ReplaceCalls(GET_BOOLEAN, Ext(CLIENT_ADS, "preference"), withThis = true))
         }
 
         applyFeature(Registry.coverStreamAds) {
@@ -173,6 +288,41 @@ val adsPatch = bytecodePatch(name = Group.ADS.patchName, description = Group.ADS
             } ?: throw PatchException("$IVS_CLIENT has no execute(Request, ResponseCallback)")
             bridge(Ext(PLAYLIST_PROXY, "urlOf"), "$IVS_REQUEST->getUrl()Ljava/lang/String;")
             hook(execute, Hook.ReplaceCalls("$IVS_REQUEST->getUrl()Ljava/lang/String;", Ext(PLAYLIST_PROXY, "url")))
+        }
+
+        applyFeature(Registry.adNotice) {
+            // It hides the line while A1 avoids a break or A2 covers one: without either, it would do nothing.
+            val features = listOf(Registry.stitchedAds, Registry.coverStreamAds)
+            features.forEach { usesSharedHooks(it.id, optional = true) }
+            if (Ledger.recorded.none { injection -> features.any { it.id == injection.feature } }) throw PatchException("neither ad feature it follows is in")
+            // The notice's view writes its line in one method, the one that names the channel in it; only that line is set
+            // there (the small picture of the stream beside it is the view's own business).
+            val type = find(adNotice).originalMethod.definingClass
+            val names = { method: Method ->
+                method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "channelName" } == true
+            }
+            val write = mutableClassDefBy(type).methods.filter { it.returnType == "V" && it.parameterTypes.size == 1 && names(it) }.singleOrNull()
+                ?: throw PatchException("the ad notice is written in no single method")
+            hook(write, Hook.ReplaceCalls("$TEXT_VIEW->setText(Ljava/lang/CharSequence;)V", Ext(AD_NOTICE, "text")))
+        }
+
+        // After the features above: it changes what their extensions do, on the channels in its list.
+        applyFeature(Registry.supportChannels) {
+            val features = listOf(Registry.adServer, Registry.stitchedAds, Registry.clientVideoAds, Registry.coverStreamAds, Registry.playlistProxy)
+            features.forEach { usesSharedHooks(it.id, optional = true) }
+            if (Ledger.recorded.none { injection -> features.any { it.id == injection.feature } }) throw PatchException("no ad feature is in")
+            // A stream's channel is in its playlist's address, which the IVS player keeps as its path.
+            bridge(Ext(SUPPORT, "pathOf"), "$IVS_PLAYER->getPath()Ljava/lang/String;")
+            // The app's own ad requests carry their channel; the one place that makes them hands each new one to the ad
+            // tracker right before the request goes on to the check whether to play it (ClientAds).
+            val site = adRequestSite()
+            bridge(Ext(SUPPORT, "track"), site.call.descriptor())
+            bridge(Ext(SUPPORT, "infoOf"), "${site.request}->${classDefBy(site.request).methods.single { it.name != "<init>" }.name}()${site.info}")
+            bridge(Ext(SUPPORT, "channelOf"), site.channel)
+            bridge(Ext(SUPPORT, "snapshotOf"), site.snapshot)
+            bridge(Ext(SUPPORT, "modeOf"), site.mode)
+            bridge(Ext(SUPPORT, "nameOf"), "$CHANNEL_MODEL->getName()Ljava/lang/String;")
+            hook(site.maker, Hook.ReplaceCalls(site.call.descriptor(), Ext(SUPPORT, "request")))
         }
     }
 }

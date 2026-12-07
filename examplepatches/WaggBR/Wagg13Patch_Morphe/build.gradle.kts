@@ -1,4 +1,1 @@
-plugins {
-    alias(libs.plugins.android.library) apply false
-    alias(libs.plugins.shadow) apply false
-}
+// Root build configuration for morphe-patches-template

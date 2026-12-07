@@ -328,13 +328,19 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                 setAttributeNS(ANDROID_NS, "android:title", "Double-tap seek step")
                 setAttributeNS(ANDROID_NS, "android:summary", "10 sec")
             }
+            val vaBrightnessPref = createSwitchPref(
+                xml, "sbrowserx_va_remember_brightness", "Remember video brightness",
+                "Keep the last brightness level set in fullscreen video player", true,
+            )
             if (bgPlayNode != null) {
                 val nextSibling = bgPlayNode.nextSibling
                 screen.insertBefore(vaHoldPref, nextSibling)
                 screen.insertBefore(vaStepPref, nextSibling)
+                screen.insertBefore(vaBrightnessPref, nextSibling)
             } else {
                 screen.appendChild(vaHoldPref)
                 screen.appendChild(vaStepPref)
+                screen.appendChild(vaBrightnessPref)
             }
 
             screen.appendChild(createCategory(xml, "sbrowserx_useful_category", "SBrowserX"))
@@ -1006,6 +1012,35 @@ val sbrowserXCorePatch = bytecodePatch(
         ).addInstructions(
             0,
             "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onVideoPlaybackStateChangedForLoop(Ljava/lang/Object;Z)V",
+        )
+
+        // 9. MPFullscreenMainController + MPFullscreenBrightnessController -> remember last video player brightness (#49)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;",
+            methodName = "setBrightness",
+            parameterTypes = listOf("I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onBrightnessOverridden(Ljava/lang/Object;I)V",
+        )
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenBrightnessController;",
+            methodName = "setOverridedBrightness",
+            parameterTypes = listOf("I"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onBrightnessOverridden(Ljava/lang/Object;I)V",
+        )
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/media/player/fullscreen/controller/MPFullscreenMainController;",
+            methodName = "notifyMainViewInitialized",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            "invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXVideoHelper;->onMainControllerViewInitialized(Ljava/lang/Object;)V",
         )
 
         // Eliminate per-frame Binder IPC + SecurityException/FallbackException.printStackTrace() spam on UI thread

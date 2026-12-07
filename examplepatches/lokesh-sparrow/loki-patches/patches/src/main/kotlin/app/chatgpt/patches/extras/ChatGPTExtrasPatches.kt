@@ -159,6 +159,25 @@ internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
     // branch's return; the shortest wins.
     val actionType = action
     val branch = mutableMapOf<String, Int>()
+    val searches = mutableMapOf<String, Boolean>()
+    // The handler hands the string to a helper, and only the search helper mentions a search query. Resolving that
+    // one call is what separates the link action from the search action when both branches are the same length.
+    fun mentionsSearch(reference: MethodReference): Boolean {
+        var found = false
+        classDefForEach { def ->
+            if (found || def.type != reference.definingClass) return@classDefForEach
+            def.methods.forEach { method ->
+                if (found) return@forEach
+                if (method.name != reference.name) return@forEach
+                if (method.parameterTypes.toList() != reference.parameterTypes.toList()) return@forEach
+                method.implementation?.instructions?.forEach { instruction ->
+                    val text = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    if (text != null && text.contains("search", ignoreCase = true)) found = true
+                }
+            }
+        }
+        return found
+    }
     classDefForEach { def ->
         if (!obfuscated(def.type)) return@classDefForEach
         def.methods.forEach { m ->
@@ -169,13 +188,27 @@ internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
                 val t = ((ins as? ReferenceInstruction)?.reference as? TypeReference)?.type ?: return@forEachIndexed
                 if (t !in urlActions) return@forEachIndexed
                 val end = (i + 1 until code.size).firstOrNull { code[it].opcode == Opcode.RETURN_VOID } ?: return@forEachIndexed
+                val helper = code.subList(i, end).firstNotNullOfOrNull { step ->
+                    val reference = (step as? ReferenceInstruction)?.reference as? MethodReference
+                    reference?.takeIf { it.definingClass != actionType && it.parameterTypes.contains("Ljava/lang/String;") }
+                }
+                val search = helper != null && mentionsSearch(helper)
+                println("chatgpt link: ${def.type}->${m.name} action=$t length=${end - i} search=$search")
                 branch[t] = minOf(branch[t] ?: Int.MAX_VALUE, end - i)
+                searches[t] = (searches[t] ?: false) || search
             }
         }
     }
-    val urlAction = branch.entries.sortedBy { it.value }.let { sorted ->
-        if (sorted.isEmpty() || (sorted.size > 1 && sorted[0].value == sorted[1].value)) null else sorted[0].key
-    } ?: throw PatchException("ChatGPT: link action not found by shape (candidates=${urlActions.size}, branches=$branch)")
+    val ordered = branch.entries.sortedWith(compareBy({ searches[it.key] ?: false }, { it.value }))
+    val best = ordered.firstOrNull()
+    val runnerUp = ordered.getOrNull(1)
+    val urlAction = best?.takeIf { candidate ->
+        runnerUp == null ||
+            (searches[candidate.key] ?: false) != (searches[runnerUp.key] ?: false) ||
+            candidate.value != runnerUp.value
+    }?.key ?: throw PatchException(
+        "ChatGPT: link action not found by shape (candidates=${urlActions.size}, branches=$branch, search=$searches)",
+    )
     // Every one of ChatGPT's icons is such a holder; Loki only borrows the class shape (and one as a fallback icon).
     val holder = holders.firstOrNull() ?: throw PatchException("ChatGPT: icon holder not found by shape")
 

@@ -34,6 +34,7 @@ final class VideoItem {
     final boolean shorts;
     private static final Pattern PLAYLIST_ID = Pattern.compile(
             "(?<![A-Za-z0-9_-])VL(?!RD)[A-Za-z0-9_-]{12,}|[?&]list=(?!RD)[A-Za-z0-9_-]{12,}");
+    private static final Pattern MIX_TITLE = Pattern.compile("(?:^|[^\\p{L}])(?:Mix|Mezcla|Mix de)\\s*:\\s\\S");
     final String text;
 
     private VideoItem(String videoId, String feedbackToken, String channelId, String handle,
@@ -120,9 +121,10 @@ final class VideoItem {
         boolean live = LIVE_ICON.matcher(text).find() || text.contains("BADGE_STYLE_TYPE_LIVE_NOW")
                 || LIVE_TEXT.matcher(text).find();
         boolean playlist = text.contains("list=PL") || text.contains("VLPL") || text.contains("list=OLAK5uy")
-                || text.contains("VLOLAK5uy") || Metadata.isCourse(text) || Metadata.isPlaylistLabel(text) || PLAYLIST_ID.matcher(text).find();
+                || text.contains("VLOLAK5uy") || Metadata.isCourse(text) || Metadata.isPlaylistLabel(text) || PLAYLIST_ID.matcher(text).find()
+                || text.contains("/pl_c/PL") || text.contains("/pl_c/OLAK5uy");
         boolean mix = !playlist && ((text.contains("youtube.com/playlist?list=RD") && !text.contains("youtube.com/watch?v="))
-                || (p.startsWith("lockup.") && text.contains("VLRD")));
+                || (p.startsWith("lockup.") && text.contains("VLRD")) || MIX_TITLE.matcher(text).find());
         if (live || playlist || mix) seconds = -1;
         Matcher fm = FEEDBACK_TOKEN.matcher(text);
         String token = null;

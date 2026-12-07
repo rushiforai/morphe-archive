@@ -2,10 +2,19 @@ package io.github.sabopura.violatv.core;
 
 import android.app.Application;
 
+import io.github.sabopura.violatv.appearance.ComposePalettes;
+import io.github.sabopura.violatv.appearance.Nocturne;
+import io.github.sabopura.violatv.appearance.ReactNativeColors;
+import io.github.sabopura.violatv.appearance.StreamTint;
+import io.github.sabopura.violatv.chat.Highlights;
 import io.github.sabopura.violatv.layout.Amoled;
+import io.github.sabopura.violatv.layout.AppShortcuts;
 import io.github.sabopura.violatv.layout.Bits;
 import io.github.sabopura.violatv.layout.NavBar;
+import io.github.sabopura.violatv.layout.PaidPromotion;
 import io.github.sabopura.violatv.layout.PlayerButtons;
+import io.github.sabopura.violatv.layout.Upsells;
+import io.github.sabopura.violatv.watch.Watch;
 
 /**
  * Features that work from the app's start without a hook of their own (they watch the app's screens):
@@ -18,8 +27,13 @@ final class AppStart {
         void start(Application app) throws Exception;
     }
 
-    static final int[] FEATURES = {Features.INTERFACE_AMOLED, Features.INTERFACE_HIDE_BITS, Features.INTERFACE_NAV_BAR, Features.PLAYBACK_HIDE_BUTTONS};
-    static final Starter[] STARTERS = {Amoled::start, Bits::start, NavBar::start, PlayerButtons::start};
+    static final int[] FEATURES = {Features.INTERFACE_AMOLED, Features.INTERFACE_HIDE_BITS, Features.INTERFACE_NAV_BAR, Features.PLAYBACK_HIDE_BUTTONS,
+        Features.INTERFACE_NOCTURNE, Features.INTERFACE_NOCTURNE_COMPOSE, Features.INTERFACE_NOCTURNE_REACT_NATIVE, Features.INTERFACE_STREAM_TINT,
+        Features.INTERFACE_APP_SHORTCUTS, Features.INTERFACE_WATCH, Features.INTERFACE_UPSELLS, Features.INTERFACE_HIDE_PAID_PROMOTION,
+        Features.CHAT_HIDE_HIGHLIGHTS};
+    static final Starter[] STARTERS = {Amoled::start, Bits::start, NavBar::start, PlayerButtons::start, Nocturne::start,
+        ComposePalettes::start, ReactNativeColors::start, StreamTint::start, AppShortcuts::start, Watch::start, Upsells::start, PaidPromotion::start,
+        Highlights::start};
 
     private AppStart() {
     }

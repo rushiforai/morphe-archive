@@ -43,7 +43,7 @@ import app.hushtelegram.extension.telegram.settings.Settings;
 public class FirebasePushTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
     private static final String OFFICIAL_SHA1 = "9723E5838612E9C7C08CA2C6573B6026D7A51F8F";
-    /** apksigner's SHA-1 for Plus Messenger 13.2.2.1's signer (CN=rafalense). */
+    /** apksigner's SHA-1 for Plus Messenger 13.4.3.0's signer, the same as 13.2.2.1's (CN=rafalense). */
     private static final String PLUS_SHA1 = "49EBB949E0C74FA7A5E8B869762C7907B891941A";
     private static final String ORIGINAL = new String("installed-test-signer");
     private static final String CREATE = "https://firebaseinstallations.googleapis.com/v1/projects/test-project/installations";

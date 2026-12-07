@@ -35,9 +35,9 @@ private const val SETTINGS_COMBINE =
     "Lcom/chess/features/settings/puzzles/PuzzlesSettingsViewModel\$special\$\$inlined\$combine\$1\$1\$1;"
 // The Classic puzzle layout: the state the rating box reads, its rating graph and the
 // graph's points. The constructor parameter lists identify them, not the short names.
-private const val CLASSIC_STATE = "Lcom/chess/features/puzzles/rated/ui/l0\$a;"
-private const val RATING_HISTORY = "Lcom/chess/features/puzzles/rated/ui/p;"
-private const val RATING_POINT = "Lcom/chess/features/puzzles/rated/ui/q;"
+private const val CLASSIC_STATE = "Lcom/chess/features/puzzles/rated/ui/n0\$a;"
+private const val RATING_HISTORY = "Lcom/chess/features/puzzles/rated/ui/q;"
+private const val RATING_POINT = "Lcom/chess/features/puzzles/rated/ui/r;"
 private const val PUZZLES_TAB = "Lcom/chess/features/puzzles/home/ui/HomePuzzlePathRootContentKt;"
 private const val BUTTON_SIZE = "Lcom/chess/palette/core/style/ButtonSize;"
 private const val MENU_LISTENER = "Lcom/chess/palette/components/menu/a;"
@@ -47,21 +47,19 @@ private const val PUZZLES_MENU_SCREEN = "Lcom/chess/features/puzzles/home/"
 private const val MODE = "Lcom/chess/navigationinterface/PathPuzzlesMode;"
 private const val SOURCE = "Lcom/chess/features/puzzles/db/model/ProblemSource;"
 private const val SOLUTION = "Lcom/chess/features/puzzles/db/model/l;"
-private const val TACTICS_PROBLEM = "Lcom/chess/net/model/TacticsProblem;"
-private const val PATH_RESULT = "Lchesscom/puzzles/v1/PuzzlePathResult;"
 private const val RATING = "Lchesscom/puzzles/v1/Rating;"
 private const val API_EXCEPTION = "Lcom/chess/net/errors/ApiException;"
-private const val SETTINGS_LOADED = "Lcom/chess/features/puzzles/rated/t\$l0;"
+private const val TACTICS_PROBLEM = "Lcom/chess/net/model/TacticsProblem;"
+private const val SETTINGS_LOADED = "Lcom/chess/features/puzzles/rated/s\$m0;"
 private const val PUZZLE_SETTINGS = "Lcom/chess/features/puzzles/rated/api/PuzzleSettings;"
 private const val PATH_STATS = "Lcom/chess/features/path/ui/t2;"
 private const val RATING_STATS = "Lcom/chess/features/puzzles/db/model/n;"
-private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/t\$q0;"
+private const val STATS_LOADED = "Lcom/chess/features/puzzles/rated/s\$r0;"
 private const val VIEW_MODEL = "Lcom/chess/features/puzzles/rated/RatedPuzzlesGameViewModel;"
-private const val PATH_REPOSITORY = "Lcom/chess/features/path/data/PathProgressRepositoryImpl;"
 private const val PUZZLE_SERVICE = "Lcom/chess/features/puzzles/api/h;"
-private const val HUB_STATE = "Lcom/chess/features/puzzles/home/ui/i0;"
-private const val HUB_PATH = "Lcom/chess/features/puzzles/home/ui/o0;"
-private const val HUB_USER = "Lcom/chess/features/puzzles/home/ui/n0;"
+private const val HUB_STATE = "Lcom/chess/features/puzzles/home/ui/f0;"
+private const val HUB_PATH = "Lcom/chess/features/puzzles/home/ui/j0;"
+private const val HUB_USER = "Lcom/chess/features/puzzles/home/ui/i0;"
 private const val UNIT = "sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;\nreturn-object v0"
 private const val NOTHING = "const/4 v0, 0x0\nreturn-object v0"
 
@@ -305,20 +303,30 @@ val lichessPuzzlesPatch = patch(
                 ?.forEach { it.skipIf("session") }
         }
         // The Lichess screen must not refresh the hub's path; the hub does that on resume.
-        val pathRepository = mutableClassDefByOrNull(PATH_REPOSITORY) ?: mutableClassDefBy(
-            classDefByOrNull { classDef ->
-                classDef.type.startsWith("Lcom/chess/features/path/data/") &&
-                    classDef.fields.count() >= 3 &&
-                    classDef.methods.any { it.parameterTypes.size == 1 && it.returnType == "Ljava/lang/Object;" }
-            } ?: throw PatchException("The path repository was not found")
-        )
-        pathRepository.methods.filter {
+        // The implementation's own class name has been obfuscated since 4.10.27 — only its
+        // lambdas keep `PathProgressRepositoryImpl$...` — so the class to freeze is the one
+        // such a lambda closes over as `this$0`. A lambda's own `this$0` can point at another
+        // lambda of the same name, which is why the type has to lack the prefix as well.
+        val pathRepositoryType = classDefByOrNull { classDef ->
+            classDef.type.startsWith("Lcom/chess/features/path/data/PathProgressRepositoryImpl\$") &&
+                classDef.fields.any {
+                    it.name == "this\$0" && !it.type.contains("PathProgressRepositoryImpl\$")
+                }
+        }?.fields?.first { it.name == "this\$0" }?.type
+            ?: throw PatchException("The path repository was not found")
+        // One parameter is the Continuation: these are the no-argument suspend functions, and
+        // they are what refresh the hub while the screen is up.
+        val pathRefreshes = mutableClassDefBy(pathRepositoryType).methods.filter {
             it.parameterTypes.size == 1 && it.returnType == "Ljava/lang/Object;"
-        }.forEach { it.skipIf("onPuzzleScreen") }
+        }
+        if (pathRefreshes.isEmpty()) {
+            throw PatchException("The path repository has no suspend refresh: $pathRepositoryType")
+        }
+        pathRefreshes.forEach { it.skipIf("onPuzzleScreen") }
 
         // Keep the hub's map and XP on the pre-session values while Lichess closes: the guest
         // path and user data would otherwise jump the map to puzzle 1. The state carries
-        // (…, path, user, …) at positions 5 and 6.
+        // (…, path, user, …) at positions 6 and 7.
         fun hookHubState(
             stateType: String,
             pathType: String,
@@ -346,22 +354,35 @@ val lichessPuzzlesPatch = patch(
                 """,
             )
         }
-        // 4.10.27 dropped the leading boolean from the state, so path/user moved one slot left.
-        hookHubState(HUB_STATE, HUB_PATH, HUB_USER, arity = 13, pathIndex = 4, userIndex = 5)
+        // 4.10.33 added the screen's own flags ahead of the path and the user data, and the
+        // state gained a pending path result, so the two moved from slots 5/6 to 7/8.
+        hookHubState(HUB_STATE, HUB_PATH, HUB_USER, arity = 17, pathIndex = 6, userIndex = 7)
 
         val score: MutableMethod = repository.methods.singleOrNull { method ->
             method.parameterTypes.size == 4 && method.parameterTypes[0].toString() == "Ljava/util/List;" &&
                 method.parameterTypes[1].toString() == SOLUTION && method.parameterTypes[2].toString() == "Z"
         } ?: throw PatchException("The solution scoring was not found")
         val scoreCode = score.implementation!!.instructions.toList()
-        fun constructed(parameters: List<String>) = scoreCode.firstNotNullOfOrNull { instruction ->
+        // 4.10.33 builds the score as (path result wrapped for the path API, rating, exception)
+        // and the result as (solution, score) through a generic whose parameter is erased to
+        // Object, so the score is found by the rating and exception it carries.
+        val scoreConstruction = scoreCode.firstNotNullOfOrNull { instruction ->
             instruction.methodReference?.takeIf { reference ->
-                reference.name == "<init>" &&
-                    reference.parameterTypes.map(CharSequence::toString) == parameters
-            }?.definingClass
-        } ?: throw PatchException("Nothing in the scoring is made from $parameters")
-        name("resultClass", constructed(listOf(SOLUTION, "Ljava/lang/Object;")).javaName())
-        name("scoreClass", constructed(listOf(PATH_RESULT, RATING, API_EXCEPTION)).javaName())
+                reference.name == "<init>" && reference.parameterTypes.size == 3 &&
+                    reference.parameterTypes[1].toString() == RATING &&
+                    reference.parameterTypes[2].toString() == API_EXCEPTION
+            }
+        } ?: throw PatchException("The puzzle score was not found")
+        val scoreType = scoreConstruction.definingClass
+        val result = scoreCode.firstNotNullOfOrNull { instruction ->
+            instruction.methodReference?.takeIf { reference ->
+                reference.name == "<init>" && reference.parameterTypes.size == 2 &&
+                    reference.parameterTypes[0].toString() == SOLUTION &&
+                    reference.parameterTypes[1].toString() == "Ljava/lang/Object;"
+            }
+        } ?: throw PatchException("The scored result was not found")
+        name("resultClass", result.definingClass.javaName())
+        name("scoreClass", scoreType.javaName())
         val logged = scoreCode.indexOfFirst {
             ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Scoring puzzle "
         }
@@ -539,7 +560,7 @@ val lichessPuzzlesPatch = patch(
         // null), so the Classic rating box is never built even though path stats were filled
         // above. Supply an empty summary during a session; its constructor above sets current.
         val statsEvent = statsLoaded.methods.singleOrNull { method ->
-            method.name == "<init>" && method.parameterTypes.size == 3 &&
+            method.name == "<init>" && method.parameterTypes.size == 4 &&
                 method.parameterTypes[1].toString() == RATING_STATS
         } ?: throw PatchException("The puzzle stats event was not found")
         statsEvent.addInstructions(

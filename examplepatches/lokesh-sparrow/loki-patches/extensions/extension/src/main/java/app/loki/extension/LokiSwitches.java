@@ -18,12 +18,16 @@ import android.os.Bundle;
  */
 public final class LokiSwitches {
     static final String AMOLED = "amoled_black";
+    static final String MATERIAL_YOU = "material_you";
     static final String HIDE_AFTER_CALL = "hide_after_call";
     static final String ANONYMOUS_VIEW = "anonymous_profile_view";
     static final String ANONYMOUS_SEARCH = "anonymous_search";
 
     /** Name of the night theme overlay the AMOLED patch adds (values: empty, values-night: the black items). */
     private static final String AMOLED_STYLE = "LokiAmoledBlack";
+
+    /** Name of the night overlay the Material You patch adds: the same attributes, filled with the system tones. */
+    private static final String MATERIAL_YOU_STYLE = "LokiMaterialYou";
 
     private LokiSwitches() {
     }
@@ -108,15 +112,41 @@ public final class LokiSwitches {
      * install. The switch is read once per process, so a change needs a restart (the screen offers one).
      */
     static void installAmoled(Context context) {
+        installAmoled(context, null);
+    }
+
+    /** Material You, layered under the black overlay when both are on: black backgrounds, wallpaper-toned cards. */
+    static void installMaterialYou(Context context) {
+        installAmoled(context, context);
+    }
+
+    private static void installAmoled(Context context, Context alsoMaterialYou) {
         if (context == null || Build.VERSION.SDK_INT < 29) return;
-        if (!MenuInfo.on(context, "app.loki.menu.amoled")) return;
-        if (!get(context, AMOLED)) return;
-        final int overlay = context.getResources().getIdentifier(AMOLED_STYLE, "style", context.getPackageName());
-        if (overlay == 0) {
-            LokiLog.note("amoled: overlay style missing");
-            return;
+        boolean amoled = MenuInfo.on(context, "app.loki.menu.amoled") && get(context, AMOLED);
+        boolean materialYou = Build.VERSION.SDK_INT >= 31
+                && MenuInfo.on(context, "app.loki.menu.materialyou") && get(context, MATERIAL_YOU);
+        if (!amoled && !materialYou) return;
+        int overlay = 0;
+        int material = 0;
+        if (amoled) {
+            overlay = context.getResources().getIdentifier(AMOLED_STYLE, "style", context.getPackageName());
+            if (overlay == 0) {
+                LokiLog.note("amoled: overlay style missing");
+                amoled = false;
+            }
         }
-        amoledOn = true;
+        if (materialYou) {
+            material = context.getResources().getIdentifier(MATERIAL_YOU_STYLE, "style", context.getPackageName());
+            if (material == 0) {
+                LokiLog.note("material you: overlay style missing");
+                materialYou = false;
+            }
+        }
+        if (!amoled && !materialYou) return;
+        amoledOn = amoled;
+        materialYouOn = materialYou;
+        final int blackOverlay = amoled ? overlay : 0;
+        final int youOverlay = materialYou ? material : 0;
         Application app = (Application) context.getApplicationContext();
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
@@ -125,9 +155,12 @@ public final class LokiSwitches {
                 // the empty values/ copy and changes nothing.
                 if (activity instanceof MenuActivity) return;
                 try {
-                    activity.getTheme().applyStyle(overlay, true);
+                    // Material You first, AMOLED black last: with both on, the backgrounds end up black and the
+                    // cards and raised surfaces keep the wallpaper's tone (the black overlay does not touch them).
+                    if (youOverlay != 0) activity.getTheme().applyStyle(youOverlay, true);
+                    if (blackOverlay != 0) activity.getTheme().applyStyle(blackOverlay, true);
                 } catch (Throwable error) {
-                    LokiLog.note("amoled: " + error);
+                    LokiLog.note("theme overlay: " + error);
                 }
             }
 
@@ -162,10 +195,26 @@ public final class LokiSwitches {
     }
 
     private static volatile boolean amoledOn;
+    private static volatile boolean materialYouOn;
 
     /** Background of the group totals charts, which take a colour string instead of following the theme. */
     public static String chartBackground() {
-        return amoledOn ? "#000000" : "#202224";
+        if (amoledOn) return "#000000";
+        return materialYouOn ? systemBackground() : "#202224";
+    }
+
+    /** The neutral tone the wallpaper gives the background, as a hex string, for the charts drawn on a canvas. */
+    private static String systemBackground() {
+        try {
+            Context context = LokiLog.application();
+            if (context != null && Build.VERSION.SDK_INT >= 31) {
+                int colour = context.getColor(android.R.color.system_neutral1_900);
+                return String.format("#%06X", colour & 0xFFFFFF);
+            }
+        } catch (Throwable ignored) {
+            // Falls back to the app's own grey.
+        }
+        return "#202224";
     }
 
     // endregion

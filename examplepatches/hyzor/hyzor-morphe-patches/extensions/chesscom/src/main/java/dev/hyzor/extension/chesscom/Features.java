@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A feature shows in Noam's Patches only when its patch was applied, which makes its marker below return true. */
+/** A feature shows in hyzor's Patches only when its patch was applied, which makes its marker below return true. */
 public final class Features {
     public static final String LIMIT_TOASTS = "limit_toasts";
     public static final String SHORT_TIME_CONTROLS = "short_time_controls";
@@ -77,7 +77,8 @@ public final class Features {
                 + "dropped or captured, a flash on check and animated move hints.",
             PAGE_ARCADE, Features::arcadePatched),
         new Feature(BOARD_COLORS, "Board", "glyph_board_simple_brush", "Board colors",
-            "Your own light and dark square colours on every board, or one of chess.com's colour themes.",
+            "Your own light and dark square colours on every board. Switch it off to use the "
+                + "boards chess.com offers in More → Theme → Board.",
             PAGE_BOARD_COLORS, Features::boardColorsPatched),
         new Feature(ARROWS, "Board", "glyph_arrow_line_diagonal_top_right", "Arrows in games",
             "An Arrows button in games: while it is on, dragging on the board draws an arrow and "

@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5197
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -12,6 +12,8 @@ package app.morphe.patches.youtube.misc.privacy.ghostplay
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getReference
@@ -62,8 +64,17 @@ import org.w3c.dom.Element
 private const val EXTENSION = "Lapp/morphe/extension/youtube/patches/ghostplay/GhostPlayPatch;"
 private const val TOOLBAR = "Lapp/morphe/extension/youtube/patches/ghostplay/GhostPlayToolbarButton;"
 private const val BUTTON = "Lapp/morphe/extension/youtube/videoplayer/GhostPlayButton;"
+private const val EXTERNAL_LINKS = "Lapp/morphe/extension/youtube/patches/ghostplay/GhostExternalLinks;"
+private const val LINK_ACTIVITY = "app.morphe.extension.youtube.patches.ghostplay.GhostLinkActivity"
+private const val SHARE_ACTIVITY = "app.morphe.extension.youtube.patches.ghostplay.GhostShareActivity"
+
+private val EXTERNAL_LINK_PREFERENCES = arrayOf(
+    "morphe_ghost_play_external_links",
+    "morphe_ghost_play_external_links_share",
+)
 
 private var linked = false
+private var externalLinksLinked = false
 
 private val ghostPlayBytecodePatch = bytecodePatch(description = "Links Ghost mode playback and tracking hooks.") {
     dependsOn(
@@ -82,6 +93,7 @@ private val ghostPlayBytecodePatch = bytecodePatch(description = "Links Ghost mo
 
     execute {
         linked = false
+        externalLinksLinked = false
         if (!is_20_26_or_greater) {
             printWarn("Ghost mode not applied: pre-20.26 tracking and native header linkage is unverified.")
             return@execute
@@ -144,6 +156,103 @@ private val ghostPlayBytecodePatch = bytecodePatch(description = "Links Ghost mo
 
         setExtensionIsPatchIncluded(EXTENSION)
         linked = true
+
+        // Independent of the hooks above: if the URL activity is not found, only this feature is left out.
+        externalLinksLinked = linkExternalLinks()
+    }
+}
+
+/**
+ * Hooks the activity that opens the links of other apps, so that a video link can ask how to open or
+ * open in Ghost mode before the app resolves it. Both methods or none, as the first one closes the activity
+ * for a link that asks, and the second one keeps it from opening the app.
+ *
+ * @return If the hooks were added. Otherwise the feature is left out, with a warning.
+ */
+context(patchContext: BytecodePatchContext)
+private fun linkExternalLinks(): Boolean {
+    val resolve = UrlActivityResolveLinkFingerprint.matchOrNull()?.method
+    val start = UrlActivityStartActivityFingerprint.matchOrNull()?.method
+    val missing = buildList {
+        // The first register is free at the start of both methods, as long as it is not a parameter.
+        if (resolve == null || resolve.p0Register < 1) add("link resolution")
+        if (start == null || start.p0Register < 1) add("activity start")
+    }
+    if (missing.isNotEmpty()) {
+        printWarn("Ghost external links not applied: could not link ${missing.joinToString()}.")
+        return false
+    }
+
+    resolve!!.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p0 }, $EXTERNAL_LINKS->onResolveLink(Landroid/app/Activity;)Z
+            move-result v0
+            if-nez v0, :resolve
+            return v0
+            :resolve
+            nop
+        """
+    )
+    start!!.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p0 }, $EXTERNAL_LINKS->shouldBlockStart(Landroid/app/Activity;)Z
+            move-result v0
+            if-eqz v0, :start
+            return-void
+            :start
+            nop
+        """
+    )
+    return true
+}
+
+/** The prompt and the share target. The share target is disabled until its setting enables it. */
+private fun ResourcePatchContext.addExternalLinkActivities() {
+    document("AndroidManifest.xml").use { manifest ->
+        val application = manifest.getElementsByTagName("application").item(0)
+
+        application.appendChild(manifest.createElement("activity").apply {
+            setAttribute("android:name", LINK_ACTIVITY)
+            setAttribute("android:exported", "false")
+            setAttribute("android:excludeFromRecents", "true")
+            setAttribute("android:noHistory", "true")
+            // The other app stays visible behind the sheet.
+            setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+            setAttribute("android:configChanges", "orientation|screenSize|screenLayout|smallestScreenSize|uiMode")
+        })
+
+        application.appendChild(manifest.createElement("activity").apply {
+            setAttribute("android:name", SHARE_ACTIVITY)
+            setAttribute("android:exported", "true")
+            setAttribute("android:enabled", "false")
+            setAttribute("android:excludeFromRecents", "true")
+            setAttribute("android:noHistory", "true")
+            setAttribute("android:label", "@string/morphe_ghost_play_share_label")
+            setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+            appendChild(manifest.createElement("intent-filter").apply {
+                appendChild(manifest.createElement("action").apply {
+                    setAttribute("android:name", "android.intent.action.SEND")
+                })
+                appendChild(manifest.createElement("category").apply {
+                    setAttribute("android:name", "android.intent.category.DEFAULT")
+                })
+                appendChild(manifest.createElement("data").apply {
+                    setAttribute("android:mimeType", "text/plain")
+                })
+            })
+        })
+    }
+}
+
+/** Without the hooks the settings have no effect, so they are not shown. */
+private fun ResourcePatchContext.removeExternalLinkPreferences() {
+    document("res/xml/revanced_prefs.xml").use { document ->
+        EXTERNAL_LINK_PREFERENCES.forEach { key ->
+            val preference = document.childNodes.findElementByAttributeValue("android:key", key)
+            preference?.parentNode?.removeChild(preference)
+        }
     }
 }
 
@@ -266,6 +375,7 @@ val ghostPlayPatch = resourcePatch(GHOST_PLAY.title, GHOST_PLAY.summary) {
                 "morphe_ghost_play_button_on_bold.xml",
                 "morphe_ghost_play_channels.xml",
                 "morphe_ghost_play_flyout.xml",
+                "morphe_ghost_play_open_normally.xml",
                 "morphe_ghost_play_power.xml",
                 "morphe_ghost_play_timer.xml",
             ),
@@ -299,5 +409,12 @@ val ghostPlayPatch = resourcePatch(GHOST_PLAY.title, GHOST_PLAY.summary) {
         }
 
         addPreference(arrayOf("SETTINGS: GHOST_PLAY", "SETTINGS: GHOST_PLAY_PLAYER_BUTTON"), GHOST_PLAY)
+
+        // After the preferences are enabled, as they are in the comment before.
+        if (externalLinksLinked) {
+            addExternalLinkActivities()
+        } else {
+            removeExternalLinkPreferences()
+        }
     }
 }

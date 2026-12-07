@@ -61,7 +61,7 @@ Morphe Manager сам скачивает последний релиз (`patches
 
 ## 🩹 Patches list
 
-> [v1.6.3](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v1.6.3) · `main` · **15 patches**
+> [v2.4.0](https://github.com/gomelbelarus/plusmessenger-morphe-patches/releases/tag/v2.4.0) · `main` · **15 patches**
 
 <details>
 <summary><strong>Plus Messenger</strong> · 15 patches</summary>
@@ -74,26 +74,26 @@ Morphe Manager сам скачивает последний релиз (`patches
 
 | 💊 Patch | 📜 Description |
 | --- | --- |
-| **1 Signature Killer** | Удаляет проверку подписи приложения (Signature Killer, как в MT Manager): хэш подписи всегда сравнивается с пустой строкой, «IsClone: True» никогда не появляется. Выполняется самым первым. |
-| **Anti-delete** | Вечное анти-удаление: удалённые собеседником сообщения остаются в чате с пометкой «удалено · ». Пометка имеет **серый фон** (`BackgroundColorSpan 0xFFCCCCCC`), поэтому видна на красных темах. Лимит 3000 ID. Автор smali-патча: **EgorKon, 4PDA**. |
-| **Anti-disappearing media** | Сохраняет секретные медиа (фото/видео с таймером) в устройстве после просмотра: callback уничтожения при закрытии проигрывателя пропускается для секретных сообщений. |
-| **Anti-screenshot notification** | Прекращает отправку уведомлений об снимке автору сообщения: снимок регистрируется локально, но уведомление не отправляется. |
-| **App name Telegram** | Меняет имя приложения с «Plus» / «Plus Messenger» на «Telegram»: AppName и ShortAppName из res/values/strings.xml. |
-| **Bypass channel restrictions** | Отключает ограничения каналов и чатов: restriction_reason пусто, sensitive-поля всегда доступны, окно запрета открытия чата не показывается, проверка открытия всегда успешна. |
-| **Bypass content restrictions** | Убирает ограничения запрета пересылки (no-forwards): предикаты isChatNoForwards, isUserNoForwards и чтения Message.noforwards фиксируются в false. |
-| **Clean AndroidManifest** | Убирает рекламные разрешения (`AD_ID`, `ACCESS_ADSERVICES_*`), библиотеку `android.ext.adservices` и меняет API-ключ Google в манифесте. |
-| **Compress graphics** | Сжимает APK: удаляет дубликаты drawable/mipmap других плотностей, оставляет только `xxhdpi` (если `xxhdpi` нет — один ближайший вариант). |
-| **Download speed boost** | Увеличивает размер чанка загрузки до 1 МБ и максимальное число параллельных запросов до 12. |
-| **Premium (local)** | Локальный премиум: поле TLRPC$User.premium фиксируется в true, локальный флаг блокировки премиум (premiumLocked) никогда не записывается — аккаунт считается премиумом без подключения к реальным премиум-сервисам. |
-| **Remove ads** | Отключает все источники рекламы: sponsored-сообщения, промо-загрузку, рекламу в ленте/поиске и видео-рекламу. |
-| **Replace resources** | Заменяет ресурсы файлами из `Resources.zip`: иконки (`mipmap-*`), drawable, `colors.xml`, `assets/localization_ru.bin` и `assets/audience_network.dex`. Лишние варианты тех же ресурсов удаляются. |
-| **Ukrainian to Russian language** | При выбранном украинском языке загружает русский словарь: localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale). |
-| **Удаление мусорных файлов** | Удаляет из APK папки `kotlin/`, `com/`, `fabric/`, `META-INF/`, `okhttp3/`, `org/`, `assets/dexopt/` и служебные файлы. Удаляет конфигурацию рекламных сервисов `gma_ad_services_config`. **Объединён с брендингом:** ссылка поддержки → `t.me/DroidModded`, подсказка цвета в редакторе темы → синий `FF2196F3`, домашняя реклама тем отключена. |
+| **01 Signature Killer** | Удаляет проверку подписи приложения (Signature Killer, как в MT Manager): хэш подписи всегда сравнивается с пустой строкой, «IsClone: True» никогда не появляется. Выполняется самым первым. |
+| **02 Anti-delete** | Вечное анти-удаление: удалённые собеседником сообщения остаются в чате с пометкой «удалено · ». Пометка имеет **серый фон** (`BackgroundColorSpan 0xFFCCCCCC`), поэтому видна на красных темах. Лимит 3000 ID. Автор smali-патча: **EgorKon, 4PDA**. |
+| **03 Anti-disappearing media** | Сохраняет секретные медиа (фото/видео с таймером) в устройстве после просмотра: callback уничтожения при закрытии проигрывателя пропускается для секретных сообщений. |
+| **04 Anti-screenshot** | Разрешает скриншоты и запись экрана (убирает FLAG_SECURE 0x2000: Window.addFlags/setFlags, LayoutParams.flags, setSystemUiVisibility) и прекращает отправку уведомлений об снимке автору сообщения. |
+| **05 App name Telegram** | Меняет имя приложения с «Plus» / «Plus Messenger» на «Telegram»: AppName и ShortAppName из res/values/strings.xml. |
+| **06 Bypass channel restrictions** | Отключает ограничения каналов и чатов: restriction_reason пусто, sensitive-поля всегда доступны, окно запрета открытия чата не показывается, проверка открытия всегда успешна. |
+| **07 Bypass content restrictions** | Убирает ограничения запрета пересылки (no-forwards): предикаты isChatNoForwards, isUserNoForwards и чтения Message.noforwards фиксируются в false. |
+| **08 Clean AndroidManifest** | Убирает рекламные разрешения (`AD_ID`, `ACCESS_ADSERVICES_*`), библиотеку `android.ext.adservices` и меняет API-ключ Google в манифесте. |
+| **09 Clean resources** | Удаляет из APK папки `kotlin/`, `com/`, `fabric/`, `META-INF/`, `okhttp3/`, `org/`, `assets/dexopt/` и служебные файлы. Удаляет конфигурацию рекламных сервисов `gma_ad_services_config`. **Объединён с брендингом:** ссылка поддержки → `t.me/DroidModded`, подсказка цвета в редакторе темы → синий `FF2196F3`, домашняя реклама тем отключена. |
+| **10 Compress graphics** | Сжимает APK: удаляет дубликаты drawable/mipmap других плотностей, оставляет только `xxhdpi` (если `xxhdpi` нет — один ближайший вариант). |
+| **11 Remove VideoAds** | Комментирует вызовы VideoAds.load() и VideoAds.show() — видео-реклама не загружается и не показывается. |
+| **12 Remove ads** | Отключает все источники рекламы: sponsored-сообщения, промо-загрузку, рекламу в ленте/поиске и видео-рекламу. |
+| **13 Replace resources** | Заменяет ресурсы файлами из `Resources.zip`: иконки (`mipmap-*`), drawable, `colors.xml`, `assets/localization_ru.bin` и `assets/audience_network.dex`. Лишние варианты тех же ресурсов удаляются. |
+| **14 Ukrainian to Russian language** | При выбранном украинском языке загружает русский словарь: localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale). |
+| **15 Premium (local)** | Локальный премиум: поле TLRPC$User.premium фиксируется в true, локальный флаг блокировки премиум (premiumLocked) никогда не записывается — аккаунт считается премиумом без подключения к реальным премиум-сервисам. |
 
 </details>
 
 > Брендинг-патчи **Support link → DroidModded**, **Theme editor blue color** и **Remove themes house ad**
-> применяются, но объединены в **«Удаление мусорных файлов»** — отдельных патчей и категорий за ними нет.
+> применяются, но объединены в **«Clean resources»** — отдельных патчей и категорий за ними нет.
 
 ## 🛠 Building the `.mpp`
 
@@ -140,8 +140,8 @@ java -cp morphe-desktop-all.jar com.android.tools.smali.smali.Main assemble \
 * Проверено: Plus Messenger **13.4.3.0 (22791)**, пакет `org.telegram.plus`.
   Применились все **14 патчей**, а изменения в dex, манифесте и ресурсах сверены вручную.
 * Патчи **Clean AndroidManifest**, **Replace resources**, **Compress graphics** и
-  **Удаление мусорных файлов** — очистные и идут в конце списка.
-* «Удаление мусорных файлов»: без `okhttp3/publicsuffixes.gz` не работает разбор cookie в okhttp
+  **Clean resources** — очистные и идут в конце списка.
+* «Clean resources»: без `okhttp3/publicsuffixes.gz` не работает разбор cookie в okhttp
   (приложение cookie не использует), а без `car-app-api.level` может не работать Android Auto.
   `assets/dexopt/` (baseline-профиль) новые версии патчера Morphe создают заново для пропатченных
   dex уже после всех патчей, поэтому в таких сборках он может остаться. Это ускоряет первый

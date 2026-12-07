@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "glass-lab",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["promo/glass/server.mjs"],
+      "port": 5178
+    }
+  ]
+}

@@ -35,7 +35,7 @@ internal object LocalizationFileFingerprint : Fingerprint(
  */
 @Suppress("unused")
 val russianLocalizationPatch = patch(
-    name = "Ukrainian to Russian language",
+    name = "14 Ukrainian to Russian language",
     description = "При выбранном украинском языке загружает русский словарь: " +
             "localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale).",
     default = true,

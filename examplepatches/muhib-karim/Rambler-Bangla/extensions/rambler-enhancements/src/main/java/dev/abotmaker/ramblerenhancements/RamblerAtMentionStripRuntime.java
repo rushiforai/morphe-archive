@@ -209,7 +209,12 @@ public final class RamblerAtMentionStripRuntime {
 
     public static void onInputViewStarted(Object receiver, EditorInfo info) {
         try {
-            RamblerTextPipeline.preloadBanglaEnginesAsync();
+            Context fieldCtx = receiver instanceof Context ctx ? ctx : null;
+            RamblerHiddenFlagOverrideRuntime.ensurePostUnlockMigrationIfNeeded(fieldCtx);
+            RamblerLearnedFixesTracker.onFieldChanged(fieldCtx, info);
+            RamblerVoiceOrbRuntime.onInputViewStarted(receiver, info);
+            RamblerRowSwipeRuntime.onInputSessionChanged();
+            RamblerTextPipeline.scheduleIdleBanglaPreload(fieldCtx);
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
                 return;
             }
@@ -243,6 +248,10 @@ public final class RamblerAtMentionStripRuntime {
 
     public static void onInputViewFinished(Object receiver) {
         try {
+            RamblerLearnedFixesTracker.finishTracking();
+            RamblerVoiceOrbRuntime.onInputViewFinished();
+            RamblerRowSwipeRuntime.onInputSessionChanged();
+            RamblerTextPipeline.cancelPendingBanglaPreload();
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
                 return;
             }
@@ -351,6 +360,8 @@ public final class RamblerAtMentionStripRuntime {
         } finally {
             RamblerTextPipeline.clearActiveEditorInfo();
             RamblerLearnedFixesTracker.onKeyboardHidden();
+            RamblerVoiceOrbRuntime.onInputViewFinished();
+            RamblerRowSwipeRuntime.onInputSessionChanged();
         }
     }
 
@@ -617,34 +628,8 @@ public final class RamblerAtMentionStripRuntime {
                 recordSwiftKeySuggestionAccepted(service);
                 // Only record usage after an actual commit succeeds, never in no-learn sessions,
                 // never for SwiftKey shortcuts, and never for dynamic macro outputs.
-                if (!tag.isShortcut && !tag.isDynamicMacro && !noLearn) {
-                    boolean skipHashtag = tag.token != null
-                            && tag.token.startsWith("#")
-                            && !RamblerAtMentionStore.isHashtagsEnabled(service);
-                    if (!skipHashtag) {
-                        if (tag.emailDomainContext) {
-                            RamblerAtMentionStore.recordToken(
-                                    service, tag.token, RamblerAtMentionStore.EntryKind.EMAIL_DOMAIN);
-                            if (beforeCursor != null && deleteCount > 0
-                                    && beforeCursor.length() >= deleteCount) {
-                                String completedBefore = beforeCursor
-                                        .subSequence(0, beforeCursor.length() - deleteCount).toString()
-                                        + tag.token;
-                                String fullEmail =
-                                        RamblerAtMentionStore.extractPendingToken(completedBefore);
-                                if (fullEmail != null
-                                        && RamblerAtMentionStore.isValidFullEmail(fullEmail)) {
-                                    RamblerAtMentionStore.recordToken(
-                                            service,
-                                            fullEmail,
-                                            RamblerAtMentionStore.EntryKind.FULL_EMAIL);
-                                }
-                            }
-                        } else {
-                            RamblerAtMentionStore.recordToken(service, tag.token);
-                        }
-                    }
-                }
+                recordAcceptedChipUsage(
+                        service, tag, beforeCursor, deleteCount, latestSelectionStart, noLearn);
             }
         } finally {
             synchronized (LOCK) {
@@ -680,9 +665,109 @@ public final class RamblerAtMentionStripRuntime {
         }
     }
 
-    /** Records a suggestion tap in SwiftKey typing stats when SwiftKey Mode is active. */
+    /**
+     * Records a single accepted Strip 2.0 chip usage and pre-seeds {@code sessionLearnedKeys} so
+     * the immediate {@code onSelectionUpdated} / {@code refreshNativeStrip} pass after commit
+     * cannot double-count the same token (+2 -> +1).
+     */
+    static void recordAcceptedChipUsage(
+            Context context,
+            NativeMentionTag tag,
+            CharSequence beforeCursor,
+            int deleteCount,
+            int cursorOffset,
+            boolean noLearn) {
+        if (context == null || tag == null || tag.isShortcut || tag.isDynamicMacro || noLearn) {
+            return;
+        }
+        boolean skipHashtag = tag.token != null
+                && tag.token.startsWith("#")
+                && !RamblerAtMentionStore.isHashtagsEnabled(context);
+        if (skipHashtag) {
+            return;
+        }
+        int oldBeforeLen = beforeCursor != null ? beforeCursor.length() : -1;
+        int tokenRelPos = (oldBeforeLen >= 0 && deleteCount > 0 && oldBeforeLen >= deleteCount)
+                ? (oldBeforeLen - deleteCount)
+                : -1;
+        if (tag.emailDomainContext) {
+            RamblerAtMentionStore.recordToken(
+                    context, tag.token, RamblerAtMentionStore.EntryKind.EMAIL_DOMAIN);
+            if (tokenRelPos >= 0 && tag.token != null) {
+                String domainKey = computeLearnedDedupKey(
+                        tag.token, tokenRelPos, oldBeforeLen, cursorOffset);
+                synchronized (LOCK) {
+                    addSessionLearnedKeyLocked(domainKey);
+                }
+            }
+            if (beforeCursor != null && deleteCount > 0 && beforeCursor.length() >= deleteCount) {
+                String completedBefore = beforeCursor
+                        .subSequence(0, beforeCursor.length() - deleteCount).toString()
+                        + tag.token;
+                String fullEmail = RamblerAtMentionStore.extractPendingToken(completedBefore);
+                if (fullEmail != null && RamblerAtMentionStore.isValidFullEmail(fullEmail)) {
+                    RamblerAtMentionStore.recordToken(
+                            context,
+                            fullEmail,
+                            RamblerAtMentionStore.EntryKind.FULL_EMAIL);
+                    if (tokenRelPos >= 0 && tag.token != null) {
+                        int fullEmailRelPos = tokenRelPos - (fullEmail.length() - tag.token.length());
+                        if (fullEmailRelPos >= 0) {
+                            String emailKey = computeLearnedDedupKey(
+                                    fullEmail, fullEmailRelPos, oldBeforeLen, cursorOffset);
+                            synchronized (LOCK) {
+                                addSessionLearnedKeyLocked(emailKey);
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            RamblerAtMentionStore.recordToken(context, tag.token);
+            if (tokenRelPos >= 0 && tag.token != null) {
+                String key = computeLearnedDedupKey(
+                        tag.token, tokenRelPos, oldBeforeLen, cursorOffset);
+                synchronized (LOCK) {
+                    addSessionLearnedKeyLocked(key);
+                }
+            }
+        }
+    }
+
+    private static boolean addSessionLearnedKeyLocked(String learnedKey) {
+        boolean isNew = sessionLearnedKeys.add(learnedKey);
+        if (isNew && sessionLearnedKeys.size() > MAX_SESSION_LEARNED_KEYS) {
+            Iterator<String> it = sessionLearnedKeys.iterator();
+            if (it.hasNext()) {
+                it.next();
+                it.remove();
+            }
+        }
+        return isNew;
+    }
+
+    static boolean shouldRecordSwiftKeySuggestionStats(
+            boolean noLearn,
+            boolean phoneField,
+            boolean manualIncognito,
+            boolean swiftKeyEnabled,
+            boolean typingStatsEnabled) {
+        return !noLearn && !phoneField && !manualIncognito
+                && swiftKeyEnabled && typingStatsEnabled;
+    }
+
+    /** Records a suggestion tap in SwiftKey typing stats when SwiftKey Mode + Typing Stats are active. */
     private static void recordSwiftKeySuggestionAccepted(Context context) {
         if (context == null) {
+            return;
+        }
+        boolean noLearn;
+        boolean phoneField;
+        synchronized (LOCK) {
+            noLearn = noLearnSession;
+            phoneField = phoneFieldSession;
+        }
+        if (noLearn || phoneField || RamblerTextPipeline.isManualIncognitoActive()) {
             return;
         }
         try {
@@ -690,7 +775,14 @@ public final class RamblerAtMentionStripRuntime {
                     "dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeySettings");
             Object enabled = settingsCls.getMethod("readEnabled", Context.class)
                     .invoke(null, context);
-            if (!Boolean.TRUE.equals(enabled)) {
+            Object statsEnabled = settingsCls.getMethod("readTypingStatsEnabled", Context.class)
+                    .invoke(null, context);
+            if (!shouldRecordSwiftKeySuggestionStats(
+                    noLearn,
+                    phoneField,
+                    RamblerTextPipeline.isManualIncognitoActive(),
+                    Boolean.TRUE.equals(enabled),
+                    Boolean.TRUE.equals(statsEnabled))) {
                 return;
             }
             Class<?> statsCls = Class.forName(
@@ -702,10 +794,17 @@ public final class RamblerAtMentionStripRuntime {
     }
 
     /** Reads the SwiftKey Mode "space after applied suggestion" switch without a hard dependency. */
-    private static boolean isAutoSpaceEnabled(Object service) {
+    static boolean isAutoSpaceEnabled(Object service) {
         try {
+            if (!(service instanceof Context)) {
+                return true;
+            }
             Class<?> cls = Class.forName(
                     "dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeySettings");
+            Object masterEnabled = cls.getMethod("readEnabled", Context.class).invoke(null, service);
+            if (!Boolean.TRUE.equals(masterEnabled)) {
+                return true; // SwiftKey Mode OFF -> stock Gboard trailing-space behaviour.
+            }
             Object enabled = cls.getMethod("readAutoSpaceEnabled", Context.class).invoke(null, service);
             return Boolean.TRUE.equals(enabled);
         } catch (Throwable ignored) {
@@ -1034,67 +1133,7 @@ public final class RamblerAtMentionStripRuntime {
             // 1. Learn newly completed @handles, #hashtags, /commands, @domains, emails, and IDs
             //    (strictly skipped in no-learn sessions such as password, incognito, number, phone).
             if (!noLearn && RamblerAtMentionStore.isEnabled(service)) {
-                boolean hashtagsOn = RamblerAtMentionStore.isHashtagsEnabled(service);
-                List<String> completed = RamblerAtMentionStore.extractCompletedTokens(beforeStr);
-                if (!completed.isEmpty()) {
-                    int searchFrom = 0;
-                    int prevPos = 0;
-                    String prevToken = null;
-                    for (String token : completed) {
-                        boolean fromEmail = prevToken != null
-                                && token.startsWith("@")
-                                && RamblerAtMentionStore.isValidFullEmail(prevToken)
-                                && prevToken.toLowerCase(Locale.US)
-                                        .endsWith(token.toLowerCase(Locale.US));
-                        int from = fromEmail ? prevPos : searchFrom;
-                        int pos = beforeStr.indexOf(token, from);
-                        if (pos >= 0) {
-                            prevPos = pos;
-                            searchFrom = Math.max(searchFrom, pos + token.length());
-                        }
-                        prevToken = token;
-                        if (token.startsWith("#") && !hashtagsOn) {
-                            continue;
-                        }
-                        String learnedKey = computeLearnedDedupKey(
-                                token, pos, beforeStr.length(), cursorOffset);
-                        boolean isNew;
-                        synchronized (LOCK) {
-                            isNew = sessionLearnedKeys.add(learnedKey);
-                            if (isNew && sessionLearnedKeys.size() > MAX_SESSION_LEARNED_KEYS) {
-                                Iterator<String> it = sessionLearnedKeys.iterator();
-                                if (it.hasNext()) {
-                                    it.next();
-                                    it.remove();
-                                }
-                            }
-                        }
-                        if (isNew) {
-                            if (token.startsWith("@")) {
-                                RamblerAtMentionStore.recordToken(
-                                        service,
-                                        token,
-                                        fromEmail
-                                                ? RamblerAtMentionStore.EntryKind.EMAIL_DOMAIN
-                                                : RamblerAtMentionStore.EntryKind.AT_MENTION);
-                            } else {
-                                RamblerAtMentionStore.recordToken(service, token);
-                            }
-                        }
-                    }
-                }
-                String pending = RamblerAtMentionStore.extractPendingToken(beforeStr);
-                if (pending != null && pending.startsWith("#") && !hashtagsOn) {
-                    pending = null;
-                }
-                synchronized (LOCK) {
-                    if (pending != null) {
-                        pendingToken = pending;
-                        pendingBeforeLen = beforeStr.length();
-                    } else {
-                        clearPendingLocked();
-                    }
-                }
+                learnTokensFromBeforeCursor(service, beforeStr, cursorOffset);
             }
 
             // 2. Resolve SwiftKey strip-casing, shortcuts, and Strip 2.0 candidates.
@@ -1124,6 +1163,77 @@ public final class RamblerAtMentionStripRuntime {
             }
         } catch (Throwable ignored) {
             // Never disrupt Gboard.
+        }
+    }
+
+    static void learnTokensFromBeforeCursor(
+            Context context, String beforeStr, int cursorOffset) {
+        if (context == null || beforeStr == null || beforeStr.isEmpty()) {
+            return;
+        }
+        boolean hashtagsOn = RamblerAtMentionStore.isHashtagsEnabled(context);
+        List<String> completed = RamblerAtMentionStore.extractCompletedTokens(beforeStr);
+        if (!completed.isEmpty()) {
+            int searchFrom = 0;
+            int prevPos = 0;
+            String prevToken = null;
+            for (String token : completed) {
+                boolean fromEmail = prevToken != null
+                        && token.startsWith("@")
+                        && RamblerAtMentionStore.isValidFullEmail(prevToken)
+                        && prevToken.toLowerCase(Locale.US)
+                                .endsWith(token.toLowerCase(Locale.US));
+                int from = fromEmail ? prevPos : searchFrom;
+                int pos = beforeStr.indexOf(token, from);
+                if (pos >= 0) {
+                    prevPos = pos;
+                    searchFrom = Math.max(searchFrom, pos + token.length());
+                }
+                prevToken = token;
+                if (token.startsWith("#") && !hashtagsOn) {
+                    continue;
+                }
+                String learnedKey = computeLearnedDedupKey(
+                        token, pos, beforeStr.length(), cursorOffset);
+                boolean isNew;
+                synchronized (LOCK) {
+                    isNew = addSessionLearnedKeyLocked(learnedKey);
+                }
+                if (isNew) {
+                    if (token.startsWith("@")) {
+                        RamblerAtMentionStore.recordToken(
+                                context,
+                                token,
+                                fromEmail
+                                        ? RamblerAtMentionStore.EntryKind.EMAIL_DOMAIN
+                                        : RamblerAtMentionStore.EntryKind.AT_MENTION);
+                    } else {
+                        RamblerAtMentionStore.recordToken(context, token);
+                    }
+                }
+            }
+        }
+        String pending = RamblerAtMentionStore.extractPendingToken(beforeStr);
+        if (pending != null && pending.startsWith("#") && !hashtagsOn) {
+            pending = null;
+        }
+        if (pending != null) {
+            int pendingPos = beforeStr.lastIndexOf(pending);
+            String pendingKey = computeLearnedDedupKey(
+                    pending, pendingPos, beforeStr.length(), cursorOffset);
+            synchronized (LOCK) {
+                if (sessionLearnedKeys.contains(pendingKey)) {
+                    pending = null;
+                }
+            }
+        }
+        synchronized (LOCK) {
+            if (pending != null) {
+                pendingToken = pending;
+                pendingBeforeLen = beforeStr.length();
+            } else {
+                clearPendingLocked();
+            }
         }
     }
 
@@ -1506,7 +1616,27 @@ public final class RamblerAtMentionStripRuntime {
             }
         }
 
-        List<String> suggestions = RamblerAtMentionStore.suggest(learnedEntries, active, limit);
+        List<RamblerAtMentionStore.Entry> candidateEntries = learnedEntries;
+        if (active.kind == RamblerAtMentionStore.PrefixKind.SLASH_COMMAND
+                && macrosEnabled
+                && learnedEntries != null
+                && !learnedEntries.isEmpty()) {
+            List<RamblerAtMentionStore.Entry> filtered =
+                    new ArrayList<RamblerAtMentionStore.Entry>(learnedEntries.size());
+            for (RamblerAtMentionStore.Entry entry : learnedEntries) {
+                if (entry == null || entry.token == null) {
+                    continue;
+                }
+                if (!entry.isSlashSnippet()
+                        && RamblerStripMacroResolver.isBuiltInMacro(entry.token)) {
+                    continue;
+                }
+                filtered.add(entry);
+            }
+            candidateEntries = filtered;
+        }
+
+        List<String> suggestions = RamblerAtMentionStore.suggest(candidateEntries, active, limit);
         List<CandidateSpec> specs = new ArrayList<CandidateSpec>(Math.min(limit, 12));
         Set<String> seenLower = new LinkedHashSet<String>();
         for (String token : suggestions) {
@@ -1514,10 +1644,16 @@ public final class RamblerAtMentionStripRuntime {
                 break;
             }
             String lower = token.toLowerCase(Locale.US);
+            RamblerAtMentionStore.Entry entry = entryByLower.get(lower);
+            if (active.kind == RamblerAtMentionStore.PrefixKind.SLASH_COMMAND
+                    && macrosEnabled
+                    && (entry == null || !entry.isSlashSnippet())
+                    && RamblerStripMacroResolver.isBuiltInMacro(token)) {
+                continue;
+            }
             if (!seenLower.add(lower)) {
                 continue;
             }
-            RamblerAtMentionStore.Entry entry = entryByLower.get(lower);
             boolean isPinned = entry != null && entry.pinned;
             if (entry != null && entry.isSlashSnippet()) {
                 String liveExpanded = RamblerStripMacroResolver.expandPlaceholders(

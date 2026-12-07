@@ -7,7 +7,8 @@ option java_package = "app.morphe.extension.youtube.innertube";
 option java_outer_classname = "ElementTexts";
 
 // Bytes of a Litho element (the newElement of an elementRenderer), with only the texts
-// that the video cards and the comments show. The field numbers are the same as in feed_card_layout.proto.
+// that the video cards (including the duration and the badges) and the comments show.
+// The field numbers are the same as in feed_card_layout.proto.
 message Element {
     ElementType type = 1;
     // Elements inside a container element, such as the Short inside the cell of a Short.
@@ -39,11 +40,21 @@ message VideoWithContextModel {
 
 message VideoWithContextData {
     VideoData videoData = 1;
+    int32 collectionStack = 38; // Draws a stack behind the thumbnail of the playlists and the mixes.
 }
 
 message VideoData {
+    VideoThumbnail thumbnail = 1;
     ChannelAvatar avatar = 3;
     LockupMetadata lockupMetadata = 21;
+}
+
+message VideoThumbnail {
+    string timestampText = 2; // Duration, such as "45:41".
+    string videoCountText = 6; // Playlists.
+    // Only the playlists and the mixes have the following fields.
+    bool isPlaylist = 7;
+    bool isMix = 8;
 }
 
 message ChannelAvatar {
@@ -83,6 +94,16 @@ message ContentMetadataViewModel {
 
 message MetadataRow {
     repeated MetadataPart metadataParts = 1;
+    // Badges below the lines of the metadata, such as "New" or "Premium".
+    repeated MetadataBadge badges = 2;
+}
+
+message MetadataBadge {
+    BadgeViewModel badgeViewModel = 1147;
+}
+
+message BadgeViewModel {
+    int32 badgeStyle = 3; // 11: the "Premium" badge of the videos that only YouTube Premium can play.
 }
 
 message MetadataPart {
@@ -99,6 +120,48 @@ message YoutubeModel {
 
 message ViewModelHolder {
     ShortsLockupViewModel shortsLockupViewModel = 518308277;
+    // Video of the card layout (lockup.eml).
+    LockupViewModel lockupViewModel = 8179;
+}
+
+message LockupViewModel {
+    ContentImage contentImage = 2;
+    LockupMetadata metadata = 3;
+    int32 contentType = 5; // 1: video, 2: playlist or mix, 3: Short.
+}
+
+message ContentImage {
+    ThumbnailViewModel thumbnailViewModel = 1036;
+    CollectionThumbnailViewModel collectionThumbnailViewModel = 1035; // Playlists and mixes.
+}
+
+// Only its presence is read.
+message CollectionThumbnailViewModel {
+}
+
+message ThumbnailViewModel {
+    repeated ThumbnailOverlay overlays = 2;
+}
+
+message ThumbnailOverlay {
+    ThumbnailBottomOverlayViewModel thumbnailBottomOverlayViewModel = 1214;
+    ThumbnailOverlayBadgeViewModel thumbnailOverlayBadgeViewModel = 1295;
+}
+
+message ThumbnailBottomOverlayViewModel {
+    repeated ThumbnailBadge badges = 4;
+}
+
+message ThumbnailOverlayBadgeViewModel {
+    repeated ThumbnailBadge thumbnailBadges = 1;
+}
+
+message ThumbnailBadge {
+    ThumbnailBadgeViewModel thumbnailBadgeViewModel = 1128;
+}
+
+message ThumbnailBadgeViewModel {
+    string text = 2; // Such as the duration "45:41".
 }
 
 message ShortsLockupViewModel {

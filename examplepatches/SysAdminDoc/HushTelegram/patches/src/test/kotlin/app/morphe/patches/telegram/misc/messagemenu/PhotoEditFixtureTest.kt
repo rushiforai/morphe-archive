@@ -12,6 +12,7 @@ import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origReturnType
@@ -38,15 +39,17 @@ private const val VIEWER = "Lorg/telegram/ui/PhotoViewer;"
 /** The method a call instruction makes, by its source name, or null for anything else. */
 private fun Instruction.call() = if ((this as? ReferenceInstruction)?.reference is MethodReference) controlRef() else null
 
-/** The chat's media editor opener: takes a caption and a path, and hands the viewer a list, two numbers and a flag. */
+/** The chat's media editor opener: takes a caption and a path, and hands the viewer a list, two numbers and a flag (13.4 types the list as List). */
 private fun Method.isMediaEditorOpener() = origParameterTypes == listOf("Ljava/lang/CharSequence;", "Ljava/lang/String;") &&
-    origReturnType == "V" && controlBody().any { it.opcode == Opcode.INVOKE_VIRTUAL_RANGE && it.call()?.contains("(Ljava/util/ArrayList;IIZ") == true }
+    origReturnType == "V" && controlBody().any { ins ->
+        ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE && ins.call()?.let { "(Ljava/util/ArrayList;IIZ" in it || "(Ljava/util/List;IIZ" in it } == true
+    }
 
 /** The Telegram classes the chat's media editor opener calls into, beyond the ones [base] already has. */
 internal fun photoEditHosts(build: File, base: List<ClassDef>): List<ClassDef> {
     val calls = base.flatMap { it.methods }.filter { it.isMediaEditorOpener() }.flatMap { it.controlBody() }
         .mapNotNull { it.call()?.substringBefore("->") }
-    val wanted = calls.filter { it.startsWith("Lorg/telegram/") && base.none { b -> b.type == it } }.toSet()
+    val wanted = calls.filter { it.inTelegramPackage("Lorg/telegram/") && base.none { b -> b.type == it } }.toSet()
     return FixtureDex.classes(build, wanted).values.filter { cls -> base.none { it.type == cls.type } }.distinctBy { it.type }.map(ImmutableClassDef::of)
 }
 
@@ -64,7 +67,7 @@ class PhotoEditFixtureTest {
             val openerCalls = opener.controlBody().mapNotNull { it.call() }
             val open = context.tgMutableClassDefBy(PHOTO_EDIT).methods.single { it.origName == "open" }
             val body = open.controlBody()
-            val stubCalls = body.mapNotNull { it.call() }.filter { it.startsWith("Lorg/telegram/") }
+            val stubCalls = body.mapNotNull { it.call() }.filter { it.inTelegramPackage("Lorg/telegram/") }
             // Every Telegram call the stub makes is one the opener makes, in the opener's order.
             var from = 0
             for (call in stubCalls) {
@@ -74,7 +77,8 @@ class PhotoEditFixtureTest {
             }
             assertEquals("$name: the viewer's instance, parent, entry, visible, close, provider and open", 7, stubCalls.size)
             assertTrue("$name: ${stubCalls.first()}", stubCalls.first().startsWith("$VIEWER->"))
-            assertTrue("$name: ${stubCalls.last()}", stubCalls.last().startsWith("$VIEWER->") && stubCalls.last().contains("(Ljava/util/ArrayList;IIZ"))
+            assertTrue("$name: ${stubCalls.last()}", stubCalls.last().startsWith("$VIEWER->") &&
+                listOf("(Ljava/util/ArrayList;IIZ", "(Ljava/util/List;IIZ").any { stubCalls.last().contains(it) })
 
             // The entry is a photo: its path comes from the stub's path and its one flag (a video in the opener) is 0.
             val entryCall = body.single { it.opcode == Opcode.INVOKE_DIRECT_RANGE }

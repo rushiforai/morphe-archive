@@ -22,6 +22,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.controlString
 import app.morphe.util.namedRegisters
 import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origType
@@ -58,7 +59,7 @@ internal fun fileIconHosts(build: File): Set<String> = synchronized(fileIconExtr
         types += cells.map { it.type }
         var next = (cells + radial).mapNotNull { it.superclass }.toSet() + radial.flatMap { c -> c.fields.map { it.type } }
         while (true) {
-            val wanted = next.filter { it.startsWith("Lorg/telegram/") && it !in types }.toSet()
+            val wanted = next.filter { it.inTelegramPackage("Lorg/telegram/") && it !in types }.toSet()
             if (wanted.isEmpty()) break
             types += wanted
             next = FixtureDex.classes(build, wanted).values.mapNotNull { it.superclass }.toSet()

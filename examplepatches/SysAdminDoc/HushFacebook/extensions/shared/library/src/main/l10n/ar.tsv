@@ -206,6 +206,12 @@ Adds Saved to the menu you get by holding Facebook's icon, if there's room. Exis
 Adds See who shared to a post's menu. It opens Facebook's list of the people who shared it.	يضيف من شارك أيضًا إلى قائمة منشور. يفتح قائمة فيسبوك بالأشخاص الذين شاركوه.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	يضيف سجل المشاهدة، والفيديوهات والريل التي شاهدتها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع، وصف سجل المشاهدة في الإعدادات والخصوصية. الاختصارات الموجودة تبقى.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	يضيف سجل المشاهدة، والفيديوهات والريل التي شاهدتها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع. الاختصارات الموجودة تبقى.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	تسجيلات الإعجاب والتفاعلات
+Likes and reactions shortcut	اختصار تسجيلات الإعجاب والتفاعلات
+Likes and reactions isn't available in this build.	تسجيلات الإعجاب والتفاعلات غير متاحة في هذا الإصدار.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع، وصف تسجيلات الإعجاب والتفاعلات في الإعدادات والخصوصية. الاختصارات الموجودة تبقى.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع. الاختصارات الموجودة تبقى.
 ads	إعلانات
 Ads and suggestions	الإعلانات والاقتراحات
 Ads downloaded in advance	إعلانات تُنزَّل مسبقًا
@@ -243,6 +249,10 @@ An emoji drawn right after the Facebook logo at the top of Home, in its own colo
 An open reel caption sits on a dark box, like subtitles, so it's easy to read over a bright video. A change shows from the next reel.	وصف ريل مفتوح يجلس على صندوق داكن، كالترجمة النصية، ليكون سهل القراءة فوق فيديو ساطع. يظهر التغيير من الريل التالي.
 An open reply thread gets a Hide replies button, so you can close it again after reading.	موضوع رد مفتوح يحصل على زر إخفاء الردود، حتى تغلقه مرة أخرى بعد القراءة.
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	موضوع رد مفتوح يبقى يحمّل أثناء التمرير، فلا يوجد عرض ردود أخرى تضغط عليه.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	إظهار التعليقات المخفية
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	التعليقات التي يخفيها فيسبوك خلف عرض التعليقات المخفية تُحمَّل وحدها عند التمرير إلى ذلك الصف، كما لو ضغطت عليه. والردود المخفية أيضًا.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	أندرويد 11 لا يقول أي الروابط تفتح هنا. اضغط لفتح إعدادات هذا التطبيق، ثم الفتح افتراضيًا.
 Android asks which app each time.	أندرويد يسأل عن التطبيق في كل مرة.
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	لا يستطيع أندرويد التحقق من فيسبوك معدّل لروابط فيسبوك. تحديد العناوين بنفسك يرسل تلك الروابط هنا. إعدادات الروابط الأخرى تبقى.
@@ -360,6 +370,12 @@ Choose a settings file you saved earlier. You'll see how many switches it change
 Choose quality on each save	اختر الجودة في كل حفظ
 Choose where Facebook opens from its icon. Notifications and links still open their destination.	اختر من أين يفتح فيسبوك من أيقونته. الإشعارات والروابط ما زالت تفتح وجهتها.
 Choose which links open here	اختر أي الروابط تفتح هنا
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	روابط إنستغرام تُفتح في
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	التطبيق الذي يختاره أندرويد
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (غير مثبّت)
 Clean mode	الوضع النظيف
 Clean mode button on reels	زر الوضع النظيف على ريلز
 Faint Clean mode button	زر الوضع النظيف باهت
@@ -1924,6 +1940,9 @@ The see-through bars keep %1$s percent of their color.	الأشرطة الشفا
 Blur strength	قوة الضباب
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	مقدار ما تُضبّب به الأشرطة الشفافة الخلاصة خلفها، بالنسبة المئوية من الضباب المعتاد، من %1$s، بلا ضباب، إلى %2$s. اتركه فارغًا لِـ %3$s. يحتاج الضباب إلى Android 12 أو أحدث.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	الخلاصة خلف شريط الحالة
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	في الرئيسية، تمتد الخلاصة إلى أعلى خلف شريط حالة الهاتف، فتمر المنشورات تحت الوقت والبطارية بدلًا من أن تتوقف عند شريط بلون الشريط العلوي. مع تشغيل أشرطة شفافة، يصير ذلك الشريط زجاجًا مصنفرًا مثل الأشرطة. يحتاج إلى Android 15 أو أحدث.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	الأشرطة الشفافة تُضبّب الخلاصة خلفها بالمقدار المعتاد. اكتب رقمًا لتغييره.
 # context: summary of that row when it's 0

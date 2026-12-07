@@ -2,13 +2,11 @@ package app.aapam.patches.cred.manifest
 
 import app.aapam.patches.cred.shared.Constants
 import app.morphe.patcher.patch.rawResourcePatch
-import java.io.File
 import java.nio.charset.StandardCharsets
 
 @Suppress("unused")
 val manifestFixPatch = rawResourcePatch {
     compatibleWith(Constants.COMPATIBILITY_CRED)
-
 
     execute {
         val baseFile = this["AndroidManifest.xml"]

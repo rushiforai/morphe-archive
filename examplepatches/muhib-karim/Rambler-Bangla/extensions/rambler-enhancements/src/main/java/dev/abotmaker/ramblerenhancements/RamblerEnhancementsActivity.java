@@ -24,6 +24,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -64,8 +65,6 @@ public final class RamblerEnhancementsActivity extends Activity {
     private static final int REQ_IMPORT_WORDS = 4101;
     private static final int REQ_EXPORT_WORDS = 4102;
     private static final int REQ_CONTACTS_PERMISSION = 4103;
-    private static final int REQ_EXPORT_BACKUP = 4104;
-    private static final int REQ_IMPORT_BACKUP = 4105;
     private static final int PREVIEW_WORD_LIMIT = 8;
     private static final String EXPORT_FILE_NAME = "rambler-voice-dictionary.txt";
     static final int MAX_SAF_READ_BYTES = 5 * 1024 * 1024; // 5 MB hard cap for SAF imports
@@ -75,8 +74,8 @@ public final class RamblerEnhancementsActivity extends Activity {
     private static final String STATE_ACTIVE_SECTION = "state_active_section";
     private static final String STATE_BACK_STACK = "state_back_stack";
     private static final String STATE_PENDING_EXPORT_KIND = "state_pending_export_kind";
+    private static final String STATE_FINISH_ON_STRIP_DISMISS = "state_finish_on_strip_dismiss";
     private static final String EXPORT_KIND_WORDS = "words";
-    private static final String EXPORT_KIND_BACKUP = "backup";
 
     private static final String[] LISTENING_VALUES = {
             RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
@@ -139,8 +138,10 @@ public final class RamblerEnhancementsActivity extends Activity {
     public static final String EXTRA_SECTION = "section";
     public static final String EXTRA_OPEN_MANAGER = "open_manager";
     public static final String SECTION_BANGLA = "bangla";
+    public static final String SECTION_AI_ENGINE = "ai_engine";
     public static final String SECTION_PLAYGROUND = "playground";
     public static final String SECTION_WAVEFORM = "waveform";
+    public static final String SECTION_VOICE_ORB = "voice_orb";
     public static final String SECTION_CUSTOM_INSTRUCTIONS = "custom_instructions";
     public static final String SECTION_BEHAVIOR = "behavior";
     public static final String SECTION_PRODUCTIVITY = "productivity";
@@ -149,7 +150,6 @@ public final class RamblerEnhancementsActivity extends Activity {
     public static final String SECTION_HISTORY = "history";
     public static final String SECTION_HISTORY_LIST = "history_list";
     public static final String SECTION_PERSONALIZED_STRIP = "personalized_strip";
-    public static final String SECTION_BACKUP = "backup";
     public static final String SECTION_UPDATES = "updates";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -175,11 +175,25 @@ public final class RamblerEnhancementsActivity extends Activity {
     private volatile boolean checkingForUpdates;
     private boolean autoUpdateCheckedThisSession;
     private boolean pendingAutoOpenStripManager;
+    private boolean finishOnStripManagerDismiss;
     private boolean isActivityResumed;
     private AlertDialog activeUpdateProgressDialog;
+    private TextView activeUpdateStatusView;
+    private AlertDialog activeStripManagerDialog;
     private static volatile java.io.File lastVerifiedApkFile;
     private static volatile String lastVerifiedApkName;
     private static volatile Intent pendingInstallConfirmIntent;
+
+    private static final Object UPDATE_STATE_LOCK = new Object();
+    private static volatile Handler appMainHandler;
+    private static volatile String activeUpdateTag;
+    private static volatile String activeUpdateStatusText;
+    private static volatile boolean activeUpdateStaging;
+    private static volatile AtomicBoolean activeCancelFlag;
+    private static volatile String activeUpdateError;
+    private static volatile String pendingFallbackMessage;
+    private static volatile boolean pendingInstallReady;
+    private static volatile int activeUpdateGeneration;
 
     private static final Object INSTALL_RECEIVER_LOCK = new Object();
     private static volatile BroadcastReceiver appInstallResultReceiver;
@@ -257,6 +271,10 @@ public final class RamblerEnhancementsActivity extends Activity {
         super.onCreate(savedInstanceState);
         RamblerFlagRuntime.seedAndRefreshIfNeeded(this);
         RamblerWaveformRuntime.seedApplicationContext(this);
+        if (RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(this)) {
+            RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(this);
+            RamblerFlagRuntime.refreshLiveFlags();
+        }
         Intent launchIntent = getIntent();
         if (savedInstanceState != null) {
             navigator.restore(
@@ -264,12 +282,17 @@ public final class RamblerEnhancementsActivity extends Activity {
                     savedInstanceState.getStringArrayList(STATE_BACK_STACK));
             activeSection = navigator.current();
             pendingExportKind = savedInstanceState.getString(STATE_PENDING_EXPORT_KIND);
-            pendingAutoOpenStripManager = false;
+            finishOnStripManagerDismiss =
+                    savedInstanceState.getBoolean(STATE_FINISH_ON_STRIP_DISMISS, false);
+            pendingAutoOpenStripManager = finishOnStripManagerDismiss
+                    && SECTION_PERSONALIZED_STRIP.equals(activeSection);
         } else {
             navigator.setRoot(launchIntent == null ? null : launchIntent.getStringExtra(EXTRA_SECTION));
             activeSection = navigator.current();
             pendingAutoOpenStripManager =
                     launchIntent != null && launchIntent.getBooleanExtra(EXTRA_OPEN_MANAGER, false);
+            finishOnStripManagerDismiss = pendingAutoOpenStripManager
+                    && SECTION_PERSONALIZED_STRIP.equals(activeSection);
             if (launchIntent != null && pendingAutoOpenStripManager) {
                 launchIntent.removeExtra(EXTRA_OPEN_MANAGER);
             }
@@ -311,6 +334,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (pendingExportKind != null) {
             outState.putString(STATE_PENDING_EXPORT_KIND, pendingExportKind);
         }
+        outState.putBoolean(STATE_FINISH_ON_STRIP_DISMISS, finishOnStripManagerDismiss);
     }
 
     /** Static BroadcastReceiver so app-scoped registration never retains an Activity reference. */
@@ -326,17 +350,39 @@ public final class RamblerEnhancementsActivity extends Activity {
             int status = intent.getIntExtra(
                     android.content.pm.PackageInstaller.EXTRA_STATUS,
                     android.content.pm.PackageInstaller.STATUS_FAILURE);
-            if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                Intent confirm = extractConfirmIntent(intent);
-                if (confirm != null) {
-                    // Save immediately so screen rotation never drops the pending confirmation sheet.
-                    pendingInstallConfirmIntent = confirm;
+            synchronized (UPDATE_STATE_LOCK) {
+                activeUpdateGeneration++;
+                clearActiveUpdateStateLocked();
+                if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                    Intent confirm = extractConfirmIntent(intent);
+                    if (confirm != null) {
+                        // Save immediately so screen rotation never drops the pending confirmation sheet.
+                        pendingInstallConfirmIntent = confirm;
+                    }
+                } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+                    pendingInstallConfirmIntent = null;
                 }
             }
             appMainHandler.post(() -> {
                 RamblerEnhancementsActivity activity = activeActivityRef.get();
                 if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
                     activity.handleUpdateInstallIntent(intent);
+                } else {
+                    synchronized (UPDATE_STATE_LOCK) {
+                        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                            if (extractConfirmIntent(intent) == null) {
+                                pendingFallbackMessage =
+                                        "Android did not provide an install confirmation prompt.";
+                            }
+                        } else if (status == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) {
+                            activeUpdateError = "Update installation cancelled.";
+                        } else if (status != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+                            String msg = intent.getStringExtra(
+                                    android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+                            pendingFallbackMessage = "Android PackageInstaller returned error "
+                                    + status + (msg == null || msg.isEmpty() ? "." : ": " + msg);
+                        }
+                    }
                 }
             });
         }
@@ -394,8 +440,11 @@ public final class RamblerEnhancementsActivity extends Activity {
         }
         if (openManager) {
             pendingAutoOpenStripManager = true;
+            finishOnStripManagerDismiss = SECTION_PERSONALIZED_STRIP.equals(activeSection);
             intent.removeExtra(EXTRA_OPEN_MANAGER);
             maybeAutoOpenStripManager();
+        } else {
+            finishOnStripManagerDismiss = false;
         }
     }
 
@@ -406,12 +455,23 @@ public final class RamblerEnhancementsActivity extends Activity {
         pendingAutoOpenStripManager = false;
         if (!SECTION_PERSONALIZED_STRIP.equals(activeSection)
                 || !RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
+            finishOnStripManagerDismiss = false;
             return;
         }
         mainHandler.post(() -> {
             if (!isFinishing() && !isDestroyed()
                     && SECTION_PERSONALIZED_STRIP.equals(activeSection)) {
-                RamblerStripManagerDialog.show(this, this::refreshUi);
+                dismissStripManagerDialog();
+                activeStripManagerDialog = RamblerStripManagerDialog.show(this, this::refreshUi, () -> {
+                    activeStripManagerDialog = null;
+                    if (finishOnStripManagerDismiss
+                            && !isFinishing()
+                            && !isDestroyed()
+                            && !isChangingConfigurations()) {
+                        finishOnStripManagerDismiss = false;
+                        finish();
+                    }
+                });
             }
         });
     }
@@ -419,6 +479,10 @@ public final class RamblerEnhancementsActivity extends Activity {
     private void handleUpdateInstallIntent(Intent intent) {
         if (intent == null || !RamblerAutoUpdater.ACTION_INSTALL_RESULT.equals(intent.getAction())) {
             return;
+        }
+        synchronized (UPDATE_STATE_LOCK) {
+            activeUpdateGeneration++;
+            clearActiveUpdateStateLocked();
         }
         dismissUpdateProgressDialog();
         int status = intent.getIntExtra(
@@ -430,14 +494,18 @@ public final class RamblerEnhancementsActivity extends Activity {
                 if (isActivityResumed && !isFinishing() && !isDestroyed()) {
                     launchConfirmIntentNow(confirm);
                 } else {
-                    pendingInstallConfirmIntent = confirm;
+                    synchronized (UPDATE_STATE_LOCK) {
+                        pendingInstallConfirmIntent = confirm;
+                    }
                     refreshUi();
                 }
             } else {
                 showInstallFallbackDialog("Android did not provide an install confirmation prompt.");
             }
         } else if (status == android.content.pm.PackageInstaller.STATUS_SUCCESS) {
-            pendingInstallConfirmIntent = null;
+            synchronized (UPDATE_STATE_LOCK) {
+                pendingInstallConfirmIntent = null;
+            }
             showToast("Rambler Bangla updated successfully!");
         } else if (status == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) {
             showToast("Update installation cancelled.");
@@ -458,7 +526,9 @@ public final class RamblerEnhancementsActivity extends Activity {
     }
 
     private void launchConfirmIntentNow(Intent confirm) {
-        pendingInstallConfirmIntent = null;
+        synchronized (UPDATE_STATE_LOCK) {
+            pendingInstallConfirmIntent = null;
+        }
         try {
             // Launch directly from the live foreground Activity (exempt from Android 14-16 BAL)
             startActivity(confirm);
@@ -467,7 +537,9 @@ public final class RamblerEnhancementsActivity extends Activity {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(confirm);
             } catch (Throwable secondErr) {
-                pendingInstallConfirmIntent = confirm;
+                synchronized (UPDATE_STATE_LOCK) {
+                    pendingInstallConfirmIntent = confirm;
+                }
                 showInstallFallbackDialog("Could not open Android installer: " + secondErr.getMessage());
             }
         }
@@ -476,6 +548,18 @@ public final class RamblerEnhancementsActivity extends Activity {
     private void dismissUpdateProgressDialog() {
         AlertDialog dlg = activeUpdateProgressDialog;
         activeUpdateProgressDialog = null;
+        activeUpdateStatusView = null;
+        if (dlg != null) {
+            try {
+                dlg.dismiss();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private void dismissStripManagerDialog() {
+        AlertDialog dlg = activeStripManagerDialog;
+        activeStripManagerDialog = null;
         if (dlg != null) {
             try {
                 dlg.dismiss();
@@ -488,20 +572,24 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        final Intent retryIntent;
+        synchronized (UPDATE_STATE_LOCK) {
+            retryIntent = pendingInstallConfirmIntent;
+        }
         AlertDialog.Builder b = new AlertDialog.Builder(this)
                 .setTitle("Installer needs manual step")
                 .setMessage(reason + "\n\nYou can save the SHA-256-verified APK directly to your Downloads folder and tap it to install.")
                 .setNegativeButton("Close", null);
-        if (pendingInstallConfirmIntent != null) {
-            final Intent retryIntent = pendingInstallConfirmIntent;
+        if (retryIntent != null) {
             b.setNeutralButton("Retry Installer", (d, w) -> launchConfirmIntentNow(retryIntent));
         }
         if (lastVerifiedApkFile != null && lastVerifiedApkFile.isFile()) {
             final java.io.File apk = lastVerifiedApkFile;
             final String name = lastVerifiedApkName;
+            final Context appCtx = getApplicationContext() != null ? getApplicationContext() : this;
             b.setPositiveButton("Save to Downloads", (d, w) -> runAsync(() -> {
                 try {
-                    String saved = RamblerAutoUpdater.saveApkToDownloads(this, apk, name);
+                    String saved = RamblerAutoUpdater.saveApkToDownloads(appCtx, apk, name);
                     toastOnMain("Saved verified APK to " + saved + ". Tap it in Files to install.");
                 } catch (Throwable err) {
                     toastOnMain("Could not save APK: " + err.getMessage());
@@ -586,6 +674,9 @@ public final class RamblerEnhancementsActivity extends Activity {
     }
 
     private void startInAppUpdateDownload(RamblerAutoUpdater.ReleaseInfo info) {
+        if (info == null) {
+            return;
+        }
         if (!RamblerAutoUpdater.canRequestPackageInstalls(this)) {
             new AlertDialog.Builder(this)
                     .setTitle("Allow in-app updates")
@@ -601,93 +692,357 @@ public final class RamblerEnhancementsActivity extends Activity {
                     .show();
             return;
         }
-        TextView statusView = new TextView(this);
-        statusView.setPadding(dp(24), dp(16), dp(24), dp(8));
-        statusView.setText("Downloading " + info.tagName + " and verifying SHA-256...");
         final AtomicBoolean cancelFlag = new AtomicBoolean(false);
-        AlertDialog progressDialog = new AlertDialog.Builder(this)
-                .setTitle("Updating Rambler Bangla")
-                .setView(statusView)
-                .setCancelable(false)
-                .setNegativeButton("Cancel", (d, w) -> {
-                    RamblerAutoUpdater.cancelDownload(cancelFlag);
-                    dismissUpdateProgressDialog();
-                    showToast("Update download cancelled.");
-                })
-                .create();
-        dismissUpdateProgressDialog();
-        activeUpdateProgressDialog = progressDialog;
-        progressDialog.show();
+        final String initialStatus = "Downloading " + info.tagName + " and verifying SHA-256...";
+        final int generation;
+        String existingStatus = null;
+        boolean existingStaging = false;
+        synchronized (UPDATE_STATE_LOCK) {
+            if (activeUpdateTag != null) {
+                existingStatus = activeUpdateStatusText != null
+                        ? activeUpdateStatusText
+                        : "Downloading " + activeUpdateTag + "...";
+                existingStaging = activeUpdateStaging;
+                generation = activeUpdateGeneration;
+            } else {
+                generation = ++activeUpdateGeneration;
+                activeUpdateTag = info.tagName;
+                activeUpdateStatusText = initialStatus;
+                activeUpdateStaging = false;
+                activeCancelFlag = cancelFlag;
+                activeUpdateError = null;
+                pendingFallbackMessage = null;
+                pendingInstallReady = false;
+            }
+        }
+        if (existingStatus != null) {
+            showOrUpdateProgressDialog(existingStatus, existingStaging);
+            return;
+        }
+        showOrUpdateProgressDialog(initialStatus, false);
+        final Context appCtx = getApplicationContext() != null ? getApplicationContext() : this;
+        runInAppUpdateDownload(appCtx, info, cancelFlag, generation);
+    }
 
-        RamblerAutoUpdater.downloadAndVerifyAsync(this, info, cancelFlag, new RamblerAutoUpdater.DownloadCallback() {
+    /**
+     * Static coordinator so OTA download &amp; PackageInstaller staging survive Activity
+     * rotation without capturing an Activity reference or aborting when the original
+     * Activity is destroyed.
+     */
+    private static void runInAppUpdateDownload(
+            final Context appCtx,
+            final RamblerAutoUpdater.ReleaseInfo info,
+            final AtomicBoolean cancelFlag,
+            final int generation) {
+        RamblerAutoUpdater.downloadAndVerifyAsync(appCtx, info, cancelFlag, new RamblerAutoUpdater.DownloadCallback() {
             @Override
             public void onProgress(int percent, long downloadedBytes, long totalBytes) {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
                 double dlMb = downloadedBytes / (1024.0 * 1024.0);
                 double totMb = totalBytes / (1024.0 * 1024.0);
-                statusView.setText(String.format(
+                String status = String.format(
                         Locale.US, "Downloading %s... %d%% (%.1f / %.1f MB)",
-                        info.tagName, percent, dlMb, totMb));
+                        info.tagName, percent, dlMb, totMb);
+                synchronized (UPDATE_STATE_LOCK) {
+                    if (activeUpdateGeneration != generation || cancelFlag.get()) {
+                        return;
+                    }
+                    activeUpdateStatusText = status;
+                }
+                dispatchUpdateStateToActiveActivity();
             }
 
             @Override
             public void onReadyToInstall(java.io.File verifiedApk, String sha256Hex) {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-                lastVerifiedApkFile = verifiedApk;
-                lastVerifiedApkName = info.apkName;
-                statusView.setText("SHA-256 verified!\nPreparing Android installer... 0%");
-                RamblerAutoUpdater.launchPackageInstallerAsync(
-                        RamblerEnhancementsActivity.this,
-                        verifiedApk,
-                        sha256Hex,
-                        new RamblerAutoUpdater.InstallStageCallback() {
-                            @Override
-                            public void onStageProgress(int percent) {
-                                if (!isFinishing() && !isDestroyed()) {
-                                    statusView.setText("SHA-256 verified!\nPreparing Android installer... " + percent + "%");
-                                }
-                            }
-
-                            @Override
-                            public void onCommitted(int sessionId) {
-                                if (!isFinishing() && !isDestroyed()) {
-                                    statusView.setText("Opening Android Update confirmation...\n\nAfter tapping Update, please allow ~20–30 seconds for Android to finish updating the keyboard.");
-                                    // Safety watchdog: never leave user stuck on a spinner if an OEM delays/drops callback
-                                    mainHandler.postDelayed(() -> {
-                                        if (activeUpdateProgressDialog == progressDialog
-                                                && !isFinishing() && !isDestroyed()) {
-                                            dismissUpdateProgressDialog();
-                                            showInstallFallbackDialog(
-                                                    "Android did not open the update confirmation sheet within 10 seconds.");
-                                        }
-                                    }, 10_000L);
-                                }
-                            }
-
-                            @Override
-                            public void onStageError(String message) {
-                                if (isFinishing() || isDestroyed()) {
-                                    return;
-                                }
-                                dismissUpdateProgressDialog();
-                                showInstallFallbackDialog("Could not prepare Android installer: " + message);
-                            }
-                        });
+                beginInstallStaging(appCtx, info.apkName, verifiedApk, sha256Hex, cancelFlag, generation);
             }
 
             @Override
             public void onError(String message) {
-                if (isFinishing() || isDestroyed()) {
-                    return;
+                synchronized (UPDATE_STATE_LOCK) {
+                    if (activeUpdateGeneration != generation || cancelFlag.get()) {
+                        return;
+                    }
+                    clearActiveUpdateStateLocked();
+                    activeUpdateError = "Update failed: " + message;
                 }
-                dismissUpdateProgressDialog();
-                showToast("Update failed: " + message);
+                dispatchUpdateStateToActiveActivity();
             }
         });
+    }
+
+    static void beginInstallStaging(
+            final Context appCtx,
+            final String apkName,
+            final java.io.File verifiedApk,
+            final String sha256Hex,
+            final AtomicBoolean cancelFlag,
+            final int generation) {
+        synchronized (UPDATE_STATE_LOCK) {
+            if (activeUpdateGeneration != generation
+                    || (cancelFlag != null && cancelFlag.get())) {
+                return;
+            }
+            activeUpdateStaging = true;
+            pendingInstallReady = true;
+            activeUpdateStatusText = "SHA-256 verified!\nPreparing Android installer... 0%";
+        }
+        lastVerifiedApkFile = verifiedApk;
+        lastVerifiedApkName = apkName;
+        dispatchUpdateStateToActiveActivity();
+
+        RamblerAutoUpdater.launchPackageInstallerAsync(
+                appCtx,
+                verifiedApk,
+                sha256Hex,
+                new RamblerAutoUpdater.InstallStageCallback() {
+                    @Override
+                    public void onStageProgress(int percent) {
+                        synchronized (UPDATE_STATE_LOCK) {
+                            if (activeUpdateGeneration != generation) {
+                                return;
+                            }
+                            activeUpdateStaging = true;
+                            activeUpdateStatusText =
+                                    "SHA-256 verified!\nPreparing Android installer... "
+                                            + percent + "%";
+                        }
+                        dispatchUpdateStateToActiveActivity();
+                    }
+
+                    @Override
+                    public void onCommitted(int sessionId) {
+                        synchronized (UPDATE_STATE_LOCK) {
+                            if (activeUpdateGeneration != generation) {
+                                return;
+                            }
+                            activeUpdateStaging = true;
+                            activeUpdateStatusText =
+                                    "Opening Android Update confirmation...\n\n"
+                                            + "After tapping Update, please allow ~20–30 seconds "
+                                            + "for Android to finish updating the keyboard.";
+                        }
+                        dispatchUpdateStateToActiveActivity();
+                        // Safety watchdog: never leave user stuck on a spinner if an OEM
+                        // delays or drops the PackageInstaller callback.
+                        appMainHandler().postDelayed(() -> {
+                            boolean timedOut = false;
+                            synchronized (UPDATE_STATE_LOCK) {
+                                if (activeUpdateGeneration == generation
+                                        && activeUpdateTag != null
+                                        && pendingInstallConfirmIntent == null) {
+                                    clearActiveUpdateStateLocked();
+                                    pendingFallbackMessage =
+                                            "Android did not open the update confirmation sheet "
+                                                    + "within 10 seconds.";
+                                    timedOut = true;
+                                }
+                            }
+                            if (timedOut) {
+                                dispatchUpdateStateToActiveActivity();
+                            }
+                        }, 10_000L);
+                    }
+
+                    @Override
+                    public void onStageError(String message) {
+                        synchronized (UPDATE_STATE_LOCK) {
+                            if (activeUpdateGeneration != generation) {
+                                return;
+                            }
+                            clearActiveUpdateStateLocked();
+                            pendingFallbackMessage =
+                                    "Could not prepare Android installer: " + message;
+                        }
+                        dispatchUpdateStateToActiveActivity();
+                    }
+                });
+    }
+
+    private static void clearActiveUpdateStateLocked() {
+        activeUpdateTag = null;
+        activeUpdateStatusText = null;
+        activeUpdateStaging = false;
+        activeCancelFlag = null;
+        pendingInstallReady = false;
+    }
+
+    private static Handler appMainHandler() {
+        Handler handler = appMainHandler;
+        if (handler == null) {
+            synchronized (UPDATE_STATE_LOCK) {
+                handler = appMainHandler;
+                if (handler == null) {
+                    handler = new Handler(Looper.getMainLooper());
+                    appMainHandler = handler;
+                }
+            }
+        }
+        return handler;
+    }
+
+    private static void dispatchUpdateStateToActiveActivity() {
+        appMainHandler().post(() -> {
+            RamblerEnhancementsActivity activity = activeActivityRef.get();
+            if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                activity.syncUpdateUiState(false);
+            }
+        });
+    }
+
+    private void showOrUpdateProgressDialog(String statusText, boolean staging) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        String safeStatus = statusText == null ? "" : statusText;
+        AlertDialog existing = activeUpdateProgressDialog;
+        if (existing != null && existing.isShowing() && activeUpdateStatusView != null) {
+            activeUpdateStatusView.setText(safeStatus);
+            Button cancelBtn = existing.getButton(AlertDialog.BUTTON_NEGATIVE);
+            if (cancelBtn != null) {
+                cancelBtn.setEnabled(!staging);
+            }
+            return;
+        }
+        TextView statusView = new TextView(this);
+        statusView.setPadding(dp(24), dp(16), dp(24), dp(8));
+        statusView.setText(safeStatus);
+        AlertDialog progressDialog = new AlertDialog.Builder(this)
+                .setTitle("Updating Rambler Bangla")
+                .setView(statusView)
+                .setCancelable(false)
+                .setNegativeButton("Cancel", (d, w) -> cancelActiveUpdateDownload())
+                .create();
+        dismissUpdateProgressDialog();
+        activeUpdateProgressDialog = progressDialog;
+        activeUpdateStatusView = statusView;
+        progressDialog.show();
+        Button cancelBtn = progressDialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if (cancelBtn != null) {
+            cancelBtn.setEnabled(!staging);
+        }
+    }
+
+    private void cancelActiveUpdateDownload() {
+        AtomicBoolean flagToCancel;
+        synchronized (UPDATE_STATE_LOCK) {
+            if (activeUpdateStaging) {
+                return;
+            }
+            flagToCancel = activeCancelFlag;
+            activeUpdateGeneration++;
+            clearActiveUpdateStateLocked();
+        }
+        RamblerAutoUpdater.cancelDownload(flagToCancel);
+        dismissUpdateProgressDialog();
+        showToast("Update download cancelled.");
+    }
+
+    private void syncUpdateUiState(boolean launchPendingConfirm) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        String statusText;
+        boolean staging;
+        String errorMsg = null;
+        String fallbackMsg = null;
+        synchronized (UPDATE_STATE_LOCK) {
+            statusText = activeUpdateTag != null ? activeUpdateStatusText : null;
+            staging = activeUpdateStaging;
+            if (isActivityResumed) {
+                errorMsg = activeUpdateError;
+                activeUpdateError = null;
+                fallbackMsg = pendingFallbackMessage;
+                pendingFallbackMessage = null;
+            }
+        }
+        if (statusText != null) {
+            showOrUpdateProgressDialog(statusText, staging);
+        } else {
+            dismissUpdateProgressDialog();
+        }
+        if (errorMsg != null) {
+            showToast(errorMsg);
+        }
+        if (fallbackMsg != null) {
+            showInstallFallbackDialog(fallbackMsg);
+        }
+        if (launchPendingConfirm) {
+            final Intent confirm = consumePendingInstallConfirmIntent();
+            if (confirm != null) {
+                mainHandler.post(() -> {
+                    if (isActivityResumed && !isFinishing() && !isDestroyed()) {
+                        launchConfirmIntentNow(confirm);
+                    } else {
+                        synchronized (UPDATE_STATE_LOCK) {
+                            if (pendingInstallConfirmIntent == null) {
+                                pendingInstallConfirmIntent = confirm;
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    static Intent consumePendingInstallConfirmIntent() {
+        synchronized (UPDATE_STATE_LOCK) {
+            Intent confirm = pendingInstallConfirmIntent;
+            pendingInstallConfirmIntent = null;
+            return confirm;
+        }
+    }
+
+    static void setPendingInstallConfirmIntentForTesting(Intent confirm) {
+        synchronized (UPDATE_STATE_LOCK) {
+            pendingInstallConfirmIntent = confirm;
+        }
+    }
+
+    static int seedActiveUpdateForTesting(
+            String tag, String statusText, boolean staging, AtomicBoolean cancelFlag) {
+        synchronized (UPDATE_STATE_LOCK) {
+            int gen = ++activeUpdateGeneration;
+            activeUpdateTag = tag;
+            activeUpdateStatusText = statusText;
+            activeUpdateStaging = staging;
+            activeCancelFlag = cancelFlag;
+            activeUpdateError = null;
+            pendingFallbackMessage = null;
+            pendingInstallReady = staging;
+            return gen;
+        }
+    }
+
+    static boolean isUpdateActiveForTesting() {
+        synchronized (UPDATE_STATE_LOCK) {
+            return activeUpdateTag != null;
+        }
+    }
+
+    static boolean isUpdateStagingForTesting() {
+        synchronized (UPDATE_STATE_LOCK) {
+            return activeUpdateStaging;
+        }
+    }
+
+    static String pendingFallbackMessageForTesting() {
+        synchronized (UPDATE_STATE_LOCK) {
+            return pendingFallbackMessage;
+        }
+    }
+
+    static void resetOtaStateForTesting() {
+        synchronized (UPDATE_STATE_LOCK) {
+            activeUpdateGeneration++;
+            clearActiveUpdateStateLocked();
+            activeUpdateError = null;
+            pendingFallbackMessage = null;
+            pendingInstallConfirmIntent = null;
+        }
+        lastVerifiedApkFile = null;
+        lastVerifiedApkName = null;
+        availableUpdateInfo = null;
+        activeActivityRef = new WeakReference<RamblerEnhancementsActivity>(null);
     }
 
     @Override
@@ -712,14 +1067,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             ensureDictWordsLoadedAsync(true);
         }
         refreshUi();
-        if (pendingInstallConfirmIntent != null) {
-            Intent confirm = pendingInstallConfirmIntent;
-            mainHandler.post(() -> {
-                if (isActivityResumed && !isFinishing() && !isDestroyed()) {
-                    launchConfirmIntentNow(confirm);
-                }
-            });
-        }
+        syncUpdateUiState(true);
     }
 
     @Override
@@ -736,6 +1084,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         mainHandler.removeCallbacksAndMessages(null);
         historyListRefreshCallback = null;
         dismissUpdateProgressDialog();
+        dismissStripManagerDialog();
         if (activeActivityRef.get() == this) {
             activeActivityRef = new WeakReference<RamblerEnhancementsActivity>(null);
         }
@@ -869,41 +1218,6 @@ public final class RamblerEnhancementsActivity extends Activity {
                         ? "Exported Rambler voice dictionary."
                         : "Failed to write export file.");
             });
-        } else if (requestCode == REQ_EXPORT_BACKUP) {
-            pendingExportKind = null;
-            runAsync(() -> {
-                String payload = RamblerBackupManager.exportJson(this);
-                if (payload == null || payload.trim().isEmpty() || "{}".equals(payload.trim())) {
-                    toastOnMain("Could not build backup data.");
-                    return;
-                }
-                boolean ok = writeTextToUri(uri, payload);
-                toastOnMain(ok
-                        ? "Exported Rambler Enhancements backup (.json)."
-                        : "Failed to write backup file.");
-            });
-        } else if (requestCode == REQ_IMPORT_BACKUP) {
-            runAsync(() -> {
-                BoundedReadResult read = readTextFromUri(uri);
-                if (read.tooLarge) {
-                    toastOnMain(SAF_FILE_TOO_LARGE_MSG);
-                    return;
-                }
-                if (read.readError) {
-                    toastOnMain("Could not read backup file.");
-                    return;
-                }
-                RamblerBackupManager.ImportResult result =
-                        RamblerBackupManager.importJson(this, read.content);
-                mainHandler.post(() -> {
-                    if (isFinishing() || isDestroyed()) {
-                        return;
-                    }
-                    showToast(result.message);
-                    invalidateDictWordsCacheAndReload();
-                    refreshUi();
-                });
-            });
         }
     }
 
@@ -932,8 +1246,10 @@ public final class RamblerEnhancementsActivity extends Activity {
             return SECTION_DICTIONARY;
         }
         if (SECTION_BANGLA.equals(section)
+                || SECTION_AI_ENGINE.equals(section)
                 || SECTION_PLAYGROUND.equals(section)
                 || SECTION_WAVEFORM.equals(section)
+                || SECTION_VOICE_ORB.equals(section)
                 || SECTION_CUSTOM_INSTRUCTIONS.equals(section)
                 || SECTION_BEHAVIOR.equals(section)
                 || SECTION_PRODUCTIVITY.equals(section)
@@ -941,7 +1257,6 @@ public final class RamblerEnhancementsActivity extends Activity {
                 || SECTION_HISTORY.equals(section)
                 || SECTION_HISTORY_LIST.equals(section)
                 || SECTION_PERSONALIZED_STRIP.equals(section)
-                || SECTION_BACKUP.equals(section)
                 || SECTION_UPDATES.equals(section)) {
             return section;
         }
@@ -953,11 +1268,17 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (SECTION_BANGLA.equals(normalized)) {
             return "Rambler Bangla (engine & modes)";
         }
+        if (SECTION_AI_ENGINE.equals(normalized)) {
+            return "Optional Cloud AI (API Key)";
+        }
         if (SECTION_PLAYGROUND.equals(normalized)) {
             return "Live Dictation Playground";
         }
         if (SECTION_WAVEFORM.equals(normalized)) {
             return "Waveform animation (Hex)";
+        }
+        if (SECTION_VOICE_ORB.equals(normalized)) {
+            return "Voice Toolbar";
         }
         if (SECTION_CUSTOM_INSTRUCTIONS.equals(normalized)) {
             return "Instructions & app rules";
@@ -979,9 +1300,6 @@ public final class RamblerEnhancementsActivity extends Activity {
         }
         if (SECTION_PERSONALIZED_STRIP.equals(normalized)) {
             return "Personalized strip (@, /, #, emails)";
-        }
-        if (SECTION_BACKUP.equals(normalized)) {
-            return "Backup & restore";
         }
         if (SECTION_UPDATES.equals(normalized)) {
             return "App updates";
@@ -1023,10 +1341,16 @@ public final class RamblerEnhancementsActivity extends Activity {
                 && (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
                 || RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC)) {
             buildBanglaSection();
+        } else if (SECTION_AI_ENGINE.equals(activeSection)) {
+            buildAiEngineSection();
         } else if (SECTION_PLAYGROUND.equals(activeSection)) {
             RamblerPlaygroundSection.build(this, contentContainer, playgroundState, mainHandler);
         } else if (SECTION_WAVEFORM.equals(activeSection) && RamblerDynamicConfig.FEATURE_WAVEFORM) {
             buildWaveformSection();
+        } else if (SECTION_VOICE_ORB.equals(activeSection)
+                && (RamblerDynamicConfig.FEATURE_VOICE_ORB
+                || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS)) {
+            buildVoiceOrbSection();
         } else if (SECTION_CUSTOM_INSTRUCTIONS.equals(activeSection)
                 && RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
             buildCustomInstructionsSection();
@@ -1053,8 +1377,6 @@ public final class RamblerEnhancementsActivity extends Activity {
         } else if (SECTION_PERSONALIZED_STRIP.equals(activeSection)
                 && RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
             buildPersonalizedStripSection();
-        } else if (SECTION_BACKUP.equals(activeSection)) {
-            buildBackupSection();
         } else if (SECTION_UPDATES.equals(activeSection)) {
             buildUpdatesSection();
         } else {
@@ -1133,6 +1455,32 @@ public final class RamblerEnhancementsActivity extends Activity {
                     () -> openSection(SECTION_WAVEFORM));
         }
 
+        if (RamblerDynamicConfig.FEATURE_VOICE_ORB
+                || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
+            boolean nativeToolbarOn =
+                    RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(this);
+            boolean autoCollapseOn =
+                    RamblerEnhancementsSettings.readAutoCollapseOnMic(this);
+            boolean directOpenOn =
+                    RamblerEnhancementsSettings.readDirectToVoiceToolbar(this);
+            String badge;
+            if (!nativeToolbarOn) {
+                badge = "Off";
+            } else if (directOpenOn) {
+                badge = "Direct";
+            } else if (autoCollapseOn) {
+                badge = "Auto-collapse";
+            } else {
+                badge = "On";
+            }
+            addRow(
+                    "Voice Toolbar",
+                    "Experimental Gboard Seamless voice typing bar (off by default)",
+                    badge,
+                    true,
+                    () -> openSection(SECTION_VOICE_ORB));
+        }
+
         // Group 2: Dictation rules & automation
         boolean hasRulesGroup = RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
                 || RamblerDynamicConfig.FEATURE_CURSOR_EDITING
@@ -1181,6 +1529,10 @@ public final class RamblerEnhancementsActivity extends Activity {
                 parts.add("Retry "
                         + (RamblerEnhancementsSettings.readAutoParallelRetryEnabled(this) ? "ON" : "OFF"));
             }
+            int autoStopSec = RamblerEnhancementsSettings.readRamblerAutoStopSeconds(this);
+            if (autoStopSec > 0) {
+                parts.add("Auto-stop " + autoStopSec + "s");
+            }
             String summary = parts.isEmpty()
                     ? "Quick access & Rambler UI flags"
                     : joinMiddleDot(parts);
@@ -1226,7 +1578,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                     + " · Send " + (sendOn ? "ON" : "OFF")
                     + " · " + snippetCount + (snippetCount == 1 ? " snippet" : " snippets")
                     + " · " + replaceCount + " replace";
-            addRow("Voice actions, snippets & replace", summary, badge, true,
+            addRow("Voice actions, spoken snippets & replace", summary, badge, true,
                     () -> openSection(SECTION_PRODUCTIVITY));
         }
 
@@ -1279,33 +1631,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                     () -> openSection(SECTION_HISTORY));
         }
 
-        // Group 4: Maintenance
-        addSectionHeader("Maintenance");
-        addRow(
-                "Backup & restore (.json)",
-                "Export or import Rambler voice, Bangla, strip, shortcuts, rules, hidden flags, and dictionary words. (Full GboardPatches backup lives in Patches → System.)",
-                "JSON",
-                true,
-                () -> openSection(SECTION_BACKUP));
-
-        String updatesBadge = hasNewerUpdate
-                ? ("Update " + pendingUpdate.tagName)
-                : ("v" + RamblerAutoUpdater.CURRENT_VERSION);
-        String updatesSummary = hasNewerUpdate
-                ? ("New release " + pendingUpdate.tagName
-                        + " available. Tap to download, verify SHA-256, or configure auto-checks.")
-                : ("Installed v" + RamblerAutoUpdater.CURRENT_VERSION
-                        + " · Auto-check "
-                        + (RamblerEnhancementsSettings.readAutoCheckUpdates(this) ? "ON" : "OFF")
-                        + " · SHA-256 verified GitHub Releases.");
-        addRow(
-                "App updates",
-                updatesSummary,
-                updatesBadge,
-                true,
-                () -> openSection(SECTION_UPDATES));
-
-        // In-app footer (upstream credits live in GitHub repository docs)
+        // In-app footer (Backup lives in Patches → System → Backup & Restore; App updates lives in Settings → About)
         RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
         TextView creditView = new TextView(this);
         creditView.setText("Rambler Bangla v" + RamblerAutoUpdater.CURRENT_VERSION
@@ -1445,7 +1771,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                     refreshUi();
                 });
 
-        addSectionHeader("Status & testing");
+        addSectionHeader("Status");
         int converted = GboardRamblerScriptFixSettings.getConvertedCount(this);
         String activeLayers = "Active mode: " + GboardRamblerScriptFix.activeModeSummary() + "\n"
                 + (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
@@ -1456,13 +1782,272 @@ public final class RamblerEnhancementsActivity extends Activity {
                 : "Phonetic engine: not patched\n")
                 + "Converted voice commits: " + converted;
         addRow("Active Bangla layers", activeLayers, enabled ? "Active" : "Paused", false, null);
-
+        boolean cloudAiActive = RamblerEnhancementsSettings.readByokCleanupEnabled(this)
+                || RamblerEnhancementsSettings.readDirectAsrEnabled(this);
         addRow(
-                "Live Dictation Playground",
-                "Test Pure Bangla, Mixed abc→বাংলা, ITN, punctuation & custom rules live with stage-by-stage diffs.",
-                "Open",
+                "Optional Cloud AI (API Key)",
+                "Not needed for offline Bangla. Only open this if you want to plug in your own Gemini or OpenAI/Whisper API key.",
+                cloudAiActive ? "Active" : "Off",
                 true,
-                () -> openSection(SECTION_PLAYGROUND));
+                () -> openSection(SECTION_AI_ENGINE));
+    }
+
+    private void buildAiEngineSection() {
+        addRow(
+                "Offline Bangla is already active",
+                "All built-in Bangla & Bangladeshi speech improvements run offline automatically. You do not need anything on this screen unless you have your own Gemini or OpenAI/Whisper API key.",
+                null,
+                false,
+                null);
+
+        addSectionHeader("AI text polish (optional)");
+        boolean byokOn = RamblerEnhancementsSettings.readByokCleanupEnabled(this);
+        String provider = RamblerEnhancementsSettings.readByokProvider(this);
+        String byokModel = RamblerEnhancementsSettings.readByokModel(this);
+        String byokEndpoint = RamblerEnhancementsSettings.readByokEndpoint(this);
+        boolean hasByokKey = !RamblerEnhancementsSettings.readByokApiKey(this).isEmpty();
+        addToggleRow(
+                "Polish Bangla with AI after typing",
+                "Types offline Bangla immediately, then asks Gemini or OpenAI to fix remaining slips in-place. Skipped in passwords & incognito.",
+                byokOn,
+                checked -> {
+                    RamblerEnhancementsSettings.writeByokCleanupEnabled(this, checked);
+                    if (checked && !RamblerEnhancementsSettings.hasUsableByokConfig(this)) {
+                        showToast("Paste an API key below to activate AI polish.");
+                    }
+                    refreshUi();
+                });
+        if (byokOn) {
+            addRow(
+                    "AI provider",
+                    RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider)
+                            ? "OpenAI-compatible HTTPS API or local loopback server (127.0.0.1)"
+                            : "Google Gemini API",
+                    RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider) ? "OpenAI / Local" : "Gemini",
+                    true,
+                    () -> {
+                        String next = RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider)
+                                ? RamblerByokCleanupEngine.PROVIDER_GEMINI
+                                : RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT;
+                        RamblerEnhancementsSettings.writeByokProvider(this, next);
+                        RamblerEnhancementsSettings.writeByokModel(this, "");
+                        showToast("AI provider: " + next);
+                        refreshUi();
+                    });
+            addRow(
+                    "Model",
+                    "Model name sent to the selected AI provider.",
+                    byokModel,
+                    true,
+                    () -> showSingleLineInputDialog("AI model", "e.g. gemini-2.5-flash-lite", byokModel, false, val -> {
+                        RamblerEnhancementsSettings.writeByokModel(this, val);
+                        refreshUi();
+                    }));
+            if (RamblerByokCleanupEngine.PROVIDER_OPENAI_COMPAT.equals(provider)) {
+                addRow(
+                        "Endpoint URL",
+                        "HTTPS URL (or http://127.0.0.1 for a local server).",
+                        byokEndpoint.isEmpty() ? "Default" : byokEndpoint,
+                        true,
+                        () -> showSingleLineInputDialog("Endpoint URL", "https://api.groq.com/openai/v1/chat/completions", byokEndpoint, false, val -> {
+                            if (!val.trim().isEmpty() && !RamblerByokCleanupEngine.isAllowedEndpoint(val.trim())) {
+                                showToast("Only HTTPS or localhost loopback endpoints are allowed.");
+                                return;
+                            }
+                            RamblerEnhancementsSettings.writeByokEndpoint(this, val);
+                            refreshUi();
+                        }));
+            }
+            addRow(
+                    "API key",
+                    "Saved privately on this device only. Never logged and never exported in backups.",
+                    hasByokKey ? "Saved" : "Not set",
+                    true,
+                    () -> showSingleLineInputDialog("API key (leave blank to clear)", "Paste API key", "", true, val -> {
+                        RamblerEnhancementsSettings.writeByokApiKey(this, val);
+                        showToast(val.trim().isEmpty() ? "API key cleared" : "API key saved");
+                        refreshUi();
+                    }));
+        }
+
+        addSectionHeader("Cloud mic on Spacebar hold (optional)");
+        boolean directOn = RamblerEnhancementsSettings.readDirectAsrEnabled(this);
+        String asrMode = RamblerEnhancementsSettings.readDirectAsrMode(this);
+        String asrModel = RamblerEnhancementsSettings.readDirectAsrModel(this);
+        String asrEndpoint = RamblerEnhancementsSettings.readDirectAsrEndpoint(this);
+        boolean nativeOk = RamblerDirectAsrModelManager.hasNativeRuntimeSupport(this);
+        addToggleRow(
+                "Use Gemini / Whisper mic on Spacebar hold",
+                "Replaces Gboard / Rambler+ when you long-press Spacebar and sends your voice straight to Gemini or Whisper. Requires an API key.",
+                directOn,
+                checked -> {
+                    RamblerEnhancementsSettings.writeDirectAsrEnabled(this, checked);
+                    if (checked && !RamblerEnhancementsSettings.hasUsableDirectAsrConfig(this)) {
+                        showToast("Paste an API key below — Spacebar hold uses this service while ON.");
+                    }
+                    refreshUi();
+                });
+        if (directOn) {
+            if (!nativeOk && RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(asrMode)) {
+                asrMode = RamblerDirectAsrEngine.MODE_GEMINI_AUDIO;
+                RamblerEnhancementsSettings.writeDirectAsrMode(this, asrMode);
+            }
+            boolean hasAsrKey = !RamblerEnhancementsSettings.readDirectAsrApiKey(this).isEmpty();
+            if (!RamblerEnhancementsSettings.hasUsableDirectAsrConfig(this)) {
+                addRow(
+                        "API key required",
+                        "Spacebar hold will not dictate until you paste an API key below (or turn the switch above OFF to use normal Rambler+).",
+                        "Action needed",
+                        false,
+                        null);
+            }
+            final String activeAsrMode = asrMode;
+            String modeLabel = RamblerDirectAsrEngine.MODE_WHISPER_API.equals(activeAsrMode)
+                    ? "Whisper API"
+                    : (RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(activeAsrMode)
+                            ? "On-Device Pack"
+                            : "Gemini Audio");
+            addRow(
+                    "Audio service",
+                    nativeOk
+                            ? "Tap to switch: Gemini Audio, Whisper API, or On-Device Pack."
+                            : "Tap to switch between Google Gemini Audio and Whisper API.",
+                    modeLabel,
+                    true,
+                    () -> {
+                        String next;
+                        if (RamblerDirectAsrEngine.MODE_GEMINI_AUDIO.equals(activeAsrMode)) {
+                            next = RamblerDirectAsrEngine.MODE_WHISPER_API;
+                        } else if (nativeOk && RamblerDirectAsrEngine.MODE_WHISPER_API.equals(activeAsrMode)) {
+                            next = RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA;
+                        } else {
+                            next = RamblerDirectAsrEngine.MODE_GEMINI_AUDIO;
+                        }
+                        RamblerEnhancementsSettings.writeDirectAsrMode(this, next);
+                        RamblerEnhancementsSettings.writeDirectAsrModel(this, "");
+                        showToast("Audio service: " + next);
+                        refreshUi();
+                    });
+            if (!RamblerDirectAsrEngine.MODE_ON_DEVICE_SHERPA.equals(activeAsrMode)) {
+                addRow(
+                        "Audio model",
+                        "Model name for voice transcription.",
+                        asrModel,
+                        true,
+                        () -> showSingleLineInputDialog("Audio model", "e.g. gemini-2.5-flash or whisper-large-v3-turbo", asrModel, false, val -> {
+                            RamblerEnhancementsSettings.writeDirectAsrModel(this, val);
+                            refreshUi();
+                        }));
+                if (RamblerDirectAsrEngine.MODE_WHISPER_API.equals(activeAsrMode)) {
+                    addRow(
+                            "Whisper API URL",
+                            "HTTPS /v1/audio/transcriptions URL.",
+                            asrEndpoint.isEmpty() ? "Default" : asrEndpoint,
+                            true,
+                            () -> showSingleLineInputDialog("Whisper endpoint URL", RamblerDirectAsrEngine.DEFAULT_WHISPER_ENDPOINT, asrEndpoint, false, val -> {
+                                if (!val.trim().isEmpty() && !RamblerByokCleanupEngine.isAllowedEndpoint(val.trim())) {
+                                    showToast("Only HTTPS or localhost endpoints are allowed.");
+                                    return;
+                                }
+                                RamblerEnhancementsSettings.writeDirectAsrEndpoint(this, val);
+                                refreshUi();
+                            }));
+                }
+                addRow(
+                        "Audio API key",
+                        "Reuses your Gemini key automatically if left blank in Gemini Audio mode. Never backed up.",
+                        hasAsrKey ? "Saved" : "Not set",
+                        true,
+                        () -> showSingleLineInputDialog("Audio API key (blank clears)", "Paste API key", "", true, val -> {
+                            RamblerEnhancementsSettings.writeDirectAsrApiKey(this, val);
+                            showToast(val.trim().isEmpty() ? "Audio API key cleared" : "Audio API key saved");
+                            refreshUi();
+                        }));
+            }
+        }
+
+        // Only display downloadable on-device packs when at least one published/installed pack or native runtime exists.
+        java.util.List<RamblerDirectAsrModelManager.ModelPackDescriptor> availablePacks =
+                new java.util.ArrayList<RamblerDirectAsrModelManager.ModelPackDescriptor>();
+        for (RamblerDirectAsrModelManager.ModelPackDescriptor pack : RamblerDirectAsrModelManager.getCatalog()) {
+            if (RamblerDirectAsrModelManager.isPackInstalled(this, pack)
+                    || (nativeOk && pack.hasValidSha256())) {
+                availablePacks.add(pack);
+            }
+        }
+        if (!availablePacks.isEmpty()) {
+            addSectionHeader("On-device model packs");
+            for (RamblerDirectAsrModelManager.ModelPackDescriptor pack : availablePacks) {
+                boolean installed = RamblerDirectAsrModelManager.isPackInstalled(this, pack);
+                String sizeMb = String.format(Locale.US, "%.0f MB", pack.sizeBytes / (1024.0 * 1024.0));
+                addRow(
+                        pack.displayName,
+                        pack.description + " (" + sizeMb + ")",
+                        installed ? "Installed" : "Download",
+                        true,
+                        () -> {
+                            if (installed) {
+                                showConfirmDialog(
+                                        "Delete model pack?",
+                                        "Remove " + pack.displayName + " from local storage?",
+                                        () -> {
+                                            RamblerDirectAsrModelManager.deletePack(this, pack.id);
+                                            showToast("Deleted " + pack.displayName);
+                                            refreshUi();
+                                        });
+                            } else {
+                                final Context appCtx = getApplicationContext();
+                                final int[] lastBucket = new int[] { -1 };
+                                RamblerDirectAsrModelManager.downloadPackAsync(
+                                        appCtx,
+                                        pack,
+                                        new RamblerDirectAsrModelManager.DownloadCallback() {
+                                            @Override
+                                            public void onProgress(RamblerDirectAsrModelManager.DownloadProgressSnapshot snap) {
+                                                int bucket = snap == null ? -1 : snap.percent / 10;
+                                                if (bucket == lastBucket[0]) {
+                                                    return;
+                                                }
+                                                lastBucket[0] = bucket;
+                                                mainHandler.post(() -> {
+                                                    if (isFinishing() || isDestroyed()) {
+                                                        return;
+                                                    }
+                                                    refreshUi();
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onCompleted(
+                                                    RamblerDirectAsrModelManager.ModelPackDescriptor p,
+                                                    java.io.File dir,
+                                                    String sha) {
+                                                RamblerEnhancementsSettings.writeDirectAsrPackId(appCtx, p.id);
+                                                mainHandler.post(() -> {
+                                                    if (isFinishing() || isDestroyed()) {
+                                                        return;
+                                                    }
+                                                    showToast("Installed " + p.displayName);
+                                                    refreshUi();
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(String packId, String msg) {
+                                                mainHandler.post(() -> {
+                                                    if (isFinishing() || isDestroyed()) {
+                                                        return;
+                                                    }
+                                                    showToast("Download failed: " + msg);
+                                                    refreshUi();
+                                                });
+                                            }
+                                        });
+                                showToast("Downloading " + pack.displayName + "…");
+                            }
+                        });
+            }
+        }
     }
 
     private void buildWaveformSection() {
@@ -1754,6 +2339,54 @@ public final class RamblerEnhancementsActivity extends Activity {
                         })));
     }
 
+    private void buildVoiceOrbSection() {
+        addRow(
+                "Experimental Gboard Voice Toolbar",
+                "Off by default. Unlocks Gboard's built-in \"Seamless voice typing\" bar in the quick menu. Note: Gboard's Seamless Voice Typing can launch stock Google voice typing instead of Rambler+, so leave this OFF unless you specifically want it.",
+                null,
+                false,
+                null);
+
+        addSectionHeader("Native Gboard Voice Toolbar (Experimental)");
+        boolean nativeToolbarOn = RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(this);
+        addToggleRow(
+                "Enable Native Voice Toolbar in quick menu",
+                "Shows Gboard's built-in Seamless voice typing bar in the quick menu.",
+                nativeToolbarOn,
+                checked -> {
+                    RamblerEnhancementsSettings.writeNativeVoiceToolbarEnabled(this, checked);
+                    if (!checked) {
+                        RamblerEnhancementsSettings.writeAutoCollapseOnMic(this, false);
+                        RamblerEnhancementsSettings.writeDirectToVoiceToolbar(this, false);
+                    }
+                    RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(this);
+                    RamblerFlagRuntime.refreshLiveFlags();
+                    refreshUi();
+                });
+        if (nativeToolbarOn) {
+            addToggleRow(
+                    "Auto-collapse keyboard on first mic tap",
+                    "Automatically collapses the keyboard into the Voice Toolbar on your first tap of the mic.",
+                    RamblerEnhancementsSettings.readAutoCollapseOnMic(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeAutoCollapseOnMic(this, checked);
+                        RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(this);
+                        RamblerFlagRuntime.refreshLiveFlags();
+                        refreshUi();
+                    });
+            addToggleRow(
+                    "Open directly into Voice Toolbar",
+                    "Opens Gboard directly into the collapsed Voice Toolbar when focusing a text field.",
+                    RamblerEnhancementsSettings.readDirectToVoiceToolbar(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeDirectToVoiceToolbar(this, checked);
+                        RamblerHiddenFlagOverrideRuntime.applyVoiceToolbarOverrides(this);
+                        RamblerFlagRuntime.refreshLiveFlags();
+                        refreshUi();
+                    });
+        }
+    }
+
     private void buildDictationBehaviorSection() {
         addSectionHeader("Dictation behavior");
         if (RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
@@ -1812,8 +2445,10 @@ public final class RamblerEnhancementsActivity extends Activity {
                         }
                         refreshUi();
                     });
+        }
 
-            addSectionHeader("Session & reliability");
+        addSectionHeader("Session & reliability");
+        if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             addToggleRow(
                     "Auto parallel retry (flaky networks)",
                     "Buffer PCM audio locally and silently retry dictation in parallel when Wi-Fi or 5G drops instead of failing.",
@@ -1842,6 +2477,24 @@ public final class RamblerEnhancementsActivity extends Activity {
                                 refreshUi();
                             }));
         }
+        int autoStopSec = RamblerEnhancementsSettings.readRamblerAutoStopSeconds(this);
+        addRow(
+                "Rambler auto-stop (silence timeout)",
+                autoStopSec <= 0
+                        ? "Keep listening until Gboard's session limit (or tap mic to stop)."
+                        : ("Stop Rambler automatically after " + autoStopSec + "s of silence while keeping dictated text."),
+                autoStopSec <= 0 ? "Off" : (autoStopSec + "s"),
+                true,
+                () -> RamblerProductivityDialogs.showRamblerAutoStopDialog(
+                        this,
+                        autoStopSec,
+                        chosen -> {
+                            RamblerEnhancementsSettings.writeRamblerAutoStopSeconds(this, chosen);
+                            showToast(chosen <= 0
+                                    ? "Rambler auto-stop: Off"
+                                    : ("Rambler auto-stop: " + chosen + "s"));
+                            refreshUi();
+                        }));
 
         addSectionHeader("Quick access");
         addToggleRow(
@@ -2026,7 +2679,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                     openAutoSearchAppPicker);
         }
 
-        addSectionHeader("Voice snippets");
+        addSectionHeader("Spoken voice snippets");
         List<RamblerTextPipeline.SnippetRule> snippets = RamblerTextPipeline.readSnippets(this);
         for (RamblerTextPipeline.SnippetRule snippet : snippets) {
             String preview = snippet.expansion.length() > 80
@@ -2052,8 +2705,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                             }));
         }
         addRow(
-                "+ Add voice snippet",
-                "Expand a spoken phrase deterministically into an exact email, URL, handle, or template.",
+                "+ Add spoken voice snippet",
+                "Expand a spoken dictation phrase deterministically into an exact email, URL, handle, or template.",
                 snippets.size() + " saved",
                 true,
                 () -> RamblerProductivityDialogs.showSnippetEditorDialog(
@@ -2845,7 +3498,11 @@ public final class RamblerEnhancementsActivity extends Activity {
         ctaButton.setBackground(RamblerWaveformDialogs.tileBackground(this, true));
         ctaButton.setClickable(true);
         ctaButton.setFocusable(true);
-        ctaButton.setOnClickListener(v -> RamblerStripManagerDialog.show(this, this::refreshUi));
+        ctaButton.setOnClickListener(v -> {
+            dismissStripManagerDialog();
+            activeStripManagerDialog = RamblerStripManagerDialog.show(
+                    this, this::refreshUi, () -> activeStripManagerDialog = null);
+        });
         LinearLayout.LayoutParams ctaParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ctaParams.bottomMargin = dp(10);
@@ -2860,57 +3517,6 @@ public final class RamblerEnhancementsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         noteParams.topMargin = dp(2);
         contentContainer.addView(noteView, noteParams);
-    }
-
-    private void buildBackupSection() {
-        addSectionHeader("Rambler Enhancements backup (.json)");
-        addRow(
-                "Export all settings (.json)",
-                "Save Hex waveform, Bangla ITN & auto-punctuation, per-app rules, spoken commands, snippets, find/replace rules, Strip 2.0 entries & pins, SwiftKey shortcuts, all 8 hidden flags, and voice dictionary words into one portable JSON file.",
-                "Export",
-                true,
-                () -> {
-                    pendingExportKind = EXPORT_KIND_BACKUP;
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                        intent.addCategory(Intent.CATEGORY_OPENABLE);
-                        intent.setType("application/json");
-                        intent.putExtra(Intent.EXTRA_TITLE, RamblerBackupManager.BACKUP_FILE_NAME);
-                        startActivityForResult(intent, REQ_EXPORT_BACKUP);
-                    } catch (Throwable err) {
-                        Log.w(TAG, "Backup export picker failed", err);
-                        pendingExportKind = null;
-                        showToast("Could not open save dialog.");
-                    }
-                });
-        addRow(
-                "Import settings (.json)",
-                "Restore a previously exported Rambler Enhancements backup file (excludes private stats and dictation history).",
-                "Import",
-                true,
-                () -> {
-                    try {
-                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                        intent.addCategory(Intent.CATEGORY_OPENABLE);
-                        intent.setType("*/*");
-                        intent.putExtra(Intent.EXTRA_MIME_TYPES,
-                                new String[]{"application/json", "text/plain", "*/*"});
-                        startActivityForResult(intent, REQ_IMPORT_BACKUP);
-                    } catch (Throwable err) {
-                        Log.w(TAG, "Backup import picker failed", err);
-                        showToast("Could not open file picker.");
-                    }
-                });
-
-        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
-        TextView scopeNote = new TextView(this);
-        scopeNote.setText("Scope note: This backup covers Rambler Enhancements, Bangla voice engine, Strip 2.0, SwiftKey shortcuts, and MUSE_STATS dictionary words. For full GboardPatches keyboard/layout/theme migration archives, use Patches → System → Backup & restore.");
-        scopeNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        scopeNote.setTextColor(pal.secondary);
-        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        noteLp.topMargin = dp(8);
-        contentContainer.addView(scopeNote, noteLp);
     }
 
     private void ensureDictWordsLoadedAsync(boolean forceRefresh) {
@@ -3264,6 +3870,44 @@ public final class RamblerEnhancementsActivity extends Activity {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setMinLines(3);
         input.setMaxLines(8);
+        container.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(container)
+                .setPositiveButton("Save", (ignored, which) ->
+                        onSave.accept(input.getText() == null ? "" : input.getText().toString()))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showSingleLineInputDialog(
+            String title,
+            String hint,
+            String initialValue,
+            boolean isSecret,
+            RamblerWaveformDialogs.SelectionConsumer onSave) {
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(20), dp(12), dp(20), dp(4));
+
+        EditText input = new EditText(this);
+        input.setHint(hint);
+        input.setText(initialValue == null ? "" : initialValue);
+        input.setSelection(input.getText().length());
+        input.setSingleLine(true);
+        if (isSecret) {
+            input.setInputType(InputType.TYPE_CLASS_TEXT
+                    | InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            input.setImeOptions(input.getImeOptions()
+                    | android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        } else {
+            input.setInputType(InputType.TYPE_CLASS_TEXT
+                    | InputType.TYPE_TEXT_VARIATION_URI
+                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        }
         container.addView(input, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

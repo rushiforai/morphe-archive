@@ -46,6 +46,7 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW
  */
 internal object UnsendDeleteRewriter {
 
+    private const val OP_NOT: Byte = 0x0b
     private const val OP_JNOT_GREATER: Byte = 0xaa.toByte()
     private const val OP_JNOT_GREATER_LONG: Byte = 0xab.toByte()
     private const val OP_STORE_TO_ENV: Byte = 0x2a.toByte()
@@ -737,9 +738,11 @@ internal object UnsendDeleteRewriter {
     }
 
     /**
-     * In `useCurrentHistoryMoment` (`fn#38601`), intercepts right before `PutNewOwnById rObj, rVal, "canDelete"`
-     * and sets `rVal = true` when active so unmerged/stuck local moments expose `Delete`.
-     * Composes cleanly with `SaveMomentsPatch` (`canShare`) on the same function.
+     * In `useCurrentHistoryMoment` (`fn#38601`), intercepts `canDelete` (`r5`) immediately after
+     * its defining `OP_NOT` instruction (before React Compiler's memo-cache comparison) and sets
+     * `rVal = true` when active so unmerged/stuck local moments expose `Delete` with zero memo
+     * thrashing. Preserves `orig.frameSize` (`22`, stack-top `Call`-safe) and composes cleanly in
+     * both `FWD` and `REV` orders with `MomentSaveShareRewriter.patchUseCurrentHistoryMoment` (`canShare`).
      */
     private fun patchHistoryCanDelete(
         doc: HbcDocument,
@@ -759,36 +762,60 @@ internal object UnsendDeleteRewriter {
         val origCode = doc.copySlice(fn.codeOffset, fn.codeSize)
         val canDeleteId = stringIds.getValue("canDelete")
 
-        var insertOff = -1
-        var objReg = -1
+        var putCanDeleteOff = -1
         var valReg = -1
+        val insnPcs = ArrayList<Int>(origCode.size / 3 + 1)
         var pos = 0
         while (pos < origCode.size) {
+            insnPcs.add(pos)
             val op = origCode[pos]
             val step = HbcOpcodes.stepInstruction(origCode, pos, origCode.size)
             val isPut = op == OP_PUT_NEW_OWN_BY_ID_SHORT || op == OP_PUT_NEW_OWN_BY_ID || op == OP_PUT_NEW_OWN_BY_ID_LONG
             if (isPut && HbcDecoder.extractStringId(origCode, pos, origCode.size) == canDeleteId) {
-                require(insertOff < 0) { "Ambiguous PutNewOwnById 'canDelete' in fn#${fn.index}." }
-                insertOff = pos
-                objReg = origCode[pos + 1].toInt() and 0xff
+                require(putCanDeleteOff < 0) { "Ambiguous PutNewOwnById 'canDelete' in fn#${fn.index}." }
+                putCanDeleteOff = pos
                 valReg = origCode[pos + 2].toInt() and 0xff
             }
             pos += step
         }
-        require(insertOff >= 0) { "Could not locate PutNewOwnById 'canDelete' in fn#${fn.index}." }
+        require(putCanDeleteOff >= 0 && valReg >= 0) {
+            "Could not locate PutNewOwnById 'canDelete' in fn#${fn.index}."
+        }
+
+        // Walk backward from PutNewOwnById('canDelete') to locate its defining `OP_NOT valReg, ...`
+        // BEFORE React Compiler's memo-slot comparison so canDelete never causes memo cache thrashing.
+        var notPc = -1
+        for (i in insnPcs.indices.reversed()) {
+            val pc = insnPcs[i]
+            if (pc >= putCanDeleteOff) continue
+            if (origCode[pc] == OP_NOT && (origCode[pc + 1].toInt() and 0xff) == valReg) {
+                notPc = pc
+                break
+            }
+        }
+        require(notPc >= 0) {
+            "Could not locate defining OP_NOT for canDelete r$valReg before +$putCanDeleteOff in fn#${fn.index}."
+        }
+        val insertOff = notPc + 3
 
         val scratch = MomentSaveShareRewriter.findDeadLowRegisters(
             code = origCode,
             atPc = insertOff,
             frameSize = fn.frameSize,
-            exclude = setOf(objReg, valReg),
+            exclude = setOf(valReg),
             count = 3,
             exceptionHandlers = HbcRelocator.readExceptionHandlers(doc, fn),
         )
         val (s0, s1, s2) = scratch
 
         val jumpStub = byteArrayOf(OP_JMP_LONG, 0, 0, 0, 0)
-        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(origCode, insertOff, jumpStub, "historyCanDelete")
+        val insertion = HbcRelocator.insertAndAdjustJumpsWithMap(
+            origCode = origCode,
+            insertOff = insertOff,
+            insertedBlock = jumpStub,
+            label = "historyCanDelete",
+            redirectTargetsAtInsertOff = true,
+        )
         val body = insertion.code
         val stubOff = insertion.insertedAtPc
         val trampolineOff = body.size

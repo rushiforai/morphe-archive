@@ -48,7 +48,7 @@ private const val USER_CLASS = "Lorg/telegram/tgnet/TLRPC\$User;"
  */
 @Suppress("unused")
 val premiumLocalPatch = bytecodePatch(
-    name = "Premium (local)",
+    name = "15 Premium (local)",
     description = "Локальный премиум: поле TLRPC\$User.premium фиксируется в true, " +
             "локальный флаг блокировки премиум (premiumLocked) никогда не записывается — " +
             "аккаунт считается премиумом без подключения к реальным премиум-сервисам.",

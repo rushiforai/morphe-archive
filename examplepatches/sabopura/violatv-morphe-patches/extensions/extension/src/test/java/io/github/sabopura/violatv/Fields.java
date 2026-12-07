@@ -67,7 +67,7 @@ public final class Fields {
     public static void keepLatencyIdle() {
         Class<?> keep = type(PLAYBACK + "KeepLatency");
         write(keep, "set", 1f);
-        write(keep, "media", null);
+        write(keep, "media", new WeakReference<>(null));
     }
 
     /** D10: no drag in progress. */
@@ -75,7 +75,9 @@ public final class Fields {
         Class<?> gestures = type(PLAYBACK + "Gestures");
         write(gestures, "side", 0);
         write(gestures, "claimed", false);
-        write(gestures, "note", null);
+        write(gestures, "note", new WeakReference<>(null));
+        write(gestures, "brightened", new WeakReference<>(null));
+        write(gestures, "brightenedOn", new WeakReference<>(null));
     }
 
     /** B8: nothing waits. */

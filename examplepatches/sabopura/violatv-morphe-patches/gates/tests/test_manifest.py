@@ -1,6 +1,8 @@
 import pathlib
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import manifest  # noqa: E402
@@ -56,6 +58,48 @@ class Manifest(unittest.TestCase):
         self.assertEqual(manifest.named("@0x7f110001", names), "@0x7f110001")
         self.assertEqual(manifest.named("ViolaTV", names), "ViolaTV")
         self.assertIsNone(manifest.named(None, names))
+
+
+APPLICATION = """\
+N: android=http://schemas.android.com/apk/res/android (line=2)
+  E: manifest (line=2)
+    A: package="tv.twitch.android.app" (Raw: "tv.twitch.android.app")
+      E: application (line=10)
+        A: http://schemas.android.com/apk/res/android:icon(0x01010002)=@0x7f0f0003
+"""
+
+
+class Main(unittest.TestCase):
+    def g9(self, original, patched, names, ledger):
+        trees = {"original": original, "patched": patched}
+        with tempfile.TemporaryDirectory() as out, \
+                mock.patch.object(manifest, "manifest_tree", side_effect=lambda apk, out, label: trees[label]), \
+                mock.patch.object(manifest, "resource_names", side_effect=lambda apk, out, label: names[label]), \
+                mock.patch.object(manifest, "ledger", return_value=ledger):
+            return manifest.main(["manifest.py", "original.apkm", "patched.apk", out])
+
+    def test_an_attribute_a_patch_adds_is_recorded_from_none(self):
+        # App name and icon gives the app a round icon it did not have; the ledger says "None -> ..." (2026-11-27).
+        patched = APPLICATION.replace("@0x7f0f0003", "@0x7f110000") + \
+            "        A: http://schemas.android.com/apk/res/android:roundIcon(0x0101052c)=@0x7f110000\n"
+        names = {"original": {"0x7f0f0003": "mipmap/ic_launcher"}, "patched": {"0x7f110000": "mipmap/violatv_launcher"}}
+        ledger = {"applied": {"install.app_name": [
+            "Manifest application@android:icon: @mipmap/ic_launcher -> @mipmap/violatv_launcher",
+            "Manifest application@android:roundIcon: None -> @mipmap/violatv_launcher"]}}
+        self.assertEqual(0, self.g9(APPLICATION, patched, names, ledger))
+        self.assertEqual(1, self.g9(APPLICATION, patched, names, {"applied": {}}))
+
+
+@unittest.skipUnless(manifest.AAPT2.exists(), "needs aapt2")
+class ResourceNames(unittest.TestCase):
+    def test_names_aapt2_writes_in_utf8_are_read_as_utf8(self):
+        # aapt2 writes UTF-8; read in Windows' own code page, a resource named in Japanese came out garbled (2026-11-27).
+        real = manifest.subprocess.run
+        dump = "Package name=tv.twitch.android.app id=7f\n  type string id=11\n    resource 0x7f110000 string/名前_の_資源\n"
+        script = f"import sys; sys.stdout.buffer.write({dump.encode('utf-8')!r})"
+        fake = lambda command, **kwargs: real([sys.executable, "-c", script], **kwargs)
+        with mock.patch.object(manifest.subprocess, "run", side_effect=fake):
+            self.assertEqual({"0x7f110000": "string/名前_の_資源"}, manifest.resource_names("app.apk", pathlib.Path("."), "patched"))
 
 
 if __name__ == "__main__":

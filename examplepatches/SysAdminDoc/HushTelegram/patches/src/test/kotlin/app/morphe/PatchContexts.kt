@@ -27,7 +27,7 @@ import java.lang.ref.WeakReference
  *
  * The patcher fills its class pool from an APK's dex files, and what takes a pool directly is
  * internal to it: the context's constructor, the pool's class and its setter. They are reached by
- * their JVM names, pinned to morphe-patcher 2.4.0. A bump that renames one fails here, naming it,
+ * their JVM names, pinned to morphe-patcher 2.8.2. A bump that renames one fails here, naming it,
  * rather than leaving a test that never ran the patch. Nothing is written to disk: the context only
  * names its work folders until something compiles the dex, which no test here asks for.
  */
@@ -50,10 +50,13 @@ internal object PatchContexts {
         TelegramNames.forVersionCode(versionCode)?.let { TelegramNames.ambient = it }
         val metadataType = Class.forName("app.morphe.patcher.PackageMetadata")
         // Patcher 2.4.0 added the APK's OBB files after the signature block; a fixture has none.
+        // 2.7.0 adds whether the app runs embedded dex and its minSdk, which it holds a patch's
+        // targets to; no APK here, so no embedded dex and no minSdk.
         val metadata = metadataType.getConstructor(
             String::class.java, String::class.java, String::class.java,
             Class.forName("com.reandroid.archive.block.ApkSignatureBlock"), Map::class.java,
-        ).newInstance("com.instagram.barcelona", "0", versionCode, null, emptyMap<String, File>())
+            Boolean::class.javaPrimitiveType, Integer::class.java,
+        ).newInstance("com.instagram.barcelona", "0", versionCode, null, emptyMap<String, File>(), false, null)
         val context = BytecodePatchContext::class.java.getConstructor(PatcherConfig::class.java, metadataType)
             .newInstance(config, metadata)
         val poolType = Class.forName("app.morphe.patcher.util.PatchClasses")

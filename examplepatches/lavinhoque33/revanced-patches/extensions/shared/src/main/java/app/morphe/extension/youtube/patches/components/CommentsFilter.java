@@ -200,6 +200,13 @@ public final class CommentsFilter extends LazyBufferFilter {
                 "comment_zero_state"
         );
 
+        // The entry of the comments to the community page of the channel.
+        // It is not a community post, so the settings of the posts do not apply to it.
+        final StringFilterGroup visitTheCommunity = new StringFilterGroup(
+                Settings.HIDE_COMMENTS_VISIT_THE_COMMUNITY_SECTION,
+                "communities_entrypoint.e"
+        );
+
         final StringFilterGroup liveChatMessages = new StringFilterGroup(
                 Settings.HIDE_LIVE_CHAT_MESSAGES,
                 "live_chat_text_message",
@@ -253,7 +260,8 @@ public final class CommentsFilter extends LazyBufferFilter {
                 previewCommentText,
                 thanksButton,
                 timestampButton,
-                translateButton
+                translateButton,
+                visitTheCommunity
         );
     }
 

@@ -4,8 +4,6 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
-// The Reddit versions Morphe Patches supports, kept equal to its own list, since this bundle is used beside it.
-
 internal object Constants {
     val COMPATIBILITY_REDDIT = Compatibility(
         name = "Reddit",
@@ -17,31 +15,14 @@ internal object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "2026.44.0",
+                version = "2026.49.0",
                 minSdk = 29,
                 isExperimental = true
             ),
             AppTarget(
-                version = "2026.43.0",
+                version = "2026.48.0",
                 minSdk = 29,
-                isExperimental = true
-            ),
-            AppTarget(
-                version = "2026.42.0",
-                minSdk = 29,
-                isExperimental = true
-            ),
-            AppTarget(
-                version = "2026.40.0",
-                minSdk = 29
-            ),
-            AppTarget(
-                version = "2026.24.0", // Last version with disable modern home.
-                minSdk = 29
-            ),
-            AppTarget(
-                version = "2026.10.0", // Last version for Android 9.0
-                minSdk = 28
+                isExperimental = false
             )
         )
     )

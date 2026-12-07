@@ -1,0 +1,438 @@
+# Indonesian for HushThreads: the English key, a tab, the translation. One row per string.
+# After editing, run python scripts/gen-l10n.py from the repository root.
+Build %1$s	Versi build %1$s
+%1$d item in that file isn't a setting this version of HushThreads knows, so it'll be left out.	%1$d item dalam file itu bukan pengaturan yang dikenali versi HushThreads ini, jadi tidak akan disertakan.
+%1$d items in that file aren't settings this version of HushThreads knows, so they'll be left out.	%1$d item dalam file itu bukan pengaturan yang dikenali versi HushThreads ini, jadi tidak akan disertakan.
+%1$d switch will change.	%1$d sakelar akan berubah.
+%1$d switches will change.	%1$d sakelar akan berubah.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Ini diatur saat Anda menambal, jadi Jeda tidak dapat mematikannya. Untuk memastikan bukan ini penyebabnya, tambal ulang tanpa tambalan yang tertera dalam kurung setelahnya.
+%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Ini diatur saat Anda menambal, jadi Jeda tidak dapat mematikannya. Untuk memastikan bukan ini penyebabnya, tambal ulang tanpa tambalan yang tertera dalam kurung setelahnya.
+A diagnostic report is already being saved.	Sudah ada laporan diagnostik yang sedang disimpan.
+A file named %1$s in %2$s paused HushThreads.	File bernama %1$s di %2$s menjeda HushThreads.
+About	Tentang
+Advertising ID removed	ID iklan dihapus
+Android 11 and older don't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 dan versi sebelumnya tidak memberi tahu tautan mana yang terbuka di sini. Ketuk untuk membuka pengaturan aplikasi ini, lalu Buka secara default.
+Android only sends Threads links to an app signed by Meta. Selecting the addresses sends their links here instead. Your other link settings stay as they are.	Android hanya mengirim tautan Threads ke aplikasi yang ditandatangani Meta. Memilih alamat itu mengarahkan tautannya ke sini. Pengaturan tautan Anda yang lain tidak berubah.
+Android verified this app for Threads' web addresses, so their links open here.	Android telah memverifikasi aplikasi ini untuk alamat web Threads, jadi tautannya terbuka di sini.
+Android's settings for this app didn't open. Open App info from Threads' icon, then Open by default.	Pengaturan Android untuk aplikasi ini tidak terbuka. Buka Info aplikasi dari ikon Threads, lalu Buka secara default.
+Back	Kembali
+Cancel	Batal
+Changing these	Mengubah pilihan ini
+Choose a settings file. Before anything is imported, you'll see how many switches it changes.	Pilih file pengaturan. Sebelum apa pun diimpor, Anda akan melihat berapa sakelar yang berubah.
+Clear diagnostic data	Hapus data diagnostik
+Copy a quick report or save the full one to Download/Morphe. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Salin laporan singkat atau simpan laporan lengkap di Download/Morphe. Tautan, ID, cookie, dan token masuk dihilangkan. Periksa teks pribadi lainnya sebelum membagikannya.
+Copy quick report	Salin laporan singkat
+Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	Pengaturan tidak dapat diimpor, dan pengaturan sebelumnya tidak dapat dikembalikan. Periksa sakelar di layar ini.
+Couldn't import the settings. Nothing was changed.	Pengaturan tidak dapat diimpor. Tidak ada yang diubah.
+Couldn't open that file. Nothing was changed.	File itu tidak dapat dibuka. Tidak ada yang diubah.
+Couldn't open the file picker. Try again.	Pemilih file tidak dapat dibuka. Coba lagi.
+Couldn't put back the diagnostic data. Try again.	Data diagnostik tidak dapat dikembalikan. Coba lagi.
+Couldn't save the settings file. Try again.	File pengaturan tidak dapat disimpan. Coba lagi.
+Couldn't start that. Try again in a moment.	Tidak dapat dimulai. Coba lagi dalam beberapa saat.
+Couldn't start the report export. Try again shortly.	Ekspor laporan tidak dapat dimulai. Coba lagi dalam beberapa saat.
+Couldn't turn HushThreads back on. Try again.	HushThreads tidak dapat diaktifkan lagi. Coba lagi.
+Debug logging	Pencatatan debug
+Diagnostic data cleared. Tap again to put it back.	Data diagnostik dihapus. Ketuk lagi untuk mengembalikannya.
+Diagnostic data put back.	Data diagnostik dikembalikan.
+Diagnostic report copied to the clipboard.	Laporan diagnostik disalin ke papan klip.
+Clears the saved log, patch check results and any kept crash that a report would include.	Menghapus log tersimpan, hasil pemeriksaan patch, dan crash tersimpan yang akan dimuat dalam laporan.
+Every switch but Debug logging acts as if it were off, and what was set when you patched stays in. Your settings stay as they are.	Semua sakelar kecuali Pencatatan debug dianggap nonaktif, dan yang diatur saat Anda menambal tetap aktif. Pengaturan Anda tetap seperti semula.
+Export diagnostic report	Ekspor laporan diagnostik
+Export settings	Ekspor pengaturan
+Feed	Feed
+Turns off every HushThreads switch except Debug logging the next time Threads starts. What you chose when you patched stays, and your choices are saved.	Mematikan semua sakelar HushThreads kecuali Pencatatan debug saat Threads dibuka berikutnya. Yang Anda pilih saat menambal tetap berlaku, dan pilihan Anda tersimpan.
+Hide ads	Sembunyikan iklan
+HushThreads %1$s on Threads %2$s	HushThreads %1$s di Threads %2$s
+HushThreads %1$s targets Threads %2$s.	HushThreads %1$s ditujukan untuk Threads %2$s.
+HushThreads pauses when Threads restarts.	HushThreads dijeda saat Threads dimulai ulang.
+HushThreads turns back on when Threads restarts.	HushThreads aktif lagi saat Threads dimulai ulang.
+It targets Threads %1$s.	Rilis ini ditujukan untuk Threads %1$s.
+None of Threads' web addresses are selected for this app, so their links open elsewhere. Tap to select them in Android's settings.	Tidak ada alamat web Threads yang dipilih untuk aplikasi ini, jadi tautannya terbuka di tempat lain. Ketuk untuk memilihnya di pengaturan Android.
+Only some of Threads' web addresses are selected for this app, and links to the rest open elsewhere. Tap to select them in Android's settings.	Hanya sebagian alamat web Threads yang dipilih untuk aplikasi ini, dan tautan ke alamat lainnya terbuka di tempat lain. Ketuk untuk memilihnya di pengaturan Android.
+Privacy	Privasi
+Save your switches to a file. Pause and Debug logging aren't included, and neither is the release check.	Simpan sakelar Anda ke sebuah file. Jeda dan Pencatatan debug tidak disertakan, begitu pula pemeriksaan rilis.
+Saved. Restart Threads to apply this change.	Tersimpan. Mulai ulang Threads untuk menerapkan perubahan ini.
+Some Threads screens check who signed the app and fail on a patched one. This fix makes them open again.	Beberapa layar Threads memeriksa siapa yang menandatangani aplikasi dan gagal pada aplikasi yang ditambal. Perbaikan ini membuatnya terbuka lagi.
+Settings exported. The app holding the file wouldn't let HushThreads read it back, so it wasn't checked.	Pengaturan diekspor. Aplikasi yang menyimpan file itu tidak mengizinkan HushThreads membacanya kembali, jadi file itu tidak diperiksa.
+# context: summary of the Hide ads switch; For you and Following are the names of Threads' two feeds, written as the app shows them in this language
+Sponsored posts come out of For you, Following and the posts you open before Threads shows them, so no gap is left.	Postingan bersponsor dihapus dari Untuk Anda, Mengikuti, dan postingan yang Anda buka sebelum Threads menampilkannya, jadi tidak ada celah kosong.
+# context: summary of the Feed section link on the overview; the same two feed names as the Hide ads switch
+Sponsored posts in For you and Following	Postingan bersponsor di Untuk Anda dan Mengikuti
+# context: Feed overview summaries when suggestions alone, or both feed rules, are selected
+Suggested accounts in your feed	Akun yang disarankan di feed Anda
+Ads and suggested accounts in your feed	Iklan dan akun yang disarankan di feed Anda
+Stop analytics uploads	Hentikan unggahan analitik
+# context: xmt and slof are the tags' own names in the link and stay as they are
+Takes tracking tags such as xmt and slof off the post links you copy or share. A short share link becomes the post's own link.	Menghapus tag pelacakan seperti xmt dan slof dari tautan postingan yang Anda salin atau bagikan. Tautan berbagi pendek diganti dengan tautan postingan itu sendiri.
+The app holding that file is taking too long, so HushThreads stopped waiting. Nothing was changed.	Aplikasi yang menyimpan file itu terlalu lama, jadi HushThreads berhenti menunggu. Tidak ada yang diubah.
+The app holding the last settings file still hasn't answered. Try again later.	Aplikasi yang menyimpan file pengaturan terakhir masih belum merespons. Coba lagi nanti.
+The app holding the settings file is taking too long, so HushThreads stopped waiting. That app may still finish saving it, so check the file before you rely on it.	Aplikasi yang menyimpan file pengaturan terlalu lama, jadi HushThreads berhenti menunggu. Aplikasi itu mungkin masih menyelesaikan penyimpanannya, jadi periksa file itu sebelum mengandalkannya.
+The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	File %1$s tidak dapat dihapus. Hapus file itu dari %2$s, lalu ketuk Lanjutkan lagi.
+The settings file was saved, but it doesn't read back as what was written. Save it again as a new file.	File pengaturan sudah disimpan, tetapi isinya saat dibaca kembali tidak sama dengan yang ditulis. Simpan lagi sebagai file baru.
+Stops most usage reports from reaching Meta. Some may still get through. Turn this off to send them as before.	Menghentikan sebagian besar laporan penggunaan agar tidak sampai ke Meta. Beberapa mungkin masih lolos. Matikan untuk mengirimnya seperti semula.
+Analytics address coverage	Cakupan alamat analitik
+Blocked: %1$s. Not found in this build: %2$s.	Diblokir: %1$s. Tidak ditemukan di build ini: %2$s.
+This build didn't record which report types it covers. Patch again to see them.	Build ini tidak mencatat jenis laporan apa yang dicakup. Tambal ulang untuk melihatnya.
+none	tidak ada
+Threads can't read your phone's advertising ID. The permission for it is gone from this build.	Threads tidak dapat membaca ID iklan ponsel Anda. Izin untuk itu sudah dihapus dari build ini.
+Threads crashed or froze within a minute of starting three times in a row, so HushThreads paused itself.	Threads berhenti mendadak atau macet dalam satu menit setelah dibuka, tiga kali berturut-turut, jadi HushThreads menjeda dirinya sendiri.
+Threads' web addresses are selected for this app in Android's settings, so their links open here.	Alamat web Threads dipilih untuk aplikasi ini di pengaturan Android, jadi tautannya terbuka di sini.
+Tracking in links and analytics uploads	Pelacakan di tautan dan unggahan analitik
+Try again, or go back to Threads.	Coba lagi, atau kembali ke Threads.
+Until you resume, every switch but Debug logging acts as if it were off. Changes made when you patched stay in.	Sampai Anda melanjutkan, semua sakelar kecuali Pencatatan debug dianggap nonaktif. Yang diatur saat Anda menambal tetap aktif.
+Full report saved to %1$s	Laporan lengkap disimpan ke %1$s
+GPL-3.0, with the notices of the projects this is built on	GPL-3.0, beserta pemberitahuan dari proyek yang menjadi dasarnya
+HushThreads is on	HushThreads aktif
+HushThreads is paused	HushThreads dijeda
+HushThreads settings	Pengaturan HushThreads
+HushThreads settings couldn't open	Pengaturan HushThreads tidak dapat dibuka
+Import	Impor
+Import settings	Impor pengaturan
+Importing settings	Mengimpor pengaturan
+Licenses	Lisensi
+Links	Tautan
+OK	Oke
+Pause HushThreads	Jeda HushThreads
+Re-signed build fix	Perbaikan build yang ditandatangani ulang
+Reading the settings file	Membaca file pengaturan
+Remove tracking from shared links	Hapus pelacakan dari tautan yang dibagikan
+Retry	Coba lagi
+Save full report	Simpan laporan lengkap
+# The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
+Check for new HushThreads releases	Periksa rilis HushThreads baru
+Once a day, when Threads starts, checks GitHub for a newer HushThreads and tells you here. Nothing is downloaded.	Sekali sehari, saat Threads dibuka, memeriksa GitHub untuk HushThreads yang lebih baru dan memberi tahu Anda di sini. Tidak ada yang diunduh.
+Check now	Periksa sekarang
+Asks GitHub for the newest release right now, even with the switch above off.	Menanyakan rilis terbaru ke GitHub sekarang juga, meski sakelar di atas mati.
+Checking GitHub now.	Sedang memeriksa GitHub.
+HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$s sudah dirilis. Perbarui di Morphe Manager.
+Version %1$s for Threads %2$s	Versi %1$s untuk Threads %2$s
+You have the newest HushThreads release.	Anda sudah memakai rilis HushThreads terbaru.
+The newest HushThreads release is %1$s.	Rilis HushThreads terbaru adalah %1$s.
+Couldn't reach GitHub. Try again later.	GitHub tidak dapat dihubungi. Coba lagi nanti.
+GitHub is turning away checks from this network for now. Try again later.	GitHub sedang menolak pemeriksaan dari jaringan ini. Coba lagi nanti.
+GitHub sent back something HushThreads couldn't read. Try again later.	GitHub mengirim sesuatu yang tidak bisa dibaca HushThreads. Coba lagi nanti.
+Saving the settings file	Menyimpan file pengaturan
+Set when you patched	Diatur saat Anda menambal
+Settings couldn't open	Pengaturan tidak dapat dibuka
+Settings couldn't refresh completely. Reopen settings and try again.	Pengaturan tidak dapat dimuat ulang sepenuhnya. Buka kembali pengaturan lalu coba lagi.
+Settings exported.	Pengaturan diekspor.
+Settings imported. %1$d switch changed.	Pengaturan diimpor. %1$d sakelar berubah.
+Settings imported. %1$d switches changed.	Pengaturan diimpor. %1$d sakelar berubah.
+Source code and issues	Kode sumber dan laporan masalah
+Stays in while paused	Tetap aktif saat dijeda
+Tap to turn it back on.	Ketuk untuk mengaktifkan HushThreads lagi.
+That file is too large to be a settings file. Nothing was changed.	File itu terlalu besar untuk sebuah file pengaturan. Tidak ada yang diubah.
+That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	File itu bukan teks yang dapat dibaca, jadi mungkin rusak saat ditransfer. Tidak ada yang diubah.
+That file lists a setting twice, so there's no telling which value to use. Nothing was changed.	File itu mencantumkan satu pengaturan dua kali, jadi tidak jelas nilai mana yang harus dipakai. Tidak ada yang diubah.
+That isn't a HushThreads settings file. Nothing was changed.	Itu bukan file pengaturan HushThreads. Tidak ada yang diubah.
+That settings file holds a value HushThreads can't read. Nothing was changed.	File pengaturan itu memuat nilai yang tidak dapat dibaca HushThreads. Tidak ada yang diubah.
+That settings file is damaged or only partly downloaded. Nothing was changed.	File pengaturan itu rusak atau hanya terunduh sebagian. Tidak ada yang diubah.
+That settings file was written by a newer HushThreads than this one. Nothing was changed.	File pengaturan itu dibuat oleh versi HushThreads yang lebih baru daripada versi ini. Tidak ada yang diubah.
+The diagnostic report couldn't be saved yet. Try again in a moment.	Laporan diagnostik belum dapat disimpan. Coba lagi dalam beberapa saat.
+The diagnostic report couldn't be saved. Try again.	Laporan diagnostik tidak dapat disimpan. Coba lagi.
+The file %1$s couldn't be removed. Delete it from %2$s to turn HushThreads back on.	File %1$s tidak dapat dihapus. Hapus file itu dari %2$s untuk mengaktifkan HushThreads lagi.
+Your choices are saved. Tap Resume, then restart Threads.	Pilihan Anda tersimpan. Ketuk Lanjutkan, lalu mulai ulang Threads.
+the re-signed build fix	perbaikan build yang ditandatangani ulang
+The setting couldn't finish updating. Its saved value is shown.	Pengaturan ini tidak dapat selesai diperbarui. Nilai yang tersimpan ditampilkan.
+There's no diagnostic data to clear.	Tidak ada data diagnostik yang dapat dihapus.
+There's no diagnostic data to put back.	Tidak ada data diagnostik yang dapat dikembalikan.
+They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	Semua ini dipilih di Morphe Manager saat Anda menambal, dan Jeda tidak mematikannya. Tambal ulang untuk mengubahnya.
+This phone has no file picker, so there's no way to choose a file here.	Ponsel ini tidak memiliki pemilih file, jadi file tidak dapat dipilih di sini.
+Version	Versi
+Record patch activity and show errors for a bug report. Leave off during normal use.	Catat aktivitas patch dan tampilkan kesalahan untuk laporan bug. Matikan saat penggunaan biasa.
+You paused HushThreads.	Anda menjeda HushThreads.
+Your switches already match that file, so nothing will change.	Sakelar Anda sudah sesuai dengan file itu, jadi tidak ada yang akan berubah.
+Copy a short report to the clipboard.	Salin laporan singkat ke papan klip.
+Save the full report in Download/Morphe.	Simpan laporan lengkap di Download/Morphe.
+Settings imported.	Pengaturan diimpor.
+No app on this phone can open the link. The address is %1$s.	Tidak ada aplikasi di ponsel ini yang dapat membuka tautan ini. Alamatnya %1$s.
+Pause, backup and diagnostics	Jeda, cadangan, dan diagnostik
+Updates	Pembaruan
+Jump to a section	Lompat ke bagian
+Go straight to one group of settings. Back returns to where you were.	Langsung ke satu kelompok setelan. Kembali membawamu ke tempat semula.
+No matching settings	Tidak ada pengaturan yang cocok
+%1$d setting found	%1$d pengaturan ditemukan
+%1$d settings found	%1$d pengaturan ditemukan
+Try a different word or clear the search.	Coba kata lain atau hapus pencarian.
+Search settings	Cari pengaturan
+Clear search	Hapus pencarian
+Saves	Penyimpanan
+No saves in progress.	Tidak ada penyimpanan yang berlangsung.
+Pause	Jeda
+Resume	Lanjutkan
+Undo	Urungkan
+
+# context: Links section, the Supported links row. It reads Android's own per-app selection of Threads' web addresses (Android 12 and later) and opens Android's Open by default page for this app. Use the phone's own names for Open supported links, Open by default and App info.
+Supported links	Tautan yang didukung
+Opening supported links is off for this app in Android's settings. Tap to turn it on.	“Buka link yang didukung” nonaktif untuk aplikasi ini di pengaturan Android. Ketuk untuk mengaktifkannya.
+Android didn't say which links open here. Tap to check in Android's settings.	Android tidak memberi tahu tautan mana yang terbuka di sini. Ketuk untuk memeriksanya di pengaturan Android.
+Selecting links by hand	Memilih tautan secara manual
+# context: an item in the sentence about what Pause can't turn off; the patch name Remove the advertising ID follows it in brackets, so it mustn't repeat that name
+the removed advertising ID permission	izin ID iklan yang dihapus
+
+# context: optional feed rule and its scope
+Hide suggested users	Sembunyikan pengguna yang disarankan
+Removes the cards that suggest accounts to follow, in your feed and on profiles. Normal posts and reposts stay.	Menghapus kartu yang menyarankan akun untuk diikuti, di feed Anda dan di profil. Postingan biasa dan repost tetap ada.
+Keep feed position on return	Pertahankan posisi feed saat kembali
+Returning to Threads within ten minutes keeps your place. Pull to refresh still works.	Jika kembali ke Threads dalam sepuluh menit, posisi feed tetap sama. Tarik ke bawah untuk memuat ulang masih berfungsi.
+No time limit	Tanpa batas waktu
+With the switch above on, your place stays however long you're away. Pull to refresh and a fresh start still load new posts.	Jika sakelar di atas aktif, posisi Anda tetap tersimpan berapa lama pun Anda pergi. Tarik untuk memuat ulang dan membuka ulang aplikasi tetap memuat postingan baru.
+Where you left off in your feed	Posisi terakhir Anda di feed
+Open links in your browser	Buka tautan di browser Anda
+Links you tap open in your browser or the site's app, skipping Threads' link tracking. Threads and Instagram pages still open in Threads.	Tautan yang Anda ketuk terbuka di browser atau aplikasi situsnya, tanpa pelacakan tautan Threads. Halaman Threads dan Instagram tetap terbuka di Threads.
+Tap to play videos	Ketuk untuk memutar video
+Videos in your feed wait for a tap instead of playing as you scroll.	Video di feed Anda menunggu diketuk, bukan diputar saat Anda menggulir.
+Videos in your feed	Video di feed Anda
+
+# context: overview disclosure for default patches omitted from this build (Hushfacebook 814acd23)
+Tap to see which.	Ketuk untuk melihat yang mana.
+%1$d default patch isn't in this build	%1$d tambalan default tidak ada di build ini
+%1$d default patches aren't in this build	%1$d tambalan default tidak ada di build ini
+Not in this build: %1$s. Morphe Manager selects it by default. Patch again with it selected to get what it does.	Tidak ada di build ini: %1$s. Morphe Manager memilihnya secara default. Pilih tambalan itu lalu tambal ulang untuk mendapatkan fungsinya.
+Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	Tidak ada di build ini: %1$s. Morphe Manager memilihnya secara default. Pilih tambalan itu lalu tambal ulang untuk mendapatkan fungsinya.
+Appearance	Tampilan
+Pure black dark mode	Mode gelap hitam pekat
+Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	Mode gelap memakai hitam pekat, bukan abu-abu gelap. Aktifkan mode gelap di Threads untuk melihatnya. Mulai ulang Threads untuk melihat perubahannya.
+Hide the Instagram button	Sembunyikan tombol Instagram
+Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Menghapus tombol Instagram di bagian atas profil, milik Anda dan milik orang lain. Mulai ulang Threads untuk melihat perubahannya.
+Hide the Create group button	Sembunyikan tombol Buat grup
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Saat memilih dua orang atau lebih di lembar bagikan, hanya ada Kirim secara terpisah, tanpa Buat grup. Anda tetap bisa membuat grup dari pesan Anda.
+Hide ghost post bubbles	Sembunyikan gelembung postingan hantu
+Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Menghapus gelembung postingan hantu dari foto profil, di profil dan di baris bagian atas feed Anda. Mulai ulang Threads untuk melihat perubahannya.
+Full size profile pictures	Foto profil ukuran penuh
+A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	Foto profil yang kamu buka di profil tampil dalam ukuran penuh, bukan di lingkaran kecil, dan bisa kamu perbesar dan simpan.
+Close	Tutup
+Couldn't load the picture. Try again in a moment.	Gambar tidak bisa dimuat. Coba lagi sebentar lagi.
+Turn features on or off	Aktifkan atau nonaktifkan fitur
+# Menyimpan foto dan video
+%1$d saved in lower quality than on Threads.	%1$d disimpan dengan kualitas lebih rendah daripada di Threads.
+%1$d saves stopped. Reopen the post and save again.	%1$d penyimpanan terhenti. Buka kembali postingan dan simpan lagi.
+%1$d saves were interrupted	%1$d penyimpanan terputus
+%1$s becomes the date and time of the save, %2$s the video's number on Threads, %3$s who posted it and %4$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %5$s.	%1$s diganti dengan tanggal dan waktu penyimpanan, %2$s dengan nomor video di Threads, %3$s dengan nama pengunggahnya, dan %4$s dengan tanggal unggahnya. Yang tidak diketahui saat menyimpan akan dihilangkan, dan nama tanpa satu pun di antaranya akan ditambahi tanggal. Jika nama itu sudah ada di folder, waktu penyimpanan ditambahkan di akhir. Karakter yang tidak valid menjadi garis bawah. Kosongkan untuk memakai nama bawaan, %5$s.
+%1$s of %2$s	%1$s dari %2$s
+%1$s so far	%1$s terunduh
+A save stopped. Reopen the post and save again.	Penyimpanan terhenti. Buka kembali postingan dan simpan lagi.
+A save was interrupted	Penyimpanan terputus
+Adds Save to a post's menu. A post with several photos or videos saves them all. Off or paused, you get Threads' normal menu.	Menambahkan Simpan ke menu postingan. Postingan dengan beberapa foto atau video menyimpan semuanya. Saat mati atau dijeda, menunya kembali seperti biasa di Threads.
+Best	Terbaik
+Cancel saving this carousel	Batalkan penyimpanan carousel ini
+Cancel saving this photo	Batalkan penyimpanan foto ini
+Cancel saving this video	Batalkan penyimpanan video ini
+Carousel cancelled. Saved %1$d. Failed %2$d. Skipped %3$d.	Carousel dibatalkan. Disimpan %1$d. Gagal %2$d. Dilewati %3$d.
+Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s.	Pilih nama folder di Movies dan Pictures. Karakter yang tidak valid menjadi garis bawah. Kosongkan untuk memakai folder bawaan, %1$s.
+Copying to the gallery	Menyalin ke galeri
+Download failed. Try again in a moment.	Unduhan gagal. Coba lagi sebentar lagi.
+Download quality	Kualitas unduhan
+Downloading	Mengunduh
+Downloads	Unduhan
+Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Setiap video disimpan dalam %1$s atau kualitas terdekat di bawahnya. Video yang tidak memiliki kualitas serendah itu disimpan dalam kualitas terdekat di atasnya.
+Each video saves at its lowest quality, for the smallest file.	Setiap video disimpan dengan kualitas terendahnya, agar ukuran filenya sekecil mungkin.
+Each video saves at the best quality the player streams.	Setiap video disimpan dengan kualitas streaming terbaik dari pemutar.
+Example without post details	Contoh tanpa detail postingan
+File name	Nama file
+File name set to %1$s.	Nama file diatur menjadi %1$s.
+Folder name	Nama folder
+Folder set to %1$s.	Folder diatur menjadi %1$s.
+Helps if WhatsApp, an editor like CapCut or InShot, or a gallery plays your saved video without sound. May lower quality.	Membantu jika WhatsApp, editor seperti CapCut atau InShot, atau galeri memutar video tersimpan Anda tanpa suara. Kualitas bisa turun.
+How far a photo or video you're saving has got, with a button to cancel it	Progres foto atau video yang sedang Anda simpan, dengan tombol untuk membatalkannya
+HushThreads saves	Penyimpanan HushThreads
+Joining the picture and sound	Menggabungkan gambar dan suara
+Last carousel save	Penyimpanan carousel terakhir
+Link expired. Reopen the post and try again	Tautan kedaluwarsa. Buka ulang postingan lalu coba lagi
+Not saved: a carousel can have at most %1$d pages	Tidak disimpan: carousel maksimal %1$d halaman
+Not saved: that isn't a Threads photo or video	Tidak disimpan: itu bukan foto atau video Threads
+Not saved: the file is over 512 MB	Tidak disimpan: file lebih dari 512 MB
+Page %1$d of %2$d	Halaman %1$d dari %2$d
+Photos and videos you save from posts	Foto dan video yang Anda simpan dari postingan
+Reopen the post and save again.	Buka kembali postingan dan simpan lagi.
+Save	Simpan
+Save all	Simpan semua
+Save cancelled	Penyimpanan dibatalkan
+Save folder	Folder simpan
+Save photo	Simpan foto
+Save photos and videos	Simpan foto dan video
+Save video	Simpan video
+Save videos other apps can open	Simpan video yang bisa dibuka aplikasi lain
+Saved %1$d. Failed %2$d. Skipped %3$d.	Disimpan %1$d. Gagal %2$d. Dilewati %3$d.
+Saved to %1$s	Disimpan ke %1$s
+Saved to %1$s in lower quality than on Threads	Disimpan ke %1$s, kualitas lebih rendah dari Threads
+Saved to the gallery	Disimpan ke galeri
+Saved to the gallery in lower quality than on Threads	Disimpan ke galeri dengan kualitas lebih rendah daripada di Threads
+Saving a carousel	Menyimpan carousel
+Saving a photo	Menyimpan foto
+Saving a video	Menyimpan video
+Saving...	Menyimpan...
+Saving... To cancel, open Downloads in HushThreads settings.	Menyimpan... Untuk membatalkan, buka Unduhan di HushThreads.
+Smallest	Terkecil
+Video file name	Nama file video
+Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Video diberi nama %1$s. Foto selalu diberi nama %2$s diikuti tanggal dan waktu.
+Videos go to %1$s and photos to %2$s.	Video disimpan ke %1$s dan foto ke %2$s.
+Version code raised	Kode versi dinaikkan
+The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	Nomor versi diatur setinggi yang diizinkan Android, jadi Google Play tidak akan menawarkan pembaruan Meta untuk menimpa build ini. Threads tetap melihat versi aslinya. Untuk kembali ke Threads asli, copot pemasangan yang ini dulu, yang menghapus data Threads di ponsel ini. Build HushThreads berikutnya juga butuh Change version code, atau tidak bisa dipasang menimpa yang ini.
+the raised version code	kode versi yang dinaikkan
+Share sheet entry removed	Entri lembar bagikan dihapus
+Threads doesn't show up when you share from other apps. Sharing from Threads to other apps still works.	Threads tidak muncul saat kamu berbagi dari aplikasi lain. Berbagi dari Threads ke aplikasi lain tetap berfungsi.
+the removed share sheet entry	entri lembar bagikan yang dihapus
+User certificates trusted	Sertifikat pengguna dipercaya
+Threads accepts security certificates you added to your phone. Its own checks on Meta's certificates are unchanged, so a proxy still can't read most of its traffic.	Threads menerima sertifikat keamanan yang Anda tambahkan ke ponsel. Pemeriksaan sendiri atas sertifikat Meta tidak berubah, jadi proxy tetap tidak bisa membaca sebagian besar lalu lintasnya.
+the user certificate trust	kepercayaan pada sertifikat pengguna
+Own package name	Nama paket sendiri
+This copy installs beside Threads as an app of its own, with its own sign-in.	Salinan ini terpasang di samping Threads sebagai aplikasi tersendiri, dengan login sendiri.
+the new package name	nama paket baru
+Own app name	Nama aplikasi sendiri
+The name under the app's icon.	Nama di bawah ikon aplikasi.
+the new app name	nama aplikasi baru
+Hide screenshots from Threads	Sembunyikan tangkapan layar dari Threads
+Threads isn't told when you take a screenshot, so it can't log it or react to it.	Threads tidak diberi tahu saat kamu mengambil tangkapan layar, jadi tidak bisa mencatat atau menanggapinya.
+Spoof SIM region	Palsukan wilayah SIM
+Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads melihat SIM dan jaringan Anda sebagai wilayah yang dipilih di bawah. Meta masih bisa berpatokan pada koneksi dan akun Anda. Mulai ulang Threads untuk melihat perubahannya.
+SIM region	Wilayah SIM
+Full size photos	Foto ukuran penuh
+Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	Foto dimuat dalam ukuran terbesar yang dimiliki Threads, bukan ukuran yang dipilih untuk layarmu. Foto terlihat lebih tajam dan memakai lebih banyak data.
+No swipe into Search	Tanpa geser ke Pencarian
+A sideways swipe on your feed no longer slides into Search. The Search button still opens it. Restart Threads to see the change.	Menggeser ke samping di feed Anda tidak lagi membuka Pencarian. Tombol Pencarian tetap membukanya. Mulai ulang Threads untuk melihat perubahannya.
+# context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
+Support HushThreads	Dukung HushThreads
+# context: reports use the app's own Downloads folder on Android 9, where the shared Downloads collection isn't available
+Copy a quick report or save the full one in Threads' own Downloads folder. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Salin laporan singkat atau simpan laporan lengkap di folder unduhan milik Threads. Tautan, ID, cookie, dan token masuk dihilangkan. Periksa teks pribadi lainnya sebelum membagikannya.
+Save the full report in Threads' own Downloads folder.	Simpan laporan lengkap di folder unduhan milik Threads.
+# context: diagnostic clear row's title when its next tap restores what was cleared
+Restore diagnostic data	Pulihkan data diagnostik
+# context: disabled backup row. The placeholder names the file action that is running on the other row
+%1$s. This action will be available when it finishes.	%1$s. Tindakan ini tersedia lagi setelah selesai.
+
+# context: TalkBack action for a long press on the Threads logo in the feed header
+Open HushThreads settings	Buka pengaturan HushThreads
+
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
+Restart Threads to apply this change	Mulai ulang Threads untuk menerapkan perubahan ini
+# context: the same with several changes waiting; %1$d is how many
+Restart Threads to apply %1$d changes	Mulai ulang Threads untuk menerapkan %1$d perubahan
+# Copy text on long press (#9): its heading, the heading's line on the main page, the switch and its summary. Copy text is the name of Threads' own menu item for copying a post, so use the name Threads shows in this language.
+Posts	Postingan
+Copy text when you hold a post	Salin teks saat Anda menekan lama postingan
+Copy text on long press	Salin teks dengan tekan lama
+Holding a post's text opens Copy text, on an opened post too, so you get the whole post with its links instead of picking out words.	Menekan lama teks postingan membuka Salin teks, juga di postingan yang sedang dibuka, jadi Anda mendapat seluruh postingan beserta tautannya, bukan memilih kata satu per satu.
+# Show exact post times: the Posts heading's line on the main page when the patch is in the build, the switch and its summary. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Copy text and exact post times	Salin teks dan waktu posting yang tepat
+Show the date and time	Tampilkan tanggal dan waktu
+Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Postingan dan balasan menampilkan tanggal dan waktu diposting, bukan berapa lama yang lalu, dalam format 12 atau 24 jam ponsel Anda.
+# Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
+Report a problem	Laporkan masalah
+Opens a GitHub report with your versions and settings filled in. Add what happened.	Membuka laporan GitHub dengan versi dan pengaturan Anda yang sudah terisi. Tambahkan apa yang terjadi.
+# The Links page's line beside a Meta-signed Instagram (#8): Instagram's own launcher won't hand a post or profile to a patched Threads, and the error is Instagram's.
+Instagram won't open posts here	Instagram tidak membuka postingan di sini
+Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	Instagram Anda ditandatangani oleh Meta, dan hanya membuka postingan dan profil Threads di Threads yang ditandatangani oleh Meta. Mengetuknya di Instagram menampilkan galat bahwa situs web tidak dapat dimuat. Postingan yang Anda buka di Threads sendiri berfungsi seperti biasa. Tambal Instagram dengan HushGram dan tanda tangani dengan kunci yang sama seperti HushThreads, maka Instagram membukanya di sini.
+# Android 9 only, a save without Threads' Storage permission: the toast, then the same advice as the line under a carousel's counts. Storage and Permissions are the names Android's app info screen shows in this language.
+Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Tidak disimpan: di Android 9, Threads memerlukan izin Penyimpanan untuk menyimpan. Aktifkan di info aplikasi Threads pada bagian Izin, lalu simpan lagi.
+Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Di Android 9, Threads memerlukan izin Penyimpanan untuk menyimpan. Aktifkan di info aplikasi Threads pada bagian Izin, lalu simpan lagi.
+# A save whose download took longer than its time limit (ten minutes for one file): the toast. The connection is the phone's internet connection. Android 12 and later cut a toast after two lines, so it stays short.
+Not saved: the download was too slow. Try a faster connection.	Tidak disimpan: unduhan terlalu lambat. Coba koneksi lebih cepat.
+Hide follow suggestions in Search	Sembunyikan saran ikuti di Pencarian
+Takes the Follow suggestions row off the Search screen. Your searches and topics stay.	Menghapus baris Saran ikuti dari layar Pencarian. Pencarian dan topik Anda tetap ada.
+Hide suggested threads	Sembunyikan utas yang disarankan
+Takes the suggested threads off the bottom of a post you open. The post and its replies stay.	Menghapus utas yang disarankan dari bagian bawah postingan yang Anda buka. Postingan dan balasannya tetap ada.
+# A save stopped because a proxy server on the phone's network (Wi-Fi or global proxy setting) asked for a user name and password: the toast. HushThreads never sends one for a download. Android 12 and later cut a toast after two lines, so it stays short.
+Not saved: the proxy wants a password. Try another network.	Tidak disimpan: proxy butuh kata sandi. Coba jaringan lain.
+# The same, as an extra line under a carousel's 'Saved %1$d. Failed %2$d. Skipped %3$d.' summary. Android 12 and later cut a toast after two lines, so it stays short.
+The proxy wants a password. Try another network.	Proxy butuh kata sandi. Coba jaringan lain.
+# The switch on the Pause, backup and diagnostics page that adds or takes away the HushThreads settings shortcut in the menu a long press on Threads' launcher icon shows.
+Settings shortcut on the app icon	Pintasan pengaturan di ikon aplikasi
+Puts HushThreads settings in the menu you get by holding Threads' icon. Off, it leaves that menu.	Menaruh pengaturan HushThreads di menu yang muncul saat ikon Threads ditekan lama. Jika dimatikan, pintasan itu hilang dari menu tersebut.
+# The switches on the same page for the HushThreads row in Threads' own settings and for the long press on the Threads logo, then what a switch says while it's the last way in that's on, which can't be turned off
+Settings row in Threads' settings	Baris di pengaturan Threads
+Adds a HushThreads row just above More settings in Threads' settings. Off, the row is gone the next time you open Threads' settings.	Menambahkan baris HushThreads tepat di atas Pengaturan lainnya di pengaturan Threads. Jika dimatikan, baris itu hilang saat Anda membuka pengaturan Threads berikutnya.
+Open settings from the logo	Buka pengaturan dari logo
+A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	Menekan lama logo Threads di bagian atas feed membuka pengaturan ini. Jika dimatikan, menekan lama tidak melakukan apa-apa.
+Stays on, since it's the only way left into these settings.	Tetap aktif karena ini satu-satunya jalan yang tersisa ke pengaturan ini.
+# context: a row near the bottom of the main page that shows every category's rows on one page
+Show all settings as a list	Tampilkan semua pengaturan sebagai daftar
+# context: the button under search while that list shows, back to the category cards
+Show settings by category	Tampilkan pengaturan per kategori
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	Tampilkan kategori sebagai kisi
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	Tampilkan kategori sebagai baris
+# context: what a screen reader says about the If your account gets suspended row while its steps show
+Expanded	Diperluas
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
+Collapsed	Diciutkan
+Version %1$s	Versi %1$s
+Build %1$s (modified)	Build %1$s (diubah)
+Build %1$s (source known)	Build %1$s (sumber diketahui)
+Build %1$s (source unknown)	Build %1$s (sumber tidak diketahui)
+# The Comments page: the section title, Filter comments' switch and summary, and the words and domains row with its dialog text and the Hide comments row.
+Comments	Komentar
+Spam replies by words or links	Balasan spam berdasarkan kata atau tautan
+Filter comments	Saring komentar
+Replies matching the patterns below are left out of a post's replies, so a spam reply never shows. A reply and the replies shown under it are checked and left out as one. Normal replies keep their order.	Balasan yang cocok dengan pola di bawah tidak ditampilkan pada balasan sebuah postingan, jadi balasan spam tidak akan muncul. Sebuah balasan dan balasan yang tampil di bawahnya diperiksa dan disembunyikan bersama. Balasan biasa tetap dalam urutannya.
+Blocked words and domains	Kata dan domain yang diblokir
+One pattern a line, or separated by commas. A shop's domain such as shopee.vn takes out the replies linking to it.	Satu pola per baris, atau dipisahkan koma. Domain toko seperti shopee.vn menghapus balasan yang menautkannya.
+One pattern a line, or separated by commas. Matched whatever the letter case.	Satu pola per baris, atau dipisahkan koma. Dicocokkan tanpa membedakan huruf besar-kecil.
+Hide comments with links	Sembunyikan komentar yang berisi tautan
+Replies with a web link are left out, whatever the patterns say. Add a bare site name such as shopee.vn as a pattern.	Balasan yang memuat tautan web tidak ditampilkan, apa pun polanya. Tambahkan nama situs saja seperti shopee.vn sebagai pola.
+Hide the like button	Sembunyikan tombol suka
+Takes the like button off posts and replies, with its count. Restart Threads to see the change.	Menghapus tombol suka beserta jumlahnya dari postingan dan balasan. Mulai ulang Threads untuk melihat perubahannya.
+Hide the reply button	Sembunyikan tombol balas
+Takes the reply button off posts and replies, with its count. Restart Threads to see the change.	Menghapus tombol balas beserta jumlahnya dari postingan dan balasan. Mulai ulang Threads untuk melihat perubahannya.
+Hide the repost button	Sembunyikan tombol posting ulang
+Takes the repost button off posts and replies, with its count. Restart Threads to see the change.	Menghapus tombol posting ulang beserta jumlahnya dari postingan dan balasan. Mulai ulang Threads untuk melihat perubahannya.
+Hide the share button	Sembunyikan tombol bagikan
+Takes the share button off posts and replies. Restart Threads to see the change.	Menghapus tombol bagikan dari postingan dan balasan. Mulai ulang Threads untuk melihat perubahannya.
+Hide the save button	Sembunyikan tombol simpan
+Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	Menghapus tombol simpan dari postingan dan balasan agar tidak tersentuh tanpa sengaja. Mulai ulang Threads untuk melihat perubahannya.
+# The header logo switch under Appearance, then the row under Set when you patched for the launcher icon, and the launcher icon as one item of the list of what stays while HushThreads is paused
+Use the HushThreads logo	Gunakan logo HushThreads
+Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	Menampilkan logo HushThreads di bagian atas feed sebagai ganti logo Threads. Logo ini tidak berputar saat feed dimuat ulang. Mulai ulang Threads untuk melihat perubahannya.
+HushThreads icon	Ikon HushThreads
+The app's icon on your home screen is the HushThreads logo.	Ikon aplikasi di layar utama adalah logo HushThreads.
+the HushThreads icon	ikon HushThreads
+# Custom font's switch and its Font file row under Appearance, and what picking a font file says
+Custom font	Font kustom
+Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Menampilkan teks Threads dengan file font yang Anda pilih di bawah. Ikon tetap memakai font-nya sendiri. Mulai ulang Threads untuk melihat perubahannya.
+Font file	File font
+No font picked yet. Pick a .ttf or .otf file.	Belum ada font yang dipilih. Pilih file .ttf atau .otf.
+A font file is picked. Tap to pick another.	File font sudah dipilih. Ketuk untuk memilih yang lain.
+%1$s is picked. Tap to pick another.	%1$s dipilih. Ketuk untuk memilih yang lain.
+Copying the font file	Menyalin file font
+Font file saved. Restart Threads to see it.	File font disimpan. Mulai ulang Threads untuk melihatnya.
+Font file saved. Turn on Custom font to use it.	File font disimpan. Aktifkan Font kustom untuk memakainya.
+That file is too large to be a font. Nothing was changed.	File itu terlalu besar untuk sebuah font. Tidak ada yang diubah.
+That isn't a font file Android can use. Nothing was changed.	Itu bukan file font yang dapat digunakan Android. Tidak ada yang diubah.
+Hide interest prompts	Sembunyikan pertanyaan minat
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Menghapus kartu yang menanyakan apakah Anda tertarik dengan postingan, atau apakah hasil pencarian relevan. Tidak ada yang dijawab atas nama Anda.
+Hide the Activity badge	Sembunyikan lencana Aktivitas
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Menghapus titik merah atau angka dari tab Aktivitas, jadi balasan dan suka baru tidak menampilkan lencana. Pesan tetap memiliki lencananya. Mulai ulang Threads untuk melihat perubahannya.
+Floating tab bar	Bilah tab mengambang
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	Bilah tab mengambang di atas feed Anda sebagai bilah bulat yang tembus pandang, dengan tab yang sedang Anda buka disorot. Bilah ini menghilang saat Anda menggulir ke bawah dan kembali saat Anda menggulir ke atas. Mulai ulang Threads untuk melihat perubahannya.
+# The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
+About your account	Tentang akun Anda
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threads tidak mengizinkan versi aplikasinya yang diubah. Sejauh ini kami belum melihat laporan akun Threads diblokir karena menggunakan patch ini. Sakelar dengan tanda ! merah mengubah apa yang dikirim aplikasi ke Meta, jadi Meta dapat melihat saat sakelar itu aktif. Biarkan nonaktif jika Anda lebih suka hal itu tetap pribadi.
+Got it	Mengerti
+Content	Konten
+Media and storage	Media dan penyimpanan
+Look	Tampilan
+App	Aplikasi
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	Setel ulang ke bawaan
+This page is already at its defaults.	Halaman ini sudah memakai bawaannya.
+This page is back to its defaults.	Halaman ini kembali ke bawaannya.
+Settings restored.	Pengaturan dipulihkan.
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	Ketuk untuk menerapkan perubahan
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Meta dapat melihat ini.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	Tampilkan deskripsi
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	Nonaktif
+On	Aktif
+Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
+# The If your account gets suspended row near the bottom of the main page: its title and line, the four steps it opens in place, and the row that opens Threads' help page in a browser.
+If your account gets suspended	Jika akun Anda ditangguhkan
+What to do and how to appeal	Apa yang harus dilakukan dan cara mengajukan banding
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Buka Threads atau threads.com, masuk, lalu ikuti langkah di layar penangguhan. Di sana tertulis berapa lama waktu Anda untuk mengajukan banding.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Anda mungkin diminta video selfie atau foto kartu identitas. Itu pemeriksaan biasa dari Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Jangan membuat akun baru selama menunggu, dan abaikan siapa pun yang menawarkan untuk mengembalikan akun Anda dengan bayaran.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Setelah bisa masuk lagi, matikan sakelar bertanda ! merah jika Anda tidak ingin mengambil risiko lagi.
+Open Threads' help page	Buka halaman bantuan Threads

@@ -1015,6 +1015,8 @@ public final class SBrowserXPrefs {
     public static final String KEY_VA_LONG_PRESS_SPEED = "sbrowserx_va_long_press_speed";
     public static final String KEY_VA_LONG_PRESS_RATE = "sbrowserx_va_long_press_rate";
     public static final String KEY_VA_DOUBLE_TAP_SEC = "sbrowserx_va_double_tap_sec";
+    public static final String KEY_VA_REMEMBER_BRIGHTNESS = "sbrowserx_va_remember_brightness";
+    public static final String KEY_VA_SAVED_BRIGHTNESS = "sbrowserx_va_saved_brightness";
 
     public static boolean isVaShowMutedEnabled(Context context) {
         return context == null || prefs(context).getBoolean(KEY_VA_SHOW_MUTED, true);
@@ -1054,6 +1056,25 @@ public final class SBrowserXPrefs {
     public static void setVaDoubleTapSeekSec(Context context, int sec) {
         if (context == null) return;
         prefs(context).edit().putInt(KEY_VA_DOUBLE_TAP_SEC, sec).apply();
+    }
+
+    public static boolean isVaRememberBrightnessEnabled(Context context) {
+        return context == null || prefs(context).getBoolean(KEY_VA_REMEMBER_BRIGHTNESS, true);
+    }
+
+    public static void setVaRememberBrightnessEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_VA_REMEMBER_BRIGHTNESS, enabled).apply();
+    }
+
+    public static int getVaSavedBrightness(Context context) {
+        if (context == null) return -1;
+        return prefs(context).getInt(KEY_VA_SAVED_BRIGHTNESS, -1);
+    }
+
+    public static void setVaSavedBrightness(Context context, int brightness) {
+        if (context == null) return;
+        prefs(context).edit().putInt(KEY_VA_SAVED_BRIGHTNESS, brightness).apply();
     }
 
     public static synchronized void clearPerSiteZooms(Context context) {

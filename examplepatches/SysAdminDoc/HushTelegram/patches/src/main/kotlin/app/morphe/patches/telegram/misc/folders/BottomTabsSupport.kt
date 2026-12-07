@@ -17,8 +17,10 @@ import app.morphe.patches.telegram.misc.localcontrols.controlHook
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.patches.telegram.misc.localcontrols.forEachClassMentioning
 import app.morphe.patches.telegram.misc.localcontrols.requireReachable
+import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import app.morphe.util.names.origName
 import app.morphe.util.names.origType
 import app.morphe.util.names.replaceInstruction
@@ -228,20 +230,39 @@ private fun BytecodePatchContext.bottomTabs(refs: LaunchRefs): BottomTabsPlan {
     tabsFit(padding != null, "the chat list's bottom padding is missing")
     mustBeFinal(padding!!, "the chat list's bottom padding can be overridden")
 
-    // Its last answer is the navigation bar's height plus the room kept for the bottom bar.
+    // Its last answer is the navigation bar's height plus the room kept for the bottom bar. Since 13.4
+    // the navigation bar's read comes before the method's test, and the room is read over the chat list.
     val paddingBody = padding.controlBody()
     tabsFit(paddingBody.size >= 4, "the chat list's bottom padding changed")
-    val (navRead, roomRead, sum, done) = paddingBody.takeLast(4)
-    tabsFit(navRead.opcode == Opcode.IGET && roomRead.opcode == Opcode.IGET && sum.opcode == Opcode.ADD_INT_2ADDR && done.opcode == Opcode.RETURN,
+    val done = paddingBody.lastIndex
+    val (roomRead, sum) = paddingBody.subList(done - 2, done)
+    tabsFit(roomRead.opcode == Opcode.IGET && sum.opcode == Opcode.ADD_INT_2ADDR && paddingBody[done].opcode == Opcode.RETURN,
         "the chat list's bottom padding changed")
-    val listSelf = navRead.tabsTwo()!!.registerB
-    val result = navRead.tabsTwo()!!.registerA
-    tabsFit(roomRead.tabsTwo()!!.registerB == listSelf && sum.tabsTwo()!!.registerA == result &&
-        sum.tabsTwo()!!.registerB == roomRead.tabsTwo()!!.registerA && done.namedRegisters() == listOf(result),
+    val result = sum.tabsTwo()!!.registerA
+    val room = roomRead.tabsTwo()!!.registerA
+    val listSelf = roomRead.tabsTwo()!!.registerB
+    val paddingFlow = ControlFlow.of(padding)
+    val navReads = paddingFlow.writesReaching(done - 1, result)
+    val navAt = navReads.singleOrNull()?.takeIf { it >= 0 }
+    tabsFit(navAt != null && paddingBody[navAt].opcode == Opcode.IGET && paddingBody[navAt].tabsTwo()!!.registerB == listSelf &&
+        sum.tabsTwo()!!.registerB == room && room != result && paddingBody[done].namedRegisters() == listOf(result),
         "the chat list's bottom padding changed")
+    // The chat list is the method's own, untouched up to the room's read, and nothing else comes into the sum.
+    val parameter = padding.implementation!!.registerCount - 1
+    tabsFit(listSelf == parameter && paddingFlow.writesReaching(done - 2, listSelf) == setOf(-1) &&
+        paddingFlow.writesReaching(navAt!!, listSelf) == setOf(-1) &&
+        paddingBody.indices.filter { done - 1 in paddingFlow.normal[it] } == listOf(done - 2) &&
+        paddingFlow.exceptional.none { done - 1 in it || done in it }, "the chat list's bottom padding changed")
+    if (room == listSelf) {
+        // The room goes in a register of its own instead, so the hook still has the chat list.
+        val spare = (0..15).firstOrNull { it != result && it != listSelf && it < parameter }
+        tabsFit(spare != null, "the folder tabs' place keeps its registers out of reach")
+        edits += BottomTabEdit(padding, done - 2, "iget v$spare, v$listSelf, ${roomRead.tabsRaw()}", 1, replaces = true)
+        edits += BottomTabEdit(padding, done - 1, "add-int/2addr v$result, v$spare", 1, replaces = true)
+    }
     low(listSelf, result)
-    edits += BottomTabEdit(padding, paddingBody.lastIndex, "invoke-static {v$listSelf, v$result}, $BOTTOM_PADDING\nmove-result v$result", 2)
-    val nav = navRead.tabsRaw()!!
+    edits += BottomTabEdit(padding, done, "invoke-static {v$listSelf, v$result}, $BOTTOM_PADDING\nmove-result v$result", 2)
+    val nav = paddingBody[navAt!!].tabsRaw()!!
     val barRoom = roomRead.tabsRaw()!!
 
     // The compose button: minus the navigation bar, minus its own offset, minus the extra lift.
@@ -259,8 +280,9 @@ private fun BytecodePatchContext.bottomTabs(refs: LaunchRefs): BottomTabsPlan {
     low(lift.registerA, lift.registerB)
     edits += BottomTabEdit(compose, 6, "invoke-static {v${lift.registerB}, v${lift.registerA}}, $BOTTOM_COMPOSE\nmove-result v${lift.registerA}", 2)
 
-    // The bar's blur: its top is the bar's bottom minus 56 dp.
-    val captures = methods.filter { it.isStaticMethod() && it.returnType == "V" && it.takes(list, "I") }.flatMap { method ->
+    // The bar's blur: its top is the bar's bottom minus 56 dp. Since 13.4 that's the chat list's own
+    // final method, no longer a static one handed the list.
+    val captures = methods.filter { !it.isStaticMethod() && it.returnType == "V" && it.takes("I") && AccessFlags.FINAL.isSet(it.accessFlags) }.flatMap { method ->
         val body = method.controlBody()
         body.indices.filter { at ->
             at >= 3 && body[at].opcode == Opcode.SUB_INT && body[at - 1].opcode == Opcode.MOVE_RESULT &&

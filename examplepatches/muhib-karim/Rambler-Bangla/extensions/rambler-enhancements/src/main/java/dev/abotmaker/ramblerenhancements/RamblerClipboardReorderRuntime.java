@@ -15,7 +15,6 @@ import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.view.ViewTreeObserver;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -88,7 +87,6 @@ public final class RamblerClipboardReorderRuntime {
         WeakReference<Object> activeHolder;
         WeakReference<View> attachedItemView;
         View.OnAttachStateChangeListener detachListener;
-        ViewTreeObserver.OnWindowFocusChangeListener focusListener;
         boolean movedDuringDrag;
         boolean draggedVisually;
         boolean touchCancelled;
@@ -105,26 +103,14 @@ public final class RamblerClipboardReorderRuntime {
 
         void detachListeners() {
             View v = attachedItemView == null ? null : attachedItemView.get();
-            if (v != null) {
-                if (detachListener != null) {
-                    try {
-                        v.removeOnAttachStateChangeListener(detachListener);
-                    } catch (Throwable ignored) {
-                    }
-                }
-                if (focusListener != null) {
-                    try {
-                        ViewTreeObserver vto = v.getViewTreeObserver();
-                        if (vto != null && vto.isAlive()) {
-                            vto.removeOnWindowFocusChangeListener(focusListener);
-                        }
-                    } catch (Throwable ignored) {
-                    }
+            if (v != null && detachListener != null) {
+                try {
+                    v.removeOnAttachStateChangeListener(detachListener);
+                } catch (Throwable ignored) {
                 }
             }
             attachedItemView = null;
             detachListener = null;
-            focusListener = null;
         }
     }
 
@@ -194,7 +180,6 @@ public final class RamblerClipboardReorderRuntime {
                     resetItemViewVisuals(itemView);
                     if (itemView != null
                             && (!itemView.isAttachedToWindow()
-                                    || !itemView.hasWindowFocus()
                                     || itemView.getWindowVisibility() != View.VISIBLE
                                     || !itemView.isShown())) {
                         session.touchCancelled = true;
@@ -345,7 +330,7 @@ public final class RamblerClipboardReorderRuntime {
                         || isViewActiveForLongClick((View) recyclerView);
                 if (recyclerActive && isViewActiveForLongClick(itemView)) {
                     // Stationary tap-and-hold: preserve Gboard's stock Pin / Paste / Delete popup,
-                    // never firing on cancelled, detached, or unfocused touches.
+                    // never firing on cancelled, detached, or hidden touches.
                     itemView.post(() -> {
                         try {
                             if (isViewActiveForLongClick(itemView)) {
@@ -383,27 +368,14 @@ public final class RamblerClipboardReorderRuntime {
             itemView.addOnAttachStateChangeListener(attachListener);
             session.attachedItemView = new WeakReference<View>(itemView);
             session.detachListener = attachListener;
-
-            ViewTreeObserver vto = itemView.getViewTreeObserver();
-            if (vto != null && vto.isAlive()) {
-                ViewTreeObserver.OnWindowFocusChangeListener focusListener = hasFocus -> {
-                    if (!hasFocus && session.getActiveHolder() == viewHolder) {
-                        session.touchCancelled = true;
-                        resetItemViewVisuals(itemView);
-                    }
-                };
-                vto.addOnWindowFocusChangeListener(focusListener);
-                session.focusListener = focusListener;
-            }
         } catch (Throwable ignored) {
-            // Best-effort detach/focus guard.
+            // Best-effort detach guard.
         }
     }
 
-    private static boolean isViewActiveForLongClick(View view) {
+    static boolean isViewActiveForLongClick(View view) {
         return view != null
                 && view.isAttachedToWindow()
-                && view.hasWindowFocus()
                 && view.getWindowVisibility() == View.VISIBLE
                 && view.isShown();
     }

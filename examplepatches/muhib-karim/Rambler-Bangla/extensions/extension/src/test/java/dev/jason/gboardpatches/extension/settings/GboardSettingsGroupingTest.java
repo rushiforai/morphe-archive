@@ -126,6 +126,7 @@ public final class GboardSettingsGroupingTest {
                 "new GboardBluetoothMicrophoneSettingsFeature(context)");
         assertInOrder(toolsGroupSource.substring(toolsGroupSource.indexOf("Arrays.asList(")),
                 "new GboardTopRowSwipeSettingsFeature(context)",
+                "new GboardRowSwipeUndoSettingsFeature(context)",
                 "new GboardManualIncognitoSettingsFeature(context)",
                 "new GboardLongPressQuickActionsSettingsFeature(context)",
                 "new GboardCursorTrackpadSettingsFeature(context)",

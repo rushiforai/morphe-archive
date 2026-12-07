@@ -13,10 +13,10 @@ plugins {
 group = "io.github.ryuuseiakira.locket"
 
 patches {
-    extensionsProjectPath = ":extensions:extension"
+    extensionsProjectPath = ":extensions"
 
     about {
-        name = "Locket Patches"
+        name = "Akira Patches"
         description = "Patches for Locket Widget."
         source = "https://github.com/RyuuseiAkira/locket-patches"
         author = "RyuuseiAkira"

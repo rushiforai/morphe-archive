@@ -14,7 +14,7 @@ final class NativeHistoryTabs {
     final int[] ids=new int[5];
     final Method setter,selection;
     final boolean modern;
-    boolean targets;
+    List<Integer> tabs;
 
     @SuppressWarnings("unchecked")
     NativeHistoryTabs(View bar,java.util.function.IntConsumer click)throws Exception{
@@ -59,15 +59,16 @@ final class NativeHistoryTabs {
         throw new IllegalStateException("Native history button ID");
     }
     @SuppressWarnings("unchecked")
-    void configure(boolean enabled)throws Exception{
-        List<Object> values=new ArrayList<>(stock);
-        if(enabled){
+    void configure(List<Integer> order)throws Exception{
+        List<Object> values=new ArrayList<>();
+        for(int tab:order){
+            if(tab!=1){values.add(stock.get(tab==0?0:tab-1));continue;}
             Class<?> type=stock.get(0).getClass();Object target;
             if(modern){
                 Constructor<?> ctor=type.getDeclaredConstructor(int.class,int.class,int.class,int.class,boolean.class,Intent.class,boolean.class);ctor.setAccessible(true);
                 target=ctor.newInstance(TARGET,0,android.R.string.untitled,0,true,null,true);
             }else target=type.getConstructor(int.class,int.class,int.class,int.class,boolean.class).newInstance(TARGET,0,android.R.string.untitled,0,true);
-            values.add(1,target);
+            values.add(target);
         }
         if(modern){
             boolean middle=model.getClass().getName().equals("o.PAGBannerAdWrapperListener");
@@ -77,11 +78,15 @@ final class NativeHistoryTabs {
         }else{
             List<Object> buttons=(List<Object>)model;buttons.clear();buttons.addAll(values);setter.invoke(bar,model);
         }
-        targets=enabled;
-        if(enabled)bar.getClass().getMethod("setButtonText",int.class,String.class).invoke(bar,TARGET,"更新対象");
+        tabs=order;
+        if(order.contains(1))bar.getClass().getMethod("setButtonText",int.class,String.class).invoke(bar,TARGET,"更新対象");
     }
     void select(int tab)throws Exception{
-        if(modern){List<Integer> keys=new ArrayList<>();for(int id:ids)if(id!=TARGET||targets)keys.add(id);selection.invoke(bar,keys,ids[tab]);}
-        else selection.invoke(bar,ids,ids[tab]);
+        if(modern){List<Integer> keys=new ArrayList<>();for(int index:tabs)keys.add(ids[index]);selection.invoke(bar,keys,ids[tab]);}
+        else {
+            int[] keys=new int[tabs.size()];
+            for(int i=0;i<keys.length;i++)keys[i]=ids[tabs.get(i)];
+            selection.invoke(bar,keys,ids[tab]);
+        }
     }
 }

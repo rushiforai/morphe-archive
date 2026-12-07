@@ -533,6 +533,10 @@ Comments show their replies right away, so there's no View replies to tap.	댓�
 Load whole reply threads	답글 전체 불러오기
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	펼친 답글이 스크롤할 때 계속 불러와져서 "답글 더 보기"를 탭할 필요가 없어요.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	숨겨진 댓글 표시
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Facebook이 "숨겨진 댓글 보기" 뒤에 숨겨 둔 댓글이 그 줄까지 스크롤하면 탭한 것처럼 저절로 불러와져요. 숨겨진 답글도요.
 Hide replies button	답글 숨기기 버튼
 An open reply thread gets a Hide replies button, so you can close it again after reading.	펼친 답글에 "답글 숨기기" 버튼이 생겨서 다 읽은 뒤 다시 닫을 수 있어요.
 Hide replies	답글 숨기기
@@ -839,6 +843,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android에서 어떤 링크가 여기에서 열리는지 알려 주지 않았어요. Android 설정에서 확인하려면 탭하세요.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11에서는 어떤 링크가 여기에서 열리는지 알려 주지 않아요. 탭하여 이 앱의 설정을 연 다음 "기본으로 열기"를 여세요.
 Choose which links open here	여기에서 열 링크 선택
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Instagram 링크를 열 앱
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	Android가 고르는 앱
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (설치되지 않음)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android는 패치된 Facebook을 Facebook 링크용으로 인증할 수 없어요. 주소를 직접 선택하면 해당 링크가 여기로 와요. 다른 링크 설정은 그대로 유지돼요.
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	이 앱의 Android 설정이 열리지 않았어요. Facebook 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -1237,6 +1247,12 @@ Watch history shortcut	시청 기록 바로가기
 Watch history isn't available in this build.	이 빌드에서는 시청 기록을 사용할 수 없어요.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 본 동영상과 릴스를 모아 둔 시청 기록을 추가하고, 설정 및 개인정보에 시청 기록 항목도 추가해요. 기존 바로가기는 그대로 남아요.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 본 동영상과 릴스를 모아 둔 시청 기록을 추가해요. 기존 바로가기는 그대로 남아요.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	좋아요 및 감정 표현
+Likes and reactions shortcut	좋아요 및 감정 표현 바로가기
+Likes and reactions isn't available in this build.	이 빌드에서는 좋아요 및 감정 표현을 사용할 수 없어요.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 좋아요를 누르거나 감정을 표현한 게시물과 댓글을 모아 둔 좋아요 및 감정 표현을 추가하고, 설정 및 개인정보에 좋아요 및 감정 표현 항목도 추가해요. 기존 바로가기는 그대로 남아요.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 좋아요를 누르거나 감정을 표현한 게시물과 댓글을 모아 둔 좋아요 및 감정 표현을 추가해요. 기존 바로가기는 그대로 남아요.
 # context: The optional matching mode for both post word lists.
 Match whole words	단어 단위로 일치
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	두 목록 모두에서 단어 전체가 일치할 때만 적용돼요. 예를 들어 "hat"은 "hat!"과 일치하지만 "what"이나 "hats"와는 일치하지 않아요.
@@ -2923,6 +2939,9 @@ The see-through bars keep %1$s percent of their color.	반투명 바가 색의 %
 Blur strength	흐림 강도
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	반투명 바가 뒤의 피드를 얼마나 흐리게 할지 평소 흐림의 퍼센트로 입력하세요. %1$s(흐림 없음)부터 %2$s까지예요. 비워 두면 %3$s(으)로 설정돼요. 흐림 효과는 Android 12 이상에서 작동해요.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	상태 표시줄 뒤까지 피드 표시
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	홈에서 피드가 휴대폰 상태 표시줄 뒤까지 이어져서, 게시물이 상단 바 색의 띠에서 멈추지 않고 시간과 배터리 아래로 지나가요. 반투명 바를 켜면 그 띠가 바처럼 반투명 유리가 돼요. Android 15 이상에서 작동해요.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	반투명 바가 뒤의 피드를 평소만큼 흐리게 해요. 바꾸려면 숫자를 입력하세요.
 # context: summary of that row when it's 0

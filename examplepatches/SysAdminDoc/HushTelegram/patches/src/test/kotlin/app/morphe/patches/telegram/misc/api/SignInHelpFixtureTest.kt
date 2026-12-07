@@ -78,8 +78,10 @@ class SignInHelpFixtureTest {
 
             for (host in hosts) {
                 val after = context.tgMutableClassDefBy(host.type).methods.single { it.origName == "didReceivedNotification" }.controlBody()
-                val caught = after.indices.filter { after[it].opcode == Opcode.MOVE_EXCEPTION }
-                assertEquals(name, host.methods.single { it.googleFailures().isNotEmpty() }.googleFailures().size, caught.size)
+                // Plus Messenger's merged safe mode handler stays as it was.
+                val caught = after.indices.filter { after[it].opcode == Opcode.MOVE_EXCEPTION && after[it + 1].controlRef() == SIGN_IN_GOOGLE_FAILED }
+                val failures = host.methods.single { it.googleFailures().isNotEmpty() }.googleFailures()
+                assertEquals(name, failures.mapIndexed { hooked, at -> at + hooked }, caught)
                 for (at in caught) {
                     assertEquals(name, SIGN_IN_GOOGLE_FAILED, after[at + 1].controlRef())
                     val call = after[at + 1] as RegisterRangeInstruction

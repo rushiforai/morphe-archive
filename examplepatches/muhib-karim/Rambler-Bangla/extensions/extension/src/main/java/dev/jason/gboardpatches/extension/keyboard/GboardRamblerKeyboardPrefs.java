@@ -20,6 +20,9 @@ public final class GboardRamblerKeyboardPrefs {
     public static final String PREF_FILE = "rambler_enhancements_prefs";
     public static final String PREF_KEY_AMOLED_DARK_KEYBOARD = "pref_rambler_amoled_dark_keyboard";
     public static final String PREF_KEY_CLIPBOARD_DRAG_REORDER = "pref_rambler_clipboard_drag_reorder";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_ENABLED = "pref_rambler_row_swipe_undo_enabled";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_MODE = "pref_rambler_row_swipe_undo_mode";
+    public static final String PREF_KEY_ROW_SWIPE_UNDO_ROWS = "pref_rambler_row_swipe_undo_rows";
     public static final String PREF_KEY_HIDE_LAUNCHER_ICON = "pref_rambler_hide_launcher_icon";
     public static final String PREF_KEY_AT_MENTIONS_ENABLED = "pref_rambler_at_mentions_enabled";
     public static final String PREF_KEY_HASHTAGS_ENABLED = "pref_rambler_hashtags_enabled";
@@ -40,6 +43,14 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static final boolean DEFAULT_AMOLED_DARK_KEYBOARD = false;
     public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
+    public static final boolean DEFAULT_ROW_SWIPE_UNDO_ENABLED = false;
+    public static final String ROW_SWIPE_MODE_UNDO_REDO = "undo_redo";
+    public static final String ROW_SWIPE_MODE_DELETE_WORD = "delete_word";
+    public static final String DEFAULT_ROW_SWIPE_UNDO_MODE = ROW_SWIPE_MODE_UNDO_REDO;
+    public static final String ROW_SWIPE_ROWS_BOTH = "both";
+    public static final String ROW_SWIPE_ROWS_SECOND_ONLY = "row2";
+    public static final String ROW_SWIPE_ROWS_THIRD_ONLY = "row3";
+    public static final String DEFAULT_ROW_SWIPE_UNDO_ROWS = ROW_SWIPE_ROWS_BOTH;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
     public static final boolean DEFAULT_AT_MENTIONS_ENABLED = true;
     public static final boolean DEFAULT_HASHTAGS_ENABLED = true;
@@ -53,6 +64,8 @@ public final class GboardRamblerKeyboardPrefs {
             "dev.abotmaker.ramblerenhancements.RamblerHiddenFlagOverrideRuntime";
     private static final String FLAG_RUNTIME_CLASS =
             "dev.abotmaker.ramblerenhancements.RamblerFlagRuntime";
+    private static final String ROW_SWIPE_RUNTIME_CLASS =
+            "dev.abotmaker.ramblerenhancements.RamblerRowSwipeRuntime";
 
     private GboardRamblerKeyboardPrefs() {
     }
@@ -84,6 +97,10 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static boolean isClipboardReorderAvailable() {
         return readDynamicConfigFlag("FEATURE_CLIPBOARD_REORDER", true);
+    }
+
+    public static boolean isRowSwipeUndoAvailable() {
+        return readDynamicConfigFlag("FEATURE_ROW_SWIPE_UNDO", true);
     }
 
     public static boolean isAtMentionFeatureAvailable() {
@@ -169,6 +186,57 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static boolean writeClipboardDragReorderEnabled(Context context, boolean enabled) {
         return writeBoolean(context, PREF_KEY_CLIPBOARD_DRAG_REORDER, enabled);
+    }
+
+    public static boolean readRowSwipeUndoEnabled(Context context) {
+        return readBoolean(context, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, DEFAULT_ROW_SWIPE_UNDO_ENABLED);
+    }
+
+    public static boolean writeRowSwipeUndoEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_ROW_SWIPE_UNDO_ENABLED, enabled);
+        invalidateRowSwipeCacheSafely();
+        return saved;
+    }
+
+    public static String readRowSwipeUndoMode(Context context) {
+        String raw = readString(context, PREF_KEY_ROW_SWIPE_UNDO_MODE, DEFAULT_ROW_SWIPE_UNDO_MODE);
+        return ROW_SWIPE_MODE_DELETE_WORD.equals(raw)
+                ? ROW_SWIPE_MODE_DELETE_WORD
+                : ROW_SWIPE_MODE_UNDO_REDO;
+    }
+
+    public static boolean writeRowSwipeUndoMode(Context context, String mode) {
+        String normalized = ROW_SWIPE_MODE_DELETE_WORD.equals(mode)
+                ? ROW_SWIPE_MODE_DELETE_WORD
+                : ROW_SWIPE_MODE_UNDO_REDO;
+        boolean saved = writeString(context, PREF_KEY_ROW_SWIPE_UNDO_MODE, normalized);
+        invalidateRowSwipeCacheSafely();
+        return saved;
+    }
+
+    public static String readRowSwipeUndoRows(Context context) {
+        String raw = readString(context, PREF_KEY_ROW_SWIPE_UNDO_ROWS, DEFAULT_ROW_SWIPE_UNDO_ROWS);
+        if (ROW_SWIPE_ROWS_SECOND_ONLY.equals(raw)) {
+            return ROW_SWIPE_ROWS_SECOND_ONLY;
+        }
+        if (ROW_SWIPE_ROWS_THIRD_ONLY.equals(raw)) {
+            return ROW_SWIPE_ROWS_THIRD_ONLY;
+        }
+        return ROW_SWIPE_ROWS_BOTH;
+    }
+
+    public static boolean writeRowSwipeUndoRows(Context context, String rows) {
+        String normalized;
+        if (ROW_SWIPE_ROWS_SECOND_ONLY.equals(rows)) {
+            normalized = ROW_SWIPE_ROWS_SECOND_ONLY;
+        } else if (ROW_SWIPE_ROWS_THIRD_ONLY.equals(rows)) {
+            normalized = ROW_SWIPE_ROWS_THIRD_ONLY;
+        } else {
+            normalized = ROW_SWIPE_ROWS_BOTH;
+        }
+        boolean saved = writeString(context, PREF_KEY_ROW_SWIPE_UNDO_ROWS, normalized);
+        invalidateRowSwipeCacheSafely();
+        return saved;
     }
 
     public static boolean readAtMentionsEnabled(Context context) {
@@ -305,6 +373,15 @@ public final class GboardRamblerKeyboardPrefs {
         }
     }
 
+    private static void invalidateRowSwipeCacheSafely() {
+        try {
+            Class<?> runtimeClass = Class.forName(ROW_SWIPE_RUNTIME_CLASS);
+            java.lang.reflect.Method method = runtimeClass.getMethod("invalidateSettingsCache");
+            method.invoke(null);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean readHideLauncherIcon(Context context) {
         if (context != null) {
             try {
@@ -377,6 +454,29 @@ public final class GboardRamblerKeyboardPrefs {
         try {
             SharedPreferences prefs = preferencesOrNull(context);
             return prefs != null && prefs.edit().putBoolean(key, value).commit();
+        } catch (Throwable err) {
+            logWarningSafely("Failed to persist setting " + key, err);
+            return false;
+        }
+    }
+
+    private static String readString(Context context, String key, String fallback) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return fallback;
+        }
+        try {
+            String value = prefs.getString(key, fallback);
+            return value == null ? fallback : value;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean writeString(Context context, String key, String value) {
+        try {
+            SharedPreferences prefs = preferencesOrNull(context);
+            return prefs != null && prefs.edit().putString(key, value).commit();
         } catch (Throwable err) {
             logWarningSafely("Failed to persist setting " + key, err);
             return false;

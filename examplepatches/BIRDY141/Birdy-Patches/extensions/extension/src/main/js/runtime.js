@@ -249,38 +249,6 @@
             var own = items[k] && items[k].settingActionRenderer;
             if (own && /^(FAROTV|BIRDY)_/.test(own.itemId || "")) items.splice(k, 1);
         }
-        var section = sectionTitle();
-        var version = window.__farotvVersion ? " " + window.__farotvVersion : "";
-        var repository = { confirmDialogEndpoint: { content: { confirmDialogRenderer: {
-            title: runs(section + version),
-            dialogMessages: [
-                runs(t("about.repository")),
-                runs("github.com/BIRDY141/Birdy-Patches"),
-                runs(t("about.manager"))
-            ],
-            confirmButton: { buttonRenderer: { style: "STYLE_PRIMARY", text: runs(t("common.close")),
-                serviceEndpoint: CLOSE_POPUP, command: CLOSE_POPUP } }
-        } } } };
-        function button(text) {
-            return { buttonRenderer: { text: runs(text), serviceEndpoint: repository, command: repository } };
-        }
-        items.unshift(
-            { settingActionRenderer: {
-                itemId: "BIRDY_CREATOR",
-                title: runs("BIRDY141"),
-                summary: runs(t("about.creator", { section: section })),
-                thumbnail: { thumbnails: [{ url: GSTATIC_PICTURE + "creator" }] },
-                serviceEndpoint: repository,
-                actionButton: button("github.com/BIRDY141")
-            } },
-            { settingActionRenderer: {
-                itemId: "BIRDY_ABOUT",
-                title: runs(section + version),
-                summary: runs(aboutSummary()),
-                thumbnail: { thumbnails: [{ url: GSTATIC_PICTURE + "brand" }] },
-                serviceEndpoint: repository,
-                actionButton: button(t("about.open"))
-            } });
     }
 
     function adjustYouTubeCategories(items) {

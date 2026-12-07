@@ -6,6 +6,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-13.
  */
 
@@ -152,6 +153,16 @@ val glassMusicPatch = bytecodePatch(
             addSwitchPreference(category, key, "false")
 
             val miniplayer = component == "miniplayer"
+            if (miniplayer) {
+                if (is_9_39_or_greater) {
+                    addSwitchPreference(category, "${key}_merge_navigation_bar", "false", key)
+                } else {
+                    printWarn(
+                        "Music glass UI: merging the miniplayer and the navigation bar needs the floating " +
+                            "miniplayer of Music 9.39+. Skipping that option."
+                    )
+                }
+            }
             addCustomPreference(
                 category,
                 key + if (miniplayer) "_corner_radius" else "_height",

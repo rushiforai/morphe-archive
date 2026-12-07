@@ -87,6 +87,33 @@ public class StartScreenTest {
     }
 
     @Test
+    public void theFallbackAnswersAsTwitchDoesOnBranchsError() {
+        // Opened from a Branch link, and Branch never answers: the link goes, the screen routes, and what Twitch
+        // runs right after routing runs too, so Branch's late answer finds all done.
+        Activity screen = mock(Activity.class);
+        Intent launch = mock(Intent.class);
+        android.net.Uri link = mock(android.net.Uri.class);
+        when(screen.getIntent()).thenReturn(launch);
+        when(launch.getData()).thenReturn(link);
+        // Opened from another link: it stays.
+        Activity other = mock(Activity.class);
+        Intent otherLaunch = mock(Intent.class);
+        when(other.getIntent()).thenReturn(otherLaunch);
+        when(otherLaunch.getData()).thenReturn(mock(android.net.Uri.class));
+        try (org.mockito.MockedStatic<StartScreen> start = org.mockito.Mockito.mockStatic(StartScreen.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            start.when(() -> StartScreen.isBranchLink(link)).thenReturn(true);
+            StartScreen.fallback(new WeakReference<>(screen));
+            StartScreen.fallback(new WeakReference<>(other));
+            org.mockito.Mockito.verify(launch).setData(null);
+            org.mockito.Mockito.verify(otherLaunch, org.mockito.Mockito.never()).setData(org.mockito.ArgumentMatchers.any());
+            start.verify(() -> StartScreen.route(screen));
+            start.verify(() -> StartScreen.afterRoute(screen));
+            start.verify(() -> StartScreen.afterRoute(other));
+        }
+        assertFalse(Guard.failed(Features.FIX_START_SCREEN));
+    }
+
+    @Test
     public void aFailureLeavesTwitchAsItIs() throws ReflectiveOperationException {
         StartScreen.fallback(new WeakReference<>("not a start screen"));
         assertTrue(Guard.failed(Features.FIX_START_SCREEN));

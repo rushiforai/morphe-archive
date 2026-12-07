@@ -540,7 +540,7 @@ public final class AdminFolder {
      */
     public static int chatRole(int account, long dialogId) { return UNKNOWN; }
 
-    /** {@code dialogFiltersChatsLimitPremium} with Premium, {@code dialogFiltersChatsLimitDefault} without. */
+    /** AppGlobalConfig's {@code dialogFiltersChatsLimitPremium} with Premium, {@code dialogFiltersChatsLimitDefault} without. */
     public static int chatLimit(int account) { return 0; }
 
     /** {@code dialogFiltersById.get(id).alwaysShow}, or null when there's no such folder. */

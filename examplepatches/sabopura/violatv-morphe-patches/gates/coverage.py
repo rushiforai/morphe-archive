@@ -100,21 +100,74 @@ def serve_coverage(apk, out):
 def device_exec(serial, apk, out):
     adb = lambda *a, timeout=600: subprocess.run([ADB, "-s", serial, *map(str, a)], capture_output=True, text=True,
                                                   encoding="utf-8", errors="replace", timeout=timeout).stdout
+    # The app's private files take root to write, and a freshly started emulator's adb isn't root (G3 then
+    # failed only on the runs that restarted the emulator: the newer version was never kept, so its notice never showed).
+    adb("root")
+    adb("wait-for-device")
     adb("uninstall", PACKAGE)
     if "Success" not in adb("install", "-r", apk):
         sys.exit("install failed")
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/{PACKAGE}.core.LandingActivity")
     time.sleep(15)
     close_floating_players(adb)
-    drive_settings(serial, adb)
-    adb("forward", f"tcp:{PORT}", f"tcp:{PORT}")
+    plant_newer_version(adb, out)
     try:
-        destination = out / "device.exec"
-        jacoco("dump", "--address", "127.0.0.1", "--port", PORT, "--destfile", destination)
-        return destination
+        drive_settings(serial, adb)
+        adb("forward", f"tcp:{PORT}", f"tcp:{PORT}")
+        try:
+            destination = out / "device.exec"
+            jacoco("dump", "--address", "127.0.0.1", "--port", PORT, "--destfile", destination)
+            return destination
+        finally:
+            adb("forward", "--remove", f"tcp:{PORT}")
     finally:
-        adb("forward", "--remove", f"tcp:{PORT}")
         adb("uninstall", PACKAGE)
+
+
+UPDATE_FILE = f"/data/data/{PACKAGE}/shared_prefs/violatv_update.xml"
+NEWER = "99.0.0"
+
+
+def plant_newer_version(adb, out):
+    """Keeps a newer ViolaTV as if an earlier check had found one, and no check time, so the settings' first top
+    draws the new version notice and then checks for real (see [notice_heard])."""
+    text = f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"latest\">{NEWER}</string>\n</map>\n"
+    local = out / "violatv_update.xml"
+    local.write_bytes(text.encode("utf-8"))
+    data = f"/data/data/{PACKAGE}"
+    uid = adb("shell", "stat", "-c", "%u", data).strip()
+    adb("push", local, "/data/local/tmp/violatv_update.xml")
+    adb("shell", f"mkdir -p {data}/shared_prefs && cp /data/local/tmp/violatv_update.xml {UPDATE_FILE} && "
+                 f"chown {uid}:{uid} {data}/shared_prefs {UPDATE_FILE} && chmod 660 {UPDATE_FILE} && restorecon -R {data}/shared_prefs")
+    if kept_latest(adb("shell", "cat", UPDATE_FILE)) != NEWER:
+        sys.exit(f"settings screen: could not keep a newer version in {UPDATE_FILE} (is adb root?)")
+
+
+def kept_latest(xml):
+    """The newest version the app's update file keeps, or None (no file, or none kept)."""
+    match = re.search(r'<string name="latest">([^<]*)</string>', xml)
+    return match.group(1) if match else None
+
+
+def notice_heard(adb, wait=40):
+    """On the settings' first top: it drew the planted newer version's notice before it checked (both in showTop),
+    and the real check's answer, this bundle's version, takes the notice away again (heard() draws the top anew).
+    This waits on the top until the answer is kept and the notice is gone, so the check and heard() run whatever
+    the network's speed; the check gives up within 10 seconds, so an answer is in long before [wait] ends."""
+    end = time.time() + wait
+    seen = False
+    while time.time() < end:
+        shown = f"ViolaTV {NEWER} is out" in " ".join(texts(adb))
+        seen |= shown
+        latest = kept_latest(adb("shell", "cat", UPDATE_FILE))
+        if latest != NEWER and not shown:
+            print(f"settings screen: the new version notice {'showed' if seen else 'was gone by the first look'}"
+                  f", and the check kept {latest}")
+            return True
+        time.sleep(1)
+    print(f"settings screen: no answer to the new version check in {wait} s (offline?); the notice "
+          f"{'shows' if seen else 'never showed'}")
+    return False
 
 
 def close_floating_players(adb):
@@ -126,14 +179,23 @@ def close_floating_players(adb):
         adb("shell", "am", "force-stop", package)
 
 
+def screen(adb):
+    """The views on the screen now (uiautomator's dump)."""
+    adb("shell", "uiautomator", "dump", "/sdcard/violatv-ui.xml")
+    xml = adb("shell", "cat", "/sdcard/violatv-ui.xml")
+    # Parsed as XML: a text or description may hold ">", which cuts a regular expression's node short.
+    return list(ElementTree.fromstring(xml[xml.index("<"):]).iter("node")) if "<" in xml else []
+
+
+def texts(adb):
+    return [node.get("text", "") + node.get("content-desc", "") for node in screen(adb)]
+
+
 def tap(serial, adb, wanted, required=True):
     """Taps the first view whose text or description contains [wanted] (is it, after a leading "="); fails when there is none."""
     exact = wanted.startswith("=")
     wanted = wanted.lstrip("=")
-    adb("shell", "uiautomator", "dump", "/sdcard/violatv-ui.xml")
-    xml = adb("shell", "cat", "/sdcard/violatv-ui.xml")
-    # Parsed as XML: a text or description may hold ">", which cuts a regular expression's node short.
-    nodes = list(ElementTree.fromstring(xml[xml.index("<"):]).iter("node"))
+    nodes = screen(adb)
     for node in nodes:
         shown = node.get("text", "") + node.get("content-desc", "")
         if (shown == wanted) if exact else (wanted in shown):
@@ -144,7 +206,43 @@ def tap(serial, adb, wanted, required=True):
     if not required:
         return False
     shown = [node.get("text") or node.get("content-desc") for node in nodes if node.get("text") or node.get("content-desc")]
+    # Why the screen is not what the steps expect: a crash or the activity that came up shows in the device's log.
+    log = adb("logcat", "-d", "-v", "brief", "-t", "400")
+    clues = [line for line in log.splitlines()
+             if "FATAL" in line or "AndroidRuntime" in line or "ActivityTaskManager" in line or " ViolaTV " in line]
+    for line in clues[-40:]:
+        print("  log:", line[:240])
     sys.exit(f"settings screen: nothing shows {wanted!r}; it shows {shown}")
+
+
+def drag_slider(adb):
+    """Drags the first slider from a fifth of its width to two thirds, scrolling the page down until one shows (it
+    sits under its feature's description); fails when none does."""
+    for _ in range(5):
+        for node in screen(adb):
+            if node.get("class") == "android.widget.SeekBar":
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+                y = (y1 + y2) // 2
+                adb("shell", "input", "swipe", x1 + (x2 - x1) // 5, y, x1 + (x2 - x1) * 2 // 3, y, 800)
+                # Undo shows for a few seconds only.
+                time.sleep(0.5)
+                return
+        adb("shell", "input", "swipe", 540, 1600, 540, 1000, 400)
+        time.sleep(1)
+    sys.exit("settings screen: no slider shows")
+
+
+def search_for(adb, typed, wanted):
+    """Types [typed] into the focused search field and waits for a result showing [wanted]. Keys sent while the field
+    is still taking focus can be lost (the field then shows only its hint), so it clears the field and types again."""
+    for _ in range(2):
+        adb("shell", "input", "text", typed)
+        for _ in range(4):
+            time.sleep(1.5)
+            if any(wanted in node.get("text", "") + node.get("content-desc", "") for node in screen(adb)):
+                return
+        adb("shell", "input", "keyevent", *(["KEYCODE_DEL"] * (len(typed) + 4)))
+        time.sleep(1)
 
 
 def scroll_to(serial, adb, wanted):
@@ -158,35 +256,61 @@ def scroll_to(serial, adb, wanted):
 
 
 def drive_settings(serial, adb):
-    """Every path of the settings screen once: the masthead's "See why", a switch and its undo, a group,
-    a choice, its options and its undo, a list, Back, the search, checks, a list shown by a choice, the
-    previews, and the page about the patch with its own settings. The coverage build leaves push notifications out, so "not available" shows."""
+    """Every path of the settings screen once: the new version notice and its check, the masthead's "See why", a
+    switch and its undo, a group, a choice, its options and its undo, a list, Back, the search, checks, a list shown
+    by a choice, the previews, and the page about the patch with its own settings. The coverage build leaves push
+    notifications out, so "not available" shows."""
     adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
     time.sleep(3)
-    tap(serial, adb, "See why")
-    tap(serial, adb, "Self-repair")
-    tap(serial, adb, "Undo")
+    notice_heard(adb)
+    # The ways to start: on the first visit a tile opens their page at its own, where nothing changes until a button;
+    # back on the top, Later folds the card into a row, which opens the same page. There a way's button turns its
+    # features on and its row keeps Undo, which puts back what the button changed.
+    tap(serial, adb, "=Enjoy chat")
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1.5)
-    tap(serial, adb, "About this patch")
+    tap(serial, adb, "=Later")
+    tap(serial, adb, "=Ways to start")
+    tap(serial, adb, "=Turn them all on")
+    tap(serial, adb, "=Undo")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(1.5)
+    # "See why" opens the health list: the feature left out offers a report (its dialog closes on Copy), and a
+    # working feature's row opens its page, where its switch and undo run.
+    tap(serial, adb, "See why")
+    tap(serial, adb, "=Report")
+    tap(serial, adb, "=Copy")
+    tap(serial, adb, "=Self-repair: turn off a feature that fails")
+    tap(serial, adb, "Self-repair")
+    tap(serial, adb, "Undo")
+    for _ in range(2):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1.5)
+    scroll_to(serial, adb, "About this patch")
+    tap(serial, adb, "Back")
+    # The notification check: its row on the first page opens each step a notification takes to the phone. Its
+    # first line opens nothing (a fresh install lacks the permission, whose line would open Android's settings).
+    tap(serial, adb, "=Notifications")
+    tap(serial, adb, "=Google Play services")
     tap(serial, adb, "Back")
     # A choice: its box drops its options down; picking one saves it, and Undo puts the old one back.
     tap(serial, adb, "Player")
-    tap(serial, adb, "Source (best)")
-    tap(serial, adb, "480p")
+    scroll_to(serial, adb, "Source (best)")
+    # Exactly the option: Save data and battery's row above the switches names 480p too.
+    tap(serial, adb, "=480p")
     tap(serial, adb, "Undo")
     tap(serial, adb, "Back")
     # A list: its field keeps what is typed, one entry per line.
     tap(serial, adb, "Chat")
-    tap(serial, adb, "A word or phrase per line")
+    # Below Enjoy chat's row, which may push it under the screen's edge.
+    scroll_to(serial, adb, "A word or phrase per line")
     adb("shell", "input", "text", "spoiler")
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1)
     tap(serial, adb, "Back")
     tap(serial, adb, "Search settings")
-    adb("shell", "input", "text", "self")
-    time.sleep(1.5)
+    search_for(adb, "self", "Self-repair")
     tap(serial, adb, "Self-repair")
     for _ in range(3):
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -194,12 +318,11 @@ def drive_settings(serial, adb):
     # A check: on under its switch, a tap ticks it, and Undo puts it back. Then a list that shows only for one
     # value of a choice: picking that value shows it, and Undo hides it again. Each switch goes back off.
     for search, switch, steps in (("Hide%splayer", "Hide player buttons", ("=Share", "Undo")),
-                                  ("proxy", "Fetch playlists through a proxy", ("PerfProd Asia", "Custom URL", "Undo"))):
+                                  ("proxy", "Get live streams through an ad-free proxy (advanced)", ("PerfProd Asia", "Custom URL", "Undo"))):
         adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
         time.sleep(3)
         tap(serial, adb, "Search settings")
-        adb("shell", "input", "text", search)
-        time.sleep(1.5)
+        search_for(adb, search, switch)
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
         time.sleep(1)
         tap(serial, adb, switch)
@@ -209,16 +332,61 @@ def drive_settings(serial, adb):
         for _ in range(3):
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             time.sleep(1)
+    # The search finds Quiet watching too: its button there turns its switches on and shows them, and Undo puts back
+    # only what the button changed.
+    adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
+    time.sleep(3)
+    tap(serial, adb, "Search settings")
+    search_for(adb, "quiet", "Quiet watching")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(1)
+    tap(serial, adb, "=Turn them all on")
+    tap(serial, adb, "Undo")
+    for _ in range(2):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+    # A slider: shown under its switch once it is on; dragging its thumb moves it step by step, letting go offers
+    # Undo, which puts it back. The switch goes back off.
+    adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
+    time.sleep(3)
+    tap(serial, adb, "Search settings")
+    # Typed in lower case, so the field does not read as the feature's name.
+    search_for(adb, "stream%stint", "Tint the screen with the stream's color")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(1)
+    tap(serial, adb, "=Tint the screen with the stream's color")
+    drag_slider(adb)
+    tap(serial, adb, "Undo")
+    # Back up to the switch, which the page may have scrolled past to show the slider.
+    for _ in range(3):
+        if tap(serial, adb, "=Tint the screen with the stream's color", required=False):
+            break
+        adb("shell", "input", "swipe", 540, 1000, 540, 1600, 400)
+        time.sleep(1)
+    else:
+        tap(serial, adb, "=Tint the screen with the stream's color")
+    for _ in range(3):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
     # The previews: the danmaku's flies while its switch is on, Home's draws its bar.
     adb("shell", "am", "start", "-a", "android.intent.action.APPLICATION_PREFERENCES", "-p", PACKAGE)
     time.sleep(3)
-    tap(serial, adb, "Danmaku")
+    scroll_to(serial, adb, "Danmaku")
     tap(serial, adb, "Sends live chat messages")
     time.sleep(2)
     # Danmaku needs no restart, so its note (and Undo) is gone by now: a second tap turns it back off.
     tap(serial, adb, "Sends live chat messages")
     tap(serial, adb, "Back")
-    tap(serial, adb, "Home and layout")
+    scroll_to(serial, adb, "Home and layout")
+    # Quiet watching's button turns its switches on at once, and Undo puts back what it changed. Scrolled down, the
+    # preview pinned over the page folds, and opens again at the top.
+    tap(serial, adb, "=Turn them all on")
+    tap(serial, adb, "Undo")
+    adb("shell", "input", "swipe", 540, 1800, 540, 900, 400)
+    time.sleep(1)
+    adb("shell", "input", "swipe", 540, 900, 540, 2000, 300)
+    adb("shell", "input", "swipe", 540, 900, 540, 2000, 300)
+    time.sleep(1)
     tap(serial, adb, "Back")
     # The page about the patch keeps the settings themselves: pause, export and import through Android's file
     # picker, reset and its undo, the hosts, the log, the detailed log (on, saved through the file picker, off),

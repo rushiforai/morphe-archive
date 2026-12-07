@@ -1720,7 +1720,7 @@ public class DexDiff {
             if (host == null || AccessFlags.INTERFACE.isSet(host.getAccessFlags())) continue;
             Method hooked = null;
             for (Method m : host.getMethods()) if (sig(host, m).equals(s)) hooked = m;
-            if (hooked == null || !overridable(hooked)) continue;
+            if (hooked == null || !overridable(hooked) || onlySiteHooks(hooked)) continue;
             String member = s.substring(arrow);
             Deque<String> todo = new ArrayDeque<>(children.getOrDefault(host.getType(), List.of()));
             while (!todo.isEmpty()) {
@@ -1737,6 +1737,29 @@ public class DexDiff {
             }
         }
         return out;
+    }
+
+    /** The custom font runtime: its hooks follow each place a text view, paint or face is made. */
+    private static final String SITE_HOOKS = OWN + "telegram/misc/CustomFont;";
+
+    /**
+     * True when every bundle call in [m] goes to [SITE_HOOKS]. Those hooks cover the site they
+     * follow, not the method: an override that builds its own views has its own sites, hooked where
+     * they are, so it skipping super leaves nothing unhooked (13.4's base adapter view holder).
+     */
+    private static boolean onlySiteHooks(Method m) {
+        if (m.getImplementation() == null) return false;
+        boolean any = false;
+        for (Instruction i : m.getImplementation().getInstructions()) {
+            if (!(i instanceof ReferenceInstruction) || !i.getOpcode().name.startsWith("invoke")) continue;
+            Reference r = ((ReferenceInstruction) i).getReference();
+            if (!(r instanceof MethodReference)) continue;
+            String owner = ((MethodReference) r).getDefiningClass();
+            if (!owner.startsWith(OWN)) continue;
+            if (!owner.equals(SITE_HOOKS)) return false;
+            any = true;
+        }
+        return any;
     }
 
     private static boolean overridable(Method m) {

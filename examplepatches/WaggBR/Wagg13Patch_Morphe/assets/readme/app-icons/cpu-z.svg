@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="CPU-Z icon">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#42A5F5"/><stop offset="1" stop-color="#EF6C00"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<rect x="1" y="1" width="70" height="70" rx="19" fill="url(#g)"/><circle cx="16" cy="13" r="33" fill="url(#glow)"/>
+<rect x="22" y="22" width="28" height="28" rx="4" fill="none" stroke="#fff" stroke-width="3.5"/>
+<path d="M28 15v7M36 15v7M44 15v7M28 50v7M36 50v7M44 50v7M15 28h7M15 36h7M15 44h7M50 28h7M50 36h7M50 44h7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+<path d="M31 30h10l-10 12h10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

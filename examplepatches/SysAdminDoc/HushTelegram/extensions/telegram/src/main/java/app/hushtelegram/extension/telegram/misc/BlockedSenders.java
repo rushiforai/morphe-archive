@@ -18,6 +18,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * reported, and private chats and a channel's own posts stay as they are. Telegram loads only
  * the first 20 people you've blocked until its Blocked users page scrolls, so while the switch
  * is on, group messages also ask Telegram for the rest of the list a page at a time.
+ *
+ * <p>The same three places leave out the people on this phone's ignore list
+ * ({@link IgnoredUsers}, #127) while its own switch is on, with or without this one.
  */
 public final class BlockedSenders {
     private BlockedSenders() {}
@@ -39,10 +42,18 @@ public final class BlockedSenders {
      * @return the same type, or {@link #HIDDEN} for a blocked person's message in a group
      */
     public static int type(Object message, int type) {
-        if (type < 0 || message == null || !on()) return type;
+        if (type < 0 || message == null) return type;
+        boolean blocking = on();
+        boolean ignoring = IgnoredUsers.on();
+        if (!blocking && !ignoring) return type;
         try {
             long sender = sender(message);
             if (!listedInGroup(chat(message), post(message), sender)) return type;
+            if (ignoring && IgnoredUsers.ids().contains(sender)) {
+                HookStatus.counted(FamilyNames.HIDE_BLOCKED_IN_GROUPS, "ignored person's message hidden");
+                return HIDDEN;
+            }
+            if (!blocking) return type;
             topUp(message);
             if (!blocked(message, sender)) return type;
             HookStatus.counted(FamilyNames.HIDE_BLOCKED_IN_GROUPS, "message hidden");
@@ -62,10 +73,18 @@ public final class BlockedSenders {
      * @return true when the message shouldn't notify
      */
     public static boolean skipNotification(Object message, boolean skipped) {
-        if (skipped || message == null || !on()) return skipped;
+        if (skipped || message == null) return skipped;
+        boolean blocking = on();
+        boolean ignoring = IgnoredUsers.on();
+        if (!blocking && !ignoring) return false;
         try {
             long sender = sender(message);
             if (!listedInGroup(chat(message), post(message), sender)) return false;
+            if (ignoring && IgnoredUsers.ids().contains(sender)) {
+                HookStatus.counted(FamilyNames.HIDE_BLOCKED_IN_GROUPS, "ignored person's notification skipped");
+                return true;
+            }
+            if (!blocking) return false;
             topUp(message);
             if (!blocked(message, sender)) return false;
             HookStatus.counted(FamilyNames.HIDE_BLOCKED_IN_GROUPS, "notification skipped");
@@ -86,12 +105,16 @@ public final class BlockedSenders {
      * @return true when the message replied to is a blocked person's in a group
      */
     public static boolean hideReply(Object message) {
-        if (message == null || !on()) return false;
+        if (message == null) return false;
+        boolean blocking = on();
+        boolean ignoring = IgnoredUsers.on();
+        if (!blocking && !ignoring) return false;
         try {
             Object quoted = quoted(message);
             if (quoted == null) return false;
             long sender = sender(quoted);
-            if (!listedInGroup(chat(quoted), post(quoted), sender) || !blocked(quoted, sender)) return false;
+            if (!listedInGroup(chat(quoted), post(quoted), sender)) return false;
+            if (!(ignoring && IgnoredUsers.ids().contains(sender)) && !(blocking && blocked(quoted, sender))) return false;
             HookStatus.counted(FamilyNames.HIDE_BLOCKED_IN_GROUPS, "reply quote hidden");
             return true;
         } catch (Throwable failure) {

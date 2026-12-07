@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.sabopura.violatv.chat.ChatVerdicts;
+import io.github.sabopura.violatv.chat.SentClock;
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
 import io.github.sabopura.violatv.core.Settings;
@@ -20,7 +21,8 @@ import io.github.sabopura.violatv.core.Settings;
  * comments of each second as the video reaches it. While the switch is on, each live message and each replayed
  * comment also flies across the player on screen from right to left (a layer drawn on the video's own view,
  * under Twitch's buttons and sheets, so Twitch's layout is left alone), with its emotes as images. A message
- * the chat filters hide (feature E3) does not fly; one they highlight flies in purple.
+ * the chat filters hide (feature E3) does not fly; one they highlight flies in purple. While chat.layers splits a
+ * fast chat, only its cheers fly, and the talk stays in the rows.
  */
 public final class Danmaku {
     private static final int FEATURE = Features.DANMAKU_CHAT;
@@ -35,6 +37,18 @@ public final class Danmaku {
     private static volatile Layer current;
     /** When the replay last showed a second's comments, in uptime milliseconds. */
     private static long lastReplayed = Long.MIN_VALUE / 2;
+    /** A live message sent longer ago than this (by Twitch's clock) is history, and doesn't fly. */
+    static final long LIVE_MS = 30_000;
+    /**
+     * The IDs of the live messages flown last: a reply comes to the chat and again to its thread's screen, which
+     * takes messages by the same method (QA 1.1.0, Q6-R2-52), and flies once.
+     */
+    private static final int FLOWN_KEPT = 300;
+    static final Map<String, Boolean> FLOWN = new java.util.LinkedHashMap<String, Boolean>(64, 0.75f, false) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+            return size() > FLOWN_KEPT;
+        }
+    };
 
     private Danmaku() {
     }
@@ -55,7 +69,10 @@ public final class Danmaku {
         }
     }
 
-    /** Hook (ReplaceCalls of the chat's taking in of a message): the chat takes it, then it flies. */
+    /**
+     * Hook (ReplaceCalls of the chat's taking in of a message): the chat takes it, once, then it flies. An error of
+     * the chat's goes on to Twitch as it would without ViolaTV; one of the flight stops the feature.
+     */
     public static void deliver(Object chat, Object message) {
         boolean given = false;
         try {
@@ -63,9 +80,9 @@ public final class Danmaku {
             given = true;
             if (on()) fly(message);
         } catch (Throwable error) {
+            if (!given) throw error;
             Guard.failed(FEATURE, error);
         }
-        if (!given) give(chat, message);
     }
 
     /** Sends a live [message] across the layer on screen, unless the chat filters hide it. */
@@ -80,34 +97,49 @@ public final class Danmaku {
         } catch (ClassCastException notALiveMessage) {
             return;
         }
-        send(layer, lineOf(tokens), sender == null ? null : username(sender), sender == null ? null : displayName(sender));
+        if (!fresh(tagsOf(message), System.currentTimeMillis())) return;
+        send(layer, lineOf(tokens), ChatVerdicts.matched(tokens), sender == null ? null : username(sender), sender == null ? null : displayName(sender));
     }
 
-    /** Sends [line] from [user] (shown as [name]) across [layer], unless it is empty or the chat filters hide it. */
-    private static void send(Layer layer, Line line, String user, String name) {
-        String text = line.plain();
-        if (text.isEmpty()) return;
-        String verdict = ChatVerdicts.of(user, name, text);
+    /**
+     * Whether a live message with [tags] is new to danmaku at [now]: a reply thread's screen takes its old replies as
+     * it opens (sent long ago: history), and each new reply both there and in the chat (one ID: it flew already).
+     */
+    static boolean fresh(Map<?, ?> tags, long now) {
+        if (tags == null) return true;
+        long sent = SentClock.sent(tags);
+        if (sent >= 0 && !SentClock.live(sent, now, LIVE_MS)) return false;
+        Object id = tags.get("id");
+        if (id == null) return true;
+        synchronized (FLOWN) {
+            return FLOWN.put(String.valueOf(id), Boolean.TRUE) == null;
+        }
+    }
+
+    /**
+     * Sends [line] from [user] (shown as [name]) across [layer], unless it is empty or the chat filters hide it for
+     * what it [says] (a censored word as itself, as the chat's own rows are matched; the line shows its stars).
+     */
+    private static void send(Layer layer, Line line, String says, String user, String name) {
+        if (line.plain().isEmpty()) return;
+        String verdict = ChatVerdicts.of(user, name, says);
         if (ChatVerdicts.HIDE.equals(verdict)) return;
         layer.add(line, ChatVerdicts.HIGHLIGHT.equals(verdict));
     }
 
     /**
-     * A live message from its tokens as Twitch prints them: each token's text (words, emote names), and each
-     * Twitch emote (`EmoteToken(id=…, text=…)`) as that emote.
+     * A live message from its tokens as Twitch prints them: each token's text as the chat shows it (words, mentions,
+     * emote names, a censored word's stars; ChatVerdicts.text), and each Twitch emote as that emote. A link does not fly.
      */
     static Line lineOf(List<?> tokens) {
         Line line = new Line(images());
         if (tokens == null) return line.done();
         for (Object token : tokens) {
             String printed = String.valueOf(token);
-            int start = printed.indexOf("text=");
-            int end = printed.lastIndexOf(')');
-            if (start < 0 || end <= start) continue;
-            String text = printed.substring(start + 5, end);
-            int id = printed.indexOf("EmoteToken(id=");
-            int idEnd = printed.indexOf(", ", id);
-            if (id == 0 && idEnd > 0) line.twitch(text, printed.substring(14, idEnd));
+            String text = printed.startsWith("UrlToken(") ? null : ChatVerdicts.text(token);
+            if (text == null) continue;
+            String emote = ChatVerdicts.emoteId(token);
+            if (emote != null) line.twitch(text, emote);
             else line.text(text);
         }
         return line.done();
@@ -122,9 +154,10 @@ public final class Danmaku {
             read = true;
             if (on()) replayed(rows, SystemClock.uptimeMillis());
         } catch (Throwable error) {
+            if (!read) throw error;
             Guard.failed(FEATURE, error);
         }
-        return read ? rows : shown(owner, comments);
+        return rows;
     }
 
     /** The replay shows [comments] at [now]: those of the second it plays fly, unless it is catching up. */
@@ -146,8 +179,10 @@ public final class Danmaku {
         if (body == null) return;
         Object commenter = commenter(comment);
         Line line = new Line(images());
-        line.text(body, twitchEmotes(body, commentEmotes(message)));
-        send(layer, line.done(), commenter == null ? null : commenterName(commenter), commenter == null ? null : commenterDisplayName(commenter));
+        Object emotes = commentEmotes(message);
+        line.text(body, twitchEmotes(body, emotes instanceof List ? (List<?>) emotes : null));
+        Line done = line.done();
+        send(layer, done, done.plain(), commenter == null ? null : commenterName(commenter), commenter == null ? null : commenterDisplayName(commenter));
     }
 
     /**
@@ -183,6 +218,20 @@ public final class Danmaku {
         if (!on && layer != null) layer.clear();
     }
 
+    /**
+     * From the player's danmaku button, each frame: the player's controls it sits among show ([shown]) or not. The
+     * messages fade while they show, over that player only (another player's controls leave its danmaku alone).
+     */
+    static void controls(View button, boolean shown) {
+        if (Guard.failed(FEATURE)) return;
+        try {
+            Layer layer = current;
+            if (layer != null) layer.controls(button, shown);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
     /** The player of [layer] left: forgets the layer, unless a newer one took its place. */
     static void left(Layer layer) {
         if (current == layer) current = null;
@@ -203,6 +252,11 @@ public final class Danmaku {
 
     /** A bridge: the patch fills this with a read of a live message's sender. */
     static Object sender(Object message) {
+        return null;
+    }
+
+    /** A bridge: the patch fills this with a read of a live message's IRC tags. */
+    static Map<?, ?> tagsOf(Object message) {
         return null;
     }
 
@@ -241,8 +295,8 @@ public final class Danmaku {
         return null;
     }
 
-    /** A bridge: the patch fills this with a read of a replay message's Twitch emotes (EmoticonModel). */
-    static ArrayList<?> commentEmotes(Object message) {
+    /** A bridge: the patch fills this with a read of a replay message's Twitch emotes (a list of EmoticonModel). */
+    static Object commentEmotes(Object message) {
         return null;
     }
 

@@ -8,6 +8,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-10-21.
+ * Modified by lavinhoque33, 2026-12-04.
  */
 
 /*
@@ -280,6 +281,10 @@ private val buttonIcons = listOf(
     "revanced_copy_button",
     "revanced_copy_timestamp_button",
     "revanced_external_download_button",
+    "revanced_fullscreen_video_alignment_bottom",
+    "revanced_fullscreen_video_alignment_center",
+    "revanced_fullscreen_video_alignment_top",
+    "revanced_fullscreen_video_scale_custom",
     "revanced_fullscreen_video_scale_fit",
     "revanced_fullscreen_video_scale_stretch",
     "revanced_fullscreen_video_scale_zoom",

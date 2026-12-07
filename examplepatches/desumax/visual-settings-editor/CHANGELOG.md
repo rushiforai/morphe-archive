@@ -1,3 +1,21 @@
+## [0.1.33](https://github.com/desumax/visual-settings-editor/compare/v0.1.32...v0.1.33) (2026-12-07)
+
+### ✨ New Features
+
+* Show Ghost mode toggle in top bar and Search comments, turned on, stop their story and show their button in the top bar and the comments panel ([d7d999e](https://github.com/desumax/visual-settings-editor/commit/d7d999e6fe1bce7277f02e7536bf9971d57f6917))
+* Show Replay slower button and Show Ghost mode button, turned on, stop their story and show the button on the player; a tap on the card or turning it off plays the story again ([ae9e015](https://github.com/desumax/visual-settings-editor/commit/ae9e0153bf690aa3774a6cfb64989261da74f29c))
+
+### 🐛 Bug Fixes
+
+* pressing a glass part no longer makes the list fit its card again every frame, so the sub-options pill of Player controls background stays put and its tap works ([7268a05](https://github.com/desumax/visual-settings-editor/commit/7268a0573f3c1b2dd4a9d3aefe864790bf3dd6f3))
+
+## [0.1.32](https://github.com/desumax/visual-settings-editor/compare/v0.1.31...v0.1.32) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* no list flash when a card's tab switches to Watch page > Ambient mode (the list keeps its own layer) ([e521a79](https://github.com/desumax/visual-settings-editor/commit/e521a7910ef8d22d51a9be367c0ec33acd5535e5))
+* the in-app screen, card menu and preview keep their own layer, so no part goes missing for a frame when a motion ends on slower phones ([e1af04f](https://github.com/desumax/visual-settings-editor/commit/e1af04fa15a70a5bd6f3ab90461e0a22a2976e05))
+
 ## [0.1.31](https://github.com/desumax/visual-settings-editor/compare/v0.1.30...v0.1.31) (2026-12-05)
 
 ### ✨ New Features

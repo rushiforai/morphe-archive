@@ -17,6 +17,7 @@ import app.morphe.patches.telegram.misc.extension.parameterRegister
 import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
 import app.morphe.util.ControlFlow
 import app.morphe.util.names.addInstructionsWithLabels
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origName
 import app.morphe.util.names.origParameterTypes
 import app.morphe.util.names.origRef
@@ -51,7 +52,7 @@ internal fun linkPreviewRulesClasses(build: File, leaveOut: Set<String> = emptyS
             val read = FixtureDex.classes(build, wanted)
             found.putAll(read)
             wanted = read.values.mapNotNull { it.origSuperclass }
-                .filter { it.startsWith("Lorg/telegram/") && it !in found }.toSet()
+                .filter { it.inTelegramPackage("Lorg/telegram/") && it !in found }.toSet()
         }
         found.entries.map { it.key to it.value }
     }

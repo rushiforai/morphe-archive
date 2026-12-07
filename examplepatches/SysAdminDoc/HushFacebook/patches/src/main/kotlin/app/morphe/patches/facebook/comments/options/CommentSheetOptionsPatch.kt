@@ -357,6 +357,11 @@ internal const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment
  * While the switch is on it runs the pager's loader once per page, the way a tap would, so the rest
  * of a thread follows as it's scrolled, a page at a time and only as far as the reader goes.
  *
+ * Show hidden comments (#678) adds no bytecode: the View hidden comments row, and View more hidden
+ * comments after it, are the same pager with its loader's `$isFoldedPager` capture true (588
+ * `LX/0VmA`), and a tap on that row runs the same loader. The extension runs a folded pager's loader
+ * once per page at any depth while the switch is on, so Facebook sends only what the tap would.
+ *
  * Tap anywhere on View more replies (#219): the row's render names [VIEW_MORE_REPLIES] (584
  * `LX/BbN;->render`). It reads one server-set boolean (584 `LX/4EB;->A09` into v16) and builds its
  * tap target with one static call on either side of a check of it (584 `LX/2C8;->A01`). True, the
@@ -424,7 +429,7 @@ val commentSheetOptionsPatch = patch(
     description = "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose " +
         "finger stopped the scrolling feed, hide the GIF and " +
         "sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you " +
-        "scroll, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
+        "scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
         "Hushfacebook settings > Comments and writing.",
 ) {
     category("Comments")
@@ -1723,15 +1728,20 @@ private fun hideInState(update: Method, flag: FieldReference): Insertion {
     )
 }
 
-/** The sender lambda's kind: the int field the sender switches on, and the register holding the lambda there. */
-internal class SenderKind(val field: FieldReference, val self: Int)
+/**
+ * The sender lambda's kind: the int field the sender switches on, the register holding the lambda
+ * there, and the instruction where it's read ([readAt]), from which on that register holds the lambda.
+ * Where the sender copied the lambda down first, [origin] is the parameter register it came from.
+ */
+internal class SenderKind(val field: FieldReference, val self: Int, val readAt: Int = 0, val origin: Int? = null)
 
 /**
  * The field [sender] switches on first thing, and where the lambda is. Up to 586 the sender is the
- * lambda's own invoke, reading the field into the switch's register first thing. 587 (arm64
- * `LX/0HDG;->A0C`) is a static (lambda, int) method of the lambda switching on the int first
- * thing; the lambda's invoke reads its one int field and hands it over for every number its own
- * switch leaves out, Hide replies' among them. [lambda] is the sender's class.
+ * lambda's own invoke, reading the field into the switch's register first thing. 589's Android 9
+ * build (`LX/0bXx;->invoke`, 26 registers) copies the lambda into a low local first and reads the
+ * field off the copy. 587 (arm64 `LX/0HDG;->A0C`) is a static (lambda, int) method of the lambda
+ * switching on the int first thing; the lambda's invoke reads its one int field and hands it over
+ * for every number its own switch leaves out, Hide replies' among them. [lambda] is the sender's class.
  */
 internal fun senderKind(sender: Method, lambda: () -> ClassDef): SenderKind {
     val where = sender.descriptor()
@@ -1742,6 +1752,16 @@ internal fun senderKind(sender: Method, lambda: () -> ClassDef): SenderKind {
     val read = code[0].takeIf { it.opcode == Opcode.IGET }
     if (read != null && switch == 1 && (read as TwoRegisterInstruction).registerA == on) {
         return SenderKind(read.field()!!, read.registerB)
+    }
+    if (!AccessFlags.STATIC.isSet(sender.accessFlags) && switch == 2) {
+        val words = sender.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+        val self = sender.implementation!!.registerCount - words - 1
+        val copy = code[0].takeIf { it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) }
+            as? TwoRegisterInstruction
+        val copied = code[1].takeIf { it.opcode == Opcode.IGET } as? TwoRegisterInstruction
+        if (copy != null && copy.registerB == self && copied != null && copied.registerB == copy.registerA && copied.registerA == on) {
+            return SenderKind(code[1].field()!!, copy.registerA, readAt = 1, origin = self)
+        }
     }
     val parameters = sender.parameterTypes.map { it.toString() }
     if (!AccessFlags.STATIC.isSet(sender.accessFlags) || parameters != listOf(sender.definingClass, "I") || switch != 0 ||
@@ -1803,7 +1823,14 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
     }
     val taken = setOf(number, made, self)
     if (!ranIntoOnlyFromBefore(sender, at)) refuse("$where has a jump to where it builds its update")
-    sender.requireSameValue(at, 0, self)
+    // 589's Android 9 sender (`LX/0bXx;->invoke`) keeps the update its factory makes in the low copy
+    // of the lambda, so past the build the kind is read off the parameter the copy was made from.
+    val origin = senderKind.origin
+    val lambdaFrom = when {
+        sender.writersReaching(at, self).toSet() == sender.writersReaching(senderKind.readAt, self).toSet() -> null
+        origin != null && sender.writersReaching(at, origin) == listOf(-1) -> origin
+        else -> refuse("$where: v$self holds something else at instruction $at than at ${senderKind.readAt}")
+    }
 
     val (wanted) = lowFreeRegisters(sender, switch, 1, setOf(on))
     // 585's Android 9 build sends from a merged lambda (`LX/0D8q;->invoke`) with one low register
@@ -1837,6 +1864,10 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
             add-int/lit16 v$read, v$read, -$HIDE_REPLIES
             if-nez v$read, :keep
         """
+    val readKind = if (lambdaFrom == null) "iget v$read, v$self, ${kind.smali()}" else """
+                move-object/from16 v$read, v$lambdaFrom
+                iget v$read, v$read, ${kind.smali()}
+            """
     return key to listOf(
         Insertion(
             switch,
@@ -1849,7 +1880,7 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
         Insertion(
             at,
             """
-                iget v$read, v$self, ${kind.smali()}
+                $readKind
                 $compare
                 $send
             """,

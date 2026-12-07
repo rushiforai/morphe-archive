@@ -386,6 +386,10 @@ private enum class Report(val premium: AppLogEvent? = null) {
  * the method has just found not empty. On true the method returns without building or sending
  * anything; the hook has emptied the batch, as Telegram does after a send.
  *
+ * 13.4 first moves the batch into short lists of one chat's reads, empties the batch, and
+ * builds one request per list, each cast to a List right above its request. The hook gets that
+ * list, and on true the method returns before any request goes out, the rest of the lists with it.
+ *
  * @return why the method couldn't be hooked, or null once it has been
  */
 private fun MutableMethod.skipReadMetricsWhen(hook: String, dryRun: Boolean = false): String? {
@@ -395,11 +399,17 @@ private fun MutableMethod.skipReadMetricsWhen(hook: String, dryRun: Boolean = fa
     val check = if (request < 0) -1 else indexOfFirstInstructionReversed(request) {
         opcode == Opcode.INVOKE_VIRTUAL && (this as ReferenceInstruction).reference.origString() == "Ljava/util/ArrayList;->isEmpty()Z"
     }
-    if (check < 0 || request - check > 3) {
-        return "the read metrics sender doesn't check its batch just before building $REPORT_READ_METRICS"
+    val cast = (request - 1).takeIf { at ->
+        at >= 0 && getInstruction(at).let { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.origString() == "Ljava/util/List;" }
     }
-    val pending = (getInstruction(check) as FiveRegisterInstruction).registerC
-    val overwritten = (check + 1 until request).any { (getInstruction(it) as? OneRegisterInstruction)?.registerA == pending }
+    val from = when {
+        check >= 0 && request - check <= 3 -> check
+        cast != null -> cast
+        else -> return "the read metrics sender doesn't check its batch just before building $REPORT_READ_METRICS"
+    }
+    val pending = if (from == check) (getInstruction(check) as FiveRegisterInstruction).registerC
+        else (getInstruction(from) as OneRegisterInstruction).registerA
+    val overwritten = (from + 1 until request).any { (getInstruction(it) as? OneRegisterInstruction)?.registerA == pending }
     if (pending > 15 || overwritten) {
         return "the read metrics sender's batch isn't in a register the hook can pass on at $REPORT_READ_METRICS"
     }

@@ -200,10 +200,10 @@ internal object Fixtures {
      * Being made of the bundle's files doesn't make an APK the bundle's merge: one that left an
      * asset out passed, and so did one with a signed res file under another's name or a resource
      * table missing what the splits add. So the bundle is merged here by the patcher's own merger,
-     * with the arguments the CLI and scripts/MergeSplits.java pass, and the universal APK has to
-     * hold exactly that merge's files with the same bytes. The merge is what drops a qualifier from
-     * a res folder or keeps one copy of a file two APKs carry, so nothing here counts the APKs'
-     * files. The resource table is compared by what it says ([tableValues]) rather than by its
+     * with the arguments desktop 2.6.3's ApkMerger.mergeBundle and scripts/MergeSplits.java pass
+     * (the resources directory left as the splits have it), and the universal APK has to hold
+     * exactly that merge's files with the same bytes. The merge is what names each res folder or
+     * keeps one copy of a file two APKs carry, so nothing here counts the APKs' files. The resource table is compared by what it says ([tableValues]) rather than by its
      * bytes: the test classpath holds two builds of ARSCLib, and which one writes the merge's table
      * here depends on their order, while the scripts' merge is always written by the CLI's own.
      * scripts/common.ps1 (Open-AuthenticInput) holds a universal APK to the same rule.
@@ -219,7 +219,7 @@ internal object Fixtures {
                     }
                 }
             }
-            ApkMerger().merge(splits, trusted, true, null, true, null)
+            ApkMerger().merge(splits, trusted, true, null, false, null)
             val expected = ZipFile(trusted).use { digests(it) { true } }
             val missing = expected.keys - merged.keys
             assertTrue("${apk.name} does not verify, and it has no ${missing.take(5)}, which the merge of ${bundle.name} holds",

@@ -1,0 +1,199 @@
+﻿{
+  "schema": "zaxor-task-registry-v1",
+  "project": "zaxor-patches/google-maps",
+  "target": {
+    "package": "com.google.android.apps.maps",
+    "version": "26.47.00.1022347503",
+    "versionCode": 1068892333,
+    "supportedVersions": [
+      { "version": "26.47.00.1022347503", "versionCode": 1068892333 },
+      { "version": "26.44.06.1006895251", "versionCode": 1068856906 }
+    ],
+    "minSdk": 29,
+    "abi": "arm64-v8a",
+    "officialCertSha256": [
+      "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053",
+      "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+    ]
+  },
+  "artifacts": {
+    "bundle": "patches/build/libs/patches-1.37.0.mpp",
+    "total_maps_patches": 101,
+    "default_maps_patches": 89,
+    "optin_maps_patches": 12,
+    "default_2647_w6_apk_sha256": "73011C0C071AEEF7FDD345464B687193ACC1FD929A20A26AA3C825141E104A6A",
+    "default_2647_w6_apk_size_bytes": 105785191,
+    "default_2647_w6_patches_applied": 89,
+    "probe_2649_applied": 62,
+    "probe_2649_sha256": "E36B7A731FD804A60E282AE5946BAE6517A5C1F468784205A4C9D2F454008133",
+    "default_2647_w5_apk_sha256": "A0332ED422A914AE7FAEE65C7D58FD859644FAB9791CB281ED6D05469DDFB633",
+    "default_2647_w5_apk_size_bytes": 105752423,
+    "default_2647_w5_patches_applied": 85,
+    "default_2644_w5_apk_sha256": "2A5611397FA7068C83B1EB8ECE68EF83FBE9F262DE384D5938E4196465AF57E7",
+    "default_2644_w5_apk_size_bytes": 275471046,
+    "default_2644_w5_patches_applied": 85
+  },
+  "updated_at": "2026-12-07T04:45:00+07:00",
+  "tasks": [
+    {
+      "id": "MAPS-001",
+      "category": "research",
+      "title": "Audit all 14 GPL-3.0 Morphe Google Maps repos + DEX 26.47.00.1022347503",
+      "priority": "P0",
+      "dependencies": [],
+      "status": "VERIFIED",
+      "acceptance_criteria": "All 14 repos cloned, licenses verified GPL-3.0, official Google-signed 26.47 XAPK downloaded and verified via apksigner, all DEX anchors resolved.",
+      "evidence": "docs/maps/RESEARCH.md & docs/maps/THIRD_PARTY_NOTICES.md"
+    },
+    {
+      "id": "MAPS-002",
+      "category": "extensions",
+      "title": "Build unified Java extensions (:extensions:maps + :extensions:maps-car) with Zaxor bilingual Hub",
+      "priority": "P0",
+      "dependencies": ["MAPS-001"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "Both extensions compile cleanly with javac, JUnit tests pass 100%, zero Kotlin stdlib leakage, zero root calls.",
+      "evidence": ":extensions:maps:test and :extensions:maps-car:test passed (Exit 0) with full security/regression tests."
+    },
+    {
+      "id": "MAPS-003",
+      "category": "patches-core",
+      "title": "Port and integrate 33 Ungoogled/JohnInNL + 7 Bearinmind v2.10.4 patches to 26.47",
+      "priority": "P0",
+      "dependencies": ["MAPS-002"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "All core patches compile, pass AnimalSniffer API 26, and apply cleanly with --validate --verify-with-sdk.",
+      "evidence": "Verified across 73,710 classes in 14-15 DEX files with dexdump/d8."
+    },
+    {
+      "id": "MAPS-004",
+      "category": "patches-voice",
+      "title": "Conflict-free VoiceSynthesisRouter unifying System TTS and ElevenLabs AI voice",
+      "priority": "P0",
+      "dependencies": ["MAPS-002"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "Single SpeechQueue hook routes ElevenLabs -> System TTS -> Stock Maps without hook collision; runtime toggleable.",
+      "evidence": "VoiceSynthesisRouterPatch binds exact stock method name; SSML stripping, MapsBridge Master Pause, and ProviderSpeech lifecycle hardened."
+    },
+    {
+      "id": "MAPS-005",
+      "category": "patches-navigation",
+      "title": "Navigation & HUD suite (PiP toggle, No Live Update, Elevate Nav Buttons, Morphe YTM, Show All Icons, Navatar All Modes, Live GPS HUD)",
+      "priority": "P0",
+      "dependencies": ["MAPS-002"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "All 7 patches structurally match 26.47, offer live runtime toggles + Master Pause, zero QUERY_ALL_PACKAGES.",
+      "evidence": "Verified via SDK validation + live device HUD & PiP search tests on 49d8c506."
+    },
+    {
+      "id": "MAPS-006",
+      "category": "patches-car",
+      "title": "Android Auto & EV suite (Native Navigation, Travel Modes + Crash Guard, Template-Only, Find Hub People, BYD Battery/Range)",
+      "priority": "P1",
+      "dependencies": ["MAPS-002"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "All AA/BYD patches structurally match 26.47, compile cleanly, and pass --validate patching.",
+      "evidence": "Ltrw;->h fixed via zero-register filterMismatchGuard; BYD uses verified async unstable provider; 79/79 opt-in APK passed SDK verification."
+    },
+    {
+      "id": "MAPS-007",
+      "category": "patches-local-safety",
+      "title": "Local enhancements & safety cameras (Home/Work Chips, Label Suggestions, Blitzer.de Mobile Cameras, OSM/Flock)",
+      "priority": "P1",
+      "dependencies": ["MAPS-002", "MAPS-003"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "Integrated cleanly into maps.mpe without fragile cross-bundle hacks; runtime toggles work.",
+      "evidence": "BlitzerMobileCameras hardened (0.20° grid quantization, 2 MB / 500 trap caps, 60s offline backoff, AtomicBoolean)."
+    },
+    {
+      "id": "MAPS-008",
+      "category": "patches-original",
+      "title": "Original Zaxor UX & Privacy patches (Keep Screen Awake, Disable Haptics, Clean Share Links, Bilingual Hub, JSON Backup/Restore, Diagnostics)",
+      "priority": "P0",
+      "dependencies": ["MAPS-002"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "100% non-root, runtime ON/OFF toggles, Master Pause verified, API keys/proxy/emails excluded from JSON export.",
+      "evidence": "Strict typed allowlist backup/restore verified by JUnit; Keep Awake cold-start reassert + Live HUD + Diagnostics verified on 49d8c506."
+    },
+    {
+      "id": "MAPS-009",
+      "category": "coordinator",
+      "title": "Host-wide Shared-Device Exclusive Ownership & FIFO Queue Coordinator",
+      "priority": "P0",
+      "dependencies": [],
+      "status": "VERIFIED",
+      "acceptance_criteria": "OS mutex, FIFO ordering, duplicate prevention, hashed tokens, queue secrets, fail-closed state, disruptive ADB blocks, unit tests pass.",
+      "evidence": "tools/device-coordinator/test_device_coordinator.py passed 3/3 suites; live FIFO ownership verified across all device test runs."
+    },
+    {
+      "id": "MAPS-014",
+      "category": "expansion-wave2",
+      "title": "Wave 2 upstream parity (64 total: Device Cert Fix, Short Link Expander, Nav Audio Channel & BYD Routing, TTS Warmup & Synth, BYD IMU, EV Battery Pill + ActivityResultRegistry guard)",
+      "priority": "P0",
+      "dependencies": ["MAPS-008", "MAPS-009"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "All 6 Wave 2 patches + MicroG IntentSender guard pass JUnit, AnimalSniffer API 26, strict SDK verification, static non-root audit, and 12/12 real-device E2E.",
+      "evidence": "12/12 E2E PASS on 49d8c506 (job-435af0c305d1, app_uid=10334, tts.warmed=1, 0 fatals across 57,766 Logcat lines)."
+    },
+    {
+      "id": "MAPS-015",
+      "category": "expansion-wave3",
+      "title": "Wave 3 ecosystem & sibling-app mastery (64 -> 80 patches: 16 new verified non-root patches + 12 Java extensions + SAF JSON/GPX + independent code & security audits)",
+      "priority": "P0",
+      "dependencies": ["MAPS-014"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "All 16 Wave 3 patches (14 default + 2 opt-in) pass JUnit, AnimalSniffer API 26, independent code-reviewer & security-auditor remediation, strict --validate --verify-with-sdk on 68-patch default & 79-patch opt-in APKs, static non-root audit (0 forbidden perms / 0 root tokens), and 14/14 real-device E2E on 49d8c506.",
+      "evidence": "Default 68-patch SHA-256 1581c00e...bccef2 (14 DEX OK, 43 perms, 0 forbidden, 0 root) & Opt-In 79-patch SHA-256 6794fb90...5f5b7a2 (15 DEX OK, 54 perms, 0 forbidden, 0 root, versionCode=2147483647, merged res/8GD.xml); 14/14 E2E PASS on 49d8c506 (job-f9694428cab9, app_uid=10351, 0 fatals across 57,015 Logcat lines, 12 live hook hit types verified)."
+    },
+    {
+      "id": "MAPS-016",
+      "category": "delivery",
+      "title": "Update Maps documentation & README, commit/push selectively via clean origin/main worktree & verify Release CI GREEN",
+      "priority": "P0",
+      "dependencies": ["MAPS-015"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "All docs/maps/* and README Maps sections updated; isolated origin/main worktree verified with full Gradle tests + pushed; Release CI completes GREEN.",
+      "evidence": "Selective Google Maps Wave 3 commit verified in clean origin/main worktree with full Gradle suite (:extensions:maps:test, :extensions:maps-car:test, :patches:test, :patches:buildAndroid, :patches:checkAndroidApi, :patches:generatePatchesList) and pushed to origin/main."
+    },
+    {
+      "id": "MAPS-017",
+      "category": "expansion-wave4",
+      "title": "Wave 4 expansion & multi-version mastery (80 -> 92 patches + dual verified 26.47.00 & 26.44.06 + independent code & security audits + 17/17 real-device E2E)",
+      "priority": "P0",
+      "dependencies": ["MAPS-016"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "12 new verified Non-Root patches + 26.44.06 multi-version unlock pass JUnit, AnimalSniffer API 26, independent code-reviewer & security-auditor remediation, strict --validate --verify-with-sdk on all 4 builds (26.47 default/optin + 26.44 default/optin), static non-root audit (0 forbidden perms / 0 root tokens), and 17/17 real-device E2E on 49d8c506.",
+      "evidence": "All 4 Wave 4 APKs passed Cross-DEX SDK verification & apksigner v2 (0 forbidden perms, 0 root tokens); 17/17 E2E PASS on 49d8c506 (job-a942325b5496, app_uid=10360, 0 fatals across 88,210 Logcat lines, live [VIRTUAL] [P 1h] TRIP HUD badges, offline Apple Maps link rewrite, all 12 Wave 4 modules & 9 hook hits in Diagnostics, 91-patch 26.47 opt-in vc=2147483647, and live 80-patch 26.44.06 install & Hub launch)."
+    },
+    {
+      "id": "MAPS-018",
+      "category": "delivery",
+      "title": "Wave 4 selective clean origin/main worktree push & GitHub Actions Release CI verification",
+      "priority": "P0",
+      "dependencies": ["MAPS-017"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "Updated docs/maps/* and README Maps sections only; verified full Gradle suite inside clean origin/main worktree; pushed selectively to origin/main without touching sibling apps; Release CI GREEN.",
+      "evidence": "Delivered in origin/main & verified Release CI GREEN."
+    },
+    {
+      "id": "MAPS-019",
+      "category": "expansion-wave5",
+      "title": "Wave 5 Driver Safety, Thermal Shield & Emergency Offline Suite (92 -> 97 patches + dual independent audits PASS/APPROVE + dual-version 26.47/26.44 validation + real-device verification)",
+      "priority": "P0",
+      "dependencies": ["MAPS-018"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "5 new offline non-root patches (Personal Speed Limit Alert, Driving Fatigue & Break Guard, Battery Thermal & Overheat Shield, Emergency SOS Location Card, Offline Quick Waypoint Notes) pass JUnit, AnimalSniffer API 26, independent Security Auditor (PASS) & Code Reviewer (APPROVE) remediation, strict --validate + dexdump -c (14/14) + apksigner on 26.47.00 & 26.44.06, static zero-root/43-perm audit, genuine Non-Root Android 12 install+ART verify, and physical Android 15 FIFO E2E launch/geo/warm verification.",
+      "evidence": "26.47.00 Default 85/85 SHA-256 A0332ED4...DFB633 (14/14 DEX, 43 perms, 0 forbidden) & 26.44.06 Default 85/85 SHA-256 2A561139...AF57E7 (14/14 DEX, 43 perms, 0 forbidden); Android 12 Non-Root (127.0.0.1:16544, SU=NO_SU): install 8.4s + ART_VERIFY=Success; Android 15 Xiaomi 12T Pro (49d8c506, FIFO maps-wave5-e2e-v3-53e79bede2): install 11.01s, ART_VERIFY=Success, cold 906ms (PID 15828, u:r:untrusted_app u0_a363), geo: 9ms, warm 206ms, 327 PID logcat lines / 0 errors, TOTAL PSS 291,445 KB, FIFO lock released VERIFIED."
+    },
+    {
+      "id": "MAPS-020",
+      "category": "expansion-wave6",
+      "title": "Wave 6 Cockpit Night Vision, Stationary Compass Radar, GPX Importer, 1-Tap Driving Profiles & P0 Hardening (97 -> 101 patches)",
+      "priority": "P0",
+      "dependencies": ["MAPS-019"],
+      "status": "VERIFIED",
+      "acceptance_criteria": "Fix MapsAppLock native BiometricPrompt API 29+, MapsVirtualLocation idempotency, MapsInstallerSpoof API 30+ getInstallSourceInfo, Res dynamic CacheHolder + Light Mode system bars, CustomizationActivity deferred restartBar & live timer pause; add 4 non-root patches (CompassRadarPatch, CockpitNightVisionPatch, GpxWaypointImporterPatch, DrivingProfilesPatch); verify 89/89 default APK via apksigner + dexdump -c (14/14), probe 26.49 honestly, and pass Dual-FIFO E2E on 49d8c506 + 127.0.0.1:16544.",
+      "evidence": "zaxor-maps-26.47.00-waveC-default.apk SHA-256 73011C0C071AEEF7FDD345464B687193ACC1FD929A20A26AA3C825141E104A6A (105,785,191 B, 89/89 applied, apksigner RC=0, dexdump 14/14 PASS; 26.49 probe 62/89); Dual-FIFO E2E PASS on 49d8c506 (11.02s install, ART verify, cold launch, geo: intent, Hub Driving Profiles=True, Nav Wave 6 rows=True, PSS=268,024 KB, 0 fatals) & 127.0.0.1:16544 (10.18s install, SU=NO_SU, ART verify=True, 0 fatals)."
+    }
+  ]
+}

@@ -61,14 +61,14 @@ class TextDirectionFixtureTest {
             val name = build.name
             val context = PatchContexts.of(hosts(build))
             val site = context.resolveTextDirection()
-            if (name.contains("-73469")) {
-                assertEquals("Lorg/telegram/ui/Components/tt;", site.box)
-                assertEquals("H", site.choose.name)
+            if (name.contains("-74079")) {
+                assertEquals("Lbp3;", site.box)
+                assertEquals("I", site.choose.name)
             }
             // Plus Messenger's box wraps its callback in a class R8 merged with other callbacks.
             if (name.startsWith("plus-")) {
-                assertEquals("Lorg/telegram/ui/Components/qu;", site.box)
-                assertEquals("G", site.choose.name)
+                assertEquals("Ldh4;", site.box)
+                assertEquals("I", site.choose.name)
             }
             assertEquals("$name: both overloads", setOf(1, 2), site.starts.map { it.parameterTypes.size }.toSet())
             val startsBefore = site.starts.map { ImmutableMethod.of(it).code() }
@@ -78,13 +78,23 @@ class TextDirectionFixtureTest {
             for ((start, before) in site.starts.zip(startsBefore)) {
                 val after = start.code()
                 val at = before.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
-                assertEquals("$name: one instruction", before.size + 1, after.size)
-                assertEquals(menu, after[at].controlRef())
                 val self = start.implementation!!.registerCount - start.parameterTypes.size - 1
-                assertEquals("$name: the box and its menu", listOf(self, (before[at] as OneRegisterInstruction).registerA),
-                    after[at].namedRegisters())
-                assertEquals("$name: then the return", before[at].shape(), after[at + 1].shape())
-                for (i in 0 until at) assertEquals("$name: stock start $i", before[i].shape(), after[i].shape())
+                // 13.4 takes the super call's menu into the box's register, so a local carries the box from just above that call.
+                val call = before.indexOfLast { it.opcode == Opcode.INVOKE_SUPER || it.opcode == Opcode.INVOKE_SUPER_RANGE }
+                val copied = before[call + 1].opcode == Opcode.MOVE_RESULT_OBJECT && (before[call + 1] as OneRegisterInstruction).registerA == self
+                val shift = if (copied) 1 else 0
+                assertEquals("$name: the hook and any copy", before.size + 1 + shift, after.size)
+                val box = if (copied) after[call].namedRegisters().first() else self
+                if (copied) {
+                    assertEquals("$name: the copy", Opcode.MOVE_OBJECT, after[call].opcode)
+                    assertEquals("$name: the copy of the box", listOf(box, self), after[call].namedRegisters())
+                    assertTrue("$name: a local the call leaves alone", box < self && box !in before[call].namedRegisters())
+                }
+                assertEquals(menu, after[at + shift].controlRef())
+                assertEquals("$name: the box and its menu", listOf(box, (before[at] as OneRegisterInstruction).registerA),
+                    after[at + shift].namedRegisters())
+                assertEquals("$name: then the return", before[at].shape(), after[at + shift + 1].shape())
+                for (i in 0 until at) assertEquals("$name: stock start $i", before[i].shape(), after[if (copied && i >= call) i + 1 else i].shape())
             }
 
             val handled = site.choose.code()
@@ -113,9 +123,12 @@ class TextDirectionFixtureTest {
             val jump = end
             val stockEnd = end + 2
             assertTrue("$name: the copy jumps onto the return", stockEnd in ControlFlow.of(ImmutableMethod.of(early)).normal[jump])
+            val sized = early.controlBody().size
             insertMenu(early)
-            assertEquals(menu, early.controlBody()[stockEnd].controlRef())
-            assertTrue("$name: the jump lands on the hook", stockEnd in ControlFlow.of(early).normal[jump])
+            // 13.4 also copies the box above the super call, ahead of the jump.
+            val shift = early.controlBody().size - sized - 1
+            assertEquals(menu, early.controlBody()[stockEnd + shift].controlRef())
+            assertTrue("$name: the jump lands on the hook", stockEnd + shift in ControlFlow.of(early).normal[jump + shift])
         }
     }
 

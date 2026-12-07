@@ -136,16 +136,6 @@ public class ChatInfoTest {
         Switches.set(Features.CHAT_IMAGE_INFO, true);
         new ChatInfo.Info("x", null).onClick(null);
         assertTrue(Guard.failed(Features.CHAT_IMAGE_INFO));
-        Map<Object, String> failing = new HashMap<Object, String>() {
-            int asked;
-
-            @Override
-            public String get(Object key) {
-                if (asked++ == 0) throw new IllegalStateException("busy");
-                return "url";
-            }
-        };
-        assertEquals("url", ChatInfo.badge(failing, "key"));
         assertNull(ChatInfo.urlOf(1));
         assertNull(ChatInfo.sizeOf(1));
         assertNull(ChatInfo.setOf(1));
@@ -161,5 +151,35 @@ public class ChatInfoTest {
             assertEquals("https://static-cdn.jtvnw.net/badges/v1/abc/2", ChatInfo.badge(versions, "key"));
         }
         assertFalse(Guard.failed(Features.CHAT_IMAGE_INFO));
+    }
+
+    @Test
+    public void theRegistrysReadIsMadeOnceAndItsErrorGoesOnToTwitch() {
+        int[] asked = {0};
+        for (RuntimeException twitchs : new RuntimeException[] {new IllegalStateException("busy"), new ClassCastException("a sorted map's key")}) {
+            Map<Object, String> failing = new HashMap<Object, String>() {
+                @Override
+                public String get(Object key) {
+                    asked[0]++;
+                    throw twitchs;
+                }
+            };
+            try {
+                ChatInfo.badge(failing, "key");
+                org.junit.Assert.fail("Twitch's own error is Twitch's");
+            } catch (RuntimeException thrown) {
+                assertSame(twitchs, thrown);
+            }
+        }
+        assertEquals("read once each, as without ViolaTV", 2, asked[0]);
+        assertFalse(Guard.failed(Features.CHAT_IMAGE_INFO));
+        // A noting that fails otherwise stops the feature, and Twitch gets its image.
+        Map<Object, Object> versions = new HashMap<>();
+        versions.put("key", "https://static-cdn.jtvnw.net/badges/v1/abc/2");
+        try (MockedStatic<ChatInfo> bridges = mockStatic(ChatInfo.class, CALLS_REAL_METHODS)) {
+            bridges.when(() -> ChatInfo.setOf("key")).thenThrow(new IllegalStateException("a newer Twitch"));
+            assertEquals("https://static-cdn.jtvnw.net/badges/v1/abc/2", ChatInfo.badge(versions, "key"));
+        }
+        assertTrue(Guard.failed(Features.CHAT_IMAGE_INFO));
     }
 }

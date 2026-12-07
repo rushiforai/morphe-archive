@@ -36,6 +36,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.Reference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 internal const val VIDEO_TRACKS = "$EXTENSION_PACKAGE/misc/VideoTracks;"
@@ -105,7 +106,10 @@ internal class TrackRefs(
     val format: String,
     val label: String,
     val language: String,
-    /** DefaultTrackSelector.getParameters(), its Parameters.Builder, built back and handed to setParameters. */
+    /**
+     * DefaultTrackSelector.getParameters() (on 13.4 the parameters field it returns), its Parameters.Builder,
+     * built back and handed to setParameters.
+     */
     val getParameters: String,
     val builder: String,
     val builderInit: String,
@@ -192,7 +196,7 @@ private class QualityRefs(
     val player: String, val selector: FieldReference, val mappedInfo: FieldReference, val renderers: FieldReference,
     val groups: FieldReference, val array: String, val arrayLength: FieldReference, val groupAt: MethodReference,
     val group: String, val groupLength: FieldReference, val formats: FieldReference, val format: String, val id: FieldReference,
-    val getParameters: MethodReference, val builderInit: MethodReference, val paramsInit: MethodReference,
+    val getParameters: Reference, val builderInit: MethodReference, val paramsInit: MethodReference,
     val setParameters: MethodReference, val overrides: FieldReference, val override: String, val overrideInit: MethodReference,
 )
 
@@ -209,7 +213,15 @@ private fun BytecodePatchContext.videoTracks(): TracksHooks {
     val mapped = q.renderers.definingClass
     val mappedClass = tgClassDefByOrNull(mapped)
     tracksFit(mappedClass != null, "the player's track info is missing")
-    val support = mappedClass!!.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "[[[I" }
+    val support = mappedClass!!.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "[[[I" }.ifEmpty {
+        // 13.4's merged class keeps it as an Object: the field its constructor stores the int[][][] in.
+        mappedClass.methods.filter { it.name == "<init>" && it.parameterTypes.count { p -> p.toString() == "[[[I" } == 1 }.mapNotNull { init ->
+            val types = init.parameterTypes.map(CharSequence::toString)
+            val register = init.implementation!!.registerCount - types.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt() +
+                types.take(types.indexOf("[[[I")).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+            init.controlBody().singleOrNull { it.opcode == Opcode.IPUT_OBJECT && it.namedRegisters().first() == register }?.controlField()
+        }.distinctBy { it.toString() }.mapNotNull { stored -> mappedClass.fields.singleOrNull { it.name == stored.name && it.type == TRACKS_OBJECT } }
+    }
     tracksFit(support.size == 1, "the player's track info no longer says which tracks it can play")
     val groupClass = tgClassDefByOrNull(q.group)
     tracksFit(groupClass != null, "the player's track group is missing")
@@ -279,7 +291,7 @@ private fun BytecodePatchContext.videoTracks(): TracksHooks {
         mapped = mapped,
         renderers = q.renderers.toString(),
         groups = q.groups.toString(),
-        support = "$mapped->${support.single().name}:[[[I",
+        support = "$mapped->${support.single().name}:${support.single().type}",
         array = q.array,
         arrayLength = q.arrayLength.toString(),
         groupAt = q.groupAt.toString(),
@@ -368,21 +380,28 @@ private fun qualityRefs(owner: String, method: Method): QualityRefs? {
     val parse = body.indexOfFirst { it.controlRef() == TRACKS_PARSE_INT }
     val id = body.getOrNull(parse - 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.controlField()
     if (id?.definingClass != format || id.type != TRACKS_STRING) return null
-    val groups = fields.filter { it.type == "[$array" }.distinctBy { it.toString() }.singleOrNull() ?: return null
+    // 13.4's R8 merges the mapped track info with other classes, keeps its groups as an Object and casts them where read.
+    val groups = fields.filter { it.type == "[$array" }.distinctBy { it.toString() }.singleOrNull() ?: body.indices.filter { at ->
+        val cast = body.getOrNull(at + 1)
+        body[at].opcode == Opcode.IGET_OBJECT && cast?.opcode == Opcode.CHECK_CAST &&
+            (cast as ReferenceInstruction).reference.toString() == "[$array" && cast.namedRegisters() == body[at].namedRegisters().take(1)
+    }.mapNotNull { body[it].controlField() }.filter { it.type == TRACKS_OBJECT }.distinctBy { it.toString() }.singleOrNull() ?: return null
     val mapped = groups.definingClass
     val renderers = fields.filter { it.definingClass == mapped && it.type == "I" }.distinctBy { it.toString() }.singleOrNull() ?: return null
     val mappedInfo = fields.filter { it.type == mapped }.distinctBy { it.toString() }.singleOrNull() ?: return null
 
     // selector.getParameters() into new Builder(parameters); new Parameters(builder) into selector.setParameters.
-    // Each builds the other: the parameters are what the selector hands out.
+    // Each builds the other: the parameters are what the selector hands out. 13.4's R8 inlines getParameters()
+    // into a read of the selector's parameters field.
     val pairs = calls.filter { it.name == "<init>" && it.parameterTypes.size == 1 }.distinctBy { it.toString() }.mapNotNull { b ->
         val params = b.parameterTypes[0].toString()
         val back = calls.firstOrNull { p -> p.name == "<init>" && p.definingClass == params && p.parameterTypes.map(CharSequence::toString) == listOf(b.definingClass) }
-        val handedOut = calls.filter { it.parameterTypes.isEmpty() && it.returnType == params }.distinctBy { it.toString() }.singleOrNull()
+        val handedOut: Reference? = calls.filter { it.parameterTypes.isEmpty() && it.returnType == params }.distinctBy { it.toString() }.singleOrNull()
+            ?: body.filter { it.opcode == Opcode.IGET_OBJECT }.mapNotNull { it.controlField() }.filter { it.type == params }.distinctBy { it.toString() }.singleOrNull()
         if (back != null && handedOut != null) Triple(b, back, handedOut) else null
     }
     val (builderInit, paramsInit, getParameters) = pairs.singleOrNull() ?: return null
-    val selectorType = getParameters.definingClass
+    val selectorType = (getParameters as? MethodReference)?.definingClass ?: (getParameters as FieldReference).definingClass
     val built = body.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == paramsInit.toString() }
     val setParameters = body.getOrNull(built + 1)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }
         ?.let { (it as ReferenceInstruction).reference as MethodReference }
@@ -454,7 +473,14 @@ private fun Method.isTracksClick(row: FieldReference) =
                 LOOP_ROW_ID in literals && -1L in literals
         }
 
-private fun Method.isCueMethod() = returnType == "V" && parameterTypes.map(CharSequence::toString) == listOf(TRACKS_LIST)
+// 13.4's R8 narrows the cue list to the player's own immutable list class, a List further up.
+private fun Method.isCueMethod() = returnType == "V" && parameterTypes.size == 1 && isTracksList(parameterTypes.single().toString())
+
+internal fun isTracksList(type: String, depth: Int = 0): Boolean {
+    if (type == TRACKS_LIST) return true
+    val cls = tgClassDefByOrNull(type)?.takeIf { depth < 8 } ?: return false
+    return (listOfNotNull(cls.superclass) + cls.interfaces).any { isTracksList(it, depth + 1) }
+}
 
 /** Whether nothing jumps back to [method]'s first instruction, so a call put there runs once, with the parameters as they came. */
 private fun tracksStartClean(method: Method): Boolean {
@@ -508,15 +534,18 @@ private fun writeTrackStubs(context: BytecodePatchContext, r: TrackRefs, install
         iget v0, p0, ${r.renderers}
         return v0
     """)
+    // 13.4 keeps both arrays as Objects, so each read is cast back.
     stub("groups", 3, """
         check-cast p0, ${r.mapped}
         iget-object v0, p0, ${r.groups}
+        check-cast v0, [${r.array}
         aget-object v0, v0, p1
         return-object v0
     """)
     stub("support", 5, """
         check-cast p0, ${r.mapped}
         iget-object v0, p0, ${r.support}
+        check-cast v0, [[[I
         aget-object v0, v0, p1
         aget-object v0, v0, p2
         aget v0, v0, p3
@@ -554,6 +583,9 @@ private fun writeTrackStubs(context: BytecodePatchContext, r: TrackRefs, install
         iget-object v0, p0, $field
         return-object v0
     """)
+    // 13.4 reads the selector's parameters field where 13.3 called getParameters().
+    val handOut = if ('(' in r.getParameters) "invoke-virtual {v0}, ${r.getParameters}\n        move-result-object v1"
+        else "iget-object v1, v0, ${r.getParameters}"
     stub("builder", 4, """
         check-cast p0, ${r.player}
         iget-object v0, p0, ${r.selector}
@@ -561,8 +593,7 @@ private fun writeTrackStubs(context: BytecodePatchContext, r: TrackRefs, install
         const/4 v1, 0x0
         return-object v1
         :has
-        invoke-virtual {v0}, ${r.getParameters}
-        move-result-object v1
+        $handOut
         new-instance v2, ${r.builder}
         invoke-direct {v2, v1}, ${r.builderInit}
         return-object v2

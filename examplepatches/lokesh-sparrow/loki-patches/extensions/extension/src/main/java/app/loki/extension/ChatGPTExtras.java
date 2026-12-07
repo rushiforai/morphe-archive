@@ -7,11 +7,14 @@ package app.loki.extension;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
+import java.lang.reflect.InvocationHandler;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,6 +30,7 @@ import java.util.regex.Pattern;
 public final class ChatGPTExtras {
     private static final String ROW_KEY = "loki_patches";
     private static final String ROW_URL = "loki://patches";
+    private static volatile Object rowAction;
 
     // ---------------------------------------------------------------- Settings row
 
@@ -146,7 +150,17 @@ public final class ChatGPTExtras {
         Class<?> iconType = ChatGPTNames.cls("icon", false, loader);
         Class<?> actionType = ChatGPTNames.cls("action", false, loader);
         Object icon = puzzleIcon(loader);
-        Object action = ChatGPTNames.cls("urlAction", true, loader).getConstructor(String.class).newInstance(ROW_URL);
+        // The row's action is a stand-in of ChatGPT's own action interface, not one of its action classes. The Settings
+        // screen rewrites some actions on the way to its handler (1.2026.335 replaces the text of every "open search"
+        // action with a session id), and only an action type it does not know passes through untouched.
+        Object action = rowAction;
+        if (action == null || action.getClass().getClassLoader() != loader) {
+            // One instance, so the rebuilt Settings list keeps an equal row and Compose does not redraw it.
+            action = actionType.isInterface()
+                    ? Proxy.newProxyInstance(loader, new Class<?>[]{actionType}, new RowAction())
+                    : ChatGPTNames.cls("urlAction", true, loader).getConstructor(String.class).newInstance(ROW_URL);
+            rowAction = action;
+        }
         Context context = appContext();
         int title = context == null ? 0
                 : context.getResources().getIdentifier("loki_patches_row", "string", context.getPackageName());
@@ -164,26 +178,47 @@ public final class ChatGPTExtras {
      */
     public static boolean settingsAction(Object action) {
         if (action == null) return false;
-        String url = urlOf(action);
+        boolean ours = Proxy.isProxyClass(action.getClass()) && Proxy.getInvocationHandler(action) instanceof RowAction;
+        String url = ours ? ROW_URL : urlOf(action);
         if (url == null || !url.startsWith("loki://")) {
             if (url != null) LokiLog.debug("chatgpt settings click " + action.getClass().getName() + " -> " + url);
             return false;
         }
-        try {
-            Context context = appContext();
-            LokiLog.debug("chatgpt settings row opened (" + action.getClass().getName() + ")");
-            if (context == null) {
-                LokiLog.note("chatgpt settings row: no application context");
-                return false;
+        // Our row: the click is consumed here whatever happens next. In 1.2026.335 the String action the row borrows
+        // is ChatGPT's "open search", so handing it back would open the search box instead of the Loki screen.
+        LokiLog.debug("chatgpt settings row tapped (" + action.getClass().getName() + ")");
+        // Started from the visible activity first: a launch from the application context needs NEW_TASK, which some
+        // OEM builds refuse or route into a separate task.
+        Activity activity = ChatGPTExport.currentActivity();
+        if (activity != null && !activity.isFinishing()) {
+            try {
+                activity.startActivity(new Intent(activity, MenuActivity.class));
+                LokiLog.debug("chatgpt settings row: Loki screen opened from " + activity.getClass().getSimpleName());
+                return true;
+            } catch (Throwable t) {
+                LokiLog.note("chatgpt settings row: activity launch failed: " + t);
             }
+        }
+        Context context = appContext();
+        if (context == null) {
+            LokiLog.note("chatgpt settings row: no context to open the Loki screen");
+            return true;
+        }
+        try {
             Intent intent = new Intent(context, MenuActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
-            return true;
+            LokiLog.debug("chatgpt settings row: Loki screen opened from the application");
         } catch (Throwable t) {
-            LokiLog.note("ChatGPT settings click: " + t);
-            return false;
+            LokiLog.note("chatgpt settings row: launch failed: " + t);
+            try {
+                android.widget.Toast.makeText(context, "Loki Patches could not open: " + t.getClass().getSimpleName(),
+                        android.widget.Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {
+                // Nothing more to try.
+            }
         }
+        return true;
     }
 
     /** The URL an action carries, whatever field or getter this build keeps it in. */
@@ -492,6 +527,33 @@ public final class ChatGPTExtras {
             }
         } catch (Throwable t) {
             LokiLog.note("ChatGPT browser: " + t);
+        }
+    }
+
+    /** The Loki row's action: identity equality, a readable name, and neutral answers to anything ChatGPT asks it. */
+    private static final class RowAction implements InvocationHandler {
+        @Override
+        public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+            switch (method.getName()) {
+                case "equals":
+                    return args != null && args.length == 1 && proxy == args[0];
+                case "hashCode":
+                    return System.identityHashCode(proxy);
+                case "toString":
+                    return "LokiPatchesRow";
+                default:
+                    break;
+            }
+            Class<?> type = method.getReturnType();
+            if (type == boolean.class) return false;
+            if (type == int.class) return 0;
+            if (type == long.class) return 0L;
+            if (type == float.class) return 0f;
+            if (type == double.class) return 0d;
+            if (type == short.class) return (short) 0;
+            if (type == byte.class) return (byte) 0;
+            if (type == char.class) return (char) 0;
+            return null;
         }
     }
 

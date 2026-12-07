@@ -29,4 +29,25 @@ final class AddonTheme {
         int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return night == Configuration.UI_MODE_NIGHT_YES;
     }
+
+    /**
+     * The card of "To review", shared with the Enable Banking review so both inboxes look the same: rounded
+     * surface with a thin outline, black on the "black" dark style.
+     */
+    static android.graphics.drawable.GradientDrawable cardSurface(Context context) {
+        boolean dark = dark(context);
+        boolean black = dark && "black".equals(context.getSharedPreferences("cb-plus-ui", Context.MODE_PRIVATE).getString("dark_style", "gray"));
+        float density = context.getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
+        surface.setCornerRadius(Math.round(12 * density));
+        surface.setColor(black ? 0xFF000000 : dark ? 0xFF161616 : 0xFFFFFFFF);
+        surface.setStroke(Math.round(density), dark ? 0xFF535353 : 0xFFD8DDE1);
+        return surface;
+    }
+
+    /** Card title (payee and amount). */
+    static int titleColor(Context context) { return dark(context) ? 0xFFF1F3F4 : 0xFF22282C; }
+
+    /** The card's main action ("Add expense", "+ category"). */
+    static int actionColor(Context context) { return dark(context) ? 0xFFA8E2DF : 0xFF075C56; }
 }

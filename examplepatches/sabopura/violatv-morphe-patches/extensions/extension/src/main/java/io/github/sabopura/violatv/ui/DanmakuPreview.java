@@ -19,8 +19,8 @@ import io.github.sabopura.violatv.danmaku.Layer;
 
 /**
  * The danmaku's preview: sample messages fly across a video-sized box with the danmaku's own speed, size,
- * opacity, area and lanes (Layer's), white with a black outline, a highlighted one in purple while the chat
- * filters are on. It moves only while the switch is on. The video outside the area is dimmed, and the samples
+ * opacity, area, strips kept clear and lanes (Layer's), white with a black outline, a highlighted one in purple while
+ * the chat filters are on. It moves only while the switch is on. The video outside the lanes is dimmed, and the samples
  * take the lanes in turn, so the whole area shows (a busy chat fills it too, but a sample's few would stay on top).
  */
 final class DanmakuPreview extends PreviewFrame {
@@ -32,6 +32,8 @@ final class DanmakuPreview extends PreviewFrame {
     private final List<Flight> flights = new ArrayList<>();
     private final String[] samples;
     private long[] lanes = new long[0];
+    /** Where the lanes go in the box, {top, bottom} (Layer's band). */
+    private final float[] band = new float[2];
     private long next;
     private int sent;
     private int lastLane = -1;
@@ -88,9 +90,11 @@ final class DanmakuPreview extends PreviewFrame {
         long now = SystemClock.uptimeMillis();
         long duration = Layer.duration(Settings.choice(Features.CHOICE_DANMAKU_CHAT_SPEED));
         int width = Math.round(box.width());
-        float area = Layer.area(Settings.choice(Features.CHOICE_DANMAKU_CHAT_AREA));
-        canvas.drawRect(box.left, box.top + box.height() * area, box.right, box.bottom, outside);
-        int count = Layer.laneCount(Math.round(box.height()), size, area);
+        String clear = Settings.choice(Features.CHOICE_DANMAKU_CHAT_KEEP_CLEAR);
+        Layer.band(width, Math.round(box.height()), Settings.choice(Features.CHOICE_DANMAKU_CHAT_AREA), clear, band);
+        if (band[0] > 0) canvas.drawRect(box.left, box.top, box.right, box.top + band[0], outside);
+        canvas.drawRect(box.left, box.top + band[1], box.right, box.bottom, outside);
+        int count = Layer.laneCount(band[1] - band[0], size, !Layer.clears(clear));
         if (lanes.length != count) resize(count);
         int lane = now >= next ? freeLaneInTurn(now) : -1;
         if (lane >= 0) send(lane, now, duration, width, size);
@@ -98,7 +102,7 @@ final class DanmakuPreview extends PreviewFrame {
         for (Iterator<Flight> it = flights.iterator(); it.hasNext(); ) {
             Flight flight = it.next();
             float x = box.left + Layer.x(width, flight.width, now - flight.start, duration);
-            float y = box.top + (flight.lane + 1) * size * 1.25f;
+            float y = box.top + band[0] + (flight.lane + 1) * size * 1.25f;
             outline.setAlpha(alpha);
             canvas.drawText(flight.text, x, y, outline);
             fill.setColor(flight.color);

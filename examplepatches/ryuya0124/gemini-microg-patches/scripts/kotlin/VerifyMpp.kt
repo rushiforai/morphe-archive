@@ -39,6 +39,17 @@ fun main(args: Array<String>) {
             check(runtime.methods.map { method -> method.name }
                 .containsAll(listOf("addPreference", "addComposePreference", "addListPreference", "performFeedback")))
         }
+        for ((entry, type) in listOf(
+            "gemini-location.bin" to "GeminiLocationFallback",
+            "gemini-task-history.bin" to "GeminiTaskHistory",
+        )) {
+            val extensionEntry = checkNotNull(jar.getJarEntry("extensions/$entry")) { "Missing $entry" }
+            check(jar.getInputStream(extensionEntry).buffered().use {
+                DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it).classes.any { cls ->
+                    cls.type == "Lapp/geminipatch/extension/$type;"
+                }
+            })
+        }
         check(dexTypes.none { it.startsWith("Lapp/geminipatch/diagnostics/") || it.startsWith("Lapp/morphe/patches/google/diagnostics/") }) { "Diagnostics code must not be released" }
         println("MPP verified: manifest and all ${jvmTypes.size} JVM classes present in Android DEX")
     }

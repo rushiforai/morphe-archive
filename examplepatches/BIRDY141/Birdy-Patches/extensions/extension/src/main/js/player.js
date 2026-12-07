@@ -18,6 +18,7 @@
         { key: "comments", titleKey: "player.comments.title", types: ["COMMENTS"], icons: ["COMMENT"] },
         { key: "ask", titleKey: "player.ask.title", icons: ["SPARK"] },
         { key: "save", titleKey: "player.save.title", types: ["ADD_TO_PLAYLIST"], icons: ["BOOKMARK_BORDER", "BOOKMARK"] },
+        { key: "shop", titleKey: "player.shop.title", types: ["SHOPPING", "PRODUCTS", "MERCH", "MERCHANDISE", "VIEW_PRODUCTS", "PRODUCT_LIST"], icons: ["SHOPPING_BAG", "LOCAL_MALL", "STOREFRONT", "SHOPPING_CART", "TAG", "SELL"] },
         { key: "thanks", titleKey: "player.thanks.title", types: ["SUPER_THANKS"], icons: ["MONEY_HEART"] },
         { key: "report", titleKey: "player.report.title", types: ["REPORT_VIDEO", "FEEDBACK"], icons: ["FLAG", "FEEDBACK"] },
         { key: "stats", titleKey: "player.stats.title", types: ["STATS_FOR_NERDS"], icons: ["BUG_REPORT"] }
@@ -36,6 +37,7 @@
         var button = item.button || {};
         if (spec.key === "subscribe" && button.subscribeButtonRenderer) return true;
         if (spec.key === "join" && (button.sponsorshipsOfferButtonRenderer || /sponsorship/i.test(JSON.stringify(button)))) return true;
+        if (spec.key === "shop" && /shopping|product|merch|storefront|local_mall/i.test(JSON.stringify(button))) return true;
         var icon = iconOf(item);
         return !!icon && !!spec.icons && spec.icons.indexOf(icon) !== -1;
     }
@@ -62,30 +64,37 @@
     // CSS-based hiding for related videos, end-screen cards, and channel watermark.
     var sheet = null;
     var lastCssKey = "";
-    function applyPlayerCss(hideRelated, hideEndscreen, hideWatermark) {
-        var key = (hideRelated ? "1" : "0") + (hideEndscreen ? "1" : "0") + (hideWatermark ? "1" : "0");
-        if (key === lastCssKey) return;
+    var currentPlayerCss = "";
+    var currentThemeCss = "";
+    function flushPlayerSheet() {
         try {
             if (!sheet && typeof CSSStyleSheet === "function" && document && document.adoptedStyleSheets) {
                 sheet = new CSSStyleSheet();
                 document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
             }
             if (!sheet) return;
-            var parts = [];
-            if (hideRelated) parts.push("ytlr-pivot { display: none !important; }");
-            if (hideEndscreen) parts.push("ytlr-endscreen-renderer, .ytp-ce-element, .html5-endscreen, .ytp-endscreen-content { display: none !important; }");
-            if (hideWatermark) parts.push(".branding-img-container, .iv-branding, .annotation-type-custom, ytlr-channel-watermark-renderer { display: none !important; }");
-            sheet.replaceSync(parts.join(" "));
-            lastCssKey = key;
+            sheet.replaceSync(currentThemeCss ? (currentPlayerCss + " " + currentThemeCss) : currentPlayerCss);
         } catch (e) {
             youtv.report("player: stylesheet failed: " + e);
         }
     }
+    function applyPlayerCss(hideRelated, hideEndscreen, hideWatermark) {
+        var key = (hideRelated ? "1" : "0") + (hideEndscreen ? "1" : "0") + (hideWatermark ? "1" : "0");
+        if (key === lastCssKey) return;
+        var parts = [];
+        if (hideRelated) parts.push("ytlr-pivot { display: none !important; }");
+        if (hideEndscreen) parts.push("ytlr-endscreen-renderer, .ytp-ce-element, .html5-endscreen, .ytp-endscreen-content { display: none !important; }");
+        if (hideWatermark) parts.push(".branding-img-container, .iv-branding, .annotation-type-custom, ytlr-channel-watermark-renderer { display: none !important; }");
+        currentPlayerCss = parts.join(" ");
+        flushPlayerSheet();
+        lastCssKey = key;
+    }
 
     var toastEl = null;
     var toastTimer = null;
-    function showPlayerToast(text) {
+    function showPlayerToast(text, side) {
         if (typeof document === "undefined") return;
+        var isLeft = side === "left";
         var player = document.getElementById("movie_player") || document.querySelector(".html5-video-player");
         var mount = player || document.body || document.documentElement;
         if (!mount) return;
@@ -115,17 +124,17 @@
         if (toastEl.style) {
             if (player) {
                 toastEl.style.position = "absolute";
-                toastEl.style.right = "3.5%";
+                toastEl.style.left = isLeft ? "3.5%" : "auto";
+                toastEl.style.right = isLeft ? "auto" : "3.5%";
                 toastEl.style.bottom = "18%";
                 toastEl.style.top = "auto";
-                toastEl.style.left = "auto";
                 toastEl.style.zIndex = "65";
             } else {
                 toastEl.style.position = "fixed";
-                toastEl.style.right = "4.5rem";
+                toastEl.style.left = isLeft ? "4.5rem" : "auto";
+                toastEl.style.right = isLeft ? "auto" : "4.5rem";
                 toastEl.style.bottom = "9.5rem";
                 toastEl.style.top = "auto";
-                toastEl.style.left = "auto";
                 toastEl.style.zIndex = "2147483647";
             }
         }
@@ -369,14 +378,6 @@
             youtv.report("player: screen dim OFF");
         }
         syncPlayerButtonStates();
-        updateControlButtonDom(
-            "Mini Player",
-            "mini",
-            !!(window.birdyMiniplayer && typeof window.birdyMiniplayer.isActive === "function" && window.birdyMiniplayer.isActive()),
-            "Mini",
-            "Mini",
-            ""
-        );
         syncDimInsideSettingsMenu();
     }
 
@@ -394,24 +395,38 @@
         saveDimSession();
         applyDimOverlay();
         syncPlayerButtonStates();
-        updateControlButtonDom(
-            "Mini Player",
-            "mini",
-            !!(window.birdyMiniplayer && typeof window.birdyMiniplayer.isActive === "function" && window.birdyMiniplayer.isActive()),
-            "Mini",
-            "Mini",
-            ""
-        );
         syncDimInsideSettingsMenu();
+    }
+
+    function createDimCheckSvg(visible) {
+        var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.style.width = "36px";
+        svg.style.height = "36px";
+        svg.style.fill = "currentColor";
+        svg.style.flexShrink = "0";
+        svg.style.visibility = visible ? "visible" : "hidden";
+        var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z");
+        svg.appendChild(path);
+        return svg;
     }
 
     function closeDimDrawer() {
         if (!dimDrawerBackdrop) return;
-        try {
-            if (dimDrawerBackdrop.parentNode) dimDrawerBackdrop.parentNode.removeChild(dimDrawerBackdrop);
-        } catch (e) {}
+        var bd = dimDrawerBackdrop;
+        var dr = document.getElementById("birdy-dim-drawer");
         dimDrawerBackdrop = null;
         dimDrawerItems = [];
+        try {
+            if (dr && dr.classList) dr.classList.add("closing");
+            if (bd && bd.classList) bd.classList.add("closing");
+        } catch (e0) {}
+        setTimeout(function () {
+            try {
+                if (bd && bd.parentNode) bd.parentNode.removeChild(bd);
+            } catch (e) {}
+        }, 220);
     }
 
     function updateDimDrawerFocus(newIdx) {
@@ -420,9 +435,12 @@
         for (var i = 0; i < dimDrawerItems.length; i++) {
             var item = dimDrawerItems[i];
             var isFoc = i === dimDrawerFocusIdx;
+            if (item.classList) item.classList.toggle("focused", isFoc);
             item.style.background = isFoc ? "#ffffff" : "rgba(255,255,255,0.08)";
             item.style.color = isFoc ? "#0f0f0f" : "#f1f1f1";
-            item.style.fontWeight = isFoc ? "700" : "500";
+            item.style.boxShadow = isFoc ? "0 4px 16px rgba(0, 0, 0, 0.4)" : "none";
+            var svg = item.querySelector("svg");
+            if (svg) svg.style.fill = isFoc ? "#0f0f0f" : "#f1f1f1";
         }
         var target = dimDrawerItems[dimDrawerFocusIdx];
         if (target && typeof target.scrollIntoView === "function") {
@@ -432,32 +450,56 @@
 
     function openDimDrawer() {
         if (typeof document === "undefined") return;
-        closeDimDrawer();
+        if (dimDrawerBackdrop && dimDrawerBackdrop.parentNode) {
+            try { dimDrawerBackdrop.parentNode.removeChild(dimDrawerBackdrop); } catch (e0) {}
+            dimDrawerBackdrop = null;
+            dimDrawerItems = [];
+        }
         var root = document.body || document.documentElement;
         if (!root) return;
+        ensureCtrlUiSheet();
 
         var backdrop = document.createElement("div");
         backdrop.id = "birdy-dim-drawer-backdrop";
         backdrop.className = "birdy-dim-backdrop";
         backdrop.style.cssText =
-            "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.45);" +
-            "display:flex;justify-content:flex-end;align-items:stretch;";
+            "position:fixed !important;inset:0 !important;z-index:2147483645 !important;" +
+            "background:rgba(0,0,0,0.45) !important;display:flex !important;" +
+            "justify-content:flex-end !important;align-items:stretch !important;";
+        backdrop.addEventListener("click", function (ev) {
+            if (ev.target === backdrop) closeDimDrawer();
+        });
 
         var drawer = document.createElement("div");
         drawer.id = "birdy-dim-drawer";
+        drawer.className = "birdy-dim-drawer";
+        drawer.setAttribute("data-birdy-drawer", "true");
+        drawer.setAttribute("role", "dialog");
+        drawer.setAttribute("aria-modal", "true");
+        drawer.setAttribute("aria-label", youtv.t("player.dim.menu_title") || "Screen Dimming");
         drawer.style.cssText =
-            "width:520px;max-width:46vw;height:100vh;background:#161616;" +
-            "box-shadow:-12px 0 40px rgba(0,0,0,0.85);padding:44px 36px;" +
-            "box-sizing:border-box;display:flex;flex-direction:column;gap:20px;" +
-            "font-family:Roboto,'YouTube Sans',Arial,sans-serif;";
+            "position:fixed !important;top:0 !important;right:0 !important;width:680px !important;" +
+            "height:100vh !important;background:#0f0f0f !important;" +
+            "box-shadow:-16px 0 60px rgba(0,0,0,0.95) !important;z-index:2147483647 !important;" +
+            "padding:44px 38px 32px 38px !important;box-sizing:border-box !important;" +
+            "display:flex !important;flex-direction:column !important;outline:none !important;";
 
         var title = document.createElement("div");
         title.textContent = youtv.t("player.dim.menu_title") || "Screen Dimming";
-        title.style.cssText = "font-size:32px;font-weight:700;color:#ffffff;padding:0 8px 8px;flex-shrink:0;";
+        title.style.cssText =
+            "font-size:38px !important;font-weight:700 !important;color:#ffffff !important;" +
+            "margin-bottom:26px !important;padding-left:4px !important;" +
+            "font-family:Roboto,'YouTube Sans',sans-serif !important;flex-shrink:0 !important;";
         drawer.appendChild(title);
 
         var list = document.createElement("div");
-        list.style.cssText = "flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;";
+        list.id = "birdy-dim-list";
+        list.setAttribute("role", "menu");
+        list.style.cssText =
+            "display:flex !important;flex-direction:column !important;gap:12px !important;" +
+            "max-height:calc(100vh - 140px) !important;overflow-y:auto !important;" +
+            "overflow-x:hidden !important;scrollbar-width:none !important;" +
+            "outline:none !important;padding-bottom:24px !important;";
         drawer.appendChild(list);
 
         var currentVal = dimActive ? sessionDimLevel : 0;
@@ -466,22 +508,24 @@
 
         for (var i = 0; i < DIM_LEVELS.length; i++) {
             (function (pct, idx) {
+                var isSelected = pct === currentVal;
                 var row = document.createElement("div");
+                row.className = "birdy-dim-item";
+                row.setAttribute("role", "menuitemradio");
+                row.setAttribute("aria-checked", isSelected ? "true" : "false");
                 row.style.cssText =
-                    "display:flex;align-items:center;justify-content:space-between;" +
-                    "min-height:76px;padding:0 28px;border-radius:18px;font-size:26px;" +
-                    "background:rgba(255,255,255,0.08);color:#f1f1f1;cursor:pointer;flex-shrink:0;" +
-                    "transition:background 0.12s,color 0.12s;box-sizing:border-box;";
+                    "display:flex !important;align-items:center !important;justify-content:space-between !important;" +
+                    "min-height:98px !important;height:98px !important;border-radius:22px !important;" +
+                    "padding:0 36px !important;font-size:28px !important;font-weight:500 !important;" +
+                    "font-family:Roboto,'YouTube Sans',sans-serif !important;" +
+                    "background:rgba(255,255,255,0.08);color:#f1f1f1;cursor:pointer !important;" +
+                    "outline:none !important;box-sizing:border-box !important;flex-shrink:0 !important;" +
+                    "transition:background 0.12s,color 0.12s !important;";
                 var lbl = document.createElement("span");
                 lbl.textContent = pct === 0 ? (youtv.t("player.dim.off_label") || "Off") : (pct + "%");
                 row.appendChild(lbl);
-                if (pct === currentVal) {
-                    var chk = document.createElement("span");
-                    chk.textContent = "✓";
-                    chk.style.cssText = "font-size:26px;font-weight:700;";
-                    row.appendChild(chk);
-                    dimDrawerFocusIdx = idx;
-                }
+                row.appendChild(createDimCheckSvg(isSelected));
+                if (isSelected) dimDrawerFocusIdx = idx;
                 row.addEventListener("click", function (ev) {
                     if (ev.preventDefault) ev.preventDefault();
                     if (ev.stopPropagation) ev.stopPropagation();
@@ -622,7 +666,6 @@
 
     function syncDimInsideSettingsMenu() {
         if (typeof document === "undefined") return;
-        if (!document.querySelector("ytlr-overlay-panel, ytlr-dialog-renderer, [role='dialog'], [aria-label='Screen Dimming Menu']")) return;
         ensureCtrlUiSheet();
         var label = (youtv.t("player.dim.menu_title") || "Screen Dimming").toLowerCase();
         var valText = (dimActive ? (sessionDimLevel + "%") : (youtv.t("player.dim.off_label") || "Off")) + "  ›";
@@ -639,6 +682,24 @@
                     b.classList.toggle("birdy-dim-menu-focused", isNodeFocused(b) || b.classList.contains("focused"));
                 }
                 b.setAttribute("data-birdy-dim-val", valText);
+                // Hide any native trailing checkbox / glyph / icon child on the right side of the row
+                try {
+                    var bRect = b.getBoundingClientRect ? b.getBoundingClientRect() : null;
+                    if (bRect && bRect.width > 120 && b.querySelectorAll) {
+                        var kids = b.querySelectorAll("*");
+                        for (var k = 0; k < kids.length; k++) {
+                            var kid = kids[k];
+                            var kt = (kid.textContent || "").trim().toLowerCase();
+                            if (kt && (kt.indexOf(label) !== -1 || kt.indexOf("screen dimming") !== -1)) continue;
+                            var kr = kid.getBoundingClientRect ? kid.getBoundingClientRect() : null;
+                            if (kr && kr.width > 0 && kr.height > 0 && kr.left > bRect.left + bRect.width * 0.55) {
+                                kid.style.setProperty("display", "none", "important");
+                                kid.style.setProperty("opacity", "0", "important");
+                                kid.style.setProperty("visibility", "hidden", "important");
+                            }
+                        }
+                    }
+                } catch (eHide) {}
             }
         }
     }
@@ -691,6 +752,403 @@
         });
     }
 
+    // ---- Custom Quick Actions Pill Bar ([Search] [Home]) above suggested videos --
+    var quickNavEl = null;
+    var quickNavBtns = [];
+    var quickNavFocused = false;
+    var quickNavFromPivot = false;
+    var quickNavIdx = 0;
+    var quickNavBypassDown = false;
+    var quickNavBypassUp = false;
+    var quickNavHiddenFocus = [];
+    var quickNavDimmedStyles = [];
+    var quickNavPrevActiveEl = null;
+
+    function isLightBgColor(bg) {
+        if (!bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)") return false;
+        var m = bg.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/);
+        if (!m) return false;
+        var a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+        return a >= 0.7 && parseInt(m[1], 10) >= 210 && parseInt(m[2], 10) >= 210 && parseInt(m[3], 10) >= 210;
+    }
+
+    function suppressNativeFocusVisuals(append) {
+        if (!append) restoreNativeFocusVisuals();
+        if (typeof document === "undefined") return;
+        var list = document.querySelectorAll("[class*='focus'], [focused]");
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (!el || (el.closest && el.closest("#birdy-quick-nav-bar"))) continue;
+            var removedClasses = [];
+            if (el.classList) {
+                for (var c = el.classList.length - 1; c >= 0; c--) {
+                    var cls = el.classList[c];
+                    if (/focus/i.test(cls) && cls.indexOf("birdy-") !== 0) {
+                        removedClasses.push(cls);
+                        el.classList.remove(cls);
+                    }
+                }
+            }
+            var hadAttr = !!(el.hasAttribute && el.hasAttribute("focused"));
+            var attrVal = hadAttr ? el.getAttribute("focused") : null;
+            if (hadAttr) el.removeAttribute("focused");
+            if (removedClasses.length || hadAttr) {
+                quickNavHiddenFocus.push({ el: el, classes: removedClasses, hadAttr: hadAttr, attrVal: attrVal });
+            }
+        }
+        // Class-name-independent fallback: dim any player button whose computed background is white (focused)
+        try {
+            if (typeof window.getComputedStyle === "function") {
+                var btns = document.querySelectorAll("ytlr-button, ytlr-toggle-button-renderer, [role='button']");
+                for (var b = 0; b < btns.length; b++) {
+                    var btn = btns[b];
+                    if (!btn || (btn.closest && btn.closest("#birdy-quick-nav-bar, ytlr-pivot"))) continue;
+                    var targets = [btn];
+                    var inner = btn.querySelectorAll ? btn.querySelectorAll("div, span") : [];
+                    for (var ii = 0; ii < inner.length && ii < 6; ii++) targets.push(inner[ii]);
+                    var dimmedThisBtn = false;
+                    for (var ti = 0; ti < targets.length; ti++) {
+                        var t = targets[ti];
+                        if (t._birdyQuickDimmed) continue;
+                        var cs = window.getComputedStyle(t);
+                        if (cs && isLightBgColor(cs.backgroundColor)) {
+                            t._birdyQuickDimmed = true;
+                            quickNavDimmedStyles.push({
+                                el: t,
+                                bg: t.style.backgroundColor,
+                                col: t.style.color
+                            });
+                            t.style.setProperty("background-color", "rgba(255, 255, 255, 0.16)", "important");
+                            t.style.setProperty("color", "#f1f1f1", "important");
+                            dimmedThisBtn = true;
+                        }
+                    }
+                    if (dimmedThisBtn && btn.querySelectorAll) {
+                        var icons = btn.querySelectorAll("yt-icon, ytlr-icon, svg, path, span");
+                        for (var ic = 0; ic < icons.length; ic++) {
+                            var ico = icons[ic];
+                            if (ico._birdyQuickDimmed) continue;
+                            ico._birdyQuickDimmed = true;
+                            quickNavDimmedStyles.push({
+                                el: ico,
+                                bg: null,
+                                col: ico.style.color,
+                                fill: ico.style.fill
+                            });
+                            ico.style.setProperty("color", "#f1f1f1", "important");
+                            ico.style.setProperty("fill", "#f1f1f1", "important");
+                        }
+                    }
+                }
+            }
+        } catch (eStyle) {}
+        try {
+            var ae = document.activeElement;
+            if (ae && ae !== document.body && ae !== document.documentElement && typeof ae.blur === "function") {
+                if (!quickNavPrevActiveEl) quickNavPrevActiveEl = ae;
+                ae.blur();
+            }
+        } catch (eBlur) {}
+    }
+
+    function restoreNativeFocusVisuals() {
+        var pv = typeof document !== "undefined" ? document.querySelector("ytlr-pivot") : null;
+        for (var i = 0; i < quickNavHiddenFocus.length; i++) {
+            var rec = quickNavHiddenFocus[i];
+            try {
+                // Never restore stale .zylon-focus onto a suggested video tile inside ytlr-pivot
+                if (pv && rec.el && pv.contains(rec.el)) continue;
+                if (rec.classes && rec.el.classList) {
+                    for (var c = 0; c < rec.classes.length; c++) rec.el.classList.add(rec.classes[c]);
+                }
+                if (rec.hadAttr && rec.el.setAttribute) rec.el.setAttribute("focused", rec.attrVal || "");
+            } catch (e) {}
+        }
+        quickNavHiddenFocus = [];
+        for (var s = 0; s < quickNavDimmedStyles.length; s++) {
+            var ds = quickNavDimmedStyles[s];
+            try {
+                delete ds.el._birdyQuickDimmed;
+                if (ds.bg !== null) {
+                    if (ds.bg) ds.el.style.backgroundColor = ds.bg;
+                    else ds.el.style.removeProperty("background-color");
+                }
+                if (ds.col) ds.el.style.color = ds.col;
+                else ds.el.style.removeProperty("color");
+                if (ds.fill !== undefined) {
+                    if (ds.fill) ds.el.style.fill = ds.fill;
+                    else ds.el.style.removeProperty("fill");
+                }
+            } catch (e2) {}
+        }
+        quickNavDimmedStyles = [];
+        if (quickNavPrevActiveEl) {
+            try {
+                if (!(pv && pv.contains(quickNavPrevActiveEl)) && typeof quickNavPrevActiveEl.focus === "function") {
+                    quickNavPrevActiveEl.focus();
+                }
+            } catch (eFoc) {}
+            quickNavPrevActiveEl = null;
+        }
+    }
+
+    function createQuickNavIcon(kind) {
+        var ns = "http://www.w3.org/2000/svg";
+        var svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("width", "26");
+        svg.setAttribute("height", "26");
+        svg.style.flexShrink = "0";
+        if (kind === "search") {
+            var sc = document.createElementNS(ns, "circle");
+            sc.setAttribute("cx", "10.5"); sc.setAttribute("cy", "10.5"); sc.setAttribute("r", "6.5");
+            sc.setAttribute("fill", "none"); sc.setAttribute("stroke", "currentColor"); sc.setAttribute("stroke-width", "2.2");
+            var sl = document.createElementNS(ns, "line");
+            sl.setAttribute("x1", "15.5"); sl.setAttribute("y1", "15.5"); sl.setAttribute("x2", "20.5"); sl.setAttribute("y2", "20.5");
+            sl.setAttribute("stroke", "currentColor"); sl.setAttribute("stroke-width", "2.4"); sl.setAttribute("stroke-linecap", "round");
+            svg.appendChild(sc); svg.appendChild(sl);
+        } else {
+            var hp = document.createElementNS(ns, "path");
+            hp.setAttribute("d", "M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1v-9.5z");
+            hp.setAttribute("fill", "none"); hp.setAttribute("stroke", "currentColor");
+            hp.setAttribute("stroke-width", "2"); hp.setAttribute("stroke-linejoin", "round");
+            svg.appendChild(hp);
+        }
+        return svg;
+    }
+
+    function updateQuickNavVisuals() {
+        if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList) {
+            document.documentElement.classList.toggle("birdy-quick-nav-active", !!quickNavFocused);
+        }
+        if (quickNavFocused) {
+            suppressNativeFocusVisuals(quickNavHiddenFocus.length > 0);
+            setTimeout(function () { if (quickNavFocused) suppressNativeFocusVisuals(true); }, 150);
+            setTimeout(function () { if (quickNavFocused) suppressNativeFocusVisuals(true); }, 300);
+        } else if (quickNavHiddenFocus.length) {
+            restoreNativeFocusVisuals();
+        }
+        for (var i = 0; i < quickNavBtns.length; i++) {
+            var b = quickNavBtns[i];
+            var isFoc = quickNavFocused && i === quickNavIdx;
+            b.style.background = isFoc ? "#ffffff" : "rgba(255, 255, 255, 0.14)";
+            b.style.color = isFoc ? "#0f0f0f" : "#f1f1f1";
+            b.style.transform = isFoc ? "scale(1.04)" : "scale(1)";
+        }
+    }
+
+    function findPivotNativeQuickNavBtn(kind) {
+        if (typeof document === "undefined") return null;
+        var re = kind === "search"
+            ? /^(Search|Buscar|Rechercher|بحث)$/i
+            : /^(Home|Inicio|Accueil|الصفحة الرئيسية)$/i;
+        var btns = document.querySelectorAll("ytlr-pivot ytlr-button, ytlr-pivot [role='button']");
+        for (var i = 0; i < btns.length; i++) {
+            var b = btns[i];
+            if (!b || (b.closest && b.closest("#birdy-quick-nav-bar"))) continue;
+            var al = (b.getAttribute && b.getAttribute("aria-label") || "").trim();
+            var tx = (b.textContent || "").trim();
+            if ((al && re.test(al)) || (tx && tx.length < 30 && re.test(tx))) {
+                return b;
+            }
+        }
+        return null;
+    }
+
+    function dispatchSyntheticKeyOn(tgt, key, code, keyCode) {
+        try {
+            var el = tgt || document.activeElement || document.body || window;
+            var evD = new KeyboardEvent("keydown", { key: key, code: code, bubbles: true, cancelable: true });
+            var evU = new KeyboardEvent("keyup", { key: key, code: code, bubbles: true, cancelable: true });
+            Object.defineProperty(evD, "keyCode", { get: function () { return keyCode; } });
+            Object.defineProperty(evD, "which", { get: function () { return keyCode; } });
+            Object.defineProperty(evU, "keyCode", { get: function () { return keyCode; } });
+            Object.defineProperty(evU, "which", { get: function () { return keyCode; } });
+            el.dispatchEvent(evD);
+            el.dispatchEvent(evU);
+        } catch (e) {}
+    }
+
+    var searchReturnTimer = null;
+    var quickNavPivotDepth = 0;
+
+    function isSearchVisibleNow() {
+        try {
+            var h = String(location.hash || "").toLowerCase();
+            if (h && h.indexOf("search") !== -1) return true;
+            var vw = window.innerWidth || 1920;
+            var vh = window.innerHeight || 1080;
+            var els = document.querySelectorAll("ytlr-search-page, ytlr-search-container, ytlr-search-text-box, ytlr-keyboard, ytlr-search-keyboard");
+            for (var i = 0; i < els.length; i++) {
+                var r = els[i].getBoundingClientRect();
+                if (r.width <= 80 || r.height <= 80) continue;
+                if (r.right <= 20 || r.left >= vw - 20 || r.bottom <= 20 || r.top >= vh - 20) continue;
+                var cs = window.getComputedStyle ? window.getComputedStyle(els[i]) : null;
+                if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05)) continue;
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function wakePlayerControlsHud() {
+        try {
+            var tc = document.querySelector("ytlr-transport-controls, ytlr-transport-controls-renderer");
+            if (tc && window.getComputedStyle) {
+                var cs = window.getComputedStyle(tc);
+                var r = tc.getBoundingClientRect();
+                if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0.5 && r.height > 20 && r.top < (window.innerHeight || 1080) - 20) {
+                    return; // Player controls are already visible
+                }
+            }
+            quickNavBypassUp = true;
+            setTimeout(function () { quickNavBypassUp = false; }, 220);
+            var target = document.activeElement || document.querySelector("ytlr-watch-default") || document.body || document;
+            ["keydown", "keyup"].forEach(function (evType) {
+                try {
+                    var ev = new KeyboardEvent(evType, {
+                        key: "ArrowUp",
+                        code: "ArrowUp",
+                        keyCode: 38,
+                        which: 38,
+                        bubbles: true,
+                        cancelable: true
+                    });
+                    try { Object.defineProperty(ev, "keyCode", { get: function () { return 38; } }); } catch (e0) {}
+                    try { Object.defineProperty(ev, "which", { get: function () { return 38; } }); } catch (e1) {}
+                    target.dispatchEvent(ev);
+                } catch (e2) {}
+            });
+        } catch (e) {}
+    }
+
+    function watchReturnFromSearch() {
+        if (searchReturnTimer) {
+            clearInterval(searchReturnTimer);
+            searchReturnTimer = null;
+        }
+        var sawSearch = false;
+        var startedAt = Date.now();
+        searchReturnTimer = setInterval(function () {
+            if (Date.now() - startedAt > 300000) {
+                clearInterval(searchReturnTimer);
+                searchReturnTimer = null;
+                return;
+            }
+            var inSearch = isSearchVisibleNow();
+            if (inSearch) {
+                sawSearch = true;
+            } else if (sawSearch) {
+                clearInterval(searchReturnTimer);
+                searchReturnTimer = null;
+                setTimeout(wakePlayerControlsHud, 140);
+            }
+        }, 200);
+    }
+
+    function triggerQuickNavAction(kind) {
+        quickNavFocused = false;
+        quickNavFromPivot = false;
+        quickNavPivotDepth = 0;
+        restoreNativeFocusVisuals();
+        updateQuickNavVisuals();
+
+        if (kind === "search") {
+            watchReturnFromSearch();
+            youtv.report("@search");
+            return;
+        }
+        // Home: open our in-player Home & Subscriptions overlay right on top of the playing video!
+        if (window.birdyQueue && typeof window.birdyQueue.openBrowseOverlay === "function") {
+            window.birdyQueue.openBrowseOverlay("home");
+            return;
+        }
+        youtv.report("@home");
+    }
+
+    function ensureQuickNavBar(pivot) {
+        if (!pivot) return null;
+        if (quickNavEl && quickNavEl.parentNode === pivot) return quickNavEl;
+        if (quickNavEl && quickNavEl.parentNode) {
+            try { quickNavEl.parentNode.removeChild(quickNavEl); } catch (eRm) {}
+        }
+        if (typeof document === "undefined") return null;
+
+        var bar = document.createElement("div");
+        bar.id = "birdy-quick-nav-bar";
+        bar.style.cssText =
+            "position:absolute;top:12px;left:4.5%;display:flex;flex-direction:row;align-items:center;gap:16px;" +
+            "z-index:25;pointer-events:auto;background:transparent;" +
+            "font-family:Roboto,'YouTube Sans',Arial,sans-serif;";
+
+        var defs = [
+            { kind: "search", label: "Search" },
+            { kind: "home", label: "Home" }
+        ];
+        quickNavBtns = [];
+        for (var i = 0; i < defs.length; i++) {
+            (function (def) {
+                var btn = document.createElement("div");
+                btn.setAttribute("role", "button");
+                btn.style.cssText =
+                    "display:inline-flex;align-items:center;gap:12px;height:60px;padding:0 28px;" +
+                    "border-radius:9999px;font-size:24px;font-weight:600;cursor:pointer;" +
+                    "background:rgba(255,255,255,0.16);color:#f1f1f1;border:none;" +
+                    "transition:background 0.12s,color 0.12s,transform 0.12s;" +
+                    "white-space:nowrap;box-sizing:border-box;";
+                btn.appendChild(createQuickNavIcon(def.kind));
+                var sp = document.createElement("span");
+                sp.textContent = def.label;
+                btn.appendChild(sp);
+                btn.addEventListener("click", function (ev) {
+                    if (ev.preventDefault) ev.preventDefault();
+                    if (ev.stopPropagation) ev.stopPropagation();
+                    triggerQuickNavAction(def.kind);
+                });
+                bar.appendChild(btn);
+                quickNavBtns.push(btn);
+            })(defs[i]);
+        }
+        pivot.insertBefore(bar, pivot.firstChild);
+        quickNavEl = bar;
+        updateQuickNavVisuals();
+        return bar;
+    }
+
+    function hideQuickNavBar() {
+        quickNavFocused = false;
+        quickNavFromPivot = false;
+        quickNavPivotDepth = 0;
+        restoreNativeFocusVisuals();
+        if (typeof document !== "undefined" && document.documentElement && document.documentElement.classList) {
+            document.documentElement.classList.remove("birdy-quick-nav-active");
+        }
+        if (quickNavEl) quickNavEl.style.display = "none";
+        var pv = typeof document !== "undefined" ? document.querySelector("ytlr-pivot.birdy-pivot-has-nav") : null;
+        if (pv && pv.classList) pv.classList.remove("birdy-pivot-has-nav");
+    }
+
+    function syncQuickNavBar() {
+        if (typeof document === "undefined") return;
+        if (!playerFeature || !playerFeature.enabled() || !playerFeature.settings.get("show_top_nav")) {
+            hideQuickNavBar();
+            return;
+        }
+        var pivot = document.querySelector("ytlr-pivot");
+        if (!pivot) {
+            hideQuickNavBar();
+            return;
+        }
+        ensureCtrlUiSheet();
+        if (pivot.classList) pivot.classList.add("birdy-pivot-has-nav");
+        var bar = ensureQuickNavBar(pivot);
+        if (!bar) return;
+        var blocked = !!document.querySelector(".birdy-yt-screen.show, #birdytv-settings-hub, #birdy-dim-drawer-backdrop, #birdy-queue-drawer-backdrop, #birdy-custom-speed-drawer, ytlr-overlay-panel, ytlr-dialog-renderer, [role='dialog']");
+        bar.style.display = blocked ? "none" : "flex";
+        if (blocked) quickNavFocused = false;
+        updateQuickNavVisuals();
+    }
+
     function isQueueElement(el) {
         var cur = el;
         while (cur && cur !== document.documentElement) {
@@ -735,12 +1193,29 @@
                 " white-space: nowrap; pointer-events: none; z-index: 7; letter-spacing: 0.02em; }\n" +
                 ".birdy-btn-focused.birdy-sleep-countdown::after { display: none !important; }\n" +
                 "[aria-label='Screen Dimming Menu'], .birdy-dim-menu-row { position: relative !important; }\n" +
-                "[aria-label='Screen Dimming Menu'] yt-icon, [aria-label='Screen Dimming Menu'] [idomkey='icon'], [aria-label='Screen Dimming Menu'] svg," +
-                " [aria-label='Screen Dimming Menu'] [idomkey='checkbox'], [aria-label='Screen Dimming Menu'] ytlr-checkbox," +
-                " [aria-label='Screen Dimming Menu'] [class*='checkbox'], [aria-label='Screen Dimming Menu'] [class*='toggle'], [aria-label='Screen Dimming Menu'] [class*='icon']," +
-                " .birdy-dim-menu-row yt-icon, .birdy-dim-menu-row [idomkey='icon'], .birdy-dim-menu-row svg," +
-                " .birdy-dim-menu-row [idomkey='checkbox'], .birdy-dim-menu-row ytlr-checkbox," +
-                " .birdy-dim-menu-row [class*='checkbox'], .birdy-dim-menu-row [class*='toggle'], .birdy-dim-menu-row [class*='icon'] { opacity: 0 !important; visibility: hidden !important; }\n" +
+                "[aria-label='Screen Dimming Menu'] yt-icon, [aria-label='Screen Dimming Menu'] ytlr-icon, [aria-label='Screen Dimming Menu'] [idomkey='icon'], [aria-label='Screen Dimming Menu'] svg," +
+                " [aria-label='Screen Dimming Menu'] [idomkey*='check'], [aria-label='Screen Dimming Menu'] [idomkey*='toggle'], [aria-label='Screen Dimming Menu'] [idomkey*='trailing'], [aria-label='Screen Dimming Menu'] ytlr-checkbox," +
+                " [aria-label='Screen Dimming Menu'] [class*='check'], [aria-label='Screen Dimming Menu'] [class*='toggle'], [aria-label='Screen Dimming Menu'] [class*='icon']," +
+                " .birdy-dim-menu-row yt-icon, .birdy-dim-menu-row ytlr-icon, .birdy-dim-menu-row [idomkey='icon'], .birdy-dim-menu-row svg," +
+                " .birdy-dim-menu-row [idomkey*='check'], .birdy-dim-menu-row [idomkey*='toggle'], .birdy-dim-menu-row [idomkey*='trailing'], .birdy-dim-menu-row ytlr-checkbox," +
+                " .birdy-dim-menu-row [class*='check'], .birdy-dim-menu-row [class*='toggle'], .birdy-dim-menu-row [class*='icon'] { opacity: 0 !important; visibility: hidden !important; }\n" +
+                "@keyframes birdyDimSlideIn { from { transform: translateX(100%); opacity: 0.8; } to { transform: translateX(0); opacity: 1; } }\n" +
+                "@keyframes birdyDimSlideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0.8; } }\n" +
+                "@keyframes birdyDimFadeIn { from { opacity: 0; } to { opacity: 1; } }\n" +
+                "@keyframes birdyDimFadeOut { from { opacity: 1; } to { opacity: 0; } }\n" +
+                ".birdy-dim-drawer { animation: birdyDimSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; }\n" +
+                ".birdy-dim-drawer.closing { animation: birdyDimSlideOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards !important; }\n" +
+                ".birdy-dim-backdrop { animation: birdyDimFadeIn 0.3s ease-out forwards !important; }\n" +
+                ".birdy-dim-backdrop.closing { animation: birdyDimFadeOut 0.22s ease-in forwards !important; }\n" +
+                "#birdy-dim-list::-webkit-scrollbar { display: none !important; width: 0 !important; }\n" +
+                "ytlr-pivot.birdy-pivot-has-nav { position: relative !important; padding-top: 92px !important; box-sizing: border-box !important; }\n" +
+                ".birdy-quick-nav-active ytlr-transport-controls .focused, .birdy-quick-nav-active ytlr-transport-controls [focused], .birdy-quick-nav-active ytlr-transport-controls .zylon-focus," +
+                " .birdy-quick-nav-active ytlr-transport-controls-renderer .focused, .birdy-quick-nav-active ytlr-transport-controls-renderer [focused], .birdy-quick-nav-active ytlr-transport-controls-renderer .zylon-focus," +
+                " .birdy-quick-nav-active ytlr-watch-metadata .focused, .birdy-quick-nav-active ytlr-watch-metadata [focused], .birdy-quick-nav-active ytlr-watch-metadata .zylon-focus {" +
+                " background-color: rgba(255, 255, 255, 0.14) !important; color: #f1f1f1 !important; box-shadow: none !important; outline: none !important; transition: none !important; }\n" +
+                ".birdy-quick-nav-active .birdy-btn-focused::before { background-color: #f1f1f1 !important; }\n" +
+                ".birdy-quick-nav-active ytlr-pivot .focused, .birdy-quick-nav-active ytlr-pivot [focused] {" +
+                " outline: none !important; box-shadow: none !important; border-color: transparent !important; }\n" +
                 "[aria-label='Screen Dimming Menu']::before, .birdy-dim-menu-row::before { content: ''; position: absolute; left: 26px; top: 50%; width: 32px; height: 32px;" +
                 " -webkit-transform: translateY(-50%); transform: translateY(-50%);" +
                 " background-color: #f1f1f1; pointer-events: none; z-index: 8;" +
@@ -843,6 +1318,7 @@
             if (kc === 37 || kc === 39) lastHorizontalArrow = kc;
             setTimeout(syncPlayerButtonStates, 30);
             setTimeout(syncDimInsideSettingsMenu, 120);
+            setTimeout(syncQuickNavBar, 80);
         }, true);
     }
 
@@ -911,9 +1387,227 @@
                 if (window.birdyQueue && typeof window.birdyQueue.openDrawer === "function") window.birdyQueue.openDrawer();
             }
         }, true);
+        function isNativeOverlayOrSearchOpen() {
+            try {
+                var h = String(location.hash || "").toLowerCase();
+                if (h && h.indexOf("watch") === -1) return true;
+                if (document.getElementById("birdy-custom-speed-drawer") || document.getElementById("birdy-dim-drawer")) return true;
+                var vw = window.innerWidth || 1920;
+                var vh = window.innerHeight || 1080;
+                // If our injected Screen Dimming row in Video Settings is visible on-screen, Settings menu is open!
+                var dimRow = document.querySelector("[aria-label='Screen Dimming Menu'], .birdy-dim-menu-row");
+                if (dimRow && dimRow.getBoundingClientRect) {
+                    var dr = dimRow.getBoundingClientRect();
+                    if (dr.width > 80 && dr.height > 20 && dr.right > 20 && dr.left < vw - 20 && dr.bottom > 20 && dr.top < vh - 20) {
+                        var dcs = window.getComputedStyle ? window.getComputedStyle(dimRow) : null;
+                        if (!dcs || (dcs.display !== "none" && dcs.visibility !== "hidden" && parseFloat(dcs.opacity) >= 0.05)) return true;
+                    }
+                }
+                var els = document.querySelectorAll(
+                    "ytlr-search-page, ytlr-search-container, ytlr-search-text-box, ytlr-keyboard, ytlr-search-keyboard, " +
+                    "ytlr-overlay-panel, ytlr-modal-overlay, ytlr-dialog, ytlr-dialog-renderer, ytlr-overlay-two-column-renderer, " +
+                    "ytlr-engagement-panel-section-list-renderer, ytlr-multi-page-menu-renderer, ytlr-menu-renderer"
+                );
+                for (var i = 0; i < els.length; i++) {
+                    var el = els[i];
+                    var r = el.getBoundingClientRect();
+                    if (r.width <= 80 || r.height <= 80) continue;
+                    if (r.right <= 20 || r.left >= vw - 20 || r.bottom <= 20 || r.top >= vh - 20) continue;
+                    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+                    if (cs && (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05)) continue;
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
         document.addEventListener("keydown", function (e) {
             var code = e.keyCode || e.which;
-            if (document.getElementById("birdy-queue-drawer-backdrop")) return;
+            if (document.getElementById("birdy-queue-drawer-backdrop") || document.getElementById("birdy-browse-overlay-backdrop")) return;
+            // Handle custom Quick Actions pill bar focus & D-pad navigation (ONLY when Search / native overlays are NOT open)
+            if (quickNavEl && quickNavEl.style.display === "flex") {
+                if (isNativeOverlayOrSearchOpen()) {
+                    quickNavPivotDepth = 0;
+                    if (quickNavFocused) {
+                        quickNavFocused = false;
+                        quickNavFromPivot = false;
+                        updateQuickNavVisuals();
+                    }
+                } else if (quickNavFocused) {
+                    if (code === 37) {
+                        quickNavIdx = Math.max(0, quickNavIdx - 1);
+                        updateQuickNavVisuals();
+                        if (e.preventDefault) e.preventDefault();
+                        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                        return;
+                    }
+                    if (code === 39) {
+                        quickNavIdx = Math.min(quickNavBtns.length - 1, quickNavIdx + 1);
+                        updateQuickNavVisuals();
+                        if (e.preventDefault) e.preventDefault();
+                        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                        return;
+                    }
+                    if (code === 13 || code === 23 || code === 66) {
+                        var kinds = ["search", "home"];
+                        triggerQuickNavAction(kinds[quickNavIdx] || "search");
+                        if (e.preventDefault) e.preventDefault();
+                        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                        return;
+                    }
+                    if (code === 27 || code === 8 || code === 4) {
+                        quickNavFocused = false;
+                        quickNavFromPivot = false;
+                        updateQuickNavVisuals();
+                        if (e.preventDefault) e.preventDefault();
+                        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                        return;
+                    }
+                    if (code === 38) {
+                        var cameFromPivot = quickNavFromPivot;
+                        quickNavFocused = false;
+                        quickNavFromPivot = false;
+                        updateQuickNavVisuals();
+                        if (cameFromPivot) {
+                            quickNavBypassUp = true;
+                            setTimeout(function () { quickNavBypassUp = false; }, 140);
+                            return;
+                        }
+                        if (e.preventDefault) e.preventDefault();
+                        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                        return;
+                    }
+                    if (code === 40) {
+                        var wasFromPivot = quickNavFromPivot;
+                        quickNavFocused = false;
+                        quickNavFromPivot = false;
+                        quickNavPivotDepth = 0;
+                        updateQuickNavVisuals();
+                        if (wasFromPivot) {
+                            if (e.preventDefault) e.preventDefault();
+                            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                            return;
+                        }
+                        quickNavBypassDown = true;
+                        setTimeout(function () { quickNavBypassDown = false; }, 140);
+                        return;
+                    }
+                } else if (code === 27 || code === 8 || code === 4) {
+                    quickNavPivotDepth = 0;
+                } else if (code === 40 && !quickNavBypassDown) {
+                    var pv = document.querySelector("ytlr-pivot");
+                    var qRectD = quickNavEl && quickNavEl.getBoundingClientRect ? quickNavEl.getBoundingClientRect() : null;
+                    var vhD = window.innerHeight || 1080;
+                    var vwD = window.innerWidth || 1920;
+                    // 1. If ANY element inside ytlr-pivot (Suggested videos) is focused, NEVER steal Down!
+                    var pivFocD = pv ? pv.querySelector(".zylon-focus, .focused, [focused]") : null;
+                    var pivotHasFocus = !!pivFocD;
+                    if (pivotHasFocus) {
+                        // Track how many rows down the user scrolled inside ytlr-pivot (only increment if a row exists below)
+                        var fdr = pivFocD.getBoundingClientRect ? pivFocD.getBoundingClientRect() : null;
+                        var hasBelow = false;
+                        if (fdr) {
+                            var belowEls = pv.querySelectorAll("ytlr-shelf-renderer, ytlr-tile-renderer");
+                            for (var bi = 0; bi < belowEls.length; bi++) {
+                                var br = belowEls[bi].getBoundingClientRect ? belowEls[bi].getBoundingClientRect() : null;
+                                if (br && br.height > 40 && br.top > fdr.bottom - 20) {
+                                    hasBelow = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (hasBelow) quickNavPivotDepth++;
+                    }
+                    // 2. Quick nav bar is only reachable via Down when quickNavEl itself is ACTUALLY visible on-screen
+                    //    (not faded out during fullscreen video!) AND focus is NOT on the seekbar.
+                    var barVisible = isElementTreeVisible(quickNavEl);
+                    var aeD = document.activeElement;
+                    var onSeekbar = !!(aeD && aeD.closest && aeD.closest(
+                        "[idomkey='progress-bar'], [idomkey='slider'], ytlr-progress-bar, ytlr-multi-markers-player-bar-renderer, ytlr-scrubber, [role='slider']"
+                    ));
+                    var barInPlayerPosition = !!(barVisible && !onSeekbar &&
+                        qRectD && qRectD.height > 20 && qRectD.top > vhD * 0.42 && qRectD.top < vhD - 10);
+                    if (!pivotHasFocus && barInPlayerPosition) {
+                        quickNavPivotDepth = 0;
+                        var focList = document.querySelectorAll(".zylon-focus, .focused, [focused]");
+                        var inWideMenuRow = false;
+                        for (var fli = 0; fli < focList.length; fli++) {
+                            var fn = focList[fli];
+                            if (quickNavEl && quickNavEl.contains(fn)) continue;
+                            if (fn.closest && fn.closest("ytlr-progress-bar, .ytlr-progress-bar, ytlr-multi-markers-player-bar-renderer, [role='slider']")) {
+                                onSeekbar = true;
+                                break;
+                            }
+                            var fr = fn.getBoundingClientRect ? fn.getBoundingClientRect() : null;
+                            if (!fr || fr.width < 10 || fr.height < 10) continue;
+                            if (fr.right <= 10 || fr.left >= vwD - 10 || fr.bottom <= 10 || fr.top >= vhD - 10) continue;
+                            // Right-side Settings / Quality / Captions / Audio / Comments rows are wide (>320px) on the right side
+                            if (fr.width > 320 && fr.left > vwD * 0.42) {
+                                inWideMenuRow = true;
+                                break;
+                            }
+                            if (pv && pv.contains(fn)) {
+                                pivotHasFocus = true;
+                                break;
+                            }
+                        }
+                        if (!pivotHasFocus && !inWideMenuRow && !onSeekbar) {
+                            quickNavFocused = true;
+                            quickNavFromPivot = false;
+                            quickNavIdx = 0;
+                            updateQuickNavVisuals();
+                            if (e.preventDefault) e.preventDefault();
+                            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                            return;
+                        }
+                    }
+                } else if (code === 38 && !quickNavBypassUp) {
+                    var pvUp = document.querySelector("ytlr-pivot");
+                    var pivFoc = pvUp ? pvUp.querySelector(".zylon-focus, .focused, [focused]") : null;
+                    var aeUp = document.activeElement;
+                    var focUpNode = pivFoc || (aeUp && pvUp && pvUp.contains(aeUp) ? aeUp : null);
+                    if (focUpNode && quickNavPivotDepth > 0) {
+                        quickNavPivotDepth--;
+                        return;
+                    }
+                    var qRect = quickNavEl && quickNavEl.getBoundingClientRect ? quickNavEl.getBoundingClientRect() : null;
+                    var focUpRect = focUpNode && focUpNode.getBoundingClientRect ? focUpNode.getBoundingClientRect() : null;
+                    var hasRowAbove = false;
+                    if (pvUp && focUpRect) {
+                        var pivRows = pvUp.querySelectorAll("ytlr-shelf-renderer, ytlr-tile-renderer");
+                        for (var pri = 0; pri < pivRows.length; pri++) {
+                            var pr = pivRows[pri];
+                            if (pr === focUpNode || pr.contains(focUpNode) || (focUpNode.contains && focUpNode.contains(pr))) continue;
+                            var prRect = pr.getBoundingClientRect ? pr.getBoundingClientRect() : null;
+                            if (prRect && prRect.height > 40 && prRect.top < focUpRect.top - 80) {
+                                hasRowAbove = true;
+                                break;
+                            }
+                        }
+                    }
+                    var inPivotFirstRow = !!(focUpNode && quickNavPivotDepth === 0 && !hasRowAbove && qRect && qRect.height > 0 &&
+                        qRect.top >= -20 && qRect.top < (window.innerHeight || 1080));
+                    if (inPivotFirstRow) {
+                        // Immediately activate quick-nav focus synchronously (0ms) so Play/Pause never flashes white,
+                        // while letting Up pass through so YouTube TV smoothly slides back up to the player layout.
+                        quickNavBypassUp = true;
+                        quickNavFocused = true;
+                        quickNavFromPivot = false;
+                        quickNavIdx = 0;
+                        updateQuickNavVisuals();
+                        var reStrip = function () {
+                            if (quickNavFocused) suppressNativeFocusVisuals(true);
+                        };
+                        if (typeof requestAnimationFrame === "function") requestAnimationFrame(reStrip);
+                        setTimeout(reStrip, 35);
+                        setTimeout(function () {
+                            quickNavBypassUp = false;
+                            reStrip();
+                        }, 110);
+                        return;
+                    }
+                }
+            }
             if (dimDrawerBackdrop) {
                 if (e.preventDefault) e.preventDefault();
                 if (e.stopPropagation) e.stopPropagation();
@@ -1059,10 +1753,30 @@
             { key: "show_dim_btn", titleKey: "player.show_dim_btn.title", summaryKey: "player.show_dim_btn.summary", default: false },
             { key: "show_queue", titleKey: "player.show_queue.title", summaryKey: "player.show_queue.summary", default: false },
             { key: "queue_longpress", titleKey: "player.queue_longpress.title", summaryKey: "player.queue_longpress.summary", default: false },
+            { key: "show_top_nav", titleKey: "player.show_top_nav.title", summaryKey: "player.show_top_nav.summary", default: false },
             { key: "hide_endscreen", titleKey: "player.hide_endscreen.title", summaryKey: "player.hide_endscreen.summary", default: false },
             { key: "hide_watermark", titleKey: "player.hide_watermark.title", summaryKey: "player.hide_watermark.summary", default: false }
         ]),
         onResponse: function (response, settings) {
+            // Always disable YouTube TV's "Video paused. Continue watching?" (youThere) idle prompt
+            if (Array.isArray(response.messages)) {
+                response.messages = response.messages.filter(function (m) {
+                    return !(m && (m.youThereRenderer || m.youThereData));
+                });
+            }
+            if (response.playerConfig && response.playerConfig.youThereConfig) {
+                delete response.playerConfig.youThereConfig;
+            }
+            if (response.playerResponse) {
+                if (Array.isArray(response.playerResponse.messages)) {
+                    response.playerResponse.messages = response.playerResponse.messages.filter(function (m) {
+                        return !(m && (m.youThereRenderer || m.youThereData));
+                    });
+                }
+                if (response.playerResponse.playerConfig && response.playerResponse.playerConfig.youThereConfig) {
+                    delete response.playerResponse.playerConfig.youThereConfig;
+                }
+            }
             if (settings.get("hide_endscreen") && response.endscreen) {
                 delete response.endscreen;
             }
@@ -1099,7 +1813,20 @@
                 if (enabled && playerFeature.settings.get("show_dim_menu")) {
                     syncDimInsideSettingsMenu();
                 }
+                syncQuickNavBar();
                 syncPlayerButtonStates();
+                // Keep YouTube's Last Active Client Time fresh so "Continue watching?" never pauses playback
+                var playingVid = document.querySelector ? document.querySelector("video") : null;
+                if (playingVid && !playingVid.paused) {
+                    try { window._lact = Date.now(); } catch (eLact) {}
+                }
+                var youThere = document.querySelector ? document.querySelector("ytlr-you-there-renderer") : null;
+                if (youThere) {
+                    var yesBtn = youThere.querySelector("ytlr-button, [role='button'], button");
+                    if (yesBtn && typeof yesBtn.click === "function") {
+                        try { yesBtn.click(); } catch (eYt) {}
+                    }
+                }
             }
             if (sleepDeadline > 0 && Date.now() >= sleepDeadline) {
                 sleepDeadline = 0;
@@ -1291,7 +2018,7 @@
             seekBurstTotal += dir * step;
             clearTimeout(seekBurstResetTimer);
             seekBurstResetTimer = setTimeout(function () { seekBurstTotal = 0; }, 1400);
-            showPlayerToast((seekBurstTotal > 0 ? "+" : "") + seekBurstTotal + "s");
+            showPlayerToast((seekBurstTotal > 0 ? "+" : "") + seekBurstTotal + "s", dir < 0 ? "left" : "right");
         }, true);
 
         document.addEventListener("keyup", function (e) {
@@ -1326,5 +2053,493 @@
     if (typeof window !== "undefined" && !window.__birdyBackgroundPlayTimer && typeof setInterval === "function") {
         syncBgPlaySetting();
         window.__birdyBackgroundPlayTimer = setInterval(syncBgPlaySetting, 1000);
+    }
+
+    // ---- Appearance: On-screen TV Clock (menus + active player controls; hidden in fullscreen video) ---
+    var CLOCK_KEY = "yt.leanback.default::YOUTV_APPEARANCE_CLOCK";
+    var CLOCK_ALWAYS_KEY = "yt.leanback.default::YOUTV_APPEARANCE_CLOCK_ALWAYS";
+    var CLOCK_FMT_KEY = "yt.leanback.default::YOUTV_APPEARANCE_CLOCK_FORMAT";
+    var birdyClockEl = null;
+    var lastClockText = "";
+    var lastClockVisible = false;
+    var clockSettingsDirty = true;
+    var cachedClockEnabled = false;
+    var cachedClockAlways = false;
+    var cachedClockFmt = "12h";
+
+    function refreshClockSettings() {
+        clockSettingsDirty = false;
+        cachedClockEnabled = false;
+        cachedClockAlways = false;
+        cachedClockFmt = "12h";
+        try {
+            var r1 = localStorage.getItem(CLOCK_KEY);
+            if (r1) {
+                var p1 = JSON.parse(r1);
+                cachedClockEnabled = p1 === true || (p1 && p1.data === true);
+            }
+            if (!cachedClockEnabled) return;
+            var r2 = localStorage.getItem(CLOCK_ALWAYS_KEY);
+            if (r2) {
+                var p2 = JSON.parse(r2);
+                cachedClockAlways = p2 === true || (p2 && p2.data === true);
+            }
+            var r3 = localStorage.getItem(CLOCK_FMT_KEY);
+            if (r3) {
+                var p3 = JSON.parse(r3);
+                var val = typeof p3 === "string" ? p3 : (p3 && typeof p3.data === "string" ? p3.data : "12h");
+                cachedClockFmt = val === "24h" ? "24h" : "12h";
+            }
+        } catch (e) {}
+    }
+
+    function isClockEnabled() {
+        if (clockSettingsDirty) refreshClockSettings();
+        return cachedClockEnabled;
+    }
+
+    function getClockFormat() {
+        if (clockSettingsDirty) refreshClockSettings();
+        return cachedClockFmt;
+    }
+
+    function formatCurrentTime() {
+        var now = new Date();
+        var h = now.getHours();
+        var m = now.getMinutes();
+        var mm = m < 10 ? ("0" + m) : String(m);
+        if (getClockFormat() === "24h") {
+            var hh24 = h < 10 ? ("0" + h) : String(h);
+            return hh24 + ":" + mm;
+        }
+        var ampm = h >= 12 ? "PM" : "AM";
+        var h12 = h % 12;
+        if (h12 === 0) h12 = 12;
+        return h12 + ":" + mm + " " + ampm;
+    }
+
+    function isElementTreeVisible(el) {
+        if (!el || !el.getBoundingClientRect) return false;
+        var vw = window.innerWidth || 1920;
+        var vh = window.innerHeight || 1080;
+        var r = el.getBoundingClientRect();
+        if (r.width <= 20 || r.height <= 20) return false;
+        if (r.right <= 10 || r.left >= vw - 10 || r.bottom <= 10 || r.top >= vh - 10) return false;
+        var cur = el;
+        var hops = 0;
+        while (cur && cur !== document.documentElement && hops < 7) {
+            if (window.getComputedStyle) {
+                var cs = window.getComputedStyle(cur);
+                if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.15) return false;
+            }
+            cur = cur.parentElement;
+            hops++;
+        }
+        return true;
+    }
+
+    function isClockAlwaysOn() {
+        if (clockSettingsDirty) refreshClockSettings();
+        return cachedClockAlways;
+    }
+
+    function shouldShowClock() {
+        if (!isClockEnabled()) return false;
+        if (isClockAlwaysOn()) return true;
+        if (typeof document === "undefined") return false;
+        try {
+            // Always show in BirdyTV Settings Hub, Search, or any open menu/overlay
+            var hub = document.getElementById("birdytv-settings-hub");
+            if (hub && hub.style.display !== "none" && hub.offsetParent !== null) return true;
+            if (document.getElementById("birdy-queue-drawer-backdrop") ||
+                document.getElementById("birdy-dim-drawer") ||
+                document.getElementById("birdy-custom-speed-drawer")) {
+                return true;
+            }
+            var h = String(location.hash || "").toLowerCase();
+            var isVideoPage = h.indexOf("watch") !== -1 || h.indexOf("shorts") !== -1;
+            if (!isVideoPage) return true; // Home, Subscriptions, Library, Search, Settings menus
+            if (isSearchVisibleNow()) return true;
+            if (quickNavFocused) return true;
+            // On video playback: show ONLY when player controls or suggested videos or native menu are visible
+            var tc = document.querySelector("ytlr-transport-controls, ytlr-transport-controls-renderer");
+            if (tc && isElementTreeVisible(tc)) return true;
+            var pv = document.querySelector("ytlr-pivot");
+            if (pv && isElementTreeVisible(pv)) return true;
+            var panel = document.querySelector("ytlr-overlay-panel, ytlr-dialog, ytlr-dialog-renderer, ytlr-engagement-panel-section-list-renderer, ytlr-multi-page-menu-renderer");
+            if (panel && isElementTreeVisible(panel)) return true;
+        } catch (e) {}
+        return false;
+    }
+
+    function ensureClockElement() {
+        if (birdyClockEl && birdyClockEl.parentNode) return birdyClockEl;
+        if (typeof document === "undefined") return null;
+        var root = document.body || document.documentElement;
+        if (!root) return null;
+        var el = document.createElement("div");
+        el.id = "birdy-tv-clock";
+        el.style.cssText =
+            "position:fixed;top:30px;right:46px;z-index:2147483644;pointer-events:none;" +
+            "padding:7px 20px;border-radius:999px;background:rgba(15,15,15,0.56);" +
+            "font-family:Roboto,'YouTube Sans',Arial,sans-serif;font-size:26px;font-weight:600;" +
+            "color:rgba(255,255,255,0.94);letter-spacing:0.4px;" +
+            "text-shadow:0 1px 4px rgba(0,0,0,0.8);opacity:0;transition:opacity 0.22s ease;";
+        root.appendChild(el);
+        birdyClockEl = el;
+        return el;
+    }
+
+    function syncBirdyClock(forceRefresh) {
+        if (forceRefresh) clockSettingsDirty = true;
+        if (typeof document !== "undefined" && document.hidden && !forceRefresh) return;
+        if (!isClockEnabled()) {
+            if (birdyClockEl && birdyClockEl.parentNode) {
+                try { birdyClockEl.parentNode.removeChild(birdyClockEl); } catch (e) {}
+            }
+            birdyClockEl = null;
+            lastClockText = "";
+            lastClockVisible = false;
+            return;
+        }
+        var el = ensureClockElement();
+        if (!el) return;
+        var vis = shouldShowClock();
+        if (vis) {
+            var txt = formatCurrentTime();
+            if (txt !== lastClockText) {
+                el.textContent = txt;
+                lastClockText = txt;
+            }
+        }
+        if (vis !== lastClockVisible) {
+            el.style.opacity = vis ? "1" : "0";
+            lastClockVisible = vis;
+        }
+    }
+
+    if (typeof window !== "undefined") {
+        window.birdySyncClock = function () { syncBirdyClock(true); };
+        if (!window.__birdyClockTimer && typeof setInterval === "function") {
+            syncBirdyClock(true);
+            window.__birdyClockTimer = setInterval(function () { syncBirdyClock(false); }, 350);
+            if (typeof window.addEventListener === "function") {
+                window.addEventListener("hashchange", function () { setTimeout(function () { syncBirdyClock(false); }, 120); });
+                window.addEventListener("keydown", function () { setTimeout(function () { syncBirdyClock(false); }, 90); }, true);
+            }
+        }
+    }
+
+    // ---- Appearance: Dark Gradient App Themes (Presets + Custom Color) ------------------------
+    var THEME_KEY = "yt.leanback.default::YOUTV_APPEARANCE_THEME";
+    var THEME_HSL_KEY = "yt.leanback.default::YOUTV_APPEARANCE_THEME_HSL";
+    var THEME_STYLE_ID = "birdy-appearance-theme-style";
+    var THEME_PRESETS = {
+        midnight: [220, 78, 42],
+        purple: [272, 72, 42],
+        forest: [152, 68, 36]
+    };
+
+    function readThemeString(key, def) {
+        try {
+            var raw = localStorage.getItem(key);
+            if (!raw) return def;
+            var p = JSON.parse(raw);
+            if (typeof p === "string") return p;
+            if (p && typeof p.data === "string") return p.data;
+        } catch (e) {}
+        return def;
+    }
+
+    function parseThemeHsl(raw) {
+        var parts = String(raw || "220,75,45").split(",");
+        var h = parseInt(parts[0], 10);
+        var s = parseInt(parts[1], 10);
+        var l = parseInt(parts[2], 10);
+        if (!isFinite(h)) h = 220;
+        if (!isFinite(s)) s = 75;
+        if (!isFinite(l)) l = 45;
+        h = ((h % 360) + 360) % 360;
+        s = Math.max(0, Math.min(100, s));
+        l = Math.max(15, Math.min(85, l));
+        return [h, s, l];
+    }
+
+    function clampNum(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    function buildThemeColors(theme, hsl) {
+        if (theme === "amoled") {
+            return { top: "#121216", mid: "#050507", base: "#000000" };
+        }
+        var h = hsl[0];
+        var s = hsl[1];
+        var l = hsl[2];
+        var dTopL = clampNum(Math.round(l * 0.62), 16, 42);
+        var dMidS = clampNum(Math.round(s * 0.72), 12, 82);
+        var dMidL = clampNum(Math.round(l * 0.30), 10, 24);
+        var dBaseS = clampNum(Math.round(s * 0.38), 6, 45);
+        return {
+            top: "hsl(" + h + "," + s + "%," + dTopL + "%)",
+            mid: "hsl(" + h + "," + dMidS + "%," + dMidL + "%)",
+            base: "hsl(" + h + "," + dBaseS + "%,6%)"
+        };
+    }
+
+    function buildThemeGradient(theme, hsl) {
+        var c = buildThemeColors(theme, hsl);
+        return "linear-gradient(135deg, " + c.top + " 0%, " + c.mid + " 46%, " + c.base + " 100%)";
+    }
+
+    function isVideoPlaybackRoute() {
+        try {
+            var h = String(location.hash || "").toLowerCase();
+            if (h.indexOf("watch") !== -1 || h.indexOf("shorts") !== -1 || h.indexOf("reel") !== -1) return true;
+            if (typeof window.birdyIsShortsPlayerActive === "function" && window.birdyIsShortsPlayerActive()) return true;
+            // Only treat <video> as fullscreen playback if it covers the viewport (ignore small Home/Subs preview tiles)
+            if (typeof document !== "undefined" && typeof document.querySelector === "function") {
+                var vw = window.innerWidth || 1920;
+                var vh = window.innerHeight || 1080;
+                var v = document.querySelector("video");
+                if (v && !v.paused && v.readyState >= 2) {
+                    var r = v.getBoundingClientRect ? v.getBoundingClientRect() : null;
+                    if (r && r.width >= vw * 0.85 && r.height >= vh * 0.85) return true;
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    var clearedThemeSurfaces = [];
+
+    function restoreClearedThemeSurfaces() {
+        for (var i = 0; i < clearedThemeSurfaces.length; i++) {
+            var el = clearedThemeSurfaces[i];
+            if (el && el.style) {
+                el.style.removeProperty("background-color");
+                el.style.removeProperty("background-image");
+            }
+        }
+        clearedThemeSurfaces = [];
+    }
+
+    function isOpaqueYtSurfaceBg(bg) {
+        if (!bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)") return false;
+        var m = /^rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/.exec(bg);
+        if (!m) return false;
+        var r = parseInt(m[1], 10);
+        var g = parseInt(m[2], 10);
+        var b = parseInt(m[3], 10);
+        var a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+        if (a < 0.7) return false;
+        return r <= 42 && g <= 42 && b <= 42;
+    }
+
+    function clearYtOpaqueSurfaces() {
+        if (typeof document === "undefined" || typeof window.getComputedStyle !== "function") return;
+        if (isVideoPlaybackRoute()) return;
+        var vw = window.innerWidth || 1920;
+        var vh = window.innerHeight || 1080;
+
+        var seen = [];
+        var samplePts = [
+            [Math.round(vw * 0.08), Math.round(vh * 0.88)],
+            [Math.round(vw * 0.92), Math.round(vh * 0.88)],
+            [Math.round(vw * 0.50), Math.round(vh * 0.12)],
+            [Math.round(vw * 0.50), Math.round(vh * 0.50)]
+        ];
+        if (typeof document.elementsFromPoint === "function") {
+            for (var p = 0; p < samplePts.length; p++) {
+                try {
+                    var stack = document.elementsFromPoint(samplePts[p][0], samplePts[p][1]);
+                    if (!stack) continue;
+                    for (var s = 0; s < stack.length; s++) {
+                        if (seen.indexOf(stack[s]) === -1) seen.push(stack[s]);
+                    }
+                } catch (e) {}
+            }
+        }
+
+        for (var i = 0; i < seen.length; i++) {
+            var el = seen[i];
+            if (!el || el.nodeType !== 1) continue;
+            var tag = el.tagName ? String(el.tagName).toLowerCase() : "";
+            if (tag === "html" || tag === "body" || tag === "ytlr-app" || tag === "video" ||
+                tag === "ytlr-watch-default" || tag === "ytlr-shorts-page" ||
+                tag === "ytlr-transport-controls" || tag === "ytlr-player-overlay") {
+                continue;
+            }
+            if (el.id && el.id.indexOf("birdy") === 0) continue;
+            if (el.classList && el.classList.contains("birdy-yt-screen")) continue;
+            if (el.closest && el.closest(".birdy-yt-screen, ytlr-watch-default, ytlr-shorts-page")) continue;
+
+            if (!el.getBoundingClientRect) continue;
+            var rect = el.getBoundingClientRect();
+            if (rect.width < vw * 0.55 || rect.height < vh * 0.55) continue;
+
+            var cs = window.getComputedStyle(el);
+            if (!cs) continue;
+            var hasDarkBg = isOpaqueYtSurfaceBg(cs.backgroundColor);
+            var hasGradBg = cs.backgroundImage && cs.backgroundImage !== "none" &&
+                (cs.backgroundImage.indexOf("gradient") !== -1);
+            if (hasDarkBg || hasGradBg) {
+                el.style.setProperty("background-color", "transparent", "important");
+                el.style.setProperty("background-image", "none", "important");
+                if (clearedThemeSurfaces.indexOf(el) === -1) clearedThemeSurfaces.push(el);
+            }
+        }
+    }
+
+    function clearPageThemeStyles(targets) {
+        for (var r = 0; r < targets.length; r++) {
+            if (targets[r] && targets[r].style) {
+                targets[r].style.removeProperty("background");
+                targets[r].style.removeProperty("background-image");
+                targets[r].style.removeProperty("background-color");
+            }
+        }
+    }
+
+    var lastThemeStateKey = "";
+    var lastSurfaceClearAt = 0;
+
+    function syncBirdyTheme(previewOverride) {
+        if (typeof document === "undefined" || typeof document.createElement !== "function") return;
+        if (document.hidden && !previewOverride) return;
+        var root = document.head || document.documentElement;
+        if (!root || typeof root.appendChild !== "function") return;
+
+        var theme = previewOverride && previewOverride.theme !== undefined
+            ? previewOverride.theme
+            : readThemeString(THEME_KEY, "default");
+        var hsl = previewOverride && previewOverride.hsl
+            ? previewOverride.hsl
+            : (THEME_PRESETS[theme] || parseThemeHsl(readThemeString(THEME_HSL_KEY, "220,75,45")));
+        var inVideo = isVideoPlaybackRoute();
+        var hubScreen = typeof document.querySelector === "function"
+            ? document.querySelector(".birdy-yt-screen")
+            : null;
+        var hubVisible = !!(hubScreen && hubScreen.classList && hubScreen.classList.contains("show"));
+        var stateKey = theme + "|" + hsl.join(",") + "|" + (inVideo ? "1" : "0") + "|" + (hubVisible ? "1" : "0");
+
+        if (!previewOverride && stateKey === lastThemeStateKey) {
+            if (theme !== "default" && !inVideo) {
+                var nowTs = Date.now();
+                if (nowTs - lastSurfaceClearAt >= 3000) {
+                    lastSurfaceClearAt = nowTs;
+                    try { clearYtOpaqueSurfaces(); } catch (e) {}
+                }
+            }
+            return;
+        }
+        lastThemeStateKey = previewOverride ? "" : stateKey;
+
+        var styleEl = typeof document.getElementById === "function"
+            ? document.getElementById(THEME_STYLE_ID)
+            : null;
+        var ytApp = typeof document.querySelector === "function"
+            ? document.querySelector("ytlr-app")
+            : null;
+
+        // Default theme = zero CSS / zero overhead
+        if (theme === "default") {
+            if (styleEl) styleEl.textContent = "";
+            if (currentThemeCss) {
+                currentThemeCss = "";
+                flushPlayerSheet();
+            }
+            restoreClearedThemeSurfaces();
+            clearPageThemeStyles([hubScreen, document.body, document.documentElement, ytApp]);
+            return;
+        }
+
+        var colors = buildThemeColors(theme, hsl);
+        var grad = "linear-gradient(135deg, " + colors.top + " 0%, " + colors.mid + " 46%, " + colors.base + " 100%)";
+
+        // Always style BirdyTV Settings Hub
+        if (hubScreen && hubScreen.style) {
+            hubScreen.style.setProperty("background", grad, "important");
+            hubScreen.style.setProperty("background-color", colors.base, "important");
+            hubScreen.style.setProperty("background-image", grad, "important");
+        }
+
+        // CRITICAL for Cobalt: hardware <video> renders BEHIND the webview via punch-through transparency!
+        // Never paint an opaque background on html/body/ytlr-app while fullscreen video/Shorts playback is active.
+        if (inVideo) {
+            if (styleEl) styleEl.textContent = "";
+            if (currentThemeCss) {
+                currentThemeCss = "";
+                flushPlayerSheet();
+            }
+            restoreClearedThemeSurfaces();
+            clearPageThemeStyles([document.body, document.documentElement, ytApp]);
+            return;
+        }
+
+        if (!styleEl) {
+            styleEl = document.createElement("style");
+            styleEl.id = THEME_STYLE_ID;
+            root.appendChild(styleEl);
+        }
+
+        var pageTargets = [document.documentElement, document.body, ytApp];
+        for (var tIdx = 0; tIdx < pageTargets.length; tIdx++) {
+            if (pageTargets[tIdx] && pageTargets[tIdx].style) {
+                pageTargets[tIdx].style.setProperty("background", grad, "important");
+                pageTargets[tIdx].style.setProperty("background-color", colors.base, "important");
+                pageTargets[tIdx].style.setProperty("background-image", grad, "important");
+            }
+        }
+        lastSurfaceClearAt = Date.now();
+        try { clearYtOpaqueSurfaces(); } catch (e) {}
+
+        var css =
+            ":root, html, body, ytlr-app {" +
+            "  --yt-spec-base-background: transparent !important;" +
+            "  --ytlr-background-color: transparent !important;" +
+            "}" +
+            "html, body, ytlr-app, html body .birdy-yt-screen {" +
+            "  background-color: " + colors.base + " !important;" +
+            "  background-image: " + grad + " !important;" +
+            "}" +
+            "ytlr-app [class*='background'], ytlr-browse-page, ytlr-tv-browse-renderer, " +
+            "ytlr-tv-surface-content-renderer, ytlr-section-list-renderer, ytlr-shelf-renderer, " +
+            "ytlr-grid-renderer, ytlr-browse-response-renderer, ytlr-two-column-browse-results-renderer, " +
+            "ytlr-feed-nudge-renderer, ytlr-guide-renderer, ytlr-guide-section-renderer, " +
+            "ytlr-search-page, ytlr-search-container, ytlr-page-manager {" +
+            "  background-color: transparent !important;" +
+            "  background-image: none !important;" +
+            "}" +
+            "html body .birdy-yt-screen .birdy-yt-sidebar {" +
+            "  background: rgba(0,0,0,0.28) !important;" +
+            "}";
+
+        styleEl.textContent = css;
+        if (css !== currentThemeCss) {
+            currentThemeCss = css;
+            flushPlayerSheet();
+        }
+    }
+
+    if (typeof window !== "undefined") {
+        window.birdySyncTheme = syncBirdyTheme;
+        window.birdyBuildThemeGradient = buildThemeGradient;
+        syncBirdyTheme();
+        if (typeof window.addEventListener === "function") {
+            window.addEventListener("hashchange", function () {
+                if (readThemeString(THEME_KEY, "default") !== "default") {
+                    syncBirdyTheme();
+                    setTimeout(function () { syncBirdyTheme(); }, 250);
+                }
+            });
+        }
+        if (typeof setInterval === "function") {
+            setInterval(function () {
+                if (readThemeString(THEME_KEY, "default") !== "default") {
+                    syncBirdyTheme();
+                }
+            }, 600);
+        }
     }
 })();

@@ -5,6 +5,7 @@
 package app.morphe.patches.telegram.misc.maintabs
 
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.telegram.misc.localcontrols.Mention
 import app.morphe.patches.telegram.misc.localcontrols.classDefsMentioning
@@ -19,9 +20,11 @@ import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.MethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import app.morphe.util.names.origDefiningClass
+import app.morphe.util.names.addInstructions
 import app.morphe.util.names.origName
 import app.morphe.util.names.tgClassDefByOrNull
 import app.morphe.util.names.tgMutableClassDefBy
@@ -31,50 +34,78 @@ internal const val BAR_OUTLINE_COLOR = "$MAIN_TABS->barOutlineColor(Ljava/lang/O
 internal const val BAR_OUTLINE_WIDTH = "$MAIN_TABS->barOutlineWidth(Ljava/lang/Object;F)F"
 private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 
-/** The glass rim's constructor: top width and color, bottom width and color, outline width and color, then two more. */
-private val RIM_PARAMETERS = listOf("F", "I", "F", "I", "F", "I", "F", "I")
+/**
+ * The glass rim's constructors start with its top width and color, its bottom width and color, then
+ * its outline's width and color. 13.4 has two, one that goes on with four more widths and one that
+ * also takes a last width and color.
+ */
+private val RIM_SIDES = listOf("F", "I", "F", "I", "F", "I")
 
 /**
  * The bar's outline, or [missing], why this build can't have it. [factory] is the static call in
  * [build] that makes the bar glass's colors, and [color] and [width] are those colors' own outline
  * answers, Telegram's plain zero. [overrides] are the same two answers in the colors' subclasses,
- * each with the runtime method it hands its own answer to.
+ * each with the runtime method it hands its own answer to. [owners] holds each answer's class.
  */
 internal class BarOutline(
     val build: MutableMethod?, val factory: String, val at: Int,
     val color: MutableMethod?, val width: MutableMethod?, val missing: String?,
     val overrides: List<Pair<MutableMethod, String>> = emptyList(),
+    private val owners: Map<String, MutableClass> = emptyMap(),
 ) {
     /** The same edit on copies, so a smali problem refuses before the app is touched. */
     fun rehearse() {
-        if (build != null) insert { MutableMethod(ImmutableMethod.of(it)) }
+        if (build != null) insert(MutableMethod(ImmutableMethod.of(build)))
     }
 
     fun apply() {
-        if (build != null) insert { it }
+        if (build == null) return
+        for ((answer, kept) in insert(build)) {
+            val owner = owners.getValue(answer.definingClass)
+            owner.methods.remove(answer)
+            owner.methods.add(kept)
+        }
     }
 
-    private fun insert(edit: (MutableMethod) -> MutableMethod) {
+    /** Hooks [target], the main screen's build, and returns each answer with the hooked copy that replaces it. */
+    private fun insert(target: MutableMethod): List<Pair<MutableMethod, MutableMethod>> {
         // Found again here: the compact bar's sizes go into the same build first and move its indices.
-        val target = edit(build!!)
         val body = target.controlBody()
         val made = body.indices.single { body[it].opcode == Opcode.INVOKE_STATIC && body[it].controlRef() == factory }
         val colors = body[made + 1].namedRegisters().single()
         target.addInstructionsAtControlFlowLabel(made + 2, "invoke-static/range {v$colors .. v$colors}, $BAR_GLASS")
         // Before each answer's return: the zero Telegram put there goes to the extension and comes back.
-        edit(color!!).addInstructionsAtControlFlowLabel(1, "invoke-static {p0, v0}, $BAR_OUTLINE_COLOR\nmove-result v0")
-        edit(width!!).addInstructionsAtControlFlowLabel(1, "invoke-static {p0, v0}, $BAR_OUTLINE_WIDTH\nmove-result v0")
         // A subclass's own answer goes the same way at each of its returns, so a hook in the colors'
         // class never runs without one in the code that replaces it.
-        for ((answer, runtime) in overrides) {
-            val method = edit(answer)
-            val body = method.controlBody()
-            for (at in body.indices.reversed().filter { body[it].opcode == Opcode.RETURN }) {
-                val value = body[at].namedRegisters().single()
-                method.addInstructionsAtControlFlowLabel(at, "invoke-static {p0, v$value}, $runtime\nmove-result v$value")
-            }
+        return (listOf(color!! to BAR_OUTLINE_COLOR, width!! to BAR_OUTLINE_WIDTH) + overrides).map { (answer, runtime) ->
+            answer to keepingThis(answer, runtime)
         }
     }
+}
+
+/**
+ * A copy of [answer], an instance method with no parameters, one register wider, with each return
+ * handing `this` and its value to [runtime] first. 13.4's answers write over `this` (the zero
+ * lands in its register), so `this` arrives in the added register, the last, which Telegram's code
+ * never names, and is copied into the one that code knows it by.
+ */
+private fun keepingThis(answer: MutableMethod, runtime: String): MutableMethod {
+    val stock = ImmutableMethod.of(answer)
+    val implementation = stock.implementation!!
+    val self = implementation.registerCount
+    val wider = object : MethodImplementation by implementation {
+        override fun getRegisterCount() = self + 1
+    }
+    val kept = MutableMethod(ImmutableMethod(stock.definingClass, stock.name, stock.parameters, stock.returnType,
+        stock.accessFlags, stock.annotations, stock.hiddenApiRestrictions, wider))
+    val body = kept.controlBody()
+    for (at in body.indices.reversed().filter { body[it].opcode == Opcode.RETURN }) {
+        val value = body[at].namedRegisters().single()
+        kept.addInstructionsAtControlFlowLabel(at, "invoke-static {v$self, v$value}, $runtime\nmove-result v$value")
+    }
+    // A jump back to Telegram's first instruction keeps landing there, past the copy, as it did.
+    kept.addInstructions(0, "move-object v${self - 1}, v$self")
+    return kept
 }
 
 /**
@@ -152,7 +183,8 @@ internal fun BytecodePatchContext.resolveBarOutline(plan: MainTabsPlan): BarOutl
         val rimFlow by lazy { ControlFlow.of(m) }
         instructions.indices.filter { at ->
             instructions[at].opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) && instructions[at].call()?.let { c ->
-                c.origName == "<init>" && c.parameterTypes.map(CharSequence::toString) == RIM_PARAMETERS
+                val types = c.parameterTypes.map(CharSequence::toString)
+                c.origName == "<init>" && types.size > RIM_SIDES.size && types.take(RIM_SIDES.size) == RIM_SIDES
             } == true
         }.map { at ->
             val arguments = instructions[at].namedRegisters().drop(1)
@@ -174,7 +206,7 @@ internal fun BytecodePatchContext.resolveBarOutline(plan: MainTabsPlan): BarOutl
     val colors = tgMutableClassDefBy(colorsType)
     fun answer(name: String, returns: String) = colors.methods.singleOrNull { m ->
         m.name == name && m.parameterTypes.isEmpty() && m.returnType == returns && !AccessFlags.STATIC.isSet(m.accessFlags)
-    }?.takeIf(::isZero)
+    }?.takeIf { isZero(it) && answersWithThisKept(it) }
     val color = answer(colorAnswer.first, "I") ?: return missing("the bar's colors no longer leave the outline color at zero")
     val width = answer(widthAnswer.first, "F") ?: return missing("the bar's colors no longer leave the outline width at zero")
 
@@ -196,36 +228,30 @@ internal fun BytecodePatchContext.resolveBarOutline(plan: MainTabsPlan): BarOutl
                     else -> continue
                 }
                 if (m.implementation == null) continue
-                if (!answersInPlace(m)) return missing("a subclass of the bar's colors answers the outline in a way the hook can't follow")
+                if (!answersWithThisKept(m)) return missing("a subclass of the bar's colors answers the outline in a way the hook can't follow")
                 overrides += m to runtime
             }
         }
         parents = children
     }
-    return BarOutline(build, factoryRef, factory + 2, color, width, null, overrides)
+    val owners = (listOf(color, width) + overrides.map { it.first }).associate { it.definingClass to tgMutableClassDefBy(it.definingClass) }
+    return BarOutline(build, factoryRef, factory + 2, color, width, null, overrides, owners)
 }
 
 /**
  * Whether [m], an instance method with no parameters, can hand each answer to the runtime where it
- * returns it: it returns at least once, never writes `this`, and both registers fit a plain call.
+ * returns it once [keepingThis] gives it a register for `this`: it returns at least once, and one
+ * register wider, `this` and every value it returns still fit a plain call.
  */
-private fun answersInPlace(m: Method): Boolean {
-    val body = m.controlBody()
-    val self = (m.implementation ?: return false).registerCount - 1
-    val returns = body.filter { it.opcode == Opcode.RETURN }
-    if (self > 15 || returns.isEmpty() || returns.any { it.namedRegisters().single() > 15 }) return false
-    return body.none { instruction ->
-        val destination = instruction.namedRegisters().firstOrNull()
-        instruction.opcode.setsRegister() && (destination == self || instruction.opcode.setsWideRegister() && destination?.plus(1) == self)
-    }
+private fun answersWithThisKept(m: Method): Boolean {
+    val implementation = m.implementation ?: return false
+    return implementation.registerCount < 16 && m.controlBody().any { it.opcode == Opcode.RETURN }
 }
 
-/** A method whose whole body is `const/4 v0, 0x0` then `return v0`, two registers, `this` the second. */
+/** A method whose whole body is `const/4` of zero then `return` of that register, `this`'s own in 13.4. */
 private fun isZero(m: Method): Boolean {
     val instructions = m.controlBody()
-    val implementation = m.implementation ?: return false
-    return implementation.registerCount == 2 && instructions.size == 2 &&
-        instructions[0].opcode == Opcode.CONST_4 && (instructions[0] as NarrowLiteralInstruction).narrowLiteral == 0 &&
-        instructions[0].namedRegisters() == listOf(0) &&
-        instructions[1].opcode == Opcode.RETURN && instructions[1].namedRegisters() == listOf(0)
+    if (m.implementation == null || instructions.size != 2) return false
+    return instructions[0].opcode == Opcode.CONST_4 && (instructions[0] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+        instructions[1].opcode == Opcode.RETURN && instructions[1].namedRegisters() == instructions[0].namedRegisters()
 }

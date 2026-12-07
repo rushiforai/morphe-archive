@@ -3,6 +3,10 @@ import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import com.android.tools.r8.utils.ArchiveResourceProvider
+import java.io.File
+import java.util.jar.JarFile
+import org.gradle.api.GradleException
+import org.gradle.jvm.tasks.Jar
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
 
 plugins {
@@ -10,11 +14,25 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
+val candidate = providers.gradleProperty("neoFilmCandidate").orNull == "true"
+val bundleVariant = if (candidate) "candidate" else "stable"
+val expectedBundleName =
+    if (candidate) "FilmCraft Custom Patches (NeoFilm 1.6.5/1.6.6/1.7.1 Testing)" else "FilmCraft Custom Patches"
+
+if (candidate) {
+    layout.buildDirectory.set(layout.projectDirectory.dir("build-candidate"))
+    base.archivesName.set("patches-candidate")
+}
+
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir(if (candidate) "src/candidate/kotlin" else "src/supported/kotlin")
+}
+
 group = "dev.filmcraft.patches"
 
 patches {
     about {
-        name = "FilmCraft Custom Patches"
+        name = expectedBundleName
         description = "Unofficial customization patches for NeoFilm — Vintage Film Camera (compatible with Morphe). Not affiliated with ZERO dev or Morphe."
         source = "https://github.com/Idoatelunch/NeoFilm-patches"
         author = "Independent Contributor"
@@ -42,14 +60,82 @@ animalsniffer {
     sourceSets = emptyList()
 }
 
-tasks {
-    register<JavaExec>("generatePatchesList") {
-        description = "Build patch with patch list"
+afterEvaluate {
+    // Keep sources and javadoc archives out of installable .mpp globbing and bundle directories.
+    tasks.withType<Jar>().matching { it.name == "sourcesJar" || it.name == "javadocJar" }.configureEach {
+        archiveExtension.set("jar")
+    }
+}
 
-        dependsOn(build)
+tasks {
+    val libsDir = layout.buildDirectory.dir("libs")
+    val deliveryDirProvider = rootProject.layout.projectDirectory.dir("delivery/${project.version}")
+    val preservedBundleProvider = deliveryDirProvider.file("filmcraft-${project.version}-$bundleVariant.mpp")
+    val catalogOutputFile =
+        if (candidate) layout.buildDirectory.file("patches-list-candidate.json").get().asFile
+        else rootProject.file("patches-list.json")
+    val preservedCatalogFile = File(deliveryDirProvider.asFile, "patches-list-$bundleVariant.json")
+
+    val preserveInstallableBundle = register("preserveInstallableBundle") {
+        description = "Verifies and preserves the compiled installable .mpp bundle without overwriting the other configuration."
+        group = "distribution"
+
+        dependsOn("jar")
+        mustRunAfter("checkAndroidApi")
+        outputs.upToDateWhen { false }
+        outputs.file(preservedBundleProvider)
+
+        doLast {
+            val libs = libsDir.get().asFile
+            val mppFiles = libs.listFiles { file ->
+                file.isFile &&
+                    !file.name.contains("sources") &&
+                    !file.name.contains("javadoc") &&
+                    file.name.endsWith(".mpp")
+            }?.toList().orEmpty()
+            if (mppFiles.size != 1) {
+                throw GradleException("Expected exactly 1 installable .mpp in ${libs.path}, found ${mppFiles.map { it.name }}")
+            }
+            val bundleFile = mppFiles.single()
+            JarFile(bundleFile).use { jarFile ->
+                val actualName = jarFile.manifest?.mainAttributes?.getValue("Name")
+                if (actualName != expectedBundleName) {
+                    throw GradleException("Manifest Name '$actualName' did not match expected '$expectedBundleName' in ${bundleFile.name}")
+                }
+                if (jarFile.getEntry("classes.dex") == null) {
+                    throw GradleException("${bundleFile.name} is missing classes.dex; run buildAndroid rather than raw jar.")
+                }
+                if (jarFile.getEntry("extensions/neofilm.mpe") == null) {
+                    throw GradleException("${bundleFile.name} is missing extensions/neofilm.mpe.")
+                }
+                val invalidEntry = jarFile.entries().asSequence().firstOrNull { entry ->
+                    entry.name.endsWith(".java") || entry.name.endsWith(".kt") || entry.name.endsWith("package-summary.html")
+                }
+                if (invalidEntry != null) {
+                    throw GradleException("${bundleFile.name} unexpectedly contains source/javadoc entry ${invalidEntry.name}")
+                }
+            }
+            val out = preservedBundleProvider.asFile
+            out.parentFile.mkdirs()
+            bundleFile.copyTo(out, overwrite = true)
+            logger.lifecycle("Preserved $bundleVariant installable bundle at ${out.absolutePath}")
+        }
+    }
+
+    register<JavaExec>("generatePatchesList") {
+        description = "Generate patch catalog from the verified Android .mpp bundle"
+
+        dependsOn("buildAndroid")
+        mustRunAfter(preserveInstallableBundle)
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
+        args(libsDir.get().asFile.absolutePath, catalogOutputFile.absolutePath)
+
+        doLast {
+            preservedCatalogFile.parentFile.mkdirs()
+            catalogOutputFile.copyTo(preservedCatalogFile, overwrite = true)
+        }
     }
 
     // Runs D8 on every class in the patches file (the patches and all bundled dependencies)
@@ -108,6 +194,7 @@ tasks {
     // buildAndroid does not depend on check.
     named("buildAndroid") {
         dependsOn(checkAndroidApi)
+        finalizedBy(preserveInstallableBundle)
     }
 
     // Used by gradle-semantic-release-plugin.

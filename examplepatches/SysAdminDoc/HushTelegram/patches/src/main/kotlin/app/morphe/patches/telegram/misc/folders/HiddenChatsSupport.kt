@@ -25,7 +25,9 @@ import app.morphe.patches.telegram.misc.extension.freeLocalsAt
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.writeStub
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_INT_GET
 import app.morphe.patches.telegram.misc.localcontrols.Mention
+import app.morphe.patches.telegram.misc.localcontrols.configInt
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlField
 import app.morphe.patches.telegram.misc.localcontrols.controlHook
@@ -38,6 +40,7 @@ import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.definitionReaches
 import app.morphe.util.namedRegisters
+import app.morphe.util.writesReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -112,9 +115,12 @@ internal const val FOLDER_PIN_LIMIT = "$MESSAGES_CONTROLLER->maxFolderPinnedDial
  * the controller into a runnable of its own, where it reads the limit like a pin check would.
  */
 private const val FOLDER_PIN_LIMIT_KEY = "maxFolderPinnedDialogsCountDefault"
-/** What those checks read for the chat list itself. The archive's and the folder tabs' read is one shared branch, left alone. */
+/**
+ * What those checks read for the chat list itself. The archive's and the folder tabs' read is one shared branch, left alone.
+ * 13.4 keeps these four in AppGlobalConfig, where each check reads a limit's holder and asks it with get().
+ */
 internal val MAIN_PIN_LIMITS = listOf("maxPinnedDialogsCountPremium", "maxPinnedDialogsCountDefault",
-    "dialogFiltersPinnedLimitPremium", "dialogFiltersPinnedLimitDefault").map { "$MESSAGES_CONTROLLER->$it:I" }.toSet()
+    "dialogFiltersPinnedLimitPremium", "dialogFiltersPinnedLimitDefault").map(::configInt).toSet()
 
 /** The call that hands the sorted lists to the extension: one instruction. */
 internal const val HIDDEN_CHATS_SIZE = 1
@@ -145,6 +151,9 @@ internal class ServerPinsPlan(val method: MutableMethod, val controller: Int, va
 internal const val UNPIN_QUERY = "SELECT did, folder_id FROM dialogs WHERE pinned > 0 AND did NOT IN ("
 /** The unpin task's constructor: the storage, the server's ids and the folder. */
 private val UNPIN_TASK_SHAPE = listOf(STORAGE, HIDDEN_LIST, "I")
+/** How the unpin task stores and reads its case: an int in the source, a byte since 13.4's R8. */
+private val CASE_WRITES = mapOf(Opcode.IPUT to "I", Opcode.IPUT_SHORT to "S", Opcode.IPUT_BYTE to "B")
+private val CASE_READS = setOf(Opcode.IGET, Opcode.IGET_SHORT, Opcode.IGET_BYTE)
 /** The queue read and the new-instance come between the storage's result and the task's constructor. */
 private const val UNPIN_BUILT_AFTER = 2
 
@@ -154,10 +163,35 @@ internal fun Instruction.buildsUnpinTask(task: String): Boolean {
     return opcode == Opcode.INVOKE_DIRECT && call.definingClass == task && call.name == "<init>" && call.origParameterTypes == UNPIN_TASK_SHAPE
 }
 
-/** Each read of the chat list's own pin limit in [this], looked up the same way. */
-internal fun Method.mainPinLimitReads(): List<Int> {
+/** Each read of one of the chat list's own pin limit holders in [this], looked up the same way. */
+internal fun Method.mainPinLimitHolders(): List<Int> {
     val body = controlBody()
-    return body.indices.filter { body[it].opcode == Opcode.IGET && body[it].controlRef() in MAIN_PIN_LIMITS }
+    return body.indices.filter { body[it].opcode == Opcode.IGET_OBJECT && body[it].controlRef() in MAIN_PIN_LIMITS }
+}
+
+/**
+ * Where those holders' limits arrive as numbers in [this]: the move-result after each one's get(),
+ * reached straight on or through a goto, since R8 lets the Premium branch jump to the free one's
+ * get() to share it. Each place once, in order, or null when a holder's read leads anywhere else.
+ */
+internal fun Method.mainPinLimitReads(): List<Int>? {
+    val body = controlBody()
+    val holders = mainPinLimitHolders()
+    if (holders.isEmpty()) return emptyList()
+    val flow = try {
+        ControlFlow.of(this)
+    } catch (unreadable: IllegalArgumentException) {
+        return null
+    }
+    return holders.map { holder ->
+        val register = (body[holder] as TwoRegisterInstruction).registerA
+        var get = holder + 1
+        if (body.getOrNull(get)?.opcode in GOTOS) get = flow.normal[get].singleOrNull() ?: return null
+        val result = body.getOrNull(get + 1)
+        if (body.getOrNull(get)?.let { it.opcode == Opcode.INVOKE_VIRTUAL && it.controlRef() == CONFIG_INT_GET &&
+                it.namedRegisters() == listOf(register) } != true || result?.opcode != Opcode.MOVE_RESULT) return null
+        get + 1
+    }.distinct().sorted()
 }
 
 /**
@@ -196,9 +230,12 @@ internal class HiddenChatsPlan(val sort: MutableMethod?, val at: Int, val contro
         for (reader in pinLimits.map(into)) {
             val untouched = reader.implementation!!.instructions.count { it.opcode != Opcode.NOP }
             val reads = reader.mainPinLimitReads()
-            // Last first, so the earlier index stays good. The read has just written over the controller, so the limit is all there is to hand on.
-            for (read in reads.asReversed()) {
-                val limit = (reader.controlBody()[read] as TwoRegisterInstruction).registerA
+            hiddenFits(!reads.isNullOrEmpty(), "a pin check's limit reads changed")
+            // Last first, so the earlier index stays good. The read has just written over the holder, so the limit is all there is to
+            // hand on. Right after its move-result, so only the path that read this limit runs the call: a branch that lands on the
+            // next instruction (the Premium side's jump past the free side's get()) keeps landing there, past it.
+            for (read in reads!!.asReversed()) {
+                val limit = (reader.controlBody()[read] as OneRegisterInstruction).registerA
                 reader.addInstructions(read + 1, """
                     invoke-static/range {v$limit .. v$limit}, $PIN_ROOM
                     move-result v$limit
@@ -418,11 +455,11 @@ private fun unpinCaseChecked(task: ClassDef) {
     val inits = task.methods.filter { it.name == "<init>" && it.origParameterTypes == UNPIN_TASK_SHAPE }
     hiddenFits(inits.size == 1, "the unpin task's constructor is missing or ambiguous")
     val init = inits.single().controlBody()
-    // The case: a constant the constructor stores in one of the task's int fields.
+    // The case: a constant the constructor stores in one of the task's int fields, which 13.4's R8 narrows to a byte.
     val cases = init.indices.mapNotNull { index ->
         val store = init[index] as? TwoRegisterInstruction ?: return@mapNotNull null
         val field = init[index].controlField()
-        if (init[index].opcode != Opcode.IPUT || field?.definingClass != task.type || field.type != "I") return@mapNotNull null
+        if (CASE_WRITES[init[index].opcode] == null || field?.definingClass != task.type || field.type != CASE_WRITES[init[index].opcode]) return@mapNotNull null
         val set = (index - 1 downTo 0).firstOrNull { (init[it] as? OneRegisterInstruction)?.registerA == store.registerA && init[it].opcode.setsRegister() }
         val literal = set?.let { init[it] as? NarrowLiteralInstruction }
         if (literal == null || init[set].opcode !in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)) null else field to literal.narrowLiteral
@@ -434,9 +471,12 @@ private fun unpinCaseChecked(task: ClassDef) {
     val run = runs.single()
     val body = run.controlBody()
     val switch = body.indexOfFirst { it.opcode == Opcode.PACKED_SWITCH || it.opcode == Opcode.SPARSE_SWITCH }
-    val selector = body.getOrNull(switch - 1)
-    hiddenFits(switch > 0 && selector?.opcode == Opcode.IGET && selector.controlField()?.toString() == caseField.toString() &&
-        body[switch].namedRegisters() == listOf((selector as OneRegisterInstruction).registerA), "the unpin task no longer switches on its case")
+    val flow = ControlFlow.of(run)
+    // 13.4 reads the case first and loads what the cases share before the switch; only that read may reach it.
+    val selector = switch.takeIf { it > 0 }?.let { flow.writesReaching(it, body[it].namedRegisters().single()).singleOrNull() }
+        ?.takeIf { it >= 0 }?.let { body[it] }
+    hiddenFits(selector?.opcode in CASE_READS && selector?.controlField()?.toString() == caseField.toString(),
+        "the unpin task no longer switches on its case")
     val address = IntArray(body.size + 1)
     for (index in body.indices) address[index + 1] = address[index] + body[index].codeUnits
     fun at(offset: Int) = body.indices.firstOrNull { address[it] == address[switch] + offset }
@@ -446,7 +486,6 @@ private fun unpinCaseChecked(task: ClassDef) {
     // A case the switch has no key for runs what follows it.
     val start = starts!![case] ?: (switch + 1)
     val query = body.indices.filter { body[it].controlString() == UNPIN_QUERY }
-    val flow = ControlFlow.of(run)
     fun reached(from: Int): Set<Int> {
         val seen = mutableSetOf<Int>()
         val pending = ArrayDeque(listOf(from))
@@ -571,7 +610,7 @@ private fun BytecodePatchContext.pinLimitReaders(): List<MutableMethod> {
     hiddenFits(readers.size == 2, "the pin checks are no longer two")
     return readers.map { (type, method) ->
         val reader = tgMutableClassDefBy(type).methods.single { it.toString() == method }
-        hiddenFits(reader.mainPinLimitReads().size == 2, "a pin check's limit reads changed")
+        hiddenFits(reader.mainPinLimitHolders().size == 2 && !reader.mainPinLimitReads().isNullOrEmpty(), "a pin check's limit reads changed")
         reader
     }
 }
@@ -613,6 +652,8 @@ internal const val UNCOUNTED = "$HIDDEN_CHATS->uncounted(${HIDDEN_OBJECT}J)Z"
 internal const val STORAGE_INSTANCE = "$STORAGE->getInstance(I)$STORAGE"
 internal const val RECOUNT = "$STORAGE->resetAllUnreadCounters(Z)V"
 internal const val STORAGE_QUEUE = "$STORAGE->getStorageQueue()Lorg/telegram/messenger/DispatchQueue;"
+/** The field getStorageQueue() returns, which every caller reads once 13.4's R8 drops the getter. */
+internal const val STORAGE_QUEUE_FIELD = "$STORAGE->storageQueue:Lorg/telegram/messenger/DispatchQueue;"
 internal const val POST_RUNNABLE = "Lorg/telegram/messenger/DispatchQueue;->postRunnable(Ljava/lang/Runnable;)Z"
 private const val CURSOR = "Lorg/telegram/SQLite/SQLiteCursor;"
 private const val QUERY = "Lorg/telegram/SQLite/SQLiteDatabase;->queryFinalized(Ljava/lang/String;[Ljava/lang/Object;)$CURSOR"
@@ -699,7 +740,7 @@ internal fun BytecodePatchContext.resolveUnreadCounts(): UnreadCountsPlan = try 
     UnreadCountsPlan(listOf(unreadRowSkip(), readChangeSkip()), null).also {
         // The hook hands controllerUser this MessagesStorage, and the settings page's recount reaches it by account.
         hiddenFits(tgMutableClassDefBy(STORAGE).origSuperclass == BASE_CONTROLLER, "MessagesStorage no longer reads its account the same way")
-        for ((reference, static) in listOf(STORAGE_INSTANCE to true, RECOUNT to false, STORAGE_QUEUE to false, POST_RUNNABLE to false)) {
+        for ((reference, static) in listOf(STORAGE_INSTANCE to true, RECOUNT to false, storageQueue() to false, POST_RUNNABLE to false)) {
             try {
                 requireReachable(reference, static)
             } catch (failed: PatchException) {
@@ -1254,12 +1295,16 @@ internal fun BytecodePatchContext.writeRecountStub() {
         invoke-virtual {v0, v1}, $RECOUNT
         return-void
     """)
-    writeStub(HIDDEN_CHATS, "onStorageThread", 3, """
-        invoke-static {p0}, $STORAGE_INSTANCE
-        move-result-object v0
-        invoke-virtual {v0}, $STORAGE_QUEUE
-        move-result-object v0
-        invoke-virtual {v0, p1}, $POST_RUNNABLE
-        return-void
-    """)
+    val queue = storageQueue()
+    val readQueue = if ('(' in queue) listOf("invoke-virtual {v0}, $queue", "move-result-object v0") else listOf("iget-object v0, v0, $queue")
+    writeStub(HIDDEN_CHATS, "onStorageThread", 3, (listOf("invoke-static {p0}, $STORAGE_INSTANCE", "move-result-object v0") + readQueue +
+        listOf("invoke-virtual {v0, p1}, $POST_RUNNABLE", "return-void")).joinToString("\n"))
+}
+
+/** How the stubs reach the storage queue: getStorageQueue(), or its field where 13.4's R8 dropped the getter. */
+private fun BytecodePatchContext.storageQueue(): String = try {
+    requireReachable(STORAGE_QUEUE, false)
+    STORAGE_QUEUE
+} catch (dropped: PatchException) {
+    STORAGE_QUEUE_FIELD
 }

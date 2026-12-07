@@ -180,8 +180,11 @@ public final class GboardSwiftKeyRuntime {
                 }
                 if (press) {
                     lastShiftPressMs = 0L;
-                    // One-shot Shift releases after any other key; Caps Lock stays on.
-                    if (caseMode == CASE_TITLE) {
+                    // One-shot Shift releases after any other key; Caps Lock stays on unless
+                    // Gboard emits lowercase text (meaning Gboard's own Shift/Caps Lock is off,
+                    // e.g. after a slow second Shift tap).
+                    if (caseMode == CASE_TITLE
+                            || (caseMode == CASE_UPPER && isLowercaseTextPayload(payload))) {
                         setCaseMode(ims, CASE_NONE);
                     }
                 }
@@ -207,6 +210,34 @@ public final class GboardSwiftKeyRuntime {
     /** Current strip case mode (for tests and diagnostics). */
     public static int currentCaseMode() {
         return caseMode;
+    }
+
+    /**
+     * Returns whether applied suggestions should append a trailing space. When master SwiftKey
+     * Mode is disabled, always returns {@code true} (stock Gboard behaviour).
+     */
+    public static boolean isAutoSpaceEnabled(Context context) {
+        if (context == null || !GboardSwiftKeySettings.readEnabled(context)) {
+            return true;
+        }
+        return GboardSwiftKeySettings.readAutoSpaceEnabled(context);
+    }
+
+    static boolean isLowercaseTextPayload(Object payload) {
+        if (!(payload instanceof CharSequence cs) || cs.length() == 0) {
+            return false;
+        }
+        boolean hasLower = false;
+        for (int i = 0; i < cs.length(); i++) {
+            char c = cs.charAt(i);
+            if (Character.isUpperCase(c)) {
+                return false;
+            }
+            if (Character.isLowerCase(c)) {
+                hasLower = true;
+            }
+        }
+        return hasLower;
     }
 
     /**

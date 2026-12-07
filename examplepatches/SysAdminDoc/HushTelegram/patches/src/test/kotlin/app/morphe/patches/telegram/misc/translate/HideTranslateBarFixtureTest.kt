@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -370,7 +371,7 @@ class HideTranslateBarFixtureTest {
             fun calls(stub: String) = context.tgMutableClassDefBy(TRANSLATE_BAR).methods.single { it.origName == stub }.controlBody()
                 .mapNotNull { it.controlRef() }.filter { "->" in it }.map { it.substringAfter("->") }
             assertEquals(listOf("setHideTranslateDialog(JZZ)V"), calls("hideDialog"))
-            assertEquals(listOf("getCurrentAccount()I", "getInstance(I)$MESSAGES", "getTranslateController()$TRANSLATE_CONTROLLER"), calls("chatController"))
+            assertEquals(listOf("getCurrentAccount()I", "getInstance(I)$MESSAGES", "translateController:$TRANSLATE_CONTROLLER"), calls("chatController"))
             assertEquals(listOf("getUserConfig()$USER_CONFIG", "getClientUserId()J"), calls("controllerOwner"))
             assertEquals(listOf("isEncryptedDialog(J)Z"), calls("encrypted"))
             assertTrue("${build.name}: the chat screen's own id getter", calls("chatDialog").single().endsWith("()J"))
@@ -515,12 +516,12 @@ class HideTranslateBarFixtureTest {
     private fun loadReach(build: File): List<ClassDef> {
         val found = FixtureDex.classes(build, setOf(MESSAGES, USER_CONFIG, DIALOG_OBJECT, BASE_CONTROLLER)).values.toMutableList()
         val known = hosts(build).map { it.type }.toMutableSet()
-        var next = (hosts(build) + found).mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet() - known
+        var next = (hosts(build) + found).mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet() - known
         while (next.isNotEmpty()) {
             val loaded = FixtureDex.classes(build, next).values
             found += loaded
             known += next
-            next = loaded.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") }.toSet() - known
+            next = loaded.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet() - known
         }
         return found.distinctBy { it.type }.map(ImmutableClassDef::of)
     }

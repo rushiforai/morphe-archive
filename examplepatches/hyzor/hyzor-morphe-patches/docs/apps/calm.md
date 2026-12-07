@@ -160,6 +160,21 @@ decompiled tree for `getValid()`), not from the class name.
   player stays at `00:00 / 00:00`. A local subscription override cannot fix a CDN/entitlement
   refusal.
 
+## First-run onboarding
+
+Cold start lands on `OnboardingActivity` — a personalisation/recommendation flow that ends at
+an account wall (**"Create a free account to continue"**). An account is not needed to reach
+the app: choose **Explore the app** on the recommendation screen and the flow continues into
+`MainActivity`, where Home, Sleep and Discover all render their feeds.
+
+The verification record used the signed-in path: with a free account signed in, cold start goes
+Splash → `MainActivity`. Sign-in is what the account wall gates; the premium patch does not and
+cannot change it.
+
+FILL: the screens and button labels between cold start and the **Explore the app** choice were
+not recorded step by step on 7.6.1. The next clean install should pin the screen titles and the
+tap order here.
+
 ## Verification
 
 Build and apply (2026-12-02):

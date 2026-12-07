@@ -1,4 +1,40 @@
+## [2.26.0](https://github.com/amfakh/fakh-patches/compare/v2.25.0...v2.26.0) (2026-12-06)
+
+### Highlights
+
+* **GitHub:** scale the text with Font size and switch to your system font with Font style, conventional commit pills included
+
+### New Features
+
+* **GitHub:** add Font size to make the text of the app smaller or larger ([cefaee8](https://github.com/amfakh/fakh-patches/commit/cefaee88563b9cb1053ca8f03538abbb8a593367)), closes [#32](https://github.com/amfakh/fakh-patches/issues/32)
+* **GitHub:** add Font style to use your system font instead of Inter ([a5c3127](https://github.com/amfakh/fakh-patches/commit/a5c31279305d4c3def1834b30473e124280b5d82))
+* **GitHub:** add Find on page to the repository, issue, pull request, release and file screens ([0c0dc9d](https://github.com/amfakh/fakh-patches/commit/0c0dc9d86028acf84caf728f3b82f41a34f84105)), closes [#31](https://github.com/amfakh/fakh-patches/issues/31)
+* **Ion TV:** add support for `1.1.11` with Channel keys, Disable analytics, Fix playlist loading, Hide community and donation bar and Hide popups ([01b3460](https://github.com/amfakh/fakh-patches/commit/01b3460b5fe89a85f4ec459c219ecbd165af659d))
+* **Muslim Pro:** show the Qalbox tab, next to support for `17.12` ([4187e1a](https://github.com/amfakh/fakh-patches/commit/4187e1aef76853cdbb754675ddffe72d823677ad))
+* `Hide Nearby Devices popup` comes to BARDI Smart Home and SYNC by Krisbow ([976a1b5](https://github.com/amfakh/fakh-patches/commit/976a1b5824ff21c296915e60dd1b0394a95ca229))
+
+### Bug Fixes
+
+* **GitHub:** conventional commit pills follow your font ([7f12c2c](https://github.com/amfakh/fakh-patches/commit/7f12c2cfbe60dc18afc22bee3be55c9b8174ef32)), thanks to [@ch3thanhs](https://github.com/ch3thanhs) in [#33](https://github.com/amfakh/fakh-patches/pull/33)
+* **GitHub:** the Liquid Glass bar pill stays on its tab after a start from a link ([4015223](https://github.com/amfakh/fakh-patches/commit/4015223c8cf3a46a499aaf08a1d065aededa209c))
+* **Jira:** bring back the Fakh Patches card ([ac1139b](https://github.com/amfakh/fakh-patches/commit/ac1139bc3acbe21da95982b17dd6c92b8d2dabb6))
+
+### Updated App Support
+
+* **LinkedIn:** add support for `4.1.1281` ([7c864fd](https://github.com/amfakh/fakh-patches/commit/7c864fd44c6b030ac7bd90c823715f7708b4f957))
+* **Jira:** add support for `2026.23.6` ([ac1139b](https://github.com/amfakh/fakh-patches/commit/ac1139bc3acbe21da95982b17dd6c92b8d2dabb6))
+* **Confluence:** add support for `5.27.0.26` ([2fd92a1](https://github.com/amfakh/fakh-patches/commit/2fd92a19eda11c4daddb77fcafe66ddb5cd5d62f))
+* **DoDo Music:** add support for `2.0.24` ([91d0e6b](https://github.com/amfakh/fakh-patches/commit/91d0e6b7716bc689eb656895c52b80bcf1fadaed))
+* **Facer:** add support for `7.0.83` ([f9b7232](https://github.com/amfakh/fakh-patches/commit/f9b723249fc58812a82bb9d0e5d9e438ed281baf))
+* **FlipSide:** add support for `2.1.1` ([6bbef97](https://github.com/amfakh/fakh-patches/commit/6bbef97f8567a1fb04edfe7e951ff7d0646caa51))
+* **IDN:** add support for `6.70.1` ([55104d8](https://github.com/amfakh/fakh-patches/commit/55104d8978aac9eb2ddab441ca3277189cdfe776))
+* **Todaii German:** add support for `2.8.4` ([2a3fb9f](https://github.com/amfakh/fakh-patches/commit/2a3fb9f68d34b6ef0ec3ae5eb27a018333f1e3a0))
+
 ## [2.25.0](https://github.com/amfakh/fakh-patches/compare/v2.24.0...v2.25.0) (2026-12-03)
+
+### Highlights
+
+* **GitHub:** the new Theme page colors the whole app from an Open VSX theme, next to light mode, dark mode and file icon themes
 
 ### New Features
 
@@ -14,6 +50,10 @@
 * GitHub, Smart Life, Tuya Smart, BARDI Smart Home, SYNC by Krisbow, Jira, Confluence, LinkedIn and FOMO Indonesia keep settings sheets and the restart bar above the taskbar ([6372acd](https://github.com/amfakh/fakh-patches/commit/6372acdacf1ffe865308fcf200f82c1245690121)), closes [#29](https://github.com/amfakh/fakh-patches/issues/29)
 
 ## [2.24.0](https://github.com/amfakh/fakh-patches/compare/v2.23.0...v2.24.0) (2026-12-03)
+
+### Highlights
+
+* **GitHub:** File icon theme brings VS Code icon themes from Open VSX to your files and folders, with a saved themes library
 
 ### New Features
 

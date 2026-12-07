@@ -6,13 +6,10 @@ import android.text.SpannedString;
 import android.text.style.ForegroundColorSpan;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,11 +18,11 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
+import io.github.sabopura.violatv.core.Json;
+import io.github.sabopura.violatv.core.Retry;
 import io.github.sabopura.violatv.core.Settings;
 
 /**
@@ -40,12 +37,25 @@ public final class Badges {
     static final String CHATTERINO = "https://api.chatterino.com/badges";
     static final String PRONOUNS = "https://api.pronouns.alejo.io/v1/pronouns";
     static final String PRONOUN_USER = "https://api.pronouns.alejo.io/v1/users/";
+    /** The most bytes read of one answer: FrankerFaceZ's badge list, the largest, is about 400 kB (2026-12). */
+    static final int MOST = 4 << 20;
+    static long totalMillis = 30_000;
     static final int DIM = 0x99FFFFFF;
     private static final int KEPT = 500;
 
     /** Third-party badges by user ID: each a name and an image address. */
     private static volatile Map<String, List<String[]>> badges = Collections.emptyMap();
-    private static volatile boolean badgesAsked;
+    /**
+     * Each service's badges by user ID, once its list was read or answered for good; a list that failed in a way that
+     * may pass is asked again after a wait ([LISTS]), and the other's badges stay meanwhile (QA 1.1.0, Q13b).
+     */
+    private static final Map<String, Map<String, List<String[]>>> READ = new LinkedHashMap<>();
+    /**
+     * The lists and each sender's pronouns, read on one thread, and asked again after a failure that may pass. A sender
+     * whose read waited past [staleMillis] is long scrolled away: it is asked again when seen again.
+     */
+    static final Retry LISTS = new Retry(1);
+    static long staleMillis = 60_000;
     /** Pronoun sets by ID ("hehim" to "He/Him"), read once. */
     private static volatile Map<String, String[]> pronounSets;
     /** A sender's pronouns by login, "" for none; the least recently seen let go first. */
@@ -56,12 +66,15 @@ public final class Badges {
     });
     /** The sender of the line being built (Twitch builds lines on one thread at a time per line). */
     private static final ThreadLocal<Object> SENDER = new ThreadLocal<>();
-    static Executor io;
 
     private Badges() {
     }
 
-    /** Hook (ReplaceCalls of the line builder's message): notes the sender, and puts their pronouns in front while on. */
+    /**
+     * Hook (ReplaceCalls of the line builder's message): notes the sender, builds the message once, and puts their
+     * pronouns in front while on. An error of Twitch's building goes on to Twitch as it would without ViolaTV; one of
+     * the pronouns stops the feature.
+     */
     public static SpannedString message(Object builder, android.content.Context context, String id, Object tuid, List<?> tokens, Object font,
                                         boolean action, Object options, Object reply, Object dispatcher, Object sender, boolean deleted) {
         SpannedString made = null;
@@ -75,9 +88,10 @@ public final class Badges {
                 if (pronouns != null && !pronouns.isEmpty()) return withPronouns(pronouns, made);
             }
         } catch (Throwable error) {
+            if (!built) throw error;
             Guard.failed(Features.CHAT_PRONOUNS, error);
         }
-        return built ? made : build(builder, context, id, tuid, tokens, font, action, options, reply, dispatcher, sender, deleted);
+        return made;
     }
 
     /** Hook (ReplaceCalls of Iterable.iterator() on the sender's badges in the line builder): Twitch's badges, then theirs. */
@@ -108,24 +122,42 @@ public final class Badges {
         return new SpannedString(out);
     }
 
-    /** Reads both badge lists once, off the main thread. */
+    /**
+     * Reads each badge list once, off the main thread; one that failed in a way that may pass is asked again after a
+     * wait ([LISTS]), and one answered for good (a 404, too big) adds none.
+     */
     static void loadBadges() {
-        if (badgesAsked) return;
-        badgesAsked = true;
-        run(() -> {
-            Map<String, List<String[]>> loaded = new HashMap<>();
-            try {
-                ffz(fetchText(FFZ), loaded);
-            } catch (Exception failed) {
-                // FrankerFaceZ answers nothing usable: its badges stay away.
+        for (String list : new String[] {FFZ, CHATTERINO}) {
+            synchronized (READ) {
+                if (READ.containsKey(list)) continue;
             }
-            try {
-                chatterino(fetchText(CHATTERINO), loaded);
-            } catch (Exception failed) {
-                // Likewise for Chatterino's.
+            LISTS.read(list, Features.CHAT_THIRD_PARTY_BADGES, () -> true, () -> {
+                Map<String, List<String[]>> loaded = new HashMap<>();
+                try {
+                    if (FFZ.equals(list)) ffz(fetchText(list), loaded);
+                    else chatterino(fetchText(list), loaded);
+                } catch (Retry.Refused gone) {
+                    // This service adds none.
+                }
+                read(list, loaded);
+            });
+        }
+    }
+
+    /** [list] was read as [loaded]: the badges are both services' read so far, FrankerFaceZ's first. */
+    private static void read(String list, Map<String, List<String[]>> loaded) {
+        synchronized (READ) {
+            READ.put(list, loaded);
+            Map<String, List<String[]>> all = new HashMap<>();
+            for (String each : new String[] {FFZ, CHATTERINO}) {
+                Map<String, List<String[]>> service = READ.get(each);
+                if (service == null) continue;
+                for (Map.Entry<String, List<String[]>> user : service.entrySet()) {
+                    for (String[] badge : user.getValue()) add(all, user.getKey(), badge);
+                }
             }
-            badges = loaded;
-        });
+            badges = all;
+        }
     }
 
     static void ffz(String json, Map<String, List<String[]>> into) throws Exception {
@@ -133,28 +165,45 @@ public final class Badges {
         JSONArray list = root.getJSONArray("badges");
         Map<String, String[]> byId = new HashMap<>();
         for (int i = 0; i < list.length(); i++) {
-            JSONObject badge = list.getJSONObject(i);
-            JSONObject urls = badge.getJSONObject("urls");
-            String url = urls.has("2") ? urls.getString("2") : urls.getString("1");
-            byId.put(String.valueOf(badge.getInt("id")), new String[] {badge.optString("title", badge.optString("name")), url});
+            try {
+                JSONObject badge = list.getJSONObject(i);
+                JSONObject urls = badge.getJSONObject("urls");
+                String url = Json.text(urls, "2") != null ? Json.text(urls, "2") : Json.text(urls, "1");
+                String title = Json.text(badge, "title") != null ? Json.text(badge, "title") : Json.text(badge, "name");
+                if (url != null && title != null) byId.put(String.valueOf(badge.getInt("id")), new String[] {title, url});
+            } catch (JSONException broken) {
+                // One broken badge leaves out that badge only, not every holder of every badge (QA 1.1.0, R2-34).
+            }
         }
         JSONObject users = root.getJSONObject("users");
         for (Iterator<String> ids = users.keys(); ids.hasNext(); ) {
             String id = ids.next();
             String[] badge = byId.get(id);
-            if (badge == null) continue;
-            JSONArray holders = users.getJSONArray(id);
-            for (int i = 0; i < holders.length(); i++) add(into, String.valueOf(holders.get(i)), badge);
+            // One broken list of holders leaves out that badge's holders only (QA 1.1.0, Q6-V5).
+            JSONArray holders = badge == null ? null : users.optJSONArray(id);
+            if (holders == null) continue;
+            for (int i = 0; i < holders.length(); i++) {
+                String holder = Json.text(holders, i);
+                if (holder != null) add(into, holder, badge);
+            }
         }
     }
 
     static void chatterino(String json, Map<String, List<String[]>> into) throws Exception {
         JSONArray list = new JSONObject(json).getJSONArray("badges");
         for (int i = 0; i < list.length(); i++) {
-            JSONObject badge = list.getJSONObject(i);
-            String[] made = {badge.getString("tooltip"), badge.has("image2") ? badge.getString("image2") : badge.getString("image1")};
-            JSONArray holders = badge.getJSONArray("users");
-            for (int j = 0; j < holders.length(); j++) add(into, String.valueOf(holders.get(j)), made);
+            try {
+                JSONObject badge = list.getJSONObject(i);
+                String[] made = {Json.text(badge, "tooltip"), Json.text(badge, "image2") != null ? Json.text(badge, "image2") : Json.text(badge, "image1")};
+                if (made[0] == null || made[1] == null) continue;
+                JSONArray holders = badge.getJSONArray("users");
+                for (int j = 0; j < holders.length(); j++) {
+                    String holder = Json.text(holders, j);
+                    if (holder != null) add(into, holder, made);
+                }
+            } catch (JSONException broken) {
+                // One broken badge leaves out that badge only (QA 1.1.0, R2-34).
+            }
         }
     }
 
@@ -164,23 +213,42 @@ public final class Badges {
         list.add(badge);
     }
 
-    /** A sender's pronouns ("He/Him"), "" for none, or null while they're being read. */
+    /**
+     * A sender's pronouns ("He/Him"), "" for none, or null while they're being read (the sender is asked again when
+     * seen again). None is asked before the pronoun sets came, and none at all when there are none (QA 1.1.0, Q13c).
+     */
     static String pronounsOf(String login) {
         if (login == null) return null;
         String known = PRONOUNS_OF.get(login);
         if (known != null) return known;
-        PRONOUNS_OF.put(login, "");
-        run(() -> {
-            if (pronounSets == null) pronounSets = sets(fetchText(PRONOUNS));
+        Map<String, String[]> sets = pronounSets;
+        if (sets == null) {
+            LISTS.read(PRONOUNS, Features.CHAT_PRONOUNS, () -> true, () -> pronounSets = readSets());
+            return null;
+        }
+        if (sets.isEmpty()) return "";
+        String key = PRONOUN_USER + login;
+        // Let go once long scrolled away, or once the stream is left (QA 1.1.0, Q13d).
+        long asked = Retry.clock.getAsLong();
+        LISTS.read(key, Features.CHAT_PRONOUNS, () -> Retry.clock.getAsLong() - asked <= staleMillis, () -> {
             String text = "";
             try {
-                text = pronounText(new JSONObject(fetchText(PRONOUN_USER + login)), pronounSets);
-            } catch (IOException noneSet) {
+                text = pronounText(new JSONObject(fetchText(key)), sets);
+            } catch (Retry.Refused noneSet) {
                 // A viewer who set none answers 404.
             }
             PRONOUNS_OF.put(login, text);
         });
         return null;
+    }
+
+    /** The pronoun sets; none when the list is answered for good (no sender has pronouns to show). */
+    static Map<String, String[]> readSets() throws Exception {
+        try {
+            return sets(fetchText(PRONOUNS));
+        } catch (Retry.Refused gone) {
+            return Collections.emptyMap();
+        }
     }
 
     static Map<String, String[]> sets(String json) throws Exception {
@@ -203,36 +271,9 @@ public final class Badges {
         return Boolean.parseBoolean(main[2]) ? main[0] : main[0] + "/" + main[1];
     }
 
-    static synchronized void run(Work work) {
-        if (io == null) io = Executors.newSingleThreadExecutor();
-        io.execute(() -> {
-            try {
-                work.run();
-            } catch (Throwable error) {
-                // Off the main thread a service that fails just adds nothing.
-            }
-        });
-    }
-
-    /** Work that may fail on the network. */
-    interface Work {
-        void run() throws Exception;
-    }
-
+    /** The text at [url], of [MOST] bytes at most, come whole within [totalMillis]. */
     static String fetchText(String url) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        try {
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(15000);
-            if (connection.getResponseCode() != 200) throw new IOException(url + " answered " + connection.getResponseCode());
-            try (InputStream in = connection.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[8192];
-                for (int read; (read = in.read(buffer)) > 0; ) out.write(buffer, 0, read);
-                return new String(out.toByteArray(), StandardCharsets.UTF_8);
-            }
-        } finally {
-            connection.disconnect();
-        }
+        return new String(Retry.fetch(url, MOST, 15_000, totalMillis, null), StandardCharsets.UTF_8);
     }
 
     static boolean on(int feature) {

@@ -88,7 +88,7 @@ private fun List<Instruction>.hasStep4Match() = indices.any { step4MatchAt(it) }
 
 @Suppress("unused")
 val antiDeletePatch = patch(
-    name = "Anti-delete",
+    name = "02 Anti-delete",
     description = "Вечное анти-удаление (по AntiDelete_PlusMessenger.txt): удалённые собеседником " +
             "сообщения остаются в чате с красной пометкой «удалено · ». Лимит 3000 ID. " +
             "Собственное удаление работает как обычно. Автор: EgorKon (4PDA).",

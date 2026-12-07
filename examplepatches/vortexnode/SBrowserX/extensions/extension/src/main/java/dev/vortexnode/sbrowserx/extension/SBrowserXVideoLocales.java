@@ -58,6 +58,8 @@ final class SBrowserXVideoLocales {
     static final String CHOOSER_DOWNLOADER = "va_chooser_downloader";
     static final String CHOOSER_EXT_PLAYER = "va_chooser_ext_player";
     static final String CHOOSER_OTHER_APP = "va_chooser_other_app";
+    static final String REMEMBER_BRIGHTNESS_TITLE = "va_remember_brightness_title";
+    static final String REMEMBER_BRIGHTNESS_SUMMARY = "va_remember_brightness_summary";
 
     private static final String[] KEYS = {
         HOLD_2X_TITLE, HOLD_2X_SUMMARY, DTAP_TITLE,
@@ -75,7 +77,8 @@ final class SBrowserXVideoLocales {
         DLG_STREAM_TITLE, DLG_STREAM_MSG,
         DLG_EXT_TITLE, DLG_EXT_MSG,
         BTN_COPY, BTN_SHARE, BTN_OPEN, BTN_CANCEL,
-        CHOOSER_DOWNLOADER, CHOOSER_EXT_PLAYER, CHOOSER_OTHER_APP
+        CHOOSER_DOWNLOADER, CHOOSER_EXT_PLAYER, CHOOSER_OTHER_APP,
+        REMEMBER_BRIGHTNESS_TITLE, REMEMBER_BRIGHTNESS_SUMMARY
     };
 
     private static volatile Map<String, Map<String, String>> sCatalog;
@@ -109,7 +112,8 @@ final class SBrowserXVideoLocales {
             "Stream video", "This site streams video (HLS/MSE), so the built-in downloader cannot save it directly.\n\nEnable an external downloader in SBrowserX settings, or share the link to a downloader app (1DM+, Seal, YTDLnis).",
             "External player", "This site uses a protected stream (MSE/blob), so direct playback in an external video player is unavailable.\n\nYou can copy the page link or open it in another app.",
             "Copy", "Share", "Open", "Cancel",
-            "Send to downloader (Seal / 1DM+)", "Open in external player", "Open in another app");
+            "Send to downloader (Seal / 1DM+)", "Open in external player", "Open in another app",
+            "Remember video brightness", "Keep the last brightness level set in fullscreen video player");
 
         put(c, "ru",
             "Удержание пальца для 2x скорости", "Удерживайте палец в полноэкранном плеере для ускорения 2.0x", "Шаг перемотки двойным тапом",
@@ -127,7 +131,8 @@ final class SBrowserXVideoLocales {
             "Потоковое видео", "Этот сайт отдаёт видео потоком (HLS/MSE), поэтому встроенный загрузчик не может сохранить его напрямую.\n\nВключите внешний загрузчик в настройках SBrowserX или передайте ссылку в сторонний загрузчик (1DM+, Seal, YTDLnis).",
             "Внешний плеер", "Этот сайт отдаёт закрытый видеопоток (MSE/blob), поэтому прямая передача во внешний плеер недоступна.\n\nВы можете скопировать ссылку на страницу или открыть её в другом приложении.",
             "Копировать", "Поделиться", "Открыть", "Отмена",
-            "Открыть в загрузчике (Seal / 1DM+)", "Открыть во внешнем плеере", "Открыть в другом приложении");
+            "Открыть в загрузчике (Seal / 1DM+)", "Открыть во внешнем плеере", "Открыть в другом приложении",
+            "Запоминать яркость видеоплеера", "Сохранять последний уровень яркости в полноэкранном плеере");
 
         put(c, "uk",
             "Утримання пальця для 2x швидкості", "Утримуйте палець у повноекранному плеєрі для прискорення 2.0x", "Крок перемотування подвійним дотиком",
@@ -145,7 +150,8 @@ final class SBrowserXVideoLocales {
             "Потокове відео", "Цей сайт передає відео потоком (HLS/MSE), тому вбудований завантажувач не може зберегти його напряму.\n\nУвімкніть зовнішній завантажувач у налаштуваннях SBrowserX або передайте посилання у сторонній завантажувач (1DM+, Seal, YTDLnis).",
             "Зовнішній плеєр", "Цей сайт використовує захищений потік (MSE/blob), тому пряма передача у зовнішній плеєр недоступна.\n\nВи можете скопіювати посилання або відкрити його в іншому додатку.",
             "Копіювати", "Поділитися", "Відкрити", "Скасувати",
-            "Передати в завантажувач (Seal / 1DM+)", "Відкрити у зовнішньому плеєрі", "Відкрити в іншому додатку");
+            "Передати в завантажувач (Seal / 1DM+)", "Відкрити у зовнішньому плеєрі", "Відкрити в іншому додатку",
+            "Запам'ятовувати яскравість відеоплеєра", "Зберігати останній рівень яскравості в повноекранному плеєрі");
 
         put(c, "es",
             "Mantener para velocidad 2x", "Mantén pulsado en pantalla completa para acelerar a 2.0x", "Salto con doble toque",
@@ -163,7 +169,8 @@ final class SBrowserXVideoLocales {
             "Video en streaming", "Este sitio transmite video (HLS/MSE) y no se puede descargar directamente.\n\nActiva un gestor externo en los ajustes de SBrowserX o comparte el enlace a una app (1DM+, Seal, YTDLnis).",
             "Reproductor externo", "Este sitio usa un flujo protegido (MSE/blob), por lo que no se puede enviar directamente a un reproductor externo.\n\nPuedes copiar el enlace o abrirlo en otra app.",
             "Copiar", "Compartir", "Abrir", "Cancelar",
-            "Enviar al descargador (Seal / 1DM+)", "Abrir en reproductor externo", "Abrir en otra app");
+            "Enviar al descargador (Seal / 1DM+)", "Abrir en reproductor externo", "Abrir en otra app",
+            "Recordar brillo del vídeo", "Mantener el último nivel de brillo en el reproductor a pantalla completa");
 
         put(c, "pt",
             "Segurar para velocidade 2x", "Pressione e segure em tela cheia para velocidade 2.0x", "Avanço por toque duplo",
@@ -181,7 +188,8 @@ final class SBrowserXVideoLocales {
             "Vídeo em streaming", "Este site transmite vídeo (HLS/MSE) e o gerenciador interno não pode salvá-lo diretamente.\n\nAtive um gerenciador externo nos ajustes do SBrowserX ou compartilhe o link (1DM+, Seal, YTDLnis).",
             "Player externo", "Este site usa stream protegido (MSE/blob), impedindo a reprodução direta em player externo.\n\nVocê pode copiar o link ou abrir em outro app.",
             "Copiar", "Compartilhar", "Abrir", "Cancelar",
-            "Enviar ao downloader (Seal / 1DM+)", "Abrir em player externo", "Abrir em outro app");
+            "Enviar ao downloader (Seal / 1DM+)", "Abrir em player externo", "Abrir em outro app",
+            "Lembrar brilho do vídeo", "Manter o último nível de brilho definido no player em tela cheia");
 
         put(c, "de",
             "Gedrückt halten für 2x Tempo", "Im Vollbild gedrückt halten für 2.0x Wiedergabe", "Doppeltipp-Sprungweite",
@@ -199,7 +207,8 @@ final class SBrowserXVideoLocales {
             "Streaming-Video", "Diese Website streamt Videos (HLS/MSE) und erlaubt keinen direkten Download.\n\nAktiviere einen externen Downloader in den SBrowserX-Einstellungen oder teile den Link (1DM+, Seal, YTDLnis).",
             "Externer Player", "Diese Website nutzt einen geschützten Stream (MSE/blob), sodass keine direkte Wiedergabe im externen Player möglich ist.\n\nDu kannst den Link kopieren oder in einer anderen App öffnen.",
             "Kopieren", "Teilen", "Öffnen", "Abbrechen",
-            "An Downloader senden (Seal / 1DM+)", "In externem Player öffnen", "In anderer App öffnen");
+            "An Downloader senden (Seal / 1DM+)", "In externem Player öffnen", "In anderer App öffnen",
+            "Videohelligkeit merken", "Zuletzt eingestellte Helligkeit im Vollbild-Videoplayer beibehalten");
 
         put(c, "fr",
             "Maintenir pour vitesse 2x", "Maintenez en plein écran pour accélérer à 2.0x", "Saut au double appui",
@@ -217,7 +226,8 @@ final class SBrowserXVideoLocales {
             "Vidéo en streaming", "Ce site diffuse en streaming (HLS/MSE), le téléchargement direct est impossible.\n\nActivez un gestionnaire externe dans les paramètres SBrowserX ou partagez le lien (1DM+, Seal, YTDLnis).",
             "Lecteur externe", "Ce site utilise un flux protégé (MSE/blob), la lecture directe dans un lecteur externe n'est pas disponible.\n\nVous pouvez copier le lien ou l'ouvrir dans une autre application.",
             "Copier", "Partager", "Ouvrir", "Annuler",
-            "Envoyer au téléchargeur (Seal / 1DM+)", "Ouvrir dans un lecteur externe", "Ouvrir dans une autre app");
+            "Envoyer au téléchargeur (Seal / 1DM+)", "Ouvrir dans un lecteur externe", "Ouvrir dans une autre app",
+            "Mémoriser la luminosité vidéo", "Conserver le dernier niveau de luminosité du lecteur plein écran");
 
         put(c, "it",
             "Tieni premuto per velocità 2x", "Tieni premuto a schermo intero per velocità 2.0x", "Salto doppio tocco",
@@ -235,7 +245,8 @@ final class SBrowserXVideoLocales {
             "Video in streaming", "Questo sito trasmette in streaming (HLS/MSE), impossibile salvare direttamente.\n\nAttiva un downloader esterno nelle impostazioni di SBrowserX o condividi il link (1DM+, Seal, YTDLnis).",
             "Lettore esterno", "Questo sito usa uno stream protetto (MSE/blob), la riproduzione diretta in un lettore esterno non è disponibile.\n\nPuoi copiare il link o aprirlo in un'altra app.",
             "Copia", "Condividi", "Apri", "Annulla",
-            "Invia al downloader (Seal / 1DM+)", "Apri in lettore esterno", "Apri in un'altra app");
+            "Invia al downloader (Seal / 1DM+)", "Apri in lettore esterno", "Apri in un'altra app",
+            "Ricorda luminosità video", "Mantieni l'ultimo livello di luminosità nel lettore a schermo intero");
 
         put(c, "pl",
             "Przytrzymaj dla prędkości 2x", "Przytrzymaj na pełnym ekranie, aby przyspieszyć do 2.0x", "Skok podwójnym stuknięciem",
@@ -253,7 +264,8 @@ final class SBrowserXVideoLocales {
             "Strumień wideo", "Ta strona przesyła strumień (HLS/MSE), więc wbudowany menedżer nie może go zapisać bezpośrednio.\n\nWłącz zewnętrzny menedżer w ustawieniach SBrowserX lub udostępnij link (1DM+, Seal, YTDLnis).",
             "Zewnętrzny odtwarzacz", "Ta strona używa chronionego strumienia (MSE/blob), więc bezpośrednie odtwarzanie nie jest dostępne.\n\nMożesz skopiować link lub otworzyć go w innej aplikacji.",
             "Kopiuj", "Udostępnij", "Otwórz", "Anuluj",
-            "Wyślij do menedżera (Seal / 1DM+)", "Otwórz w zewnętrznym odtwarzaczu", "Otwórz w innej aplikacji");
+            "Wyślij do menedżera (Seal / 1DM+)", "Otwórz w zewnętrznym odtwarzaczu", "Otwórz w innej aplikacji",
+            "Zapamiętaj jasność wideo", "Zachowaj ostatni poziom jasności w pełnoekranowym odtwarzaczu");
 
         put(c, "tr",
             "2x hız için basılı tut", "Tam ekranda 2.0x hız için basılı tutun", "Çift dokunuşla sarma",
@@ -271,7 +283,8 @@ final class SBrowserXVideoLocales {
             "Akış videosu", "Bu site videoyu akış (HLS/MSE) olarak yayınlıyor, doğrudan indirilemez.\n\nSBrowserX ayarlarından harici indiriciyi açın veya bağlantıyı paylaşın (1DM+, Seal, YTDLnis).",
             "Harici oynatıcı", "Bu site korumalı akış (MSE/blob) kullanıyor, harici oynatıcıya doğrudan aktarılamaz.\n\nBağlantıyı kopyalayabilir veya başka bir uygulamada açabilirsiniz.",
             "Kopyala", "Paylaş", "Aç", "İptal",
-            "İndiriciye gönder (Seal / 1DM+)", "Harici oynatıcıda aç", "Başka uygulamada aç");
+            "İndiriciye gönder (Seal / 1DM+)", "Harici oynatıcıda aç", "Başka uygulamada aç",
+            "Video parlaklığını hatırla", "Tam ekran video oynatıcıda son parlaklık seviyesini koru");
 
         put(c, "ar",
             "اضغط مطولاً لسرعة 2x", "اضغط مطولاً في وضع ملء الشاشة للتسريع إلى 2.0x", "خطوة التقديم بالنقر المزدوج",
@@ -289,7 +302,8 @@ final class SBrowserXVideoLocales {
             "فيديو بث مباشر", "هذا الموقع يبث الفيديو (HLS/MSE) ولا يمكن تنزيله مباشرة.\n\nفعّل أداة تنزيل خارجية من إعدادات SBrowserX أو شارك الرابط (1DM+, Seal, YTDLnis).",
             "مشغل خارجي", "هذا الموقع يستخدم بثاً محمياً (MSE/blob)، لذلك لا يمكن التشغيل المباشر في مشغل خارجي.\n\nيمكنك نسخ الرابط أو فتحه في تطبيق آخر.",
             "نسخ", "مشاركة", "فتح", "إلغاء",
-            "إرسال إلى أداة التنزيل", "فتح في مشغل خارجي", "فتح في تطبيق آخر");
+            "إرسال إلى أداة التنزيل", "فتح في مشغل خارجي", "فتح في تطبيق آخر",
+            "تذكر سطوع الفيديو", "الاحتفاظ بآخر مستوى سطوع في مشغل الفيديو بملء الشاشة");
 
         put(c, "fa",
             "نگه‌داشتن برای سرعت 2x", "در حالت تمام‌صفحه برای سرعت 2.0x انگشت را نگه دارید", "گام جابه‌جایی با دو ضربه",
@@ -307,7 +321,8 @@ final class SBrowserXVideoLocales {
             "ویدیوی استریم", "این سایت ویدیو را به‌صورت استریم (HLS/MSE) پخش می‌کند و دانلود مستقیم ممکن نیست.\n\nدانلود منیجر خارجی را در تنظیمات SBrowserX فعال کنید یا لینک را به اشتراک بگذارید (1DM+, Seal, YTDLnis).",
             "پخش‌کننده خارجی", "این سایت از استریم محافظت‌شده (MSE/blob) استفاده می‌کند و ارسال مستقیم به پخش‌کننده خارجی ممکن نیست.\n\nمی‌توانید لینک را کپی کنید یا در برنامه دیگری باز کنید.",
             "کپی", "اشتراک", "باز کردن", "لغو",
-            "ارسال به دانلود منیجر", "باز کردن در پخش‌کننده خارجی", "باز کردن در برنامه دیگر");
+            "ارسال به دانلود منیجر", "باز کردن در پخش‌کننده خارجی", "باز کردن در برنامه دیگر",
+            "به خاطر سپردن روشنایی ویدیو", "حفظ آخرین سطح روشنایی در پخش‌کننده تمام‌صفحه");
 
         put(c, "hi",
             "2x गति के लिए दबाए रखें", "फ़ुलस्क्रीन में 2.0x गति के लिए दबाए रखें", "डबल-टैप स्किप समय",
@@ -325,7 +340,8 @@ final class SBrowserXVideoLocales {
             "स्ट्रीम वीडियो", "यह साइट स्ट्रीम (HLS/MSE) भेजती है, इसलिए सीधे डाउनलोड नहीं हो सकता।\n\nSBrowserX सेटिंग्स में बाहरी डाउनलोडर चालू करें या लिंक शेयर करें (1DM+, Seal, YTDLnis)।",
             "बाहरी प्लेयर", "यह साइट सुरक्षित स्ट्रीम (MSE/blob) उपयोग करती है, बाहरी प्लेयर में सीधे चलाना उपलब्ध नहीं है।\n\nआप लिंक कॉपी कर सकते हैं या किसी अन्य ऐप में खोल सकते हैं।",
             "कॉपी करें", "शेयर करें", "खोलें", "रद्द करें",
-            "डाउनलोडर में भेजें (Seal / 1DM+)", "बाहरी प्लेयर में खोलें", "अन्य ऐप में खोलें");
+            "डाउनलोडर में भेजें (Seal / 1DM+)", "बाहरी प्लेयर में खोलें", "अन्य ऐप में खोलें",
+            "वीडियो ब्राइटनेस याद रखें", "फ़ुलस्क्रीन वीडियो प्लेयर में अंतिम ब्राइटनेस स्तर सहेजें");
 
         put(c, "zh",
             "长按 2x 倍速播放", "在全屏播放器中长按以 2.0x 速度播放", "双击快进/快退步长",
@@ -343,7 +359,8 @@ final class SBrowserXVideoLocales {
             "流媒体视频", "该网站使用流媒体 (HLS/MSE)，内置下载器无法直接保存。\n\n请在 SBrowserX 设置中开启外部下载器，或分享链接至第三方下载工具 (1DM+, Seal, YTDLnis)。",
             "外部播放器", "该网站使用受保护流媒体 (MSE/blob)，无法直接传给外部播放器。\n\n您可以复制链接或在其它应用中打开。",
             "复制", "分享", "打开", "取消",
-            "发送到下载器 (Seal / 1DM+)", "在外部播放器中打开", "在其它应用中打开");
+            "发送到下载器 (Seal / 1DM+)", "在外部播放器中打开", "在其它应用中打开",
+            "记住视频亮度", "在全屏视频播放器中保留上次设置的亮度");
 
         put(c, "ja",
             "長押しで 2x 再生", "全画面再生中に長押しで 2.0x 速再生", "ダブルタップのシーク幅",
@@ -361,7 +378,8 @@ final class SBrowserXVideoLocales {
             "ストリーミング動画", "このサイトはストリーム配信 (HLS/MSE) のため直接保存できません。\n\nSBrowserX設定で外部ダウンローダーを有効にするか、リンクを共有してください (1DM+, Seal, YTDLnis)。",
             "外部プレイヤー", "このサイトは保護されたストリーム (MSE/blob) のため、外部プレイヤーへ直接渡せません。\n\nリンクをコピーするか、別のアプリで開いてください。",
             "コピー", "共有", "開く", "キャンセル",
-            "ダウンローダーに送る (Seal / 1DM+)", "外部プレイヤーで開く", "別のアプリで開く");
+            "ダウンローダーに送る (Seal / 1DM+)", "外部プレイヤーで開く", "別のアプリで開く",
+            "動画の明るさを記憶", "全画面動画プレーヤーで最後に設定した明るさを保持");
 
         put(c, "ko",
             "길게 눌러 2x 배속", "전체 화면에서 길게 눌러 2.0x 배속 재생", "두 번 탭 탐색 간격",
@@ -379,7 +397,8 @@ final class SBrowserXVideoLocales {
             "스트리밍 동영상", "이 사이트는 스트리밍(HLS/MSE)을 사용하여 직접 다운로드할 수 없습니다.\n\nSBrowserX 설정에서 외부 다운로더를 켜거나 링크를 공유하세요 (1DM+, Seal, YTDLnis).",
             "외부 플레이어", "이 사이트는 보호된 스트림(MSE/blob)을 사용하여 외부 플레이어로 직접 전달할 수 없습니다.\n\n링크를 복사하거나 다른 앱에서 열 수 있습니다.",
             "복사", "공유", "열기", "취소",
-            "다운로더로 보내기 (Seal / 1DM+)", "외부 플레이어에서 열기", "다른 앱에서 열기");
+            "다운로더로 보내기 (Seal / 1DM+)", "외부 플레이어에서 열기", "다른 앱에서 열기",
+            "동영상 밝기 기억", "전체 화면 동영상 플레이어에서 마지막 밝기 수준 유지");
 
         put(c, "id",
             "Tahan untuk kecepatan 2x", "Tekan lama di layar penuh untuk kecepatan 2.0x", "Langkah lompat ketuk ganda",
@@ -397,7 +416,8 @@ final class SBrowserXVideoLocales {
             "Video streaming", "Situs ini menggunakan streaming (HLS/MSE), sehingga tidak bisa diunduh langsung.\n\nAktifkan pengunduh eksternal di pengaturan SBrowserX atau bagikan tautan (1DM+, Seal, YTDLnis).",
             "Pemutar eksternal", "Situs ini menggunakan aliran terproteksi (MSE/blob), sehingga pemutaran langsung di pemutar eksternal tidak tersedia.\n\nAnda bisa menyalin tautan atau membukanya di aplikasi lain.",
             "Salin", "Bagikan", "Buka", "Batal",
-            "Kirim ke pengunduh (Seal / 1DM+)", "Buka di pemutar eksternal", "Buka di aplikasi lain");
+            "Kirim ke pengunduh (Seal / 1DM+)", "Buka di pemutar eksternal", "Buka di aplikasi lain",
+            "Ingat kecerahan video", "Simpan tingkat kecerahan terakhir di pemutar video layar penuh");
 
         put(c, "vi",
             "Nhấn giữ để tua tốc độ 2x", "Nhấn giữ ở toàn màn hình để phát tốc độ 2.0x", "Bước tua khi chạm đúp",
@@ -415,7 +435,8 @@ final class SBrowserXVideoLocales {
             "Video phát trực tuyến", "Trang này phát luồng (HLS/MSE) nên trình tải mặc định không thể lưu trực tiếp.\n\nHãy bật trình tải ngoài trong cài đặt SBrowserX hoặc chia sẻ liên kết (1DM+, Seal, YTDLnis).",
             "Trình phát ngoài", "Trang này dùng luồng bảo vệ (MSE/blob) nên không thể chuyển trực tiếp sang trình phát ngoài.\n\nBạn có thể sao chép liên kết hoặc mở trong ứng dụng khác.",
             "Sao chép", "Chia sẻ", "Mở", "Hủy",
-            "Gửi tới trình tải (Seal / 1DM+)", "Mở bằng trình phát ngoài", "Mở trong ứng dụng khác");
+            "Gửi tới trình tải (Seal / 1DM+)", "Mở bằng trình phát ngoài", "Mở trong ứng dụng khác",
+            "Nhớ độ sáng video", "Giữ mức độ sáng gần nhất trong trình phát video toàn màn hình");
 
         put(c, "nl",
             "Ingedrukt houden voor 2x snelheid", "Houd ingedrukt in volledig scherm voor 2.0x snelheid", "Dubbeltik-sprong",
@@ -433,7 +454,8 @@ final class SBrowserXVideoLocales {
             "Streamingvideo", "Deze site streamt video (HLS/MSE) en kan niet direct worden opgeslagen.\n\nSchakel een externe downloader in bij SBrowserX-instellingen of deel de link (1DM+, Seal, YTDLnis).",
             "Externe speler", "Deze site gebruikt een beveiligde stream (MSE/blob), dus direct afspelen in een externe speler is niet mogelijk.\n\nJe kunt de link kopiëren of openen in een andere app.",
             "Kopiëren", "Delen", "Openen", "Annuleren",
-            "Verzenden naar downloader (Seal / 1DM+)", "Openen in externe speler", "Openen in andere app");
+            "Verzenden naar downloader (Seal / 1DM+)", "Openen in externe speler", "Openen in andere app",
+            "Videohelderheid onthouden", "Laatst ingestelde helderheid in volledig scherm onthouden");
 
         put(c, "sw",
             "Shikilia kwa kasi ya 2x", "Bonyeza na ushikilie skrini nzima kwa kasi ya 2.0x", "Hatua ya kugonga mara mbili",
@@ -451,7 +473,8 @@ final class SBrowserXVideoLocales {
             "Video ya mtiririko", "Tovuti hii inatumia mtiririko (HLS/MSE), hivyo haiwezi kupakuliwa moja kwa moja.\n\nWasha kipakuaji cha nje katika mipangilio ya SBrowserX au shiriki kiungo (1DM+, Seal, YTDLnis).",
             "Kichezaji cha nje", "Tovuti hii inatumia mtiririko uliohifadhiwa (MSE/blob), hivyo uchezaji wa moja kwa moja haupatikani.\n\nUnaweza kunakili kiungo au kufungua katika programu nyingine.",
             "Nakili", "Shiriki", "Fungua", "Ghairi",
-            "Tuma kwa kipakuaji (Seal / 1DM+)", "Fungua kwenye kichezaji cha nje", "Fungua katika programu nyingine");
+            "Tuma kwa kipakuaji (Seal / 1DM+)", "Fungua kwenye kichezaji cha nje", "Fungua katika programu nyingine",
+            "Kumbuka mwangaza wa video", "Hifadhi kiwango cha mwisho cha mwangaza kwenye kichezaji cha video");
 
         sCatalog = c;
         return c;

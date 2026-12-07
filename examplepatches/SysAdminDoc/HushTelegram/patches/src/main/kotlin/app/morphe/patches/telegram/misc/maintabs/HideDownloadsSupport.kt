@@ -7,6 +7,7 @@ package app.morphe.patches.telegram.misc.maintabs
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.telegram.misc.extension.freeLocalsAt
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.extension.requireThisIntact
 import app.morphe.patches.telegram.misc.localcontrols.Mention
@@ -38,21 +39,23 @@ internal const val DOWNLOADS_TABS = "Lorg/telegram/messenger/R\$string;->Downloa
 /**
  * The chat list's one animated visibility call for its Downloads button, or [missing], why this
  * build can't have the switch. [at] is that call in [method], [factor] the register holding how
- * visible Telegram wants the button, and [button] the chat list's field holding it. [view] is
- * the register the call takes the button in. [redrawMissing] is why the settings closing can't
- * have the chat list draw its button again, or null when it can: then the chat list is passed on
- * with its button right after the factor, and [redrawStub] runs [method] on it.
+ * visible Telegram wants the button, and [button] the chat list's field holding it, which
+ * Telegram reads right before the call. [spare] is a local nothing reads past that read, or
+ * [spareMissing], why there's none. [redrawMissing] is why the settings closing can't have the
+ * chat list draw its button again, or null when it can: then the button is read once more into
+ * [spare] in front of Telegram's own read, which 13.4 makes over the chat list's own register,
+ * the chat list is passed on with it, and [redrawStub] runs [method] on it.
  */
 internal class DownloadsButton(val method: MutableMethod?, val at: Int, val factor: Int, val missing: String?,
-    val button: String? = null, val view: Int = 0) {
+    val button: String? = null, val spare: Int = 0, val spareMissing: String? = null) {
     private val self = method?.localRegisterCount() ?: 0
 
     val redrawMissing: String? = when {
         method == null -> missing
         AccessFlags.PRIVATE.isSet(method.accessFlags) || method.parameterTypes.isNotEmpty() || method.returnType != "V" ->
             "the Downloads button's method can't be run from outside the chat list"
-        view == self -> "the chat list's Downloads button is read over the chat list itself"
-        self > 15 || view > 15 -> "the Downloads button's method keeps the chat list in a register a call can't name"
+        self > 15 -> "the Downloads button's method keeps the chat list in a register a call can't name"
+        spareMissing != null -> spareMissing
         else -> null
     }
 
@@ -76,12 +79,18 @@ internal class DownloadsButton(val method: MutableMethod?, val at: Int, val fact
     }
 
     private fun insert(target: MutableMethod) {
-        val drawn = if (redrawMissing == null) "invoke-static {v$self, v$view}, $DOWNLOADS_DRAWN" else ""
         target.addInstructionsAtControlFlowLabel(at, """
             invoke-static/range {v$factor .. v$factor}, $DOWNLOADS_BUTTON
             move-result v$factor
-            $drawn
         """)
+        // Above the factor's answer, so its index holds: the chat list and its button go to the
+        // runtime while the chat list's own register still holds it.
+        if (redrawMissing == null) {
+            target.addInstructionsAtControlFlowLabel(at - 1, """
+                iget-object v$spare, v$self, $button
+                invoke-static {v$self, v$spare}, $DOWNLOADS_DRAWN
+            """)
+        }
     }
 }
 
@@ -150,7 +159,12 @@ internal fun BytecodePatchContext.resolveDownloadsButton(): DownloadsButton {
     } catch (changed: PatchException) {
         return missing("the Downloads button is no longer read from the chat list itself")
     }
-    return DownloadsButton(method, at, factor, null, field, view)
+    val spare = try {
+        method.freeLocalsAt("Downloads button", at - 1, 1).single()
+    } catch (full: PatchException) {
+        return DownloadsButton(method, at, factor, null, field, spareMissing = "the Downloads button's method has no spare register to read the button into")
+    }
+    return DownloadsButton(method, at, factor, null, field, spare)
 }
 
 /**
@@ -277,6 +291,62 @@ internal fun BytecodePatchContext.resolveDownloadsShown(button: DownloadsButton)
 }
 
 private val FLAG_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
+
+internal const val DOWNLOAD_PROGRESS = "Lorg/telegram/messenger/R\$raw;->download_progress:I"
+
+/**
+ * The body of the runtime's stub that has the Downloads icon work out its progress again, or null
+ * with [missing], why this build can't. [icon] is the icon's class and [progress] its method.
+ */
+internal class DownloadsIcon(val icon: String?, val progress: String?, val missing: String?) {
+    fun stub(): String? {
+        if (icon == null || progress == null) return null
+        return """
+            instance-of v0, p0, $icon
+            if-eqz v0, :other
+            check-cast p0, $icon
+            invoke-virtual {p0}, $icon->$progress()V
+            const/4 v0, 0x1
+            return v0
+            :other
+            const/4 v0, 0x0
+            return v0
+        """
+    }
+}
+
+/**
+ * Telegram's Downloads icon is a view of its own that loads the looping download arrow as it's
+ * made. It starts that loop right away, and only its progress method, run on a change in the
+ * downloads, settles it: with nothing downloading the progress comes out done and the arrow gives
+ * way to Telegram's finished picture. That method is the icon's one no-argument method that turns
+ * byte counts into a fraction and redraws. Always show Downloads button runs it on a button that's
+ * up only for the switch, so the arrow doesn't loop over nothing.
+ */
+internal fun BytecodePatchContext.resolveDownloadsIcon(): DownloadsIcon {
+    fun missing(why: String) = DownloadsIcon(null, null, why)
+    val icons = mutableSetOf<String>()
+    forEachClassMentioning(Mention.reference(DOWNLOAD_PROGRESS)) { cls ->
+        if (cls.origType.startsWith("Lapp/hushtelegram/") || cls.superclass != "Landroid/view/View;") return@forEachClassMentioning
+        val made = cls.methods.any { m ->
+            m.name == "<init>" && m.implementation != null && m.controlBody().any { it.loadsInt() && it.controlRef() == DOWNLOAD_PROGRESS }
+        }
+        if (made) icons += cls.type
+    }
+    if (icons.size != 1) return missing("the Downloads icon is no longer one view that makes the download arrow (${icons.size})")
+    val icon = icons.single()
+    val progress = tgMutableClassDefBy(icon).methods.filter { m ->
+        if (AccessFlags.STATIC.isSet(m.accessFlags) || AccessFlags.PRIVATE.isSet(m.accessFlags) || m.implementation == null) return@filter false
+        if (m.parameterTypes.isNotEmpty() || m.returnType != "V") return@filter false
+        val body = m.controlBody()
+        body.any { it.opcode == Opcode.LONG_TO_FLOAT } && body.any { instruction ->
+            val call = instruction.call()
+            instruction.opcode == Opcode.INVOKE_VIRTUAL && call?.origName == "invalidate" && call.parameterTypes.isEmpty() && call.returnType == "V"
+        }
+    }
+    if (progress.size != 1) return missing("the Downloads icon no longer works out its progress in one method (${progress.size})")
+    return DownloadsIcon(icon, progress.single().name, null)
+}
 
 private fun memberKey(owner: String, method: Method) =
     "$owner->${method.name}(${method.parameterTypes.joinToString("") { it.toString() }})${method.returnType}"

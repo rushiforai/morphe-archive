@@ -19,7 +19,7 @@ private const val APP_NAME = "Telegram"
 
 @Suppress("unused")
 val appNamePatch = patch(
-    name = "App name Telegram",
+    name = "05 App name Telegram",
     description = "Меняет имя приложения с «Plus» / «Plus Messenger» на «Telegram»: " +
             "AppName и ShortAppName из res/values/strings.xml.",
     default = true,

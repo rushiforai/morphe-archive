@@ -4,7 +4,7 @@
  *
  * Derived from / ported from https://github.com/VenusIsJaded/Prathxm-Patches (GPL-3.0)
  *
- * Ported into Noam's chess.com patches (GPL-3.0).
+ * Ported into hyzor's chess.com patches (GPL-3.0).
  */
 
 package dev.hyzor.extension.chesscom.gamereview;

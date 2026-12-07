@@ -13,9 +13,12 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import java.lang.ref.WeakReference;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
@@ -40,7 +43,11 @@ public final class Gestures {
     private static float startY, startX;
     private static float startLevel;
     private static boolean claimed;
-    private static TextView note;
+    /** The note of the level on screen; not held, so a screen that closed goes with it (QA 1.1.0, Q6-D1). */
+    private static WeakReference<TextView> note = new WeakReference<>(null);
+    /** The window whose brightness a drag set, and the player view the drag was on (see tick). */
+    private static WeakReference<Window> brightened = new WeakReference<>(null);
+    private static WeakReference<View> brightenedOn = new WeakReference<>(null);
 
     private Gestures() {
     }
@@ -124,16 +131,25 @@ public final class Gestures {
         }
     }
 
-    /** A finger went down: a drag may start if it is on a side third of the player on screen, in landscape. */
+    /**
+     * A finger went down: a drag may start if it is on a side third of the player on screen, filling the landscape stream
+     * screen (not the mini player in a corner of it, whose screen the viewer browses: Q6-W4, and not the chat column
+     * beside it in landscape: Q20-1).
+     */
     static void begin(ViewGroup screen, MotionEvent event) {
         side = NONE;
         claimed = false;
         View player = OnScreen.view();
-        if (player == null || !inside(screen, player)) return;
-        if (screen.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) return;
-        float third = screen.getWidth() / 3f;
-        if (event.getX() < third) side = BRIGHTNESS;
-        else if (event.getX() > 2 * third) side = VOLUME;
+        if (player == null || !inside(screen, player) || !fills(player)) return;
+        int[] playerAt = new int[2], screenAt = new int[2];
+        player.getLocationInWindow(playerAt);
+        screen.getLocationInWindow(screenAt);
+        float x = event.getX() - (playerAt[0] - screenAt[0]);
+        int width = player.getWidth();
+        if (x < 0 || x >= width) return;
+        float third = width / 3f;
+        if (x < third) side = BRIGHTNESS;
+        else if (x > 2 * third) side = VOLUME;
         else return;
         startX = event.getX();
         startY = event.getY();
@@ -160,6 +176,8 @@ public final class Gestures {
             WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
             attributes.screenBrightness = Math.max(0.01f, level);
             activity.getWindow().setAttributes(attributes);
+            brightened = new WeakReference<>(activity.getWindow());
+            brightenedOn = new WeakReference<>(OnScreen.view());
             showNote(screen, Notice.text("Brightness ", "明るさ ") + Math.round(attributes.screenBrightness * 100) + "%");
         } else if (side == VOLUME) {
             AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
@@ -168,6 +186,54 @@ public final class Gestures {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0);
             showNote(screen, Notice.text("Volume ", "音量 ") + volume + " / " + max);
         }
+    }
+
+    /**
+     * Each tick of the player on screen, [shown] (null once it left the window), on the main thread: the one place a
+     * swipe's brightness goes. It lasts while the player it was set on stays large on the landscape stream screen with the
+     * swipe working; anything else gives the app the phone's brightness back, once: the player gone, hidden or shrunk to
+     * the mini player, the screen off or the app out of sight (another app, or another screen over Twitch's), picture in
+     * picture, portrait again, the switch or the swipe off or ViolaTV paused, another player on screen (straight to another
+     * stream), or a failure that stopped the feature (QA 1.1.0, R1-19, Q6-V3 and Q6-W4). The controls, a dialog or the
+     * notification shade over the stream keep it.
+     */
+    static void tick(View shown) {
+        Window window = brightened.get();
+        if (window == null) return;
+        try {
+            if (holds(shown, window)) return;
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+        try {
+            brightened = new WeakReference<>(null);
+            brightenedOn = new WeakReference<>(null);
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            window.setAttributes(attributes);
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+    }
+
+    /** Whether the brightness set on [window] still belongs to the player [shown]: see tick. */
+    static boolean holds(View shown, Window window) {
+        if (shown == null || shown != brightenedOn.get() || !shown.isAttachedToWindow() || !swipes()) return false;
+        Activity activity = Landscape.activityOf(shown.getContext());
+        return activity != null && activity.getWindow() == window && fills(shown);
+    }
+
+    /**
+     * Whether [player] fills the landscape stream screen the viewer looks at: shown, in a window that can be seen (not with
+     * the screen off, the app out of sight or another screen over it), not in picture in picture, and most of the
+     * window's width (Twitch's mini player is a corner of the screen).
+     */
+    static boolean fills(View player) {
+        if (!player.isShown() || player.getWindowVisibility() != View.VISIBLE) return false;
+        Activity activity = Landscape.activityOf(player.getContext());
+        if (activity == null || activity.isInPictureInPictureMode()) return false;
+        if (player.getResources().getConfiguration().orientation != Configuration.ORIENTATION_LANDSCAPE) return false;
+        return 2 * player.getWidth() >= activity.getWindow().getDecorView().getWidth();
     }
 
     /** Whether [view] sits inside [group]. */
@@ -181,33 +247,36 @@ public final class Gestures {
     /** The level as a note in the middle of the screen (on the window's root, which centres it). */
     static void showNote(ViewGroup screen, String text) {
         ViewGroup root = (ViewGroup) screen.getRootView();
-        if (note == null || note.getParent() != root) {
+        TextView shown = note.get();
+        if (shown == null || shown.getParent() != root) {
             HIDE.run();
             float density = screen.getResources().getDisplayMetrics().density;
-            note = new TextView(screen.getContext());
-            note.setTextColor(Color.WHITE);
-            note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            shown = new TextView(screen.getContext());
+            shown.setTextColor(Color.WHITE);
+            shown.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             int pad = Math.round(14 * density);
-            note.setPadding(pad, Math.round(8 * density), pad, Math.round(8 * density));
+            shown.setPadding(pad, Math.round(8 * density), pad, Math.round(8 * density));
             GradientDrawable back = new GradientDrawable();
             back.setColor(0xB3000000);
             back.setCornerRadius(16 * density);
-            note.setBackground(back);
-            root.addView(note, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            shown.setBackground(back);
+            root.addView(shown, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            note = new WeakReference<>(shown);
         }
-        note.setText(text);
-        note.removeCallbacks(HIDE);
+        shown.setText(text);
+        shown.removeCallbacks(HIDE);
     }
 
     /** Takes the note away. */
     private static final Runnable HIDE = () -> {
-        TextView shown = note;
+        TextView shown = note.get();
         if (shown != null && shown.getParent() instanceof ViewGroup) ((ViewGroup) shown.getParent()).removeView(shown);
-        note = null;
+        note = new WeakReference<>(null);
     };
 
     static void hideNote(ViewGroup screen) {
-        if (note != null) note.postDelayed(HIDE, NOTE_MILLIS);
+        TextView shown = note.get();
+        if (shown != null) shown.postDelayed(HIDE, NOTE_MILLIS);
     }
 
     static boolean on() {

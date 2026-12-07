@@ -6,7 +6,9 @@ Sources (all GPL-3.0 compatible; see ATTRIBUTION.md and THIRD-PARTY-NOTICES.md):
 - LibreOffice/dictionaries bn_BD.dic (GPL-2.0+/LGPL/MPL, ~79k Bangladesh Bangla Academy roots)
 - HermitDave/FrequencyWords bn_full.txt (MIT / CC-BY-SA OpenSubtitles spoken frequency ranks)
 """
+import argparse
 import base64
+from collections import Counter
 import gzip
 import json
 import os
@@ -125,6 +127,15 @@ EXTRA_VALID_SPOKEN = [
     "বসি", "দুর্গাপুজো", "পুজোয়", "সবজিওয়ালা", "দইটা",
     "খোলো", "ব্যক্তি", "ব্যক্তিগত", "ব্যবহার", "ব্যবসা", "ব্যবস্থা", "ব্যথা", "ব্যতিক্রম", "ব্যবহৃত", "ব্যস্ত",
     "জোরে",
+    # Verified everyday Bangladeshi spoken colloquialisms, literary compounds & modern tech loanwords (v39)
+    "এটারে", "ওটারে", "কেমনে", "কইতে", "খাইতে", "ঘুমাইতে", "পাইনা", "ফালায়",
+    "রবীন্দ্রসঙ্গীত", "রবীন্দ্রসংগীত", "গ্রামবাংলা", "গ্রামবাংলার", "ধানক্ষেত", "ধানক্ষেতে",
+    "ইস্যু", "ইস্যুটা", "ইস্যুজ", "পডকাস্ট", "কনভারসেশন", "অ্যাকিউরেট", "অ্যাকিউরেটলি",
+    "অটোনোমাস", "অটোনোমাসলি", "প্যারালেল", "অ্যাগ্রেসিভ", "অ্যাম্বিশাস", "মাল্টিপল",
+    "পাওয়ারফুল", "ডিক্টেট", "সোয়ার্ম", "বাঞ্চ", "ইমপ্রুভ", "ইমপ্লিমেন্ট", "ইমপ্লিমেন্টেড",
+    "কোল্যাব", "জেমিনি", "ইউটিউবের", "পডকাস্টে", "ভিডিওস", "কন্টিনিউয়াসলি", "কাস্টমাইজ",
+    "ক্রিটিক", "পারমিশন", "প্রায়োরিটি", "ইউটিলাইজ", "ফ্যাক্টরি", "রিসোর্সেস", "মেথডস",
+    "অ্যাডভান্সড", "রিজিউম", "রিভিউ",
 ]
 
 
@@ -360,7 +371,22 @@ def expand_inflections(valid, freq):
     return added - valid
 
 
-def load_sources():
+_BN_TOKEN_FIND_RE = re.compile(r"[\u0980-\u09ff\u200c\u200d]+")
+
+
+def count_youtube_spoken_tokens(path):
+    """Count authentic Bangladeshi spoken Bengali tokens (>=2 chars) from a plain or .gz corpus."""
+    counts = Counter()
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8", errors="ignore") as fh:
+        for line in fh:
+            for tok in _BN_TOKEN_FIND_RE.findall(unicodedata.normalize("NFC", line)):
+                if len(tok) >= 2 and BN_RE.match(tok):
+                    counts[tok] += 1
+    return counts
+
+
+def load_sources(youtube_spoken_path=None):
     ob_path = os.path.join(BUILD_DIR, "openbangla_dict.json")
     bd_path = os.path.join(BUILD_DIR, "bn_BD.dic")
     fq_path = os.path.join(BUILD_DIR, "bn_freq_full.txt")
@@ -394,6 +420,15 @@ def load_sources():
             w = unicodedata.normalize("NFC", parts[0])
             if len(w) >= 2 and BN_RE.match(w):
                 freq[w] = int(parts[1])
+
+    yt_counts = Counter()
+    if youtube_spoken_path:
+        yt_counts = count_youtube_spoken_tokens(youtube_spoken_path)
+        print(
+            f"Counted {len(yt_counts)} unique spoken BD tokens from {youtube_spoken_path} "
+            f"(applied +3x to spoken ranking without inflating inflection guardrail)",
+            flush=True,
+        )
 
     deprecated_ba_roots = {unicodedata.normalize("NFC", x) for x in DEPRECATED_BANGLA_ACADEMY}
     allowlist_nfc = {unicodedata.normalize("NFC", x) for x in DISTINCT_SEMANTIC_ALLOWLIST}
@@ -484,10 +519,17 @@ def load_sources():
             if k not in auth_l1_best:
                 valid.add(w)
 
-    # Ranked spoken words: authoritative valid words that appear in OpenSubtitles spoken corpus
+    # Ranked spoken words: authoritative valid words appearing in OpenSubtitles or attested
+    # >= 10x in real Bangladeshi YouTube/speech corpora, ranked with +3x BD YouTube boost.
+    spoken_freq = dict(freq)
+    if yt_counts:
+        for w in valid:
+            yc = yt_counts.get(w, 0)
+            if yc >= 10 or (yc >= 1 and w in spoken_freq):
+                spoken_freq[w] = spoken_freq.get(w, 0) + 3 * yc
     spoken_ranked = sorted(
-        [w for w in valid if freq.get(w, 0) >= 1],
-        key=lambda w: (-freq[w], len(w), w),
+        [w for w in valid if spoken_freq.get(w, 0) >= 1],
+        key=lambda w: (-spoken_freq[w], len(w), w),
     )
 
     # Lean high-coverage valid set (~145,000 words: all spoken words + core bn_BD roots length <= 14 + inflections)
@@ -534,8 +576,19 @@ def split_b64(raw_bytes):
     return [b64[i : i + CHUNK_SIZE] for i in range(0, len(b64), CHUNK_SIZE)]
 
 
-def main():
-    spoken_ranked, all_sorted, spoken_gz, valid_gz, stem_count, inflected_count = load_sources()
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Generate GboardRamblerBanglaLexiconData.java from OpenBangla + LibreOffice bn_BD + FrequencyWords."
+    )
+    parser.add_argument(
+        "--youtube-spoken",
+        default=None,
+        help="Optional YouTube/BD spoken corpus (.txt or .txt.gz) merged into spoken frequency (+3x).",
+    )
+    args = parser.parse_args(argv)
+    spoken_ranked, all_sorted, spoken_gz, valid_gz, stem_count, inflected_count = load_sources(
+        youtube_spoken_path=args.youtube_spoken
+    )
     spoken_chunks = split_b64(spoken_gz)
     valid_chunks = split_b64(valid_gz)
 

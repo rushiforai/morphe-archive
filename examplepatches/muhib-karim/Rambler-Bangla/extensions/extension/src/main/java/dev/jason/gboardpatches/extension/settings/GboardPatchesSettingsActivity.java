@@ -79,15 +79,19 @@ import java.io.InputStream;
 import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.lang.reflect.Proxy;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -165,6 +169,17 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final String DOCUMENT_PICKER_FAILED = "Unable to open file picker.";
     private static final String DOCUMENT_WRITE_FAILED = "Failed to export file.";
     private static final String DOCUMENT_READ_FAILED = "Failed to import file.";
+    private static final String ACTION_UNAVAILABLE_FAILED =
+            "This action is not available on this device.";
+    private static final String STATE_NAVIGATION_PATH =
+            "dev.jason.gboardpatches.extension.state.NAVIGATION_PATH";
+    private static final String STATE_PENDING_SAF_TOKEN =
+            "dev.jason.gboardpatches.extension.state.PENDING_SAF_TOKEN";
+    private static final int MAX_PENDING_SAF_OPERATIONS = 8;
+    private static final Map<String, PendingSafOperation> PENDING_SAF_OPERATIONS =
+            new LinkedHashMap<String, PendingSafOperation>();
+    private static volatile WeakReference<GboardPatchesSettingsActivity> activeInstanceRef =
+            new WeakReference<GboardPatchesSettingsActivity>(null);
     private Palette palette;
     private LinearLayout toolbarView;
     private TextView toolbarTitleView;
@@ -235,6 +250,9 @@ public final class GboardPatchesSettingsActivity extends Activity
             });
     private int requestedScrollYOnNextScreenApply = 0;
     private boolean initialFeatureFromIntentHandled;
+    private ArrayList<String> savedNavigationPath;
+    private String pendingSafToken;
+    private RebindableHost rebindableHost;
     private PendingTextDocumentWrite pendingTextDocumentWrite;
     private GboardPatchesSettingsContract.StringValueConsumer pendingTextDocumentReader;
     private PendingBinaryDocumentWrite pendingBinaryDocumentWrite;
@@ -259,6 +277,13 @@ public final class GboardPatchesSettingsActivity extends Activity
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(resolveActivityTheme());
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            savedNavigationPath = savedInstanceState.getStringArrayList(STATE_NAVIGATION_PATH);
+            pendingSafToken = savedInstanceState.getString(STATE_PENDING_SAF_TOKEN);
+        }
+        activeInstanceRef = new WeakReference<GboardPatchesSettingsActivity>(this);
+        Context appContext = getApplicationContext();
+        rebindableHost = appContext != null ? new RebindableHost(appContext) : null;
         try {
             scheduleRestartCrashRecoveryGuardRestore();
             palette = Palette.forConfiguration(getResources().getConfiguration());
@@ -279,13 +304,33 @@ public final class GboardPatchesSettingsActivity extends Activity
         super.onNewIntent(intent);
         setIntent(intent);
         setRestartButtonPending(false);
+        savedNavigationPath = null;
         initialFeatureFromIntentHandled = false;
         scheduleDeferredRender();
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        GboardPatchesSettingsOrchestrator.State<GboardPatchesSettingsContract.Feature> state =
+                settingsOrchestrator.snapshot();
+        ArrayList<String> navigationPath = GboardPatchesNavigationPath.capture(
+                state.getBackStack(), state.getCurrent());
+        if (!navigationPath.isEmpty()) {
+            outState.putStringArrayList(STATE_NAVIGATION_PATH, navigationPath);
+        } else if (savedNavigationPath != null && !savedNavigationPath.isEmpty()) {
+            outState.putStringArrayList(
+                    STATE_NAVIGATION_PATH, new ArrayList<String>(savedNavigationPath));
+        }
+        if (pendingSafToken != null) {
+            outState.putString(STATE_PENDING_SAF_TOKEN, pendingSafToken);
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        activeInstanceRef = new WeakReference<GboardPatchesSettingsActivity>(this);
         featureLifecycleEnabled = true;
         GboardRestartPendingChanges.addListener(restartPendingListener);
         applyRestartPendingCount(GboardRestartPendingChanges.pendingCount(), false);
@@ -318,6 +363,12 @@ public final class GboardPatchesSettingsActivity extends Activity
         screenBuildExecutor.shutdownNow();
         backgroundStateExecutor.shutdownNow();
         boundedDocumentExecutor.shutdownNow();
+        if (isFinishing() && !isChangingConfigurations()) {
+            clearPendingSafToken();
+        }
+        if (activeInstanceRef.get() == this) {
+            activeInstanceRef = new WeakReference<GboardPatchesSettingsActivity>(null);
+        }
         super.onDestroy();
     }
 
@@ -407,8 +458,15 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (tryLaunchTargetSettingsHeader(currentPackage, headerKeyResourceId, false)) {
             return;
         }
-        throw new ActivityNotFoundException(
-                "No supported Gboard Developer options entry is available");
+        Log.w(TAG, "No supported Gboard Developer options entry is available for " + currentPackage);
+        Toast.makeText(
+                this,
+                GboardSettingsText.format(
+                        this,
+                        R.string.gboard_patches_developer_options_launch_failed,
+                        currentPackage == null ? "" : currentPackage),
+                Toast.LENGTH_SHORT)
+                .show();
     }
 
     private boolean tryLaunchTargetSettingsHeader(String packageName, int headerKeyResourceId) {
@@ -1269,9 +1327,11 @@ public final class GboardPatchesSettingsActivity extends Activity
     @SuppressWarnings("deprecation")
     public void createTextDocument(String fileName, String mimeType, String text,
             Runnable completionAction) {
+        String safeText = text != null ? text : "";
         pendingTextDocumentWrite = new PendingTextDocumentWrite(
-                text != null ? text : "",
+                safeText,
                 completionAction);
+        registerPendingSafOperation(PendingSafOperation.createText(safeText, completionAction));
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -1284,9 +1344,11 @@ public final class GboardPatchesSettingsActivity extends Activity
             startActivityForResult(intent, REQUEST_CREATE_TEXT_DOCUMENT);
         } catch (ActivityNotFoundException ignored) {
             pendingTextDocumentWrite = null;
+            clearPendingSafToken();
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         } catch (Throwable throwable) {
             pendingTextDocumentWrite = null;
+            clearPendingSafToken();
             Log.w(TAG, "Failed to launch document create picker", throwable);
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         }
@@ -1300,6 +1362,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         pendingTextDocumentReader = valueConsumer;
+        registerPendingSafOperation(PendingSafOperation.openText(valueConsumer));
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -1315,9 +1378,11 @@ public final class GboardPatchesSettingsActivity extends Activity
             startActivityForResult(intent, REQUEST_OPEN_TEXT_DOCUMENT);
         } catch (ActivityNotFoundException ignored) {
             pendingTextDocumentReader = null;
+            clearPendingSafToken();
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         } catch (Throwable throwable) {
             pendingTextDocumentReader = null;
+            clearPendingSafToken();
             Log.w(TAG, "Failed to launch document open picker", throwable);
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         }
@@ -1327,8 +1392,10 @@ public final class GboardPatchesSettingsActivity extends Activity
     @SuppressWarnings("deprecation")
     public void createBinaryDocument(String fileName, String mimeType, byte[] data,
             Runnable completionAction) {
+        byte[] payload = data == null ? new byte[0] : data.clone();
         pendingBinaryDocumentWrite = new PendingBinaryDocumentWrite(
-                data == null ? new byte[0] : data.clone(), completionAction);
+                payload, completionAction);
+        registerPendingSafOperation(PendingSafOperation.createBinary(payload, completionAction));
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -1341,6 +1408,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             startActivityForResult(intent, REQUEST_CREATE_BINARY_DOCUMENT);
         } catch (Throwable throwable) {
             pendingBinaryDocumentWrite = null;
+            clearPendingSafToken();
             Log.w(TAG, "Failed to launch binary document create picker", throwable);
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         }
@@ -1363,6 +1431,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (maxBytes <= 0) throw new IllegalArgumentException("Document limit must be positive");
         pendingBinaryDocumentReader = documentConsumer;
         pendingBinaryDocumentLimit = maxBytes;
+        registerPendingSafOperation(PendingSafOperation.openBinary(documentConsumer, maxBytes));
         String[] normalizedMimeTypes = normalizeMimeTypes(mimeTypes);
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
@@ -1376,6 +1445,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             startActivityForResult(intent, REQUEST_OPEN_BINARY_DOCUMENT);
         } catch (Throwable throwable) {
             pendingBinaryDocumentReader = null;
+            clearPendingSafToken();
             Log.w(TAG, "Failed to launch binary document open picker", throwable);
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         }
@@ -1399,6 +1469,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         pendingDocumentTreeConsumer = valueConsumer;
+        registerPendingSafOperation(PendingSafOperation.openTree(valueConsumer));
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -1416,9 +1487,11 @@ public final class GboardPatchesSettingsActivity extends Activity
             startActivityForResult(intent, REQUEST_OPEN_DOCUMENT_TREE);
         } catch (ActivityNotFoundException ignored) {
             pendingDocumentTreeConsumer = null;
+            clearPendingSafToken();
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         } catch (Throwable throwable) {
             pendingDocumentTreeConsumer = null;
+            clearPendingSafToken();
             Log.w(TAG, "Failed to launch document tree picker", throwable);
             Toast.makeText(this, DOCUMENT_PICKER_FAILED, Toast.LENGTH_SHORT).show();
         }
@@ -1828,8 +1901,13 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void handleCreateTextDocumentResult(int resultCode, Intent data) {
+        PendingSafOperation restored =
+                consumePendingSafOperation(PendingSafOperation.Kind.CREATE_TEXT);
         PendingTextDocumentWrite pendingWrite = pendingTextDocumentWrite;
         pendingTextDocumentWrite = null;
+        if (pendingWrite == null && restored != null) {
+            pendingWrite = new PendingTextDocumentWrite(restored.text, restored.completionAction);
+        }
         if (resultCode != RESULT_OK || data == null || data.getData() == null
                 || pendingWrite == null) {
             return;
@@ -1846,8 +1924,13 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void handleOpenTextDocumentResult(int resultCode, Intent data) {
+        PendingSafOperation restored =
+                consumePendingSafOperation(PendingSafOperation.Kind.OPEN_TEXT);
         GboardPatchesSettingsContract.StringValueConsumer reader = pendingTextDocumentReader;
         pendingTextDocumentReader = null;
+        if (reader == null && restored != null) {
+            reader = restored.textReader;
+        }
         Uri uri = selectedDocumentUri(data);
         if (resultCode != RESULT_OK || uri == null || reader == null) {
             return;
@@ -1861,8 +1944,14 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void handleCreateBinaryDocumentResult(int resultCode, Intent data) {
+        PendingSafOperation restored =
+                consumePendingSafOperation(PendingSafOperation.Kind.CREATE_BINARY);
         PendingBinaryDocumentWrite pendingWrite = pendingBinaryDocumentWrite;
         pendingBinaryDocumentWrite = null;
+        if (pendingWrite == null && restored != null) {
+            pendingWrite = new PendingBinaryDocumentWrite(
+                    restored.binaryData, restored.completionAction);
+        }
         if (resultCode != RESULT_OK || data == null || data.getData() == null
                 || pendingWrite == null) {
             return;
@@ -1883,29 +1972,37 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void handleOpenBinaryDocumentResult(int resultCode, Intent data) {
+        PendingSafOperation restored =
+                consumePendingSafOperation(PendingSafOperation.Kind.OPEN_BINARY);
         GboardPatchesSettingsContract.BinaryDocumentConsumer reader =
                 pendingBinaryDocumentReader;
         pendingBinaryDocumentReader = null;
         int maxBytes = pendingBinaryDocumentLimit;
         pendingBinaryDocumentLimit = Integer.MAX_VALUE;
+        if (reader == null && restored != null) {
+            reader = restored.binaryReader;
+            maxBytes = restored.binaryMaxBytes;
+        }
         Uri uri = selectedDocumentUri(data);
         if (resultCode != RESULT_OK || uri == null || reader == null) {
             return;
         }
+        final GboardPatchesSettingsContract.BinaryDocumentConsumer finalReader = reader;
+        final int finalMaxBytes = maxBytes;
         Runnable read = () -> {
             try {
-                if (maxBytes != Integer.MAX_VALUE && (isFinishing() || isDestroyed())) return;
+                if (finalMaxBytes != Integer.MAX_VALUE && (isFinishing() || isDestroyed())) return;
                 GboardPatchesSettingsContract.BinaryDocument document = new GboardPatchesSettingsContract.BinaryDocument(
                         queryDisplayName(uri), getContentResolver().getType(uri),
-                        readBinaryDocument(uri, maxBytes));
-                if (maxBytes != Integer.MAX_VALUE
+                        readBinaryDocument(uri, finalMaxBytes));
+                if (finalMaxBytes != Integer.MAX_VALUE
                         && (Thread.currentThread().isInterrupted() || isFinishing() || isDestroyed())) return;
-                reader.accept(document);
+                finalReader.accept(document);
             } catch (Throwable throwable) {
                 reportBinaryDocumentReadFailure(throwable);
             }
         };
-        if (maxBytes == Integer.MAX_VALUE) read.run();
+        if (finalMaxBytes == Integer.MAX_VALUE) read.run();
         else {
             try {
                 if (!isFinishing() && !isDestroyed()) boundedDocumentExecutor.execute(read);
@@ -1975,8 +2072,13 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void handleOpenDocumentTreeResult(int resultCode, Intent data) {
+        PendingSafOperation restored =
+                consumePendingSafOperation(PendingSafOperation.Kind.OPEN_TREE);
         GboardPatchesSettingsContract.StringValueConsumer consumer = pendingDocumentTreeConsumer;
         pendingDocumentTreeConsumer = null;
+        if (consumer == null && restored != null) {
+            consumer = restored.treeConsumer;
+        }
         if (resultCode != RESULT_OK || data == null || data.getData() == null
                 || consumer == null) {
             return;
@@ -2845,7 +2947,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             // Enter the feature as its home or group row does: some, like Developer options,
             // launch Gboard's own screen instead of opening a page here.
             pendingSearchHighlightTitle = null;
-            runSafely("open search result", () -> target.openRootEntry(this));
+            runSafely("open search result", () -> target.openRootEntry(featureHost()));
             return;
         }
         pendingSearchHighlightTitle = result.getTitle();
@@ -3506,14 +3608,14 @@ public final class GboardPatchesSettingsActivity extends Activity
         lifecycleVisibleFeature = target;
         if (previous != null) {
             try {
-                previous.onHidden(this);
+                previous.onHidden(featureHost());
             } catch (Throwable throwable) {
                 Log.w(TAG, "Failed to hide settings feature", throwable);
             }
         }
         if (target != null) {
             try {
-                target.onVisible(this);
+                target.onVisible(featureHost());
             } catch (Throwable throwable) {
                 Log.w(TAG, "Failed to show settings feature", throwable);
             }
@@ -3574,7 +3676,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             featureSnapshot = settingsOrchestrator.snapshot().getCurrent();
             screen = featureSnapshot == null
                     ? buildRootScreen()
-                    : featureSnapshot.buildScreen(this);
+                    : featureSnapshot.buildScreen(featureHost());
         } catch (IllegalStateException exception) {
             runOnUiThread(() -> {
                 if (!isLatestScreenBuild(buildGeneration)
@@ -4051,6 +4153,15 @@ public final class GboardPatchesSettingsActivity extends Activity
             return false;
         }
         initialFeatureFromIntentHandled = true;
+        ArrayList<String> restoredPath = savedNavigationPath;
+        savedNavigationPath = null;
+        if (settingsOrchestrator.snapshot().getCurrent() != null) {
+            return false;
+        }
+        if (restoredPath != null && !restoredPath.isEmpty()
+                && restoreNavigationPath(restoredPath)) {
+            return true;
+        }
         Intent intent = getIntent();
         if (intent == null) {
             return false;
@@ -4059,6 +4170,26 @@ public final class GboardPatchesSettingsActivity extends Activity
             return true;
         }
         return false;
+    }
+
+    private boolean restoreNavigationPath(ArrayList<String> pathIds) {
+        List<GboardPatchesSettingsContract.Feature> resolvedPath =
+                GboardPatchesNavigationPath.resolve(this, features, pathIds);
+        if (pathIds == null
+                || pathIds.isEmpty()
+                || resolvedPath.size() != pathIds.size()) {
+            return false;
+        }
+        runOnUiThread(() -> {
+            if (settingsOrchestrator.snapshot().getCurrent() != null) {
+                return;
+            }
+            scrollState.resetForDirectPath(resolvedPath.size() - 1);
+            requestScrollPositionOnNextScreenApply(0);
+            applyOrchestration(settingsOrchestrator.accept(
+                    GboardPatchesSettingsOrchestrator.Event.replacePath(resolvedPath)));
+        });
+        return true;
     }
 
     private boolean restoreNavigationPathFromIntent(Intent intent) {
@@ -4198,7 +4329,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private GboardPatchesSettingsContract.Screen buildRootScreen() {
         return createRootScreen(
-                this,
+                featureHost(),
                 features,
                 BuildConfig.PATCH_AUTHOR,
                 BuildConfig.PATCH_VERSION,
@@ -4391,7 +4522,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private View createRowView(GboardPatchesSettingsContract.Row row) {
         if (row instanceof GboardPatchesSettingsContract.CustomViewRow customViewRow) {
-            return customViewRow.getViewFactory().create(this);
+            return customViewRow.getViewFactory().create(featureHost());
         }
         if (row instanceof GboardPatchesSettingsContract.ToggleRow toggleRow) {
             return createToggleRow(toggleRow);
@@ -4827,6 +4958,10 @@ public final class GboardPatchesSettingsActivity extends Activity
             action.run();
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to " + operationName, throwable);
+            if (throwable instanceof ActivityNotFoundException
+                    || throwable instanceof UnsupportedOperationException) {
+                Toast.makeText(this, ACTION_UNAVAILABLE_FAILED, Toast.LENGTH_SHORT).show();
+            }
             renderCurrentScreenSafely();
         }
     }
@@ -5400,6 +5535,381 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GboardPatchesSettingsContract.FeatureHost featureHost() {
+        return rebindableHost != null ? rebindableHost : this;
+    }
+
+    private static GboardPatchesSettingsActivity currentLiveActivity() {
+        GboardPatchesSettingsActivity activity = activeInstanceRef.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return null;
+        }
+        return activity;
+    }
+
+    private void registerPendingSafOperation(PendingSafOperation operation) {
+        clearPendingSafToken();
+        String token = UUID.randomUUID().toString();
+        synchronized (PENDING_SAF_OPERATIONS) {
+            while (PENDING_SAF_OPERATIONS.size() >= MAX_PENDING_SAF_OPERATIONS) {
+                Iterator<String> iterator = PENDING_SAF_OPERATIONS.keySet().iterator();
+                if (!iterator.hasNext()) {
+                    break;
+                }
+                iterator.next();
+                iterator.remove();
+            }
+            PENDING_SAF_OPERATIONS.put(token, operation);
+        }
+        pendingSafToken = token;
+    }
+
+    private PendingSafOperation consumePendingSafOperation(PendingSafOperation.Kind expectedKind) {
+        String token = pendingSafToken;
+        pendingSafToken = null;
+        if (token == null) {
+            return null;
+        }
+        PendingSafOperation operation;
+        synchronized (PENDING_SAF_OPERATIONS) {
+            operation = PENDING_SAF_OPERATIONS.remove(token);
+        }
+        if (operation == null || operation.kind != expectedKind) {
+            return null;
+        }
+        return operation;
+    }
+
+    private void clearPendingSafToken() {
+        String token = pendingSafToken;
+        pendingSafToken = null;
+        if (token == null) {
+            return;
+        }
+        synchronized (PENDING_SAF_OPERATIONS) {
+            PENDING_SAF_OPERATIONS.remove(token);
+        }
+    }
+
+    public static int pendingSafOperationCountForTesting() {
+        synchronized (PENDING_SAF_OPERATIONS) {
+            return PENDING_SAF_OPERATIONS.size();
+        }
+    }
+
+    public static void clearPendingSafOperationsForTesting() {
+        synchronized (PENDING_SAF_OPERATIONS) {
+            PENDING_SAF_OPERATIONS.clear();
+        }
+    }
+
+    /**
+     * Activity-leak-free {@link GboardPatchesSettingsContract.Host} delegate that dynamically
+     * rebinds feature callbacks to the currently live recreated {@link GboardPatchesSettingsActivity}.
+     */
+    private static final class RebindableHost implements GboardPatchesSettingsContract.Host {
+        private final Context applicationContext;
+
+        RebindableHost(Context applicationContext) {
+            this.applicationContext = applicationContext;
+        }
+
+        @Override
+        public Context getContext() {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            return activity != null ? activity : applicationContext;
+        }
+
+        @Override
+        public GboardPatchesSettingsContract.OfflineSpeechLanguages getOfflineSpeechLanguages() {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            return activity != null
+                    ? activity.getOfflineSpeechLanguages()
+                    : GboardPatchesSettingsContract.OfflineSpeechLanguages.loading();
+        }
+
+        @Override
+        public void submit(GboardPatchesSettingsContract.Intent intent) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.submit(intent);
+            }
+        }
+
+        @Override
+        public void refresh() {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.refresh();
+            }
+        }
+
+        @Override
+        public void openFeature(GboardPatchesSettingsContract.Feature feature) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openFeature(feature);
+            }
+        }
+
+        @Override
+        public void openExternalUrl(String url) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openExternalUrl(url);
+            }
+        }
+
+        @Override
+        public void openSpeechRecognitionAndSynthesisStoreListing() {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openSpeechRecognitionAndSynthesisStoreListing();
+            }
+        }
+
+        @Override
+        public void openLiveTranscribeLanguageManager() {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openLiveTranscribeLanguageManager();
+            }
+        }
+
+        @Override
+        public void openTargetSettingsHeader(int headerKeyResourceId) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openTargetSettingsHeader(headerKeyResourceId);
+            }
+        }
+
+        @Override
+        public void showChoiceDialog(String title, String[] labels, String[] values,
+                String currentValue, String customValue, Runnable customAction,
+                GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.showChoiceDialog(title, labels, values, currentValue,
+                        customValue, customAction, valueConsumer);
+            }
+        }
+
+        @Override
+        public void showMultiChoiceDialog(String title, String[] labels, String[] values,
+                boolean[] initiallySelected, String positiveLabel,
+                GboardPatchesSettingsContract.StringListConsumer valueConsumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.showMultiChoiceDialog(title, labels, values,
+                        initiallySelected, positiveLabel, valueConsumer);
+            }
+        }
+
+        @Override
+        public void showPositiveIntegerDialog(String title, String hint, int initialValue,
+                GboardPatchesSettingsContract.PositiveIntegerConsumer consumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.showPositiveIntegerDialog(title, hint, initialValue, consumer);
+            }
+        }
+
+        @Override
+        public void showTextInputDialog(String title, String hint, String initialValue,
+                GboardPatchesSettingsContract.TextValueConsumer consumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.showTextInputDialog(title, hint, initialValue, consumer);
+            }
+        }
+
+        @Override
+        public void showPreviewDialog(GboardPatchesSettingsContract.PreviewSpec previewSpec) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.showPreviewDialog(previewSpec);
+            }
+        }
+
+        @Override
+        public void showManagedDialog(GboardPatchesSettingsContract.ManagedDialogAction action) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.showManagedDialog(action);
+            }
+        }
+
+        @Override
+        public void createTextDocument(String fileName, String mimeType, String text,
+                Runnable completionAction) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.createTextDocument(fileName, mimeType, text, completionAction);
+            }
+        }
+
+        @Override
+        public void openTextDocument(String[] mimeTypes,
+                GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openTextDocument(mimeTypes, valueConsumer);
+            }
+        }
+
+        @Override
+        public void createBinaryDocument(String fileName, String mimeType, byte[] data,
+                Runnable completionAction) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.createBinaryDocument(fileName, mimeType, data, completionAction);
+            }
+        }
+
+        @Override
+        public void openBinaryDocument(String[] mimeTypes,
+                GboardPatchesSettingsContract.BinaryDocumentConsumer documentConsumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openBinaryDocument(mimeTypes, documentConsumer);
+            }
+        }
+
+        @Override
+        public void openBinaryDocument(String[] mimeTypes, int maxBytes,
+                GboardPatchesSettingsContract.BinaryDocumentConsumer documentConsumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openBinaryDocument(mimeTypes, maxBytes, documentConsumer);
+            }
+        }
+
+        @Override
+        public void requestTargetRestart() {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.requestTargetRestart();
+            }
+        }
+
+        @Override
+        public void openDocumentTree(String initialTreeUri,
+                GboardPatchesSettingsContract.StringValueConsumer valueConsumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openDocumentTree(initialTreeUri, valueConsumer);
+            }
+        }
+
+        @Override
+        public void requestRuntimePermission(String permission,
+                GboardPatchesSettingsContract.BooleanValueConsumer resultConsumer) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.requestRuntimePermission(permission, resultConsumer);
+            } else if (resultConsumer != null) {
+                resultConsumer.accept(false);
+            }
+        }
+
+        @Override
+        public void openAllFilesAccessSettings(String unavailableMessage) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openAllFilesAccessSettings(unavailableMessage);
+            }
+        }
+
+        @Override
+        public void openBatteryOptimizationSettings(String unavailableMessage) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.openBatteryOptimizationSettings(unavailableMessage);
+            }
+        }
+
+        @Override
+        public void showMessage(String message) {
+            GboardPatchesSettingsActivity activity = currentLiveActivity();
+            if (activity != null) {
+                activity.showMessage(message);
+            } else {
+                new Handler(Looper.getMainLooper()).post(() ->
+                        Toast.makeText(applicationContext, message == null ? "" : message,
+                                Toast.LENGTH_LONG).show());
+            }
+        }
+    }
+
+    /** Process-scoped pure-data SAF payload &amp; callback container; never holds an Activity. */
+    private static final class PendingSafOperation {
+        enum Kind {
+            CREATE_TEXT,
+            OPEN_TEXT,
+            CREATE_BINARY,
+            OPEN_BINARY,
+            OPEN_TREE
+        }
+
+        final Kind kind;
+        final String text;
+        final byte[] binaryData;
+        final Runnable completionAction;
+        final GboardPatchesSettingsContract.StringValueConsumer textReader;
+        final GboardPatchesSettingsContract.BinaryDocumentConsumer binaryReader;
+        final int binaryMaxBytes;
+        final GboardPatchesSettingsContract.StringValueConsumer treeConsumer;
+
+        private PendingSafOperation(
+                Kind kind,
+                String text,
+                byte[] binaryData,
+                Runnable completionAction,
+                GboardPatchesSettingsContract.StringValueConsumer textReader,
+                GboardPatchesSettingsContract.BinaryDocumentConsumer binaryReader,
+                int binaryMaxBytes,
+                GboardPatchesSettingsContract.StringValueConsumer treeConsumer) {
+            this.kind = kind;
+            this.text = text;
+            this.binaryData = binaryData;
+            this.completionAction = completionAction;
+            this.textReader = textReader;
+            this.binaryReader = binaryReader;
+            this.binaryMaxBytes = binaryMaxBytes;
+            this.treeConsumer = treeConsumer;
+        }
+
+        static PendingSafOperation createText(String text, Runnable completionAction) {
+            return new PendingSafOperation(
+                    Kind.CREATE_TEXT, text, null, completionAction, null, null, 0, null);
+        }
+
+        static PendingSafOperation openText(
+                GboardPatchesSettingsContract.StringValueConsumer textReader) {
+            return new PendingSafOperation(
+                    Kind.OPEN_TEXT, null, null, null, textReader, null, 0, null);
+        }
+
+        static PendingSafOperation createBinary(byte[] binaryData, Runnable completionAction) {
+            return new PendingSafOperation(
+                    Kind.CREATE_BINARY, null, binaryData, completionAction, null, null, 0, null);
+        }
+
+        static PendingSafOperation openBinary(
+                GboardPatchesSettingsContract.BinaryDocumentConsumer binaryReader,
+                int binaryMaxBytes) {
+            return new PendingSafOperation(
+                    Kind.OPEN_BINARY, null, null, null, null, binaryReader, binaryMaxBytes, null);
+        }
+
+        static PendingSafOperation openTree(
+                GboardPatchesSettingsContract.StringValueConsumer treeConsumer) {
+            return new PendingSafOperation(
+                    Kind.OPEN_TREE, null, null, null, null, null, 0, treeConsumer);
+        }
     }
 
     private static final class PendingTextDocumentWrite {

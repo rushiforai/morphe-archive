@@ -22,12 +22,12 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
  * Mechanism: Replaces fuzzy relative labels ("2h", "3d", "just now") with a compact age ladder
  * (`14:32` / `Mon 14:32` / `Dec 4` / `Dec 4, 2025`) supporting 12h/24h formatting, plus an
  * optional chat toggle that forces `showsTimestamp = true` on every DM bubble.
- * Constraint: Uses only pre-existing HBC identifiers; toggleable via `Locket Patches` Settings (Restart).
+ * Constraint: Uses only pre-existing HBC identifiers; toggleable via `Locket Patches` Settings (Restart, default OFF).
  */
 @Suppress("unused")
 val exactTimestampsPatch = patch(
     name = "Exact timestamps",
-    description = "Replaces fuzzy relative dates (2h, 3d, just now) with compact exact clock times & dates across History, Catch Up, and chat. [Toggle in Settings: Restart]",
+    description = "Replaces fuzzy relative dates (2h, 3d, just now) with compact exact clock times & dates across History, Catch Up, and chat. [Toggle in Settings: Restart, default OFF]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -39,7 +39,7 @@ val exactTimestampsPatch = patch(
         key = "use24Hour",
         default = false,
         title = "24-hour clock",
-        description = "Format exact timestamps using 24-hour time (14:32) instead of 12-hour AM/PM (can be changed in Locket Patches settings).",
+        description = "Format exact timestamps using 24-hour time (14:32) instead of 12-hour AM/PM (can be changed in Akira Patches settings).",
         required = false,
     )
 

@@ -14,3 +14,8 @@ gemini_haptics_answer_events	java.lang.Object	1	playing feedback for QueryAnswer
 conversation_update_receiver	void	1	Not intercepting onMessage of method %s due to non-proto message type!
 conversation_update_behavior	void	0	SHOW_THREAD_WITH_PUNT
 gemini_task_switch_flag	*	*	45815656
+gemini_task_history	java.lang.Object	*	Fetching NonPinned conversations because Pinned request only returned :%s items with null token.
+gemini_task_list_rpc	java.lang.Object	*	ListRemyGoals
+gemini_fresh_location	java.lang.Object	*	LocationFetcher.fetchFreshLocation
+gemini_managed_profile_gate	boolean	0	#FCF: Managed profile check status : %s
+gemini_generated_gif_reader	*	*	45773888

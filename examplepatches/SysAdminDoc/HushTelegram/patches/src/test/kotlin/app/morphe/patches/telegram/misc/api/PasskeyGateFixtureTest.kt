@@ -177,11 +177,12 @@ class PasskeyGateFixtureTest {
         val gate = passkeyGates(step).single { body[it].opcode == Opcode.SGET_BOOLEAN }
         val register = (body[gate] as OneRegisterInstruction).registerA
         val request = body.indexOfFirst { it.origRef() == INIT_PASSKEY_LOGIN }
-        val between = (gate + 1 until request).map { body[it] }
-        val tests = between.filter { it.opcode in TESTS && (it as OneRegisterInstruction).registerA == register }
+        val tests = (gate + 1 until request).filter { body[it].opcode in TESTS && (body[it] as OneRegisterInstruction).registerA == register }
         assertEquals("$name: the step's check and the inlined login's check test v$register", 2, tests.size)
-        val writes = between.filter { it.opcode !in TESTS && it is OneRegisterInstruction && it.registerA == register && it.opcode !in STORES }
-        assertEquals("$name: nothing writes v$register between the read and the login request", emptyList<Opcode>(), writes.map { it.opcode })
+        // Since 13.4 the request itself can go in v$register once the login's check has read it.
+        val writes = (gate + 1 until tests.last()).map { body[it] }
+            .filter { it.opcode !in TESTS && it is OneRegisterInstruction && it.registerA == register && it.opcode !in STORES }
+        assertEquals("$name: nothing writes v$register between the read and the login's check", emptyList<Opcode>(), writes.map { it.opcode })
     }
 
     private companion object {

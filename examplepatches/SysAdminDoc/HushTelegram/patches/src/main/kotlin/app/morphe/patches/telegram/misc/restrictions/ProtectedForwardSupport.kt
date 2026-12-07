@@ -133,29 +133,50 @@ private const val PHOTO_FILE_SIZE = """
 """
 
 /**
- * prepareSendingVideo, which R8 left unnamed in 13.2, by the types at the positions the stub fills
- * and the order R8 sorted its parameters in: three ints (ttl, schedule date, repeat), four longs
- * (the chat first), the caption, the video's path and the cover's, entities, the account, three
- * messages (reply, topic, editing), suggestion, chat arguments, edit info, cover photo, story,
- * quote, then three booleans (send with sound first). Its body checks the path before anything.
+ * prepareSendingVideo, which R8 leaves unnamed and sorts by type in an order that moves between
+ * builds (13.3 puts three ints first, 13.4 two ints, then the longs, the account and the quote).
+ * So it's found by what it takes: one each of the caption, entities, account, suggestion, chat
+ * arguments, edit info, cover photo and story, four longs (the chat first), three messages (reply,
+ * topic, editing), two strings (the video's path first, then the cover's), three booleans (send
+ * with sound first), one other object (the quote) and ints for the rest. Its body checks the path
+ * before anything.
  */
-private val VIDEO_TYPES = mapOf(
-    0 to "I", 1 to "I", 2 to "I", 3 to "J", 4 to "J", 5 to "J", 6 to "J", 7 to "Ljava/lang/CharSequence;",
-    8 to STRING, 9 to STRING, 10 to "Ljava/util/ArrayList;", 11 to ACCOUNT, 12 to MESSAGE, 13 to MESSAGE, 14 to MESSAGE,
-    15 to "Lorg/telegram/messenger/MessageSuggestionParams;", 16 to "Lorg/telegram/messenger/SendMessageChatArguments;",
-    17 to "Lorg/telegram/messenger/VideoEditedInfo;", 18 to "Lorg/telegram/tgnet/TLRPC\$Photo;",
-    19 to "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;", 21 to "Z", 22 to "Z", 23 to "Z",
-)
-private const val VIDEO_PATH = 8
-internal const val VIDEO_ACCOUNT = 11
+private val VIDEO_ONCE = listOf("Ljava/lang/CharSequence;", LIST, ACCOUNT, "Lorg/telegram/messenger/MessageSuggestionParams;",
+    "Lorg/telegram/messenger/SendMessageChatArguments;", "Lorg/telegram/messenger/VideoEditedInfo;", PHOTO,
+    "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;")
+private val VIDEO_COUNTS = mapOf("J" to 4, MESSAGE to 3, STRING to 2, "Z" to 3)
+
+/** Where the video send reads what the stub fills, by parameter index. */
+internal class VideoSlots(val chat: Int, val caption: Int, val path: Int, val account: Int, val sound: Int)
+
+internal fun Method.videoSlots(): VideoSlots? {
+    if (!AccessFlags.STATIC.isSet(accessFlags) || !AccessFlags.PUBLIC.isSet(accessFlags) || origReturnType != "V") return null
+    val types = origParameterTypes
+    if (VIDEO_ONCE.any { once -> types.count { it == once } != 1 }) return null
+    if (VIDEO_COUNTS.any { (type, n) -> types.count { it == type } != n }) return null
+    val known = VIDEO_ONCE.toSet() + VIDEO_COUNTS.keys + "I"
+    val others = types.filter { it !in known }
+    if (others.size > 1 || others.any { it.length == 1 }) return null
+    val slots = VideoSlots(types.indexOf("J"), types.indexOf("Ljava/lang/CharSequence;"), types.indexOf(STRING),
+        types.indexOf(ACCOUNT), types.indexOf("Z"))
+    val code = implementation?.instructions?.toList() ?: return null
+    val path = parameterRegisterNumber(slots.path)
+    val checked = code.size > 2 && code[0].opcode == Opcode.IF_EQZ && code[0].namedRegisters() == listOf(path) &&
+        code[1].origRef() == "Ljava/lang/String;->length()I" && code[1].namedRegisters() == listOf(path) &&
+        code.any { it.origRef() == "Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V" }
+    return if (checked) slots else null
+}
 
 /**
  * What the protected forward needs from this Telegram: its forward, every member the stubs reach,
  * and the four sends. Throws a [PatchException] naming what's missing, before anything is changed.
  */
-/** [referenceMissing] says what a send by reference lacks on this build, null when it has it all. */
+/**
+ * [referenceMissing] says what a send by reference lacks on this build, null when it has it all.
+ * [videoAccount] is the video send's account parameter, which the stub fills from its own.
+ */
 internal class ProtectedForwardSite(val forward: MutableMethod, val text: CopySend, val photo: CopySend, val video: CopySend,
-    val document: CopySend, val pathIsStatic: Boolean, val referenceMissing: String?)
+    val videoAccount: Int, val document: CopySend, val pathIsStatic: Boolean, val referenceMissing: String?)
 
 internal fun BytecodePatchContext.resolveProtectedForward(): ProtectedForwardSite {
     val helper = tgMutableClassDefBy(SEND_HELPER)
@@ -166,7 +187,8 @@ internal fun BytecodePatchContext.resolveProtectedForward(): ProtectedForwardSit
     forward.requireLocals("Bypass channel restrictions", 3)
 
     val (text, photo, document) = resolveCopySends() ?: throw PatchException("Local controls: the text, photo and file sends are missing (before editing)")
-    val video = helper.methods.filter { it.isVideoSend() }.controlSingle("the video send")
+    val video = helper.methods.filter { it.videoSlots() != null }.controlSingle("the video send")
+    val slots = video.videoSlots()!!
 
     val pathIsStatic = tgClassDefByOrNull(FILE_LOADER)?.methods?.any {
         "${it.origName}${it.origDescriptor}" == PATH_TO_MESSAGE && AccessFlags.STATIC.isSet(it.accessFlags)
@@ -184,8 +206,8 @@ internal fun BytecodePatchContext.resolveProtectedForward(): ProtectedForwardSit
     controlMembers(DIALOG_OBJECT, "static isEncryptedDialog(J)Z")
     controlMembers(ACCOUNT, "static getInstance(I)$ACCOUNT")
     // Chat in the first long, the path in the first string, the caption, and send with sound.
-    val videoSend = CopySend(video, mapOf(3 to "p1", 7 to "p4", VIDEO_PATH to "p3"), mapOf(21 to 1))
-    return ProtectedForwardSite(forward, text, photo, videoSend, document, pathIsStatic, referenceMissing())
+    val videoSend = CopySend(video, mapOf(slots.chat to "p1", slots.caption to "p4", slots.path to "p3"), mapOf(slots.sound to 1))
+    return ProtectedForwardSite(forward, text, photo, videoSend, slots.account, document, pathIsStatic, referenceMissing())
 }
 
 /**
@@ -205,17 +227,6 @@ private fun BytecodePatchContext.referenceMissing(): String? = try {
     null
 } catch (unfit: PatchException) {
     unfit.message
-}
-
-private fun Method.isVideoSend(): Boolean {
-    if (!AccessFlags.STATIC.isSet(accessFlags) || !AccessFlags.PUBLIC.isSet(accessFlags) || origReturnType != "V") return false
-    val types = origParameterTypes
-    if (types.size != 24 || VIDEO_TYPES.any { (i, t) -> types[i] != t }) return false
-    val code = implementation?.instructions?.toList() ?: return false
-    val path = parameterRegisterNumber(VIDEO_PATH)
-    return code.size > 2 && code[0].opcode == Opcode.IF_EQZ && code[0].namedRegisters() == listOf(path) &&
-        code[1].origRef() == "Ljava/lang/String;->length()I" && code[1].namedRegisters() == listOf(path) &&
-        code.any { it.origRef() == "Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V" }
 }
 
 /** Writes ProtectedForward's stubs, then sends every forward through it first. */
@@ -342,7 +353,7 @@ internal fun BytecodePatchContext.applyProtectedForward(site: ProtectedForwardSi
     // Stub parameter registers: text (I, J, String) takes 4, photo and video 5, document 6.
     copyCall(site.text, 4).let { (smali, regs) -> writeStub(PROTECTED_FORWARD, "sendText", regs, smali) }
     copyCall(site.photo, 5).let { (smali, regs) -> writeStub(PROTECTED_FORWARD, "sendPhoto", regs, smali) }
-    copyCall(site.video, 5, VIDEO_ACCOUNT).let { (smali, regs) -> writeStub(PROTECTED_FORWARD, "sendVideo", regs, smali) }
+    copyCall(site.video, 5, site.videoAccount).let { (smali, regs) -> writeStub(PROTECTED_FORWARD, "sendVideo", regs, smali) }
     copyCall(site.document, 6).let { (smali, regs) -> writeStub(PROTECTED_FORWARD, "sendFile", regs, smali) }
 
     applyReferenceRoute(site.referenceMissing)

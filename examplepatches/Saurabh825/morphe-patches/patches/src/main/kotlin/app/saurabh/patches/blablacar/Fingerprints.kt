@@ -25,9 +25,9 @@ object AdMobInterstitialLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lbl3;",
-        "Lbl3;",
-        "Lbl3;"
+        "Lql3;",
+        "Lql3;",
+        "Lql3;"
     )
 )
 
@@ -37,8 +37,8 @@ object AdMobAppOpenLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lbl3;",
-        "Lbl3;"
+        "Lql3;",
+        "Lql3;"
     )
 )
 
@@ -88,16 +88,16 @@ object AdMobNativeViewLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lbl3;",
-        "Lpl3;",
-        "Lpl3;",
-        "Lpl3;",
-        "Lpl3;",
-        "Lel3;",
-        "Lel3;",
-        "Lbl3;",
-        "Lbl3;",
-        "Lbl3;"
+        "Lql3;",
+        "Lem3;",
+        "Lem3;",
+        "Lem3;",
+        "Lem3;",
+        "Ltl3;",
+        "Ltl3;",
+        "Lql3;",
+        "Lql3;",
+        "Lql3;"
     )
 )
 
@@ -108,8 +108,8 @@ object AdMobAnchorBannerViewLoadAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Ljava/lang/String;",
-        "Lbl3;",
-        "Lbl3;"
+        "Lql3;",
+        "Lql3;"
     )
 )
 

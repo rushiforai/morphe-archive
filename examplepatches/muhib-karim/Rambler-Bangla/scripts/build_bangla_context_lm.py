@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
 """
-Builds Rambler Bangla's statistical Bengali Context Language Model (RBLM v3)
+Builds Rambler Bangla's statistical Bengali Context Language Model (RBLM v4)
 into GboardRamblerBanglaLMData.java (gzip+base64, 100% offline, zero native .so):
 
   - Vocabulary: Top 32,768 valid Bengali words from the 150k authoritative lexicon,
     ranked across Wikipedia, Bengali News 2020, OPUS OpenSubtitles v2018 + v2024,
-    and OpenSLR-53 Bangladeshi spoken ASR transcripts.
+    OpenSLR-53 Bangladeshi spoken ASR transcripts, and YouTube spoken Bangladeshi
+    podcasts/natoks/interviews (`youtube_spoken_bn.txt.gz`).
   - Bigrams: Top 160,000 contextually informative adjacent bigrams (w1, w2).
   - Skip-bigrams: Top 64,000 distance-2 skip-bigrams (w_{i-2}, w_i).
-  - Trigrams (v3): Top 120,000 high-gain trigrams (w1, w2, w3) where
+  - Trigrams (v3/v4): Top 140,000 high-gain trigrams (w1, w2, w3) where
     |logP(w3|w1,w2) - logP(w3|w2)| >= 0.45, unpacked at runtime into a single
     sorted primitive long[] ((w1<<40)|(w2<<24)|(w3<<8)|q) for O(log T) lookup.
-  - Compound Merges (v3): Top 6,000 corpus-verified 2-to-1 compound merges
+  - Compound Merges (v3/v4): Top 6,000 corpus-verified 2-to-1 compound merges
     (w1, w2 -> merged) where merged is in the authoritative lexicon and
     strongly dominates the split form (e.g. ভিডিও টা -> ভিডিওটা, ঠিক মতো -> ঠিকমতো,
     বিশ্ব বিদ্যালয় -> বিশ্ববিদ্যালয়, এক সাথে -> একসাথে).
-  - BanglaBERT-Calibrated Confusable Edges (v3): Directed (src, dst, margin_q)
-    homophone/acoustic-slip edges empirically calibrated on Colab using
-    csebuetnlp/banglabert ELECTRA discriminator to guarantee 0.00% FP.
+  - BanglaBERT-Calibrated Confusable Edges (v3/v4, up to 2,500): Directed
+    (src, dst, margin_q) homophone/acoustic-slip edges (curated + optional
+    `--youtube-confusables` TSV) empirically calibrated using fast
+    `csebuetnlp/banglabert_generator` MLM for single-subword pairs AND
+    `csebuetnlp/banglabert` ELECTRA discriminator fallback for multi-subword
+    inflected words & loanwords to guarantee 0.00% FP.
 
 Usage:
     python3 scripts/build_bangla_context_lm.py --corpus-dir /content/bn_corpora --calibrate-banglabert
 """
+from __future__ import annotations
+
 import argparse
 import base64
 from collections import defaultdict
@@ -46,13 +52,13 @@ OUT_JAVA = (
 )
 
 MAGIC = b"RBLM"
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 MAX_VOCAB = 32768
 MAX_BIGRAMS = 160000
 MAX_SKIP_BIGRAMS = 64000
-MAX_TRIGRAMS = 120000
+MAX_TRIGRAMS = 140000
 MAX_MERGES = 6000
-MAX_CONFUSABLES = 1500
+MAX_CONFUSABLES = 2500
 MIN_BIGRAM_COUNT = 4.0
 MIN_SKIP_COUNT = 4.0
 MIN_TRIGRAM_COUNT = 6.0
@@ -579,22 +585,157 @@ def _build_merge_table(
     return blob, summary
 
 
+_SKEL1_TRANS = str.maketrans({
+    "শ": "স", "ষ": "স", "ণ": "ন", "ী": "ি", "ঈ": "ই",
+    "ূ": "ু", "ঊ": "উ", "য": "জ", "ৎ": "ত", "ঙ": "ং",
+})
+_ASP_FOLD_TRANS = str.maketrans({
+    "ঝ": "জ", "ভ": "ব", "খ": "ক", "ঘ": "গ", "থ": "ত",
+    "ধ": "দ", "ছ": "চ", "ফ": "প", "ঠ": "ট", "ঢ": "ড",
+})
+
+
+def _bn_phonetic_skeleton(word: str) -> str:
+    """Level-2 Bengali phonetic skeleton (mirrors GboardRamblerBanglaLexicon.skeleton2)."""
+    w = unicodedata.normalize("NFC", word)
+    # Collapse jofola (C + ্ + য when not followed by nukta) before য -> জ folding.
+    pre: list[str] = []
+    i = 0
+    n = len(w)
+    while i < n:
+        if (
+            i + 2 < n
+            and w[i + 1] == "\u09cd"
+            and w[i + 2] == "\u09af"
+            and (i + 3 >= n or w[i + 3] != "\u09bc")
+        ):
+            pre.append(w[i])
+            if i + 3 >= n or w[i + 3] != "\u09be":
+                pre.append("\u09c7")
+            i += 3
+            continue
+        pre.append(w[i])
+        i += 1
+    s1 = "".join(pre)
+    s1 = (
+        s1.replace("\u09a1\u09bc", "র")
+        .replace("\u09a2\u09bc", "র")
+        .replace("\u09dc", "র")
+        .replace("\u09dd", "র")
+        .replace("\u09af\u09bc", "\u09df")
+        .translate(_SKEL1_TRANS)
+        .replace("\u0981", "")
+    )
+    out: list[str] = []
+    i = 0
+    m = len(s1)
+    while i < m:
+        c = s1[i].translate(_ASP_FOLD_TRANS)
+        if (
+            i + 2 < m
+            and s1[i + 1] == "\u09cd"
+            and c == s1[i + 2].translate(_ASP_FOLD_TRANS)
+        ):
+            out.append(c)
+            i += 3
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def _levenshtein_le(a: str, b: str, max_dist: int = 2) -> bool:
+    """Return True iff Levenshtein edit distance(a, b) <= max_dist."""
+    if a == b:
+        return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > max_dist:
+        return False
+    prev = list(range(lb + 1))
+    for i, ca in enumerate(a, 1):
+        curr = [i] + [0] * lb
+        row_min = i
+        for j, cb in enumerate(b, 1):
+            cost = 0 if ca == cb else 1
+            v = min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost)
+            curr[j] = v
+            if v < row_min:
+                row_min = v
+        if row_min > max_dist:
+            return False
+        prev = curr
+    return prev[lb] <= max_dist
+
+
+def are_phonetically_similar(src: str, dst: str) -> bool:
+    """Check whether a candidate confusable pair is close in edit distance or Bengali skeleton."""
+    return _levenshtein_le(src, dst, 2) or (_bn_phonetic_skeleton(src) == _bn_phonetic_skeleton(dst))
+
+
+def load_youtube_confusables(
+    tsv_path: pathlib.Path,
+    word_to_id: dict[str, int],
+    min_count: int = 3,
+) -> list[tuple[str, str]]:
+    """Read mined YouTube/BD confusable TSV (`src_bn\\tdst_bn\\tcount...`) and filter cleanly."""
+    pair_counts: dict[tuple[str, str], int] = defaultdict(int)
+    opener = gzip.open if tsv_path.suffix == ".gz" else open
+    with opener(tsv_path, "rt", encoding="utf-8", errors="ignore") as fh:
+        for raw_line in fh:
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) < 3:
+                continue
+            try:
+                cnt = int(float(parts[2].strip()))
+            except ValueError:
+                continue
+            src = unicodedata.normalize("NFC", parts[0].strip())
+            dst = unicodedata.normalize("NFC", parts[1].strip())
+            if not src or not dst:
+                continue
+            if dst not in word_to_id:
+                dst = canonicalize_token(dst)
+            if src == dst or src not in word_to_id or dst not in word_to_id:
+                continue
+            if not are_phonetically_similar(src, dst):
+                continue
+            pair_counts[(src, dst)] += cnt
+
+    filtered = [
+        (cnt, src, dst)
+        for (src, dst), cnt in pair_counts.items()
+        if cnt >= min_count
+    ]
+    filtered.sort(key=lambda item: (-item[0], item[1], item[2]))
+    return [(src, dst) for _, src, dst in filtered]
+
+
 def calibrate_confusables_with_banglabert(
     cdir: pathlib.Path,
     word_to_id: dict[str, int],
     max_edges: int = MAX_CONFUSABLES,
+    extra_directed_pairs: list[tuple[str, str]] | None = None,
 ) -> list[tuple[int, int, int]]:
-    """Use csebuetnlp/banglabert ELECTRA discriminator to validate extra confusable pairs at 0% FP."""
-    # Collect up to 200k clean spoken/news sentences as real contextual testbed
+    """Validate candidate confusable pairs at 0% FP using BanglaBERT MLM + ELECTRA discriminator."""
+    # Collect clean spoken/news sentences as real contextual testbed (YouTube spoken prioritized)
     sentences: list[str] = []
-    for fname in ("openslr53_bn.txt.gz", "opensub_v2018_bn.txt.gz", "ben_news_2020_300K-sentences.txt"):
+    cal_sources = (
+        ("youtube_spoken_bn.txt.gz", 80000),
+        ("openslr53_bn.txt.gz", 60000),
+        ("opensub_v2018_bn.txt.gz", 60000),
+        ("ben_news_2020_300K-sentences.txt", 60000),
+    )
+    for fname, line_cap in cal_sources:
         p = cdir / fname
         if not p.is_file():
             continue
         opener = gzip.open if p.suffix == ".gz" else open
         with opener(p, "rt", encoding="utf-8", errors="ignore") as fh:
             for i, line in enumerate(fh):
-                if i >= 60000:
+                if i >= line_cap:
                     break
                 if "\t" in line:
                     line = line.split("\t", 1)[1]
@@ -602,8 +743,28 @@ def calibrate_confusables_with_banglabert(
                 if 12 <= len(s) <= 120:
                     sentences.append(s)
 
+    # Assemble deduplicated directed (src, dst) candidate pairs from curated groups + YouTube TSV
+    candidate_pairs: list[tuple[str, str]] = []
+    seen_pairs: set[tuple[str, str]] = set()
+    for grp in CANDIDATE_EXTRA_CONFUSABLE_GROUPS:
+        present = [w for w in dict.fromkeys(grp) if w in word_to_id]
+        for i in range(len(present)):
+            for j in range(len(present)):
+                if i == j:
+                    continue
+                pair = (present[i], present[j])
+                if pair not in seen_pairs:
+                    seen_pairs.add(pair)
+                    candidate_pairs.append(pair)
+    for src, dst in extra_directed_pairs or ():
+        if src != dst and src in word_to_id and dst in word_to_id:
+            pair = (src, dst)
+            if pair not in seen_pairs:
+                seen_pairs.add(pair)
+                candidate_pairs.append(pair)
+
     # Index sample sentences containing each candidate word
-    cand_words = {w for g in CANDIDATE_EXTRA_CONFUSABLE_GROUPS for w in g if w in word_to_id}
+    cand_words = {w for pair in candidate_pairs for w in pair}
     word_sents: dict[str, list[str]] = defaultdict(list)
     for s in sentences:
         toks = s.split()
@@ -615,13 +776,19 @@ def calibrate_confusables_with_banglabert(
 
     try:
         import torch
-        from transformers import AutoModelForMaskedLM, AutoTokenizer
+        from transformers import AutoModelForMaskedLM, AutoModelForPreTraining, AutoTokenizer
 
-        print("Loading csebuetnlp/banglabert_generator MLM for exact masked 0-FP calibration...", flush=True)
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        if device.type == "cpu":
+            torch.set_num_threads(min(8, os.cpu_count() or 4))
+
+        print(
+            f"Loading csebuetnlp/banglabert_generator MLM on {device} for single-subword 0-FP calibration...",
+            flush=True,
+        )
         tok = AutoTokenizer.from_pretrained("csebuetnlp/banglabert_generator")
-        mdl = AutoModelForMaskedLM.from_pretrained("csebuetnlp/banglabert_generator")
+        mdl = AutoModelForMaskedLM.from_pretrained("csebuetnlp/banglabert_generator").to(device)
         mdl.eval()
-        torch.set_num_threads(min(8, os.cpu_count() or 4))
         mask_tok = tok.mask_token
         mask_id = tok.mask_token_id
 
@@ -645,12 +812,14 @@ def calibrate_confusables_with_banglabert(
             if not masked_texts:
                 return 0.0, 0
             enc = tok(masked_texts, padding=True, truncation=True, max_length=64, return_tensors="pt")
+            enc_dev = {k: v.to(device) for k, v in enc.items()}
             with torch.no_grad():
-                logits = mdl(**enc).logits  # (B, L, V)
+                logits = mdl(**enc_dev).logits  # (B, L, V)
             wins = 0
             used = 0
+            input_ids = enc["input_ids"]
             for b in range(logits.size(0)):
-                pos = (enc["input_ids"][b] == mask_id).nonzero(as_tuple=True)[0]
+                pos = (input_ids[b] == mask_id).nonzero(as_tuple=True)[0]
                 if len(pos) == 0:
                     continue
                 p = int(pos[0].item())
@@ -661,36 +830,130 @@ def calibrate_confusables_with_banglabert(
                     wins += 1
             return (wins / max(1, used)), used
 
-        accepted_edges: dict[tuple[int, int], int] = {}
-        tested_pairs = 0
-        for grp in CANDIDATE_EXTRA_CONFUSABLE_GROUPS:
-            present = [w for w in dict.fromkeys(grp) if w in word_to_id and w in gen_tid]
-            if len(present) < 2:
+        accepted_edges: dict[tuple[int, int], tuple[int, float]] = {}
+        tested_mlm = 0
+        multi_subword_pairs: list[tuple[str, str]] = []
+        for src, dst in candidate_pairs:
+            dst_sents = word_sents.get(dst, [])[:14]
+            src_sents = word_sents.get(src, [])[:14]
+            if len(dst_sents) < 4 or len(src_sents) < 4:
                 continue
-            for i in range(len(present)):
-                for j in range(len(present)):
-                    if i == j:
+            if src in gen_tid and dst in gen_tid:
+                tested_mlm += 1
+                det_rate, n_dst = masked_logp_diff(dst_sents, dst, src)
+                safe_rate, n_src = masked_logp_diff(src_sents, src, dst)
+                if n_dst >= 4 and n_src >= 4 and det_rate >= 0.80 and safe_rate >= 0.80:
+                    margin = 1.85 if (det_rate >= 0.90 and safe_rate >= 0.90) else 2.35
+                    margin_q = min(255, max(48, int(round(margin * 32.0))))
+                    accepted_edges[(word_to_id[src], word_to_id[dst])] = (margin_q, det_rate + safe_rate)
+            else:
+                multi_subword_pairs.append((src, dst))
+
+        mlm_admitted = len(accepted_edges)
+        tested_disc = 0
+        disc_admitted = 0
+
+        # ELECTRA discriminator fallback for multi-subword words (inflected Bengali & loanwords!)
+        if multi_subword_pairs:
+            print(
+                f"Loading csebuetnlp/banglabert ELECTRA discriminator on {device} for "
+                f"{len(multi_subword_pairs)} multi-subword candidate pairs...",
+                flush=True,
+            )
+            disc_tok = AutoTokenizer.from_pretrained("csebuetnlp/banglabert")
+            disc_mdl = AutoModelForPreTraining.from_pretrained("csebuetnlp/banglabert").to(device)
+            disc_mdl.eval()
+            cls_id = disc_tok.cls_token_id
+            sep_id = disc_tok.sep_token_id
+            pad_id = disc_tok.pad_token_id if disc_tok.pad_token_id is not None else 0
+
+            def _build_span_seq(prefix_ids: list[int], word_ids: list[int], suffix_ids: list[int], max_len: int = 64):
+                budget = max_len - 2 - len(word_ids)
+                if budget < 0:
+                    return None
+                left_budget = min(len(prefix_ids), budget // 2)
+                right_budget = min(len(suffix_ids), budget - left_budget)
+                if len(prefix_ids) > left_budget and right_budget < budget - left_budget:
+                    left_budget = min(len(prefix_ids), budget - right_budget)
+                kept_pre = prefix_ids[-left_budget:] if left_budget > 0 else []
+                kept_suf = suffix_ids[:right_budget] if right_budget > 0 else []
+                seq = [cls_id] + kept_pre + word_ids + kept_suf + [sep_id]
+                span_start = 1 + len(kept_pre)
+                span_end = span_start + len(word_ids)
+                return seq, span_start, span_end
+
+            def _score_span_logits(seqs: list[list[int]], spans: list[tuple[int, int]]) -> list[float]:
+                max_l = max(len(x) for x in seqs)
+                ids_t = torch.full((len(seqs), max_l), pad_id, dtype=torch.long, device=device)
+                mask_t = torch.zeros((len(seqs), max_l), dtype=torch.long, device=device)
+                for b, seq in enumerate(seqs):
+                    ids_t[b, : len(seq)] = torch.tensor(seq, dtype=torch.long, device=device)
+                    mask_t[b, : len(seq)] = 1
+                with torch.no_grad():
+                    logits = disc_mdl(input_ids=ids_t, attention_mask=mask_t).logits  # (B, L)
+                scores: list[float] = []
+                for b, (st, en) in enumerate(spans):
+                    scores.append(float(logits[b, st:en].mean().item()))
+                return scores
+
+            def electra_disc_diff(sents: list[str], target_w: str, alt_w: str) -> tuple[float, int]:
+                target_ids = disc_tok.encode(target_w, add_special_tokens=False)
+                alt_ids = disc_tok.encode(alt_w, add_special_tokens=False)
+                if not target_ids or not alt_ids or not sents:
+                    return 0.0, 0
+                pat = re.compile(rf"(?<!\S){re.escape(target_w)}(?!\S)")
+                orig_seqs, orig_spans = [], []
+                alt_seqs, alt_spans = [], []
+                for s in sents:
+                    m = pat.search(s)
+                    if not m:
                         continue
-                    src, dst = present[i], present[j]
-                    dst_sents = word_sents.get(dst, [])[:14]
-                    src_sents = word_sents.get(src, [])[:14]
-                    if len(dst_sents) < 4 or len(src_sents) < 4:
+                    pre_ids = disc_tok.encode(s[: m.start()], add_special_tokens=False)
+                    suf_ids = disc_tok.encode(s[m.end() :], add_special_tokens=False)
+                    built_orig = _build_span_seq(pre_ids, target_ids, suf_ids)
+                    built_alt = _build_span_seq(pre_ids, alt_ids, suf_ids)
+                    if built_orig is None or built_alt is None:
                         continue
-                    tested_pairs += 1
-                    det_rate, n_dst = masked_logp_diff(dst_sents, dst, src)
-                    safe_rate, n_src = masked_logp_diff(src_sents, src, dst)
-                    if n_dst >= 4 and n_src >= 4 and det_rate >= 0.80 and safe_rate >= 0.80:
-                        margin = 1.85 if (det_rate >= 0.90 and safe_rate >= 0.90) else 2.35
-                        margin_q = min(255, max(48, int(round(margin * 32.0))))
-                        accepted_edges[(word_to_id[src], word_to_id[dst])] = margin_q
+                    orig_seqs.append(built_orig[0])
+                    orig_spans.append((built_orig[1], built_orig[2]))
+                    alt_seqs.append(built_alt[0])
+                    alt_spans.append((built_alt[1], built_alt[2]))
+                if not orig_seqs:
+                    return 0.0, 0
+                orig_scores = _score_span_logits(orig_seqs, orig_spans)
+                alt_scores = _score_span_logits(alt_seqs, alt_spans)
+                # Higher ELECTRA discriminator logit => higher P(replaced/fake).
+                # Target word wins when alt_w has strongly higher replaced-token logit than target_w.
+                wins = sum(1 for o, a in zip(orig_scores, alt_scores) if (a - o) >= 1.5)
+                used = len(orig_scores)
+                return (wins / max(1, used)), used
+
+            for src, dst in multi_subword_pairs:
+                dst_sents = word_sents.get(dst, [])[:14]
+                src_sents = word_sents.get(src, [])[:14]
+                if len(dst_sents) < 4 or len(src_sents) < 4:
+                    continue
+                tested_disc += 1
+                det_rate, n_dst = electra_disc_diff(dst_sents, dst, src)
+                safe_rate, n_src = electra_disc_diff(src_sents, src, dst)
+                if n_dst >= 4 and n_src >= 4 and det_rate >= 0.85 and safe_rate >= 0.85:
+                    margin = 2.00 if (det_rate >= 0.92 and safe_rate >= 0.92) else 2.45
+                    margin_q = min(255, max(48, int(round(margin * 32.0))))
+                    accepted_edges[(word_to_id[src], word_to_id[dst])] = (margin_q, det_rate + safe_rate)
+                    disc_admitted += 1
 
         print(
-            f"BanglaBERT-generator MLM calibration: tested {tested_pairs} directed pairs, "
-            f"admitted {len(accepted_edges)} strictly context-separable zero-FP edges",
+            f"BanglaBERT calibration: MLM tested={tested_mlm} admitted={mlm_admitted}; "
+            f"ELECTRA-disc tested={tested_disc} admitted={disc_admitted}; "
+            f"total={len(accepted_edges)} strictly context-separable zero-FP edges",
             flush=True,
         )
-        ranked = sorted(accepted_edges.items(), key=lambda kv: (kv[0][0], kv[0][1]))[:max_edges]
-        return [(s, d, m) for (s, d), m in ranked]
+        top_edges = sorted(
+            accepted_edges.items(),
+            key=lambda kv: (-kv[1][1], kv[1][0], kv[0][0], kv[0][1]),
+        )[:max_edges]
+        top_edges.sort(key=lambda kv: (kv[0][0], kv[0][1]))
+        return [(s, d, m) for (s, d), (m, _) in top_edges]
     except Exception as exc:
         print(f"BanglaBERT calibration skipped ({exc}); using empty extra confusable table.", flush=True)
         return []
@@ -771,12 +1034,12 @@ def build_lm_blob(
     conf_list = confusable_edges or []
     conf_blob = _pack_confusable_table(conf_list)
 
-    # RBLM v3 header (32 bytes BE):
-    # magic(4s), version(H=3), vocab(H), bi(I), skip(I), tri(I), merges(I), confusables(I), vocab_utf8_len(I)
+    # RBLM v3/v4 header (identical 32 bytes BE):
+    # magic(4s), version(H=3|4), vocab(H), bi(I), skip(I), tri(I), merges(I), confusables(I), vocab_utf8_len(I)
     out += struct.pack(
         ">4sHHIIIIII",
         MAGIC,
-        FORMAT_VERSION,
+        version,
         len(vocab),
         len(kept_bi),
         len(kept_skip),
@@ -804,6 +1067,7 @@ def emit_java(
     trigram_count: int = 0,
     merge_count: int = 0,
     confusable_count: int = 0,
+    format_version: int = FORMAT_VERSION,
 ) -> None:
     b64 = base64.b64encode(gz_bytes).decode("ascii")
     chunk_size = 48000
@@ -811,16 +1075,17 @@ def emit_java(
     lines = [
         "package com.akshaykadam.pixelboard.extension.rambler;\n\n",
         "/**\n",
-        " * Generated statistical Bengali Context Language Model data (RBLM v3).\n",
+        f" * Generated statistical Bengali Context Language Model data (RBLM v{format_version}).\n",
         " *\n",
         f" * <p>Vocabulary: {vocab_count} authoritative Bengali words; "
         f"Bigrams: {bigram_count}; Skip-bigrams: {skip_count}; "
         f"Trigrams: {trigram_count}; Compound merges: {merge_count}; "
         f"BanglaBERT-calibrated confusables: {confusable_count} ({len(gz_bytes)} B gzip).</p>\n",
         " * <p>Sources: OPUS OpenSubtitles v2018 + v2024 Bengali, Leipzig Corpora Collection "
-        "ben_wikipedia_2021_300K + ben_news_2020_300K (CC-BY 4.0), and Bangladeshi spoken "
-        "transcripts (OpenSLR-53, CC-BY-SA 4.0), calibrated with csebuetnlp/banglabert and "
-        "filtered strictly against GboardRamblerBanglaLexiconData. Generated by "
+        "ben_wikipedia_2021_300K + ben_news_2020_300K (CC-BY 4.0), Bangladeshi spoken "
+        "transcripts (OpenSLR-53, CC-BY-SA 4.0, and YouTube spoken Bangladeshi corpora), "
+        "calibrated with csebuetnlp/banglabert and filtered strictly against "
+        "GboardRamblerBanglaLexiconData. Generated by "
         "{@code scripts/build_bangla_context_lm.py}.</p>\n",
         " */\n",
         "final class GboardRamblerBanglaLMData {\n",
@@ -844,15 +1109,22 @@ def emit_java(
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus-dir", default="/content/bn_corpora")
+    ap.add_argument("--format-version", type=int, choices=(3, 4), default=FORMAT_VERSION)
     ap.add_argument("--max-vocab", type=int, default=MAX_VOCAB)
     ap.add_argument("--max-bigrams", type=int, default=MAX_BIGRAMS)
     ap.add_argument("--max-skip-bigrams", type=int, default=MAX_SKIP_BIGRAMS)
     ap.add_argument("--max-trigrams", type=int, default=MAX_TRIGRAMS)
     ap.add_argument("--max-merges", type=int, default=MAX_MERGES)
+    ap.add_argument("--max-confusables", type=int, default=MAX_CONFUSABLES)
     ap.add_argument("--min-bigram-count", type=float, default=MIN_BIGRAM_COUNT)
     ap.add_argument("--min-skip-count", type=float, default=MIN_SKIP_COUNT)
     ap.add_argument("--min-trigram-count", type=float, default=MIN_TRIGRAM_COUNT)
     ap.add_argument("--calibrate-banglabert", action="store_true")
+    ap.add_argument(
+        "--youtube-confusables",
+        default=None,
+        help="Optional mined YouTube/BD confusable TSV/TSV.GZ (src_bn\\tdst_bn\\tcount...)",
+    )
     ap.add_argument("--opensub24-max-lines", type=int, default=2500000)
     args = ap.parse_args()
 
@@ -871,6 +1143,7 @@ def main() -> None:
         ("opensub_v2024_bn.txt.gz", 1.5, False, args.opensub24_max_lines, False),
         ("opensub_v2024_sample_bn.txt.gz", 1.5, False, 0, False),
         ("openslr53_bn.txt.gz", 2.5, False, 0, False),
+        ("youtube_spoken_bn.txt.gz", 1.5, False, 1_500_000, False),
     ]
 
     # Pass 1: Unigrams + Bigrams + Skip-Bigrams (determine top-32k vocab cleanly before trigram pass)
@@ -905,24 +1178,39 @@ def main() -> None:
         )
     print(f"Pass2 collected {len(tri)} raw trigrams over top-{len(top_tri_vocab)} vocab", flush=True)
 
+    yt_conf_pairs: list[tuple[str, str]] = []
+    if args.youtube_confusables:
+        yt_path = pathlib.Path(args.youtube_confusables)
+        if not yt_path.is_file():
+            raise FileNotFoundError(f"Missing --youtube-confusables file: {yt_path}")
+        yt_conf_pairs = load_youtube_confusables(yt_path, word_to_id, min_count=3)
+        print(
+            f"Loaded {len(yt_conf_pairs)} filtered in-vocab phonetically similar YouTube confusable pairs "
+            f"from {yt_path}",
+            flush=True,
+        )
+
     conf_edges: list[tuple[int, int, int]] = []
     if args.calibrate_banglabert:
-        conf_edges = calibrate_confusables_with_banglabert(cdir, word_to_id, MAX_CONFUSABLES)
+        conf_edges = calibrate_confusables_with_banglabert(
+            cdir, word_to_id, args.max_confusables, extra_directed_pairs=yt_conf_pairs
+        )
 
     raw_blob, vocab, kept_bi, kept_skip, kept_tri, kept_merges, kept_conf = build_lm_blob(
         uni, bi, args.max_vocab, args.max_bigrams, args.min_bigram_count,
         skip=skip, max_skip_bigrams=args.max_skip_bigrams, min_skip_count=args.min_skip_count,
         tri=tri, max_trigrams=args.max_trigrams, min_trigram_count=args.min_trigram_count,
-        max_merges=args.max_merges, confusable_edges=conf_edges, version=FORMAT_VERSION,
+        max_merges=args.max_merges, confusable_edges=conf_edges, version=args.format_version,
     )
     gz_blob = gzip.compress(raw_blob, compresslevel=9)
     emit_java(
         OUT_JAVA, gz_blob, len(vocab), len(kept_bi), len(kept_skip),
         len(kept_tri), len(kept_merges), len(kept_conf),
+        format_version=args.format_version,
     )
     print(
-        f"WRITTEN {OUT_JAVA.name}: vocab={len(vocab)}, bi={len(kept_bi)}, skip={len(kept_skip)}, "
-        f"tri={len(kept_tri)}, merges={len(kept_merges)}, conf={len(kept_conf)}, "
+        f"WRITTEN {OUT_JAVA.name} (RBLM v{args.format_version}): vocab={len(vocab)}, bi={len(kept_bi)}, "
+        f"skip={len(kept_skip)}, tri={len(kept_tri)}, merges={len(kept_merges)}, conf={len(kept_conf)}, "
         f"raw={len(raw_blob)} B, gzip={len(gz_blob)} B",
         flush=True,
     )

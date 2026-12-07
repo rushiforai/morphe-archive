@@ -9,6 +9,7 @@ import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.hostsOf
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.addInstructions
 import app.morphe.util.names.addInstructionsWithLabels
@@ -306,8 +307,9 @@ class LaunchFolderFixtureTest {
     }
 
     /**
-     * A register past the last one a range call can name: smali emits no class for the snippet, and
-     * the patcher's empty collection comes out of the rehearsal as a reason, not a crash of the patch.
+     * A register past the last one a range call can name: smali leaves the call out, and whether the
+     * patcher trips over the missing snippet or the size check finds the call missing, the rehearsal
+     * gives a reason, not a crash of the patch.
      */
     @Test fun `a pick that can't name its register is caught by the rehearsal`() {
         for (build in Fixtures.declaredBuilds()) {
@@ -318,7 +320,8 @@ class LaunchFolderFixtureTest {
             val failed = assertThrows(build.name, Exception::class.java) {
                 LaunchFolderPlan(method, plan.at, 70_000, plan.refs, null).rehearse()
             }
-            assertTrue("${build.name}: ${failed.message}", failed.message.orEmpty().startsWith("the folder pick doesn't compile"))
+            assertTrue("${build.name}: ${failed.message}", failed !is RuntimeException &&
+                (failed.message.orEmpty().startsWith("the folder pick doesn't compile") || failed.message == "the folder pick didn't compile whole"))
             assertEquals("${build.name}: the rehearsal works on a copy", stock, method.body().map(::operands))
         }
     }
@@ -385,9 +388,9 @@ internal fun launchFolderHosts(build: File): List<ClassDef> = LAUNCH_FOLDER_HOST
         "Lorg/telegram/messenger/R\$string;", "Lorg/telegram/messenger/LocaleController;")
     for (instruction in tabs.body()) {
         val field = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference ?: continue
-        if (field.origDefiningClass == list || field.origDefiningClass.startsWith("Lorg/telegram/ui/")) {
+        if (field.origDefiningClass == list || field.origDefiningClass.inTelegramPackage("Lorg/telegram/ui/")) {
             wanted += field.definingClass
-            field.type.trimStart('[').takeIf { it.startsWith("Lorg/telegram/ui/") }?.let { wanted += it }
+            field.type.trimStart('[').takeIf { it.inTelegramPackage("Lorg/telegram/ui/") }?.let { wanted += it }
         }
     }
     // The strip's list of tabs, a RecyclerView, with each parent up to it, for the scroll to a picked tab.
@@ -417,7 +420,7 @@ internal fun launchFolderHosts(build: File): List<ClassDef> = LAUNCH_FOLDER_HOST
     // Parents up to Telegram's BaseFragment and FilterTabsView, so inherited members resolve.
     var loaded = FixtureDex.classes(build, wanted)
     repeat(6) {
-        val parents = loaded.values.mapNotNull { it.superclass }.filter { it.startsWith("Lorg/telegram/") && it !in wanted }
+        val parents = loaded.values.mapNotNull { it.superclass }.filter { it.inTelegramPackage("Lorg/telegram/") && it !in wanted }
         if (parents.isEmpty()) return@repeat
         wanted += parents
         loaded = FixtureDex.classes(build, wanted)

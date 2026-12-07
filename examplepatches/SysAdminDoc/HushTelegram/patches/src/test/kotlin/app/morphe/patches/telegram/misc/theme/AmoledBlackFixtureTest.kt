@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.util.names.inTelegramPackage
 import app.morphe.util.names.origRef
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -392,11 +393,11 @@ class AmoledBlackFixtureTest {
         val parsers = found - fades.toSet()
         val lookups = parsers.flatMap { it.methods }.filter { it.origReturnType == SPARSE_INT_ARRAY }.flatMap { it.controlBody() }
             .mapNotNull { it.call() }.filter { it.origReturnType == "I" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;") }
-            .map { it.definingClass }.filter { it.startsWith("Lorg/telegram/") }.toSet()
+            .map { it.definingClass }.filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
         val layout = FixtureDex.classes(build, setOf(ACTION_BAR_LAYOUT)).values
         val holders = layout.flatMap { it.methods }.filter { it.name == "setFragmentStack" }.flatMap { it.controlBody() }
             .filter { it.opcode == Opcode.NEW_INSTANCE }.map { (it as ReferenceInstruction).reference.toString() }
-            .filter { it.startsWith("Lorg/telegram/") }.toSet()
+            .filter { it.inTelegramPackage("Lorg/telegram/") }.toSet()
         return (parsers + FixtureDex.classes(build, lookups).values + layout + FixtureDex.classes(build, holders).values + fades)
             .associateBy { it.type }.values.map(ImmutableClassDef::of)
     }

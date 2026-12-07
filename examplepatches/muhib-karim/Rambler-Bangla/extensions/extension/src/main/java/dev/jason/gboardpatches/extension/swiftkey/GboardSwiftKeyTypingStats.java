@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import dev.jason.gboardpatches.extension.keyboard.GboardRamblerKeyboardPrefs;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /** On-device SwiftKey Mode typing statistics; never leaves the device. */
 public final class GboardSwiftKeyTypingStats {
@@ -57,7 +58,7 @@ public final class GboardSwiftKeyTypingStats {
     public static void onSuggestionAccepted(Context c) { record(c, 0, 0, 0, 1, true); }
 
     public static Snapshot read(Context c) {
-        SharedPreferences p = GboardRamblerKeyboardPrefs.preferencesOrNull(c);
+        SharedPreferences p = preferencesCredentialOnlyOrNull(c);
         if (p == null) return new Snapshot(0, 0, 0, 0);
         synchronized (LOCK) {
             if (p == pendingPrefs) {
@@ -78,7 +79,7 @@ public final class GboardSwiftKeyTypingStats {
         synchronized (LOCK) {
             clearPendingLocked();
         }
-        SharedPreferences p = GboardRamblerKeyboardPrefs.preferencesOrNull(c);
+        SharedPreferences p = preferencesCredentialOnlyOrNull(c);
         if (p == null) return;
         try {
             p.edit().remove(KEY_WORDS).remove(KEY_KEYSTROKES)
@@ -86,9 +87,18 @@ public final class GboardSwiftKeyTypingStats {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * Opens credential-encrypted (CE) {@link SharedPreferences} only, never falling back to
+     * device-protected (DE) storage while the device is locked in Direct Boot.
+     */
+    static SharedPreferences preferencesCredentialOnlyOrNull(Context context) {
+        return GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context, GboardRamblerKeyboardPrefs.PREF_FILE);
+    }
+
     private static void record(
             Context c, int dKeys, int dWords, int dAutocorrects, int dSuggestions, boolean flushNow) {
-        SharedPreferences p = GboardRamblerKeyboardPrefs.preferencesOrNull(c);
+        SharedPreferences p = preferencesCredentialOnlyOrNull(c);
         if (p == null) return;
         long now = System.currentTimeMillis();
         synchronized (LOCK) {

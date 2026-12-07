@@ -117,12 +117,16 @@ class HideAdsFixtureTest {
         assertTrue("$where: asks the extension", hook > 0)
         assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.NEW_INSTANCE), after.subList(hook + 1, hook + 4).map { it.opcode })
         assertEquals(GET_SPONSORED_PEERS, (after[hook + 3] as ReferenceInstruction).reference.origString())
-        assertEquals("$where: the skip is Telegram's own goto", Opcode.GOTO, after[hook - 1].opcode)
-
         val targets = branchTargets(patched)
-        assertEquals("$where: true jumps to that goto", hook - 1, targets.getValue(hook + 2))
+        // Up to 13.3 Telegram's way past is a goto right above; 13.4 branches past from the test itself.
+        if (after[hook - 1].opcode == Opcode.GOTO) {
+            assertEquals("$where: true jumps to that goto", hook - 1, targets.getValue(hook + 2))
+        } else {
+            assertTrue("$where: the skip is Telegram's own goto or test", after[hook - 1].opcode in setOf(Opcode.IF_NEZ, Opcode.IF_EQZ))
+            assertEquals("$where: true jumps where that test does", targets.getValue(hook - 1), targets.getValue(hook + 2))
+        }
         val sendIndex = after.indexOfFirst { it.origRef()?.contains("ConnectionsManager;->sendRequest(") == true }
-        assertTrue("$where: the goto lands past the send", targets.getValue(hook - 1) > sendIndex)
+        assertTrue("$where: the skip lands past the send", targets.getValue(hook - 1) > sendIndex)
         assertTrue("$where: no branch reaches the request without asking", targets.values.none { it == hook + 3 })
         assertEquals("$where: the branches that led to the request lead to the question", branchTargets(original).values.count { it == hook }, targets.values.count { it == hook })
         assertEquals("$where: nothing else moved", before.map { it.opcode }, (after.subList(0, hook) + after.subList(hook + 3, after.size)).map { it.opcode })

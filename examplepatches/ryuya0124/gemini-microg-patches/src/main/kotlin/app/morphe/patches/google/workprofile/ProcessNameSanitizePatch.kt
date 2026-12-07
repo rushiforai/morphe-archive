@@ -97,6 +97,9 @@ val processNameSanitizePatch = bytecodePatch(
                     ImmutableMethodImplementation(3, emptyList<Instruction>(), emptyList(), emptyList())
                 ))
                 helper.addInstructions(0, """
+                    if-nez v2, :non_null_name
+                    return-object v2
+                    :non_null_name
                     const-string v0, ".morphe"
                     const-string v1, ""
                     invoke-virtual {v2, v0, v1}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;

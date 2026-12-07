@@ -15,7 +15,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.1](https://github.com/PyFlat-JR/Morphe-Patches/releases/tag/v1.2.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v1.3.1](https://github.com/PyFlat-JR/Morphe-Patches/releases/tag/v1.3.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
 <details open>
 <summary>📦 ARD Mediathek&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -27,7 +27,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Hold to speed up](#hold-to-speed-up) | Adds a YouTube-like gesture: hold the video to temporarily play it faster. | • Speed<br>• Hold delay |
+| [Hold to speed up](#hold-to-speed-up) | Adds a YouTube-like gesture: hold the video to temporarily play it faster, drag down to keep the speed. | • Speed<br>• Hold delay<br>• Drag down to lock the speed |
 
 </details>
 
@@ -42,7 +42,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Hold to speed up](#hold-to-speed-up) | Adds a YouTube-like gesture: hold the video to temporarily play it faster. | • Speed<br>• Hold delay |
+| [Hold to speed up](#hold-to-speed-up) | Adds a YouTube-like gesture: hold the video to temporarily play it faster, drag down to keep the speed. | • Speed<br>• Hold delay<br>• Drag down to lock the speed |
 
 </details>
 

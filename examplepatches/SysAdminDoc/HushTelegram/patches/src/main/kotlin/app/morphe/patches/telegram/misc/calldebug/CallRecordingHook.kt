@@ -45,7 +45,7 @@ internal const val CALL_AUDIO_HELPER = "hushCallAudio"
 internal const val AUDIO_RECORD = "Landroid/media/AudioRecord;"
 internal const val AUDIO_TRACK = "Landroid/media/AudioTrack;"
 internal const val BYTE_BUFFER = "Ljava/nio/ByteBuffer;"
-internal const val RECORDED_NATIVE = "nativeDataIsRecorded"
+internal const val RECORDED_NATIVE = "dataIsRecorded"
 internal val CALL_RECORDER_RECORDED = listOf(AUDIO_RECORD, BYTE_BUFFER, "I")
 internal val CALL_RECORDER_PLAYED = listOf(AUDIO_TRACK, BYTE_BUFFER, "I")
 internal const val CALL_RECORD_BUTTON = "$EXTENSION_PACKAGE/misc/CallRecordButton;"
@@ -61,19 +61,21 @@ private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
 private const val TOP_RIGHT = 53
 private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private val TRACK_WRITE_CALLS = setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
-private val RECORDED_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+private val RECORDED_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE)
 private val SWITCHES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH)
 
 /**
- * Telegram ships two WebRTC audio engines and a call runs on one of them, so each gets its own
- * pair of taps: the microphone block on its way to WebRTC and the other side's block on its way
- * to the speaker.
+ * Each WebRTC audio engine Telegram ships gets its own pair of taps: the microphone block on its
+ * way to WebRTC and the other side's block on its way to the speaker. Since 13.4 only the newer
+ * engine is left; the older one (org.webrtc.voiceengine) is gone from the app.
  */
 internal enum class CallAudioEngine(private val root: String, private val prefix: String, val label: String) {
-    NEWER("Lorg/webrtc/audio/", "modern", "newer"),
-    OLDER("Lorg/webrtc/voiceengine/", "legacy", "older");
+    NEWER("Lorg/webrtc/audio/", "modern", "newer");
 
     val record get() = "${root}WebRtcAudioRecord;"
+    /** Since 13.4 the recorder's thread hands each block to WebRTC itself, through the generated JNI bridge. */
+    val recordThread get() = "${root}WebRtcAudioRecord\$AudioRecordThread;"
+    val natives get() = "${root}WebRtcAudioRecord\$Natives;"
     val playout get() = "${root}WebRtcAudioTrack\$AudioTrackThread;"
     val recorded get() = "${prefix}Recorded"
     val played get() = "${prefix}Played"
@@ -133,24 +135,28 @@ internal fun BytecodePatchContext.applyCallAudio(plan: CallAudioPlan) {
 
 private fun BytecodePatchContext.callAudioTap(engine: CallAudioEngine): CallAudioTap {
     val record = tgMutableClassDefByOrNull(engine.record) ?: missingCallAudio("the ${engine.label} engine's recorder is gone")
-    val sites = record.methods.flatMap { method ->
+    val recordThread = tgMutableClassDefByOrNull(engine.recordThread) ?: missingCallAudio("the ${engine.label} engine's recorder thread is gone")
+    val sites = recordThread.methods.flatMap { method ->
         val body = method.body()
         body.indices.filter { body[it].call()?.let { call ->
-            call.origDefiningClass == record.origType && call.origName == RECORDED_NATIVE
+            call.origDefiningClass == engine.natives && call.origName == RECORDED_NATIVE
         } == true }.map { method to it }
     }
     if (sites.size != 1) missingCallAudio("the ${engine.label} engine hands recorded audio to WebRTC from ${sites.size} places")
     val (recordMethod, recordIndex) = sites.single()
     val handOver = recordMethod.getInstruction(recordIndex)
-    val native = handOver.call()!!
-    val ints = native.parameterTypes.withIndex().filter { it.value.toString() == "I" }
+    val types = handOver.call()!!.origParameterTypes
+    val ints = types.withIndex().filter { it.value == "I" }
     if (handOver.opcode !in RECORDED_CALLS || ints.size != 1) {
         missingCallAudio("the ${engine.label} engine's recorded audio no longer goes to WebRTC with its length")
     }
+    val recorders = types.withIndex().filter { it.value == record.origType }
+    if (recorders.size != 1) missingCallAudio("the ${engine.label} engine's recorded audio no longer goes to WebRTC with its recorder")
     val handed = handOver.namedRegisters()
-    // The receiver comes first, then each parameter, two registers for a long.
-    val recorder = handed[0]
-    val bytes = handed[1 + native.parameterTypes.take(ints.single().index).sumOf { width(it) }]
+    // The bridge comes first, then each parameter, two registers for a long.
+    fun handedAt(parameter: Int) = handed[1 + types.take(parameter).sumOf { width(it) }]
+    val recorder = handedAt(recorders.single().index)
+    val bytes = handedAt(ints.single().index)
     if (recorder > 15 || bytes > 15) missingCallAudio("the ${engine.label} engine's recorder moved to registers a hook can't reach")
     if (recordMethod.jumpedOnto(recordIndex)) missingCallAudio("a branch now lands on the ${engine.label} engine's recorded audio")
 
@@ -185,7 +191,8 @@ private fun BytecodePatchContext.callAudioTap(engine: CallAudioEngine): CallAudi
 
 /**
  * `hushCallAudio(recorder, bytes)`: the recorder's AudioRecord and buffer are private, so a
- * static method of the recorder itself reads them and passes them on to the extension.
+ * static method of the recorder itself reads them and passes them on to the extension. It's
+ * package-private because the recorder's thread, a class of its own, calls it.
  */
 private fun BytecodePatchContext.recordHelper(engine: CallAudioEngine): MutableMethod {
     val type = engine.record
@@ -194,7 +201,7 @@ private fun BytecodePatchContext.recordHelper(engine: CallAudioEngine): MutableM
         CALL_AUDIO_HELPER,
         listOf(ImmutableMethodParameter(type, null, null), ImmutableMethodParameter("I", null, null)),
         "V",
-        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
+        AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
         null,
         null,
         MutableMethodImplementation(4),
@@ -297,8 +304,9 @@ internal fun applyVoiceChatRecordButton(plan: VoiceChatRecordButtonPlan): Boolea
 }
 
 private fun BytecodePatchContext.voiceChatRecordButtonHook(): VoiceChatRecordButtonHook {
+    // Since 13.4 a second dialog is built from a group call too, but only GroupCallActivity pins a row of buttons top right.
     val screens = classDefsMentioning(Mention.type(LINEAR_LAYOUT)).filter { classDef ->
-        CALL_STATE_LISTENER in classDef.origInterfaces && classDef.methods.any { it.buildsVoiceChat() }
+        CALL_STATE_LISTENER in classDef.origInterfaces && classDef.methods.any { it.buildsVoiceChat() && it.pinsTopRightRow() }
     }
     if (screens.size != 1) missingCallAudio("the voice chat screen is ${screens.size} classes")
     val build = tgMutableClassDefBy(screens.single()).methods.singleOrNull { it.buildsVoiceChat() }
@@ -318,6 +326,8 @@ private fun BytecodePatchContext.voiceChatRecordButtonHook(): VoiceChatRecordBut
 
 /** GroupCallActivity's constructor, the one that takes the call it shows. */
 private fun Method.buildsVoiceChat() = name == "<init>" && CHAT_CALL in origParameterTypes
+
+private fun Method.pinsTopRightRow() = body().let { body -> body.indices.any { body.addsTopRightRow(it) } }
 
 /**
  * Whether [at] adds a row of buttons made in this method to another view, pinned top right: a

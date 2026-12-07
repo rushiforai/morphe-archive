@@ -5,7 +5,7 @@
 package app.morphe.patches.telegram.misc.channelbar
 
 import app.morphe.util.names.TelegramNames
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels as rawAddInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions as rawAddInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -149,7 +149,7 @@ internal fun BytecodePatchContext.resolveChannelShare(): ChannelShareButton {
         AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, null, null, decision.implementation))
     val wrapper = ImmutableMethod(owner.type, decision.name, decision.parameters, decision.returnType, decision.accessFlags,
         decision.annotations, decision.hiddenApiRestrictions, MutableMethodImplementation(9))
-        .toMutable().apply { rawAddInstructionsWithLabels(0, wrapper(owner.type)) }
+        .toMutable().apply { rawAddInstructions(0, wrapper(owner.type)) }
     val refusals = refusedByVerifier(wrapper, { tgClassDefByOrNull(it)?.superclass },
         { tgClassDefByOrNull(it)?.let { found -> AccessFlags.INTERFACE.isSet(found.accessFlags) } })
     if (refusals.isNotEmpty()) throw PatchException("$SHARE_MESSAGE->$SHARE_DECISION would fail Android's verifier: ${refusals.joinToString("; ")}")

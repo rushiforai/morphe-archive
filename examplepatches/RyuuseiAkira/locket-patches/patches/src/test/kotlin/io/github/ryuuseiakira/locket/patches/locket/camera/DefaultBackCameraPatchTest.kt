@@ -5,6 +5,7 @@ package io.github.ryuuseiakira.locket.patches.locket.camera
 
 import io.github.ryuuseiakira.locket.patches.shared.HbcTestFixtures
 import io.github.ryuuseiakira.locket.patches.shared.SyntheticFunction
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcDocument
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesPatcher
@@ -22,6 +23,7 @@ class DefaultBackCameraPatchTest {
         assertEquals(1, defaultBackCameraPatch.compatibility?.size)
         assertEquals("com.locket.Locket", defaultBackCameraPatch.compatibility?.single()?.packageName)
         assertTrue(defaultBackCameraPatch.description?.contains("Restart") == true)
+        assertTrue(defaultBackCameraPatch.description?.contains("default OFF") == true)
     }
 
     @Test
@@ -57,6 +59,22 @@ class DefaultBackCameraPatchTest {
         )
         assertEquals(1, result.appliedSites.size)
         HbcTestFixtures.assertValidSha1Footer(result.bytes)
+
+        // Regression check: trampoline must NOT overwrite argReg (r11 = 'front'), because Hermes
+        // reuses that register later in Home for `cameraPosition === 'front'` (flashAvailable & fauxFlash).
+        val patchedDoc = HbcDocument.parse(result.bytes)
+        val fn = patchedDoc.readFunctionMeta(0)
+        val patchedCode = patchedDoc.copySlice(fn.codeOffset, fn.codeSize)
+        var pos = homeCode.size
+        while (pos < patchedCode.size) {
+            val op = patchedCode[pos]
+            val len = HbcOpcodes.stepInstruction(patchedCode, pos, patchedCode.size)
+            if (op == HbcOpcodes.OP_LOAD_CONST_STRING || op == HbcOpcodes.OP_LOAD_CONST_STRING_LONG_INDEX) {
+                val dst = patchedCode[pos + 1].toInt() and 0xff
+                assertTrue(dst != 11, "Trampoline must not overwrite 'front' argReg r11 (found LoadConstString into r11).")
+            }
+            pos += len
+        }
     }
 
     @Test

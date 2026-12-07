@@ -1,0 +1,39 @@
+name: Verify Android bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev, main]
+
+jobs:
+  verify:
+    name: Verify Android bundle
+    permissions:
+      contents: read
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Morphe package credentials
+        env:
+          GPR_KEY: ${{ secrets.MORPHE_PACKAGES_TOKEN || github.token }}
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf 'gpr.user=%s\ngpr.key=%s\n' "$GITHUB_ACTOR" "$GPR_KEY" > "$HOME/.gradle/gradle.properties"
+
+      - name: Verify project compiles
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_PACKAGES_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
+        run: ./gradlew :patches:buildAndroid clean --no-daemon

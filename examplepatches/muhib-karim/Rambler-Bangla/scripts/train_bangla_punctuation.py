@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Trains Rambler Bangla's Pure-Java 4-State Bangla Auto-Punctuation CRF ({NONE, COMMA, DARI, QMARK})
+Trains Rambler Bangla's Pure-Java 4-State Bangla Auto-Punctuation CRF ({NONE, COMMA, DARI, QMARK}, RBPN v2 pipeline)
 on Google Colab and exports compact int8 weights to GboardRamblerPunctuationData.java.
 
 Trained on 500k+ real punctuated Bengali sentences (Leipzig News 2020 + Wikipedia + OpenSubtitles
-v2018/v2024). Calibrated for HIGH PRECISION so auto-punctuation restores missing '?', '।', and ','
+v2018/v2024 + optional YouTube/SUBAK.KO/SVQ spoken Bangladeshi sentences via `--youtube-spoken`).
+Calibrated for HIGH PRECISION so auto-punctuation restores missing '?', '।', and ','
 on unpunctuated Bangla speech with near-zero false positives and strict idempotency f(f(x)) == f(x).
 
 Model format (`RBPN` v1, <=65 KB gzip, <=0.20 MB heap, <0.10 ms/utt):
@@ -15,6 +16,8 @@ Model format (`RBPN` v1, <=65 KB gzip, <=0.20 MB heap, <0.10 ms/utt):
     next-is-clause-starter, clause-length buckets, distance-since-punct)
   - 4x4 transition matrix + 4 biases + calibrated precision thresholds
 """
+from __future__ import annotations
+
 import argparse
 import base64
 from collections import Counter
@@ -36,11 +39,12 @@ OUT_JAVA = (
 )
 
 MAGIC = b"RBPN"
-VERSION = 1
+VERSION = 1  # Keep binary format v1 for drop-in compatibility with GboardRamblerPunctuation.java
 NUM_CLASSES = 4  # 0=NONE, 1=COMMA, 2=DARI, 3=QMARK
 NUM_SUFFIX_BUCKETS = 1024
 MAX_VOCAB = 3072
 NUM_DENSE = 24
+DEFAULT_YOUTUBE_SPOKEN_CAP = 70000
 
 BN_WORD_RE = re.compile(r"^[\u0980-\u09FF\u200C\u200D]+$")
 TOKEN_SPLIT_RE = re.compile(r"([\u0980-\u09FF\u200C\u200D]+|[,।?!.])")
@@ -265,9 +269,35 @@ def emit_java(out_path: pathlib.Path, gz_bytes: bytes, vocab_count: int, metrics
     out_path.write_text("".join(lines), encoding="utf-8")
 
 
+def load_punctuated_file(
+    path: pathlib.Path,
+    is_tsv: bool = False,
+    cap: int = 70000,
+) -> list[tuple[list[str], list[int]]]:
+    """Load up to `cap` cleanly punctuated Bengali sentences from a plain or .gz corpus file."""
+    loaded: list[tuple[list[str], list[int]]] = []
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="utf-8", errors="ignore") as fh:
+        for line in fh:
+            if is_tsv and "\t" in line:
+                line = line.split("\t", 1)[1]
+            parsed = parse_punctuated_line(line)
+            if parsed is not None:
+                loaded.append(parsed)
+                if cap > 0 and len(loaded) >= cap:
+                    break
+    return loaded
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus-dir", default="/content/bn_corpora")
+    ap.add_argument(
+        "--youtube-spoken",
+        default=None,
+        help="Optional punctuated YouTube/SUBAK.KO/SVQ spoken Bangladeshi corpus (.txt or .txt.gz)",
+    )
+    ap.add_argument("--youtube-spoken-cap", type=int, default=DEFAULT_YOUTUBE_SPOKEN_CAP)
     ap.add_argument("--max-samples", type=int, default=140000)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -275,7 +305,7 @@ def main() -> None:
     rng = random.Random(args.seed)
     cdir = pathlib.Path(args.corpus_dir)
 
-    samples: list[tuple[list[str], list[int]]] = []
+    base_samples: list[tuple[list[str], list[int]]] = []
     sources = [
         ("ben_news_2020_300K-sentences.txt", True, 45000),
         ("ben_wikipedia_2021_300K-sentences.txt", True, 35000),
@@ -286,31 +316,40 @@ def main() -> None:
         p = cdir / fname
         if not p.is_file():
             continue
-        opener = gzip.open if p.suffix == ".gz" else open
-        added = 0
-        with opener(p, "rt", encoding="utf-8", errors="ignore") as fh:
-            for line in fh:
-                if is_tsv and "\t" in line:
-                    line = line.split("\t", 1)[1]
-                parsed = parse_punctuated_line(line)
-                if parsed is not None:
-                    samples.append(parsed)
-                    added += 1
-                    if added >= cap:
-                        break
-        print(f"Loaded {added} punctuated sentences from {fname}", flush=True)
+        loaded = load_punctuated_file(p, is_tsv=is_tsv, cap=cap)
+        base_samples.extend(loaded)
+        print(f"Loaded {len(loaded)} punctuated sentences from {fname}", flush=True)
+
+    yt_samples: list[tuple[list[str], list[int]]] = []
+    if args.youtube_spoken:
+        yt_path = pathlib.Path(args.youtube_spoken)
+        if not yt_path.is_file():
+            raise FileNotFoundError(f"Missing --youtube-spoken file: {yt_path}")
+        yt_samples = load_punctuated_file(yt_path, is_tsv=False, cap=args.youtube_spoken_cap)
+        print(
+            f"Loaded {len(yt_samples)} punctuated spoken BD sentences "
+            f"(cap={args.youtube_spoken_cap}) from {yt_path}",
+            flush=True,
+        )
+
+    rng.shuffle(base_samples)
+    selected = base_samples[: args.max_samples] + yt_samples
+    rng.shuffle(selected)
 
     # Synthesize multi-sentence run-on ASR dictation pairs (gluing 2 real sentences together!)
-    rng.shuffle(samples)
     runons: list[tuple[list[str], list[int]]] = []
-    for i in range(0, min(len(samples) - 1, 50000), 2):
-        w1, l1 = samples[i]
-        w2, l2 = samples[i + 1]
+    for i in range(0, min(len(selected) - 1, 50000), 2):
+        w1, l1 = selected[i]
+        w2, l2 = selected[i + 1]
         if len(w1) + len(w2) <= 24:
             runons.append((w1 + w2, l1 + l2))
-    samples = samples[: args.max_samples] + runons
+    samples = selected + runons
     rng.shuffle(samples)
-    print(f"Total training+dev sequences (incl. {len(runons)} multi-sentence run-ons): {len(samples)}", flush=True)
+    print(
+        f"Total training+dev sequences (base={min(len(base_samples), args.max_samples)}, "
+        f"youtube_spoken={len(yt_samples)}, run-ons={len(runons)}): {len(samples)}",
+        flush=True,
+    )
 
     # Select top-MAX_VOCAB words by boundary-associated frequency
     wfreq: Counter[str] = Counter()
@@ -342,7 +381,7 @@ def main() -> None:
     X_train = csr_matrix((vals, (rows, cols)), shape=(row_id, n_feats), dtype=np.float32)
     y_train = np.array(y_list, dtype=np.int32)
     print(f"Training 4-class LogisticRegression on {row_id} tokens x {n_feats} features...", flush=True)
-    clf = LogisticRegression(C=0.6, max_iter=250, solver="lbfgs")
+    clf = LogisticRegression(C=0.6, max_iter=500, solver="lbfgs")
     clf.fit(X_train, y_train)
 
     W = clf.coef_.astype(np.float32)  # (4, n_feats)
@@ -364,14 +403,14 @@ def main() -> None:
     y_dev = np.array(d_y, dtype=np.int32)
     probs = clf.predict_proba(X_dev)
 
-    # Tune thresholds for >=90% precision on COMMA, >=88% on DARI, >=92% on QMARK
+    # Tune thresholds for >=88% precision on COMMA/DARI and balanced high-precision QMARK
     thresholds = [0.0, 0.72, 0.68, 0.70]
     names = ["NONE", "COMMA", "DARI", "QMARK"]
     summary_parts = []
-    for cls_id, target_p in [(1, 0.88), (2, 0.88), (3, 0.90)]:
+    for cls_id, target_p, max_th in [(1, 0.88, 0.90), (2, 0.88, 0.90), (3, 0.85, 0.76)]:
         best_th = thresholds[cls_id]
         best_f1 = -1.0
-        for th in np.linspace(0.50, 0.92, 22):
+        for th in np.linspace(0.50, max_th, 22):
             pred = (probs[:, cls_id] >= th) & (np.argmax(probs, axis=1) == cls_id)
             tp = int(np.sum(pred & (y_dev == cls_id)))
             fp = int(np.sum(pred & (y_dev != cls_id)))

@@ -64,19 +64,26 @@ class ProtectedForwardFixtureTest {
             val site = context.resolveProtectedForward()
             val video = site.video.method
             assertTrue("$name: the video send is static", AccessFlags.STATIC.isSet(video.accessFlags))
-            val (smali, registers) = copyCall(site.video, 5, VIDEO_ACCOUNT)
-            assertEquals("$name: registers", 28 + 5, registers)
-            for (line in listOf(
-                "move-wide/from16 v3, p1",
-                "move-object/from16 v11, p4",
-                "move-object/from16 v12, p3",
-                "invoke-static/range {p0 .. p0}, Lorg/telegram/messenger/AccountInstance;->getInstance(I)Lorg/telegram/messenger/AccountInstance;\nmove-result-object v15",
-                "const/16 v25, 0x1",
-                "const/16 v26, 0x0",
-                "const-wide/16 v5, 0x0",
-            )) assertTrue("$name: $line in\n$smali", smali.contains(line))
+            // Chat, caption, path, account and sound by parameter, as each build's dex has them: 13.3 sorts
+            // three ints first, 13.4 two ints, then the longs, the account and the quote.
             val params = video.origParameterTypes
-            assertEquals("$name: the path is the string the send checks first", "Ljava/lang/String;", params[8])
+            val slots = checkNotNull(video.videoSlots()) { "$name: the video send's slots" }
+            val pinned = mapOf(24 to listOf(3, 7, 8, 11, 21), 23 to listOf(2, 14, 15, 6, 20))[params.size]
+            assertEquals("$name: the video send's slots in $params", pinned,
+                listOf(slots.chat, slots.caption, slots.path, site.videoAccount, slots.sound))
+            fun reg(i: Int) = params.take(i).sumOf { if (it == "J") 2 else 1 }
+            val (smali, registers) = copyCall(site.video, 5, site.videoAccount)
+            assertEquals("$name: registers", reg(params.size) + 5, registers)
+            for (line in listOf(
+                "move-wide/from16 v${reg(slots.chat)}, p1",
+                "move-object/from16 v${reg(slots.caption)}, p4",
+                "move-object/from16 v${reg(slots.path)}, p3",
+                "invoke-static/range {p0 .. p0}, Lorg/telegram/messenger/AccountInstance;->getInstance(I)Lorg/telegram/messenger/AccountInstance;\nmove-result-object v${reg(site.videoAccount)}",
+                "const/16 v${reg(slots.sound)}, 0x1",
+                "const/16 v${reg(slots.sound + 1)}, 0x0",
+                "const-wide/16 v${reg(slots.chat + 1)}, 0x0",
+            )) assertTrue("$name: $line in\n$smali", smali.contains(line))
+            assertEquals("$name: the path is the string the send checks first", "Ljava/lang/String;", params[slots.path])
             val translated = TelegramNames.of(context).translate(smali, context)
             assertTrue("$name: calls the build's own video send",
                 translated.contains("->${video.name}(${video.parameterTypes.joinToString("")})V"))

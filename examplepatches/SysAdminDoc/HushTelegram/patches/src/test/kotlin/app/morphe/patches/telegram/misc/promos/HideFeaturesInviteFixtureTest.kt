@@ -13,7 +13,7 @@ import app.morphe.patches.telegram.misc.commerce.COMMERCE
 import app.morphe.patches.telegram.misc.commerce.hideCommercePatch
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.telegram.misc.extension.parameterRegisterNumber
+import app.morphe.patches.telegram.misc.settings.nativePageRegister
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlField
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
@@ -72,7 +72,7 @@ class HideFeaturesInviteFixtureTest {
                 val shown = site.settings.controlBody().first()
                 assertEquals("$name: Settings shown first", LIST_SHOWN, shown.controlRef())
                 assertEquals(Opcode.INVOKE_STATIC_RANGE, shown.opcode)
-                assertEquals(listOf(site.settings.parameterRegisterNumber(0)), shown.namedRegisters())
+                assertEquals(listOf(site.settings.nativePageRegister()), shown.namedRegisters())
                 assertEquals("$name: listShown once", 1, site.settings.controlBody().count { it.controlRef() == LIST_SHOWN })
                 val settingsAfter = withoutGates(site.settings.controlBody()).drop(1)
                 assertEquals("$name: replaced in place", settingsBefore.size, settingsAfter.size)

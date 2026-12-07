@@ -133,8 +133,11 @@ class LocalSearchFixtureTest {
                         val held = (after[at + 4] as ReferenceInstruction).reference as FieldReference
                         assertEquals("$what reads chat search from the object the step read",
                             listOf(Opcode.IGET_OBJECT, listOf(text, before[load].namedRegisters()[1])), searchOperands(after[at + 4]).take(2))
-                        assertEquals("$what reads the step's own chat search", listOf(before[load].ref()!!.substringBefore("->"), adapter),
-                            listOf(held.definingClass, held.type))
+                        assertEquals("$what reads the step's own field", before[load].ref()!!.substringBefore("->"), held.definingClass)
+                        // 13.4's R8 types that field as the subclass of chat search the chats screen makes.
+                        val heldTypes = generateSequence(held.type) { type ->
+                            (hosts[type] ?: FixtureDex.classes(build, setOf(type)).values.singleOrNull())?.superclass }
+                        assertTrue("$what reads chat search", adapter in heldTypes.take(8).toList())
                         val redraw = after[at + 5].call()!!
                         assertEquals("$what has chat search's list redraw", listOf(Opcode.INVOKE_VIRTUAL, listOf(text)),
                             searchOperands(after[at + 5]).take(2))
@@ -207,9 +210,12 @@ class LocalSearchFixtureTest {
                         // The tab's empty box: its text checked, then its lists cleared, nothing left to load and nothing posted.
                         SearchLookup.CHANNELS, SearchLookup.APPS -> {
                             val check = jump - 1
-                            val field = (before[check - 3] as ReferenceInstruction).reference as FieldReference
-                            assertEquals("$what's tab text check", listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ),
-                                before.subList(check - 3, check + 1).map { it.opcode })
+                            // 13.4 reads the tab's list for the empty box path between the result and the branch.
+                            val hoisted = if (before[check - 1].opcode == Opcode.IGET_OBJECT) 1 else 0
+                            val load = check - 3 - hoisted
+                            val field = (before[load] as ReferenceInstruction).reference as FieldReference
+                            assertEquals("$what's tab text check", listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT) +
+                                List(hoisted) { Opcode.IGET_OBJECT } + Opcode.IF_EQZ, before.subList(load, check + 1).map { it.opcode })
                             assertEquals("$what's check sends a typed text to the hook", setOf(jump, edit.index), oldFlow.normal[check].toSet())
                             assertTrue("$what's tab asks for ${TABS.getValue(edit.lookup)} accounts",
                                 context.tgClassDefByOrNull(field.definingClass)!!.methods.any { method -> method.body().any {
@@ -226,7 +232,13 @@ class LocalSearchFixtureTest {
                             assertEquals("$what is the filtered search view's search", FILTERED,
                                 call.parameterTypes.map(CharSequence::toString).filterIndexed { at, _ -> at != 4 })
                             val view = before[edit.index].namedRegisters()[0]
-                            val source = (edit.index - 1 downTo 0).first { before[it].opcode.setsRegister() && before[it].namedRegisters()[0] == view }
+                            // 13.4 moves the cast page into the call's first register, so a move is followed back to what it copies.
+                            fun origin(at: Int, register: Int): Int {
+                                val write = (at - 1 downTo 0).first { before[it].opcode.setsRegister() && before[it].namedRegisters()[0] == register }
+                                return if (before[write].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16))
+                                    origin(write, before[write].namedRegisters()[1]) else write
+                            }
+                            val source = origin(edit.index, view)
                             assertEquals("$what's view", if (edit.lookup == SearchLookup.CHAT_FILTERS) Opcode.IGET_OBJECT else Opcode.CHECK_CAST,
                                 before[source].opcode)
                         }
@@ -416,7 +428,10 @@ internal fun localSearchHosts(build: File): List<ClassDef> = HOSTS.getOrPut(buil
         above = next.superclass
     }
     val observed = FixtureDex.classes(build, supers.lastOrNull()?.fields?.map { it.type }?.toSet().orEmpty()).values
-    (listOf(adapter) + users + views + supers + observed + FixtureDex.classes(build, named.toSet()).values)
+    // 13.4's R8 types the step's chat search field as the subclass the chats screen makes.
+    val subclasses = FixtureDex.classes(build, users.flatMap { it.fields }.map { it.type }.filter { it.startsWith("L") }.toSet()).values
+        .filter { it.superclass == adapter.type }
+    (listOf(adapter) + users + views + supers + observed + subclasses + FixtureDex.classes(build, named.toSet()).values)
         .distinctBy { it.type }.map(ImmutableClassDef::of)
 } }
 

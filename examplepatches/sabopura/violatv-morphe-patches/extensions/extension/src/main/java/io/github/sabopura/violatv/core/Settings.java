@@ -3,7 +3,10 @@ package io.github.sabopura.violatv.core;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.text.Normalizer;
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * Each feature's switch and each choice, list and check under a switch. The values are read once into arrays and
@@ -78,7 +81,7 @@ public final class Settings {
         chosen = readChoices(preferences);
         lists = readLists(preferences);
         checked = readChecks(preferences);
-        paused = preferences.getBoolean(PAUSED, false);
+        paused = bool(preferences, PAUSED, false);
     }
 
     /** The stored file, for a backup (Backup). */
@@ -147,27 +150,88 @@ public final class Settings {
     static String[] split(String text) {
         java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>();
         for (String line : (text == null ? "" : text).split("\n")) {
-            String word = line.trim();
+            String word = trim(line);
             if (!word.isEmpty()) words.add(word);
         }
         return words.toArray(new String[0]);
     }
 
+    /**
+     * Whether [c] is a space, as every list and note reads one: Unicode's white space (the full-width space a Japanese
+     * keyboard types, the no-break spaces of copied text and of phone keyboards, the line ends) and the zero-width
+     * spaces. A line of those alone would be a word every message holds once matched, as NFKC turns the no-break ones
+     * into a plain space (QA 1.1.0, R2-02 and Q6-V4).
+     */
+    public static boolean space(int c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == 0x85 || c == 0x200B || c == 0x2060 || c == 0xFEFF;
+    }
+
+    /** [text] without the spaces (see space) at its ends; "" for null. */
+    public static String trim(String text) {
+        if (text == null) return "";
+        int start = 0;
+        int end = text.length();
+        while (start < end && space(text.codePointAt(start))) start += Character.charCount(text.codePointAt(start));
+        while (end > start && space(text.codePointBefore(end))) end -= Character.charCount(text.codePointBefore(end));
+        return text.substring(start, end);
+    }
+
+    /** A run of spaces as space tells them, to split words at or to make one plain space. */
+    public static final Pattern SPACES = Pattern.compile("[\\p{javaWhitespace}\\p{javaSpaceChar}\\u0085\\u200B\\u2060\\uFEFF]+");
+
+    /** [text] with each run of spaces (see space) made one plain space, and its ends trimmed; "" for null. */
+    public static String oneSpace(String text) {
+        return SPACES.matcher(trim(text)).replaceAll(" ");
+    }
+
+    /**
+     * A channel's or user's name as a list of names compares it: trimmed, without an @ in front, full-width letters and
+     * digits as their plain forms (NFKC, as a Japanese keyboard may type them; the chat's lists of people read names
+     * so too) and in lower case; "" for null (QA 1.1.0, R1a-4).
+     */
+    public static String name(String text) {
+        String trimmed = trim(text == null ? null : Normalizer.normalize(text, Normalizer.Form.NFKC));
+        if (trimmed.startsWith("@")) trimmed = trim(trimmed.substring(1));
+        return trimmed.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * The yes or no stored under [key], or [otherwise] when there is none or it was stored as another type (a file
+     * edited by hand, or a key an older version kept as text): Android throws on that read, and the start's read of
+     * every setting would stop there (QA 1.1.0, R3-4).
+     */
+    static boolean bool(SharedPreferences stored, String key, boolean otherwise) {
+        try {
+            return stored.getBoolean(key, otherwise);
+        } catch (ClassCastException otherType) {
+            return otherwise;
+        }
+    }
+
+    /** The text stored under [key], or [otherwise] when there is none or it was stored as another type (see bool). */
+    static String text(SharedPreferences stored, String key, String otherwise) {
+        try {
+            return stored.getString(key, otherwise);
+        } catch (ClassCastException otherType) {
+            return otherwise;
+        }
+    }
+
     static String[][] readLists(SharedPreferences stored) {
         String[][] values = new String[Features.LIST_COUNT][];
-        for (int i = 0; i < Features.LIST_COUNT; i++) values[i] = split(stored.getString(Features.LIST_KEYS[i], ""));
+        for (int i = 0; i < Features.LIST_COUNT; i++) values[i] = split(text(stored, Features.LIST_KEYS[i], ""));
         return values;
     }
 
     static boolean[] readChecks(SharedPreferences stored) {
         boolean[] values = new boolean[Features.CHECK_COUNT];
-        for (int i = 0; i < Features.CHECK_COUNT; i++) values[i] = stored.getBoolean(Features.CHECK_KEYS[i], Features.CHECK_DEFAULT[i]);
+        for (int i = 0; i < Features.CHECK_COUNT; i++) values[i] = bool(stored, Features.CHECK_KEYS[i], Features.CHECK_DEFAULT[i]);
         return values;
     }
 
     static boolean[] read(SharedPreferences stored) {
         boolean[] values = new boolean[Features.COUNT];
-        for (int i = 0; i < Features.COUNT; i++) values[i] = stored.getBoolean(Features.KEYS[i], Features.DEFAULT_ON[i]);
+        for (int i = 0; i < Features.COUNT; i++) values[i] = bool(stored, Features.KEYS[i], Features.DEFAULT_ON[i]);
         return values;
     }
 
@@ -175,7 +239,7 @@ public final class Settings {
     static String[] readChoices(SharedPreferences stored) {
         String[] values = new String[Features.CHOICE_COUNT];
         for (int i = 0; i < Features.CHOICE_COUNT; i++) {
-            String value = stored.getString(Features.CHOICE_KEYS[i], Features.CHOICE_DEFAULT[i]);
+            String value = text(stored, Features.CHOICE_KEYS[i], Features.CHOICE_DEFAULT[i]);
             values[i] = Arrays.asList(Features.CHOICE_VALUES[i]).contains(value) ? value : Features.CHOICE_DEFAULT[i];
         }
         return values;

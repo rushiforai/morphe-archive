@@ -64,7 +64,9 @@ private const val STRINGS = "${TG}R\$string;"
 private const val PATCH = "UnifiedPush notifications"
 
 /** A method the extension calls by name, on the class that declares it. */
-private class Call(val owner: String, val name: String, val parameters: String, val result: String, val static: Boolean = false)
+private class Call(val owner: String, val name: String, val parameters: String, val result: String, val static: Boolean = false,
+    /** The public field a getter returns, which the extension reads where R8 dropped the getter (13.4). */
+    val field: String? = null)
 
 private val CALLS = listOf(
     Call(BASE, "getMessagesStorage", "", STORAGE),
@@ -73,8 +75,8 @@ private val CALLS = listOf(
     Call(BASE, "getNotificationsController", "", NOTIFIER),
     Call(CONFIG, "getClientUserId", "", "J"),
     Call(CONNECTION, "getCurrentTime", "", "I"),
-    Call(STORAGE, "getStorageQueue", "", QUEUE),
-    Call(STORAGE, "getDatabase", "", DATABASE),
+    Call(STORAGE, "getStorageQueue", "", QUEUE, field = "storageQueue"),
+    Call(STORAGE, "getDatabase", "", DATABASE, field = "database"),
     // R8 turned the queue's boolean answer into void in 13.2; the extension reads either.
     Call(QUEUE, "postRunnable", "Ljava/lang/Runnable;", "V"),
     Call(DATABASE, "queryFinalized", "$TEXT[$ANY", CURSOR),
@@ -194,6 +196,8 @@ private fun BytecodePatchContext.reactionHook(): ReactionHook {
         needed(owner != null && AccessFlags.PUBLIC.isSet(owner.accessFlags) && owner.methods.any {
             it.origName == call.name && it.parameterTypes.joinToString("") == call.parameters && it.origReturnType == call.result &&
                 AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) == call.static
+        } || owner != null && AccessFlags.PUBLIC.isSet(owner.accessFlags) && call.field != null && owner.fields.any {
+            it.origName == call.field && it.origType == call.result && AccessFlags.PUBLIC.isSet(it.accessFlags) && !AccessFlags.STATIC.isSet(it.accessFlags)
         }, "${call.owner}->${call.name} is no longer a public method reaction notifications can call")
     }
     for ((owner, name, type) in FIELDS) {

@@ -3,6 +3,8 @@
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
+import kotlin.reflect.KClass
+
 /** Describes an HBC v96 bytecode mutation applied atomically within a single [HermesPatcher] pass. */
 sealed interface HermesMutation {
     val label: String
@@ -154,6 +156,14 @@ sealed interface HermesMutation {
             get() = "GhostMomentManualView($configKey)"
     }
 
+    data class GhostReactWithoutViewing(
+        val ghostMomentsConfigKey: String = "android_mark_moment_as_viewed",
+        val reactUnseenConfigKey: String = "reactToMoment",
+    ) : HermesMutation {
+        override val label: String
+            get() = "GhostReactWithoutViewing($ghostMomentsConfigKey,$reactUnseenConfigKey)"
+    }
+
     data class UnlockUnsendAndDelete(
         val configKey: String = "android_unsend_message_enabled",
         val skipConfirmation: Boolean = false,
@@ -218,7 +228,7 @@ sealed interface HermesMutation {
     }
 
     data class InjectSettingsRowInAccountManagementSheet(
-        val rowTitle: String = "Locket Patches",
+        val rowTitle: String = "Akira Patches",
         val deepLinkUrl: String = "com.locket.locket://x/extras",
     ) : HermesMutation {
         override val label: String
@@ -328,8 +338,144 @@ sealed interface HermesMutation {
             get() = "StreakNudgeSilencer($configKey,hideUi=$hideStreakCountersDefault)"
     }
 
+    data object CommandChannel : HermesMutation {
+        override val label: String
+            get() = "CommandChannel"
+    }
+
+    data object AppChatLock : HermesMutation {
+        override val label: String
+            get() = "AppChatLock"
+    }
+
+    data class DefaultStartTab(
+        val configKey: String = "initialRoute",
+        val coldStartKey: String = "coldStart",
+        val targetValueKey: String = "initialPage",
+    ) : HermesMutation {
+        override val label: String
+            get() = "DefaultStartTab($configKey,$targetValueKey)"
+    }
+
+    data class SelfieScreenFlash(
+        val configKey: String = "HomeFauxFlash",
+        val toneValueKey: String = "fauxFlash",
+        val settleDelayValueKey: String = "brightness",
+    ) : HermesMutation {
+        override val label: String
+            get() = "SelfieScreenFlash($configKey,$toneValueKey,$settleDelayValueKey)"
+    }
+
+    data class AlwaysOnTorch(
+        val configKey: String = "torchMode",
+        val holdDelayValueKey: String = "delayLongPress",
+        val autoOffValueKey: String = "enableTorch",
+        val frontBoostValueKey: String = "useBrightness",
+    ) : HermesMutation {
+        override val label: String
+            get() = "AlwaysOnTorch($configKey)"
+    }
+
+    data object FriendDirectorySync : HermesMutation {
+        override val label: String = "FriendDirectorySync"
+    }
+
+    data class LocalFriendMute(
+        val configKey: String = "toggleFriendHidden",
+        val mutedUidsValueKey: String = "friendsMinusHidden",
+    ) : HermesMutation {
+        override val label: String
+            get() = "LocalFriendMute($configKey)"
+    }
+
+    data object BulkSaveMoments : HermesMutation {
+        override val label: String = "BulkSaveMoments"
+    }
+
+    data object ChatExport : HermesMutation {
+        override val label: String = "ChatExport"
+    }
+
+    data class VideoPlaybackControl(
+        val configKey: String = "videoPlaybackEnabled",
+        val autoplayModeValueKey: String = "autoPlay",
+        val startMutedValueKey: String = "VOLUME_MUTED",
+        val cellularValueKey: String = "cellular",
+    ) : HermesMutation {
+        override val label: String
+            get() = "VideoPlaybackControl($configKey,$autoplayModeValueKey)"
+    }
+
+    data object ViewfinderDrawerStageSync : HermesMutation {
+        override val label: String = "ViewfinderDrawerStageSync"
+    }
+
+    data class UnlockMonthlyRewind247(
+        val configKey: String = "widget_rewind_monthly_schedule",
+        val scheduleValueKey: String = "RewindScheduleJsonCodec",
+    ) : HermesMutation {
+        override val label: String
+            get() = "UnlockMonthlyRewind247($configKey)"
+    }
+
+    data object ShowUsernamesInFriendLists : HermesMutation {
+        override val label: String
+            get() = "ShowUsernamesInFriendLists"
+    }
+
+    data object CapCameraPhotoResolution : HermesMutation {
+        override val label: String
+            get() = "CapCameraPhotoResolution"
+    }
+
+    data class FasterPhotoFallback(
+        val configKey: String = "qualityPrioritization",
+    ) : HermesMutation {
+        override val label: String
+            get() = "FasterPhotoFallback($configKey)"
+    }
+
+    data class KeepDeletedLockets(
+        val configKey: String = "deletedMoments",
+        val badgeValueKey: String = "deleted_moment",
+        val uidsDataKey: String = "deletedMomentUids",
+    ) : HermesMutation {
+        override val label: String
+            get() = "KeepDeletedLockets($configKey)"
+    }
+
+    data object InjectCaptionsPickerShortcuts : HermesMutation {
+        override val label: String
+            get() = "InjectCaptionsPickerShortcuts"
+    }
+
+    data class KeepHolidayCaptions(
+        val configKey: String = "isItemEnabled",
+    ) : HermesMutation {
+        override val label: String
+            get() = "KeepHolidayCaptions($configKey)"
+    }
+
+    data class ReplaceGoldAccentColor(
+        val targetHex: String,
+    ) : HermesMutation {
+        override val label: String
+            get() = "ReplaceGoldAccentColor($targetHex)"
+    }
+
     companion object {
         const val DEFAULT_VIDEO_PICKER_MAX_FILE_BYTES: Int = 536_870_912 // 512 MiB
+        const val STOCK_GOLD_HEX: String = "#FFD871"
+        val ALLOWED_GOLD_HEX_COLORS: Set<String> = setOf(
+            "#FFD871",
+            "#FF2D65",
+            "#19F1FF",
+            "#88FF6A",
+            "#EAAAFF",
+            "#FFB800",
+            "#FFFFFF",
+            "#000000",
+        )
     }
 }
 
@@ -370,12 +516,13 @@ object HermesPatcher {
     fun patchTagged(bundle: ByteArray, entries: List<TaggedMutation>): BatchPatchResult {
         require(entries.isNotEmpty()) { "At least one Hermes mutation is required." }
 
+        val dedupEntries = deduplicateSingletonEntries(entries)
         val doc = HbcDocument.parse(bundle)
-        val mutations = entries.map { it.mutation }
+        val mutations = dedupEntries.map { it.mutation }
         val failures = ArrayList<MutationFailure>()
 
         // 1. Pre-pass: repurpose exclusive non-overlapping string slots before resolving string IDs.
-        for (entry in entries) {
+        for (entry in dedupEntries) {
             try {
                 when (val m = entry.mutation) {
                     is HermesMutation.FixHistoryReactionPayload -> doc.repurposeExclusiveStringInPlace(
@@ -395,6 +542,21 @@ object HermesPatcher {
                             requireIdentifier = false,
                         )
                     }
+                    is HermesMutation.VideoPlaybackControl -> doc.repurposeExclusiveStringInPlace(
+                        candidates = Wave5Stage2Rewriter.AUDIO_TRACKS_CANDIDATES,
+                        targetValue = "audioTracks",
+                        requireIdentifier = false,
+                    )
+                    is HermesMutation.KeepDeletedLockets -> doc.repurposeExclusiveStringInPlace(
+                        candidates = DELETED_BADGE_CANDIDATES,
+                        targetValue = "Deleted",
+                        requireIdentifier = false,
+                    )
+                    is HermesMutation.InjectCaptionsPickerShortcuts -> doc.repurposeExclusiveStringInPlace(
+                        candidates = SettingsMenuRewriter.SETTINGS_TITLE_CANDIDATES,
+                        targetValue = "Akira Patches",
+                        requireIdentifier = false,
+                    )
                     else -> Unit
                 }
             } catch (ex: RuntimeException) {
@@ -404,10 +566,10 @@ object HermesPatcher {
         throwIfFailed(failures)
 
         // 2. Resolve all required string IDs in one pass, attributing any missing strings to their owning patch.
-        val requiredByEntry = entries.map { collectRequiredStrings(listOf(it.mutation)) }
+        val requiredByEntry = dedupEntries.map { collectRequiredStrings(listOf(it.mutation)) }
         val requiredStrings = requiredByEntry.flatMapTo(LinkedHashSet()) { it }
         val stringIds = doc.resolveStringIds(requiredStrings)
-        for ((i, entry) in entries.withIndex()) {
+        for ((i, entry) in dedupEntries.withIndex()) {
             val missing = requiredByEntry[i].filter { it !in stringIds && it !in OPTIONAL_STRINGS }
             if (missing.isNotEmpty()) {
                 failures.add(
@@ -465,6 +627,12 @@ object HermesPatcher {
                         add(stringIds.getValue("HistoryCellMetadata"))
                         add(stringIds.getValue("ConversationBaseHeader"))
                     }
+                    is HermesMutation.GhostReactWithoutViewing -> {
+                        add(stringIds.getValue(""))
+                        add(stringIds.getValue("t3"))
+                        add(stringIds.getValue("t0"))
+                        add(stringIds.getValue("ConversationBaseHeader"))
+                    }
                     is HermesMutation.UnlockUnsendAndDelete -> {
                         add(stringIds.getValue("t25"))
                         add(stringIds.getValue("GroupConversation"))
@@ -501,7 +669,10 @@ object HermesPatcher {
                     is HermesMutation.GuardInitialCameraFacing -> add(stringIds.getValue("Home"))
                     is HermesMutation.ReturnTrueFromAsyncCaptureOverrides -> add(stringIds.getValue("applyCaptureOverrides"))
                     is HermesMutation.FilterSnapshotFallbackCatch -> add(stringIds.getValue("?anon_0_"))
-                    is HermesMutation.ZoomTapStops -> add(stringIds.getValue("getNextZoomValue"))
+                    is HermesMutation.ZoomTapStops -> {
+                        add(stringIds.getValue("getNextZoomValue"))
+                        stringIds["useZoom"]?.let(::add)
+                    }
                     is HermesMutation.ExactTimestamps -> {
                         add(stringIds.getValue("shortDateString"))
                         add(stringIds.getValue("createdAtString"))
@@ -529,14 +700,73 @@ object HermesPatcher {
                         add(stringIds.getValue("getAvailableNotificationSettings"))
                         add(stringIds.getValue("getStreakConfig"))
                     }
+                    is HermesMutation.CommandChannel -> {
+                        add(stringIds.getValue("MainNavigator"))
+                    }
+                    is HermesMutation.AppChatLock -> {
+                        add(stringIds.getValue("HomeTabs"))
+                    }
+                    is HermesMutation.DefaultStartTab -> {
+                        add(stringIds.getValue("HomeTabs"))
+                        add(stringIds.getValue("Home"))
+                    }
+                    is HermesMutation.SelfieScreenFlash -> {
+                        add(stringIds.getValue(""))
+                        add(stringIds.getValue("?anon_0_"))
+                    }
+                    is HermesMutation.AlwaysOnTorch -> {
+                        add(stringIds.getValue("Home"))
+                        add(stringIds.getValue(""))
+                        add(stringIds.getValue("CameraOverlayButton"))
+                    }
+                    is HermesMutation.FriendDirectorySync -> {
+                        add(stringIds.getValue("MainNavigator"))
+                        add(stringIds.getValue("FriendsProvider"))
+                    }
+                    is HermesMutation.LocalFriendMute -> {
+                        add(stringIds.getValue("isVisibleInHistory"))
+                        add(stringIds.getValue("resolveCatchUpStack"))
+                    }
+                    is HermesMutation.BulkSaveMoments -> {
+                        add(stringIds.getValue("HistoryProvider"))
+                    }
+                    is HermesMutation.ChatExport -> {
+                        add(stringIds.getValue("ConversationsProvider"))
+                    }
+                    is HermesMutation.VideoPlaybackControl -> {
+                        add(stringIds.getValue("useCatchUpPrefetch"))
+                        add(stringIds.getValue(""))
+                        add(stringIds.getValue("RewindVideoCard"))
+                    }
+                    is HermesMutation.ViewfinderDrawerStageSync -> {
+                        add(stringIds.getValue("Home"))
+                        add(stringIds.getValue(""))
+                    }
+                    is HermesMutation.UnlockMonthlyRewind247 ->
+                        add(stringIds.getValue("androidWidgetRewindMonthlySchedule"))
+                    is HermesMutation.ShowUsernamesInFriendLists ->
+                        add(stringIds.getValue("AddFriendFromContact"))
+                    is HermesMutation.CapCameraPhotoResolution ->
+                        add(stringIds.getValue("usePhotoOutput"))
+                    is HermesMutation.FasterPhotoFallback ->
+                        add(stringIds.getValue("usePhotoOutput"))
+                    is HermesMutation.KeepDeletedLockets -> {
+                        stringIds[""]?.let(::add)
+                        stringIds["?anon_0_"]?.let(::add)
+                    }
+                    is HermesMutation.InjectCaptionsPickerShortcuts ->
+                        add(stringIds.getValue(""))
+                    is HermesMutation.KeepHolidayCaptions ->
+                        add(stringIds.getValue("isItemEnabled"))
+                    is HermesMutation.ReplaceGoldAccentColor -> Unit
                 }
             }
         }
         doc.indexWantedFunctions(wantedNameIds)
 
         // 4. Apply every mutation in deterministic order with owning-patch error context.
-        val appliedSites = ArrayList<AppliedSite>(entries.size)
-        for (entry in entries) {
+        val appliedSites = ArrayList<AppliedSite>(dedupEntries.size)
+        for (entry in dedupEntries) {
             try {
                 when (val m = entry.mutation) {
                     is HermesMutation.RemoteConfigReturnConst ->
@@ -567,6 +797,8 @@ object HermesPatcher {
                         appliedSites.addAll(ChatGhostRewriter.applyGuardChatReadReceipts(doc, stringIds, m).sites)
                     is HermesMutation.GhostMomentManualView ->
                         appliedSites.addAll(ChatGhostRewriter.applyGhostMomentManualView(doc, stringIds, m).sites)
+                    is HermesMutation.GhostReactWithoutViewing ->
+                        appliedSites.addAll(ChatGhostRewriter.applyGhostReactWithoutViewing(doc, stringIds, m).sites)
                     is HermesMutation.UnlockUnsendAndDelete ->
                         appliedSites.addAll(UnsendDeleteRewriter.applyUnlockUnsendAndDelete(doc, stringIds, m).sites)
                     is HermesMutation.UnlockUnlimitedCaptions ->
@@ -609,6 +841,59 @@ object HermesPatcher {
                         appliedSites.addAll(Wave4Phase2Rewriter.applyVolumeZoomAndTimer(doc, stringIds, m).sites)
                     is HermesMutation.StreakNudgeSilencer ->
                         appliedSites.addAll(Wave4Phase3Rewriter.applyStreakNudgeSilencer(doc, stringIds, m).sites)
+                    is HermesMutation.CommandChannel ->
+                        appliedSites.addAll(Wave5Stage1Rewriter.applyCommandChannel(doc, stringIds, m).sites)
+                    is HermesMutation.AppChatLock ->
+                        appliedSites.addAll(Wave5Stage1Rewriter.applyAppChatLock(doc, stringIds, m).sites)
+                    is HermesMutation.DefaultStartTab ->
+                        appliedSites.addAll(Wave5Stage1Rewriter.applyDefaultStartTab(doc, stringIds, m).sites)
+                    is HermesMutation.SelfieScreenFlash ->
+                        appliedSites.addAll(Wave5Stage1Rewriter.applySelfieScreenFlash(doc, stringIds, m).sites)
+                    is HermesMutation.AlwaysOnTorch ->
+                        appliedSites.addAll(AlwaysOnTorchRewriter.applyAlwaysOnTorch(doc, stringIds, m).sites)
+                    is HermesMutation.FriendDirectorySync ->
+                        appliedSites.addAll(Wave5Stage2Rewriter.applyFriendDirectorySync(doc, stringIds, m).sites)
+                    is HermesMutation.LocalFriendMute ->
+                        appliedSites.addAll(Wave5Stage2Rewriter.applyLocalFriendMute(doc, stringIds, m).sites)
+                    is HermesMutation.BulkSaveMoments ->
+                        appliedSites.addAll(Wave5Stage2Rewriter.applyBulkSaveMoments(doc, stringIds, m).sites)
+                    is HermesMutation.ChatExport ->
+                        appliedSites.addAll(Wave5Stage2Rewriter.applyChatExport(doc, stringIds, m).sites)
+                    is HermesMutation.VideoPlaybackControl ->
+                        appliedSites.addAll(Wave5Stage2Rewriter.applyVideoPlaybackControl(doc, stringIds, m).sites)
+                    is HermesMutation.ViewfinderDrawerStageSync ->
+                        appliedSites.addAll(Wave4Phase2Rewriter.applyViewfinderDrawerStageSync(doc, stringIds, m).sites)
+                    is HermesMutation.UnlockMonthlyRewind247 ->
+                        appliedSites.addAll(
+                            CommunityEnhancementsRewriter.applyUnlockMonthlyRewind247(doc, stringIds, m).sites,
+                        )
+                    is HermesMutation.ShowUsernamesInFriendLists ->
+                        appliedSites.add(
+                            CommunityEnhancementsRewriter.applyShowUsernamesInFriendLists(doc, stringIds, m),
+                        )
+                    is HermesMutation.CapCameraPhotoResolution ->
+                        appliedSites.add(
+                            CommunityEnhancementsRewriter.applyCapCameraPhotoResolution(doc, stringIds, m),
+                        )
+                    is HermesMutation.FasterPhotoFallback ->
+                        appliedSites.addAll(
+                            CommunityEnhancementsRewriter.applyFasterPhotoFallback(doc, stringIds, m).sites,
+                        )
+                    is HermesMutation.KeepDeletedLockets ->
+                        appliedSites.addAll(
+                            CommunityEnhancementsRewriter.applyKeepDeletedLockets(doc, stringIds, m).sites,
+                        )
+                    is HermesMutation.InjectCaptionsPickerShortcuts ->
+                        appliedSites.addAll(
+                            OverlaysRewriter.applyInjectCaptionsPickerShortcuts(doc, stringIds, m.label).sites,
+                        )
+                    is HermesMutation.KeepHolidayCaptions ->
+                        appliedSites.addAll(
+                            CommunityEnhancementsRewriter.applyKeepHolidayCaptions(doc, stringIds, m).sites,
+                        )
+                    is HermesMutation.ReplaceGoldAccentColor ->
+                        CommunityEnhancementsRewriter.applyReplaceGoldAccentColor(doc, stringIds, m)
+                            ?.let(appliedSites::add)
                 }
             } catch (ex: RuntimeException) {
                 // Keep going so one patch run reports every incompatible patch at once; the partially
@@ -623,8 +908,50 @@ object HermesPatcher {
 
     internal fun hermesIdentifierHash(value: String): Int = HbcDocument.hermesIdentifierHash(value)
 
+    /** Verified exclusive 7-byte ASCII donors for the "Deleted" moment badge label. */
+    private val DELETED_BADGE_CANDIDATES = listOf(
+        "bow-tie",
+        "boombox",
+        "cutlery",
+        "wpforms",
+        "user-md",
+    )
+
     /** Strings resolved opportunistically by the RNFBConfigModule guard (absent on some RN architectures). */
     private val OPTIONAL_STRINGS = setOf("__turboModuleProxy", "nativeModuleProxy", "getConstants")
+
+    private fun deduplicateSingletonEntries(entries: List<TaggedMutation>): List<TaggedMutation> {
+        val seenSingletons = HashMap<KClass<out HermesMutation>, TaggedMutation>()
+        val out = ArrayList<TaggedMutation>(entries.size)
+        for (entry in entries) {
+            val m = entry.mutation
+            val isSingleton = m is HermesMutation.CommandChannel ||
+                m is HermesMutation.AppChatLock ||
+                m is HermesMutation.FriendDirectorySync ||
+                m is HermesMutation.BulkSaveMoments ||
+                m is HermesMutation.ChatExport ||
+                m is HermesMutation.ViewfinderDrawerStageSync ||
+                m is HermesMutation.ShowUsernamesInFriendLists ||
+                m is HermesMutation.FullResAvatarSave ||
+                m is HermesMutation.ReturnTrueFromAsyncCaptureOverrides ||
+                m is HermesMutation.CapCameraPhotoResolution ||
+                m is HermesMutation.FasterPhotoFallback ||
+                m is HermesMutation.GhostReactWithoutViewing ||
+                m is HermesMutation.InjectCaptionsPickerShortcuts
+            if (isSingleton) {
+                val prev = seenSingletons.putIfAbsent(m::class, entry)
+                if (prev != null) {
+                    require(prev.mutation == m) {
+                        "Conflicting singleton Hermes mutation configs for ${m.javaClass.simpleName}: " +
+                            "[${prev.ownerPatch}] ${prev.mutation.label} vs [${entry.ownerPatch}] ${m.label}."
+                    }
+                    continue
+                }
+            }
+            out.add(entry)
+        }
+        return out
+    }
 
     private class MutationFailure(val entry: TaggedMutation, val cause: RuntimeException) {
         val line: String
@@ -715,7 +1042,7 @@ object HermesPatcher {
                     add(""); add("tiktok_watermark"); add("tikTokWatermark"); add("moment_uids")
                     add("?anon_0_"); add("Error watermarking memory image"); add("useShareMoment")
                     add("getCdnDownloadUrl"); add("thumbnail_url"); add("video_url"); add("jpg"); add("mp4")
-                    add("markImage"); add("open")
+                    add("video/mp4"); add("type"); add("markImage"); add("open")
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
                 }
@@ -760,8 +1087,24 @@ object HermesPatcher {
                     add("jsx"); add("jsxs"); add("View"); add("flexDirection"); add("row")
                     add("alignItems"); add("center"); add("justifyContent"); add("children")
                     add("bind"); add("ic_eye"); add("ic_eye_slash"); add("type"); add("id"); add("set")
+                    add("Object"); add("keys"); add("length")
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.GhostReactWithoutViewing -> {
+                    add(""); add("t3"); add("t0")
+                    add("canonical_uid"); add("user"); add("currentUser"); add("uid")
+                    add("getCatchUpViewedReceipt"); add("logSentReaction"); add("catch_up"); add("poll_caption")
+                    add("ConversationBaseHeader"); add("headerRight")
+                    add("avatarTitleSpacer"); add("titleSpinner"); add("useFriends"); add("useContacts"); add("HEADER_HEIGHT")
+                    add("markAsRead"); add("read_receipts"); add("conversations"); add("conversation_uid")
+                    add("group_id"); add("lastReadAt"); add("unread"); add("navigation"); add("setParams")
+                    add("createdAt"); add("actions"); add("timestamp"); add("id"); add("data"); add("set")
+                    add("Date"); add("now"); add("markMomentAsViewed"); add("android_mark_moment_as_viewed")
+                    add("addViewedMoment"); add("type"); add("momentUid")
+                    add(m.ghostMomentsConfigKey); add(m.reactUnseenConfigKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
                 }
                 is HermesMutation.UnlockUnsendAndDelete -> {
                     add("t25"); add("androidUnsendMessageEnabled"); add("unsend"); add("report_message")
@@ -871,9 +1214,10 @@ object HermesPatcher {
                     add("getConstants"); add(m.configKey)
                 }
                 is HermesMutation.ZoomTapStops -> {
-                    add("getNextZoomValue")
+                    add("getNextZoomValue"); add("useZoom")
+                    add("minZoom"); add("maxZoom"); add("neutralZoom")
                     add(m.stopsValueKey)
-                    add("string"); add("JSON"); add("parse")
+                    add("string"); add("number"); add("JSON"); add("parse")
                     add("Array"); add("isArray"); add("length")
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
@@ -961,6 +1305,220 @@ object HermesPatcher {
                     add(m.configKey); add(m.hideStreakCountersValueKey)
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants")
+                }
+                is HermesMutation.CommandChannel -> {
+                    add("MainNavigator"); add("useNavigationContainerRef"); add("useAuthState")
+                    add("useNavigationMode"); add("main_navigation"); add("active")
+                    add("incrementSessionCount"); add("AppState"); add("addEventListener")
+                    add("VolumeKeyEvent"); add("remove"); add("DeviceEventEmitter"); add("addListener")
+                    add("object"); add("string"); add("type"); add("key"); add("navigate"); add("isReady")
+                    add("NativeModules"); add("VolumeKeyModule")
+                    add("__turboModuleProxy"); add("nativeModuleProxy")
+                    add("RNFBConfigModule"); add("getConstants"); add("config")
+                    add("value"); add("cellular"); add("friends"); add("moments"); add("conversations")
+                    add("chat"); add("commands"); add("function")
+                    add("locket"); add(":"); add("[]"); add("")
+                    add("JSON"); add("parse"); add("stringify")
+                    add("Object"); add("values"); add("slice"); add("length")
+                    add("authUserId"); add("hiddenFriendUids")
+                    add("index"); add("total"); add("uid"); add("items")
+                }
+                is HermesMutation.AppChatLock -> {
+                    add("HomeTabs"); add("HomeTabsProvider"); add("ConversationStack")
+                    add("Conversation"); add("GroupConversation"); add("Home"); add("focus")
+                    add("logNavigationTabFocused"); add("name")
+                    add("locket"); add(":"); add("lock"); add("chat"); add("0"); add("1")
+                    add("VolumeKeyModule"); add("addListener")
+                    add("__turboModuleProxy"); add("nativeModuleProxy")
+                }
+                is HermesMutation.DefaultStartTab -> {
+                    add("HomeTabs"); add("HomeTabsProvider"); add("ConversationStack")
+                    add("Conversation"); add("GroupConversation"); add("tabBar")
+                    add("initialRouteName"); add("chat")
+                    add("Home"); add("scrollToHistory"); add("HomeFauxFlash"); add("useCameraDevice")
+                    add("useEffect"); add("history"); add("setTimeout")
+                    add(m.configKey); add(m.coldStartKey); add(m.targetValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.SelfieScreenFlash -> {
+                    add(""); add("?anon_0_"); add("HomeFauxFlash"); add("fauxFlash")
+                    add("WHITE"); add("backgroundColor"); add("StyleSheet"); add("string"); add("number")
+                    add("setBrightnessAsync"); add("set")
+                    add("capture_with_flash"); add("CAPTURE_BUTTON_SHOULD_RESET"); add("setTimeout")
+                    add("withDelay"); add("withTiming"); add("duration"); add("capture-preview"); add("value")
+                    add("locket"); add(":"); add("flash"); add("1"); add("0")
+                    add("VolumeKeyModule"); add("addListener")
+                    add(m.configKey); add(m.toneValueKey); add(m.settleDelayValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.AlwaysOnTorch -> {
+                    add("Home"); add(""); add("CameraOverlayButton")
+                    add("useCameraDevice"); add("HomeCaptureStage"); add("VIDEO_RECORDING")
+                    add("torchMode"); add("torch"); add("useState"); add("off"); add("on")
+                    add("back"); add("front"); add("hasTorch")
+                    add("POSTCAPTURE"); add("SENDING"); add("MEDIA_LOADING"); add("PRECAPTURE"); add("runOnUI")
+                    add("useCameraDebugOverlayEnabled"); add("onPreviewStarted"); add("onPreviewStopped"); add("isActive")
+                    add("HapticPressable"); add("withHapticFeedback"); add("isDisabled"); add("animatedStyle")
+                    add("onPress"); add("onPressIn"); add("hitSlop"); add("disabled"); add("children"); add("style")
+                    add("jsx"); add("c"); add("onLongPress"); add("delayLongPress"); add("bind"); add("number")
+                    add("onToggleFlash"); add("flashMode"); add("ic_flash_small"); add("WHITE"); add("YELLOW")
+                    add("default"); add("backgroundColor"); add("#000000")
+                    add("isCameraRollEnabled"); add("onCameraRollPress"); add("flashAvailable")
+                    add("GOLD_PRIMARY"); add("ic_flash_big_off"); add("ic_flash_big_on")
+                    add("IconButton"); add("iconContainer"); add("borderRadius")
+                    add("cameraPosition"); add("useBrightness")
+                    add("locket"); add(":"); add("brightness"); add("0"); add("1")
+                    add("VolumeKeyModule"); add("NativeModules"); add("addListener")
+                    add(m.configKey); add(m.holdDelayValueKey); add(m.autoOffValueKey); add(m.frontBoostValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.FriendDirectorySync -> {
+                    add("MainNavigator"); add("useNavigationContainerRef"); add("useAuthState")
+                    add("useNavigationMode"); add("main_navigation"); add("AppState")
+                    add("addEventListener"); add("NativeModules")
+                    add("FriendsProvider"); add("authUserId"); add("friends")
+                    add("friendsMinusHidden"); add("hiddenFriendUids")
+                    add("setFriendsCount"); add("MMKVStorage"); add("WIDGET_SHARED_STORAGE_KEYS")
+                    add("FRIENDS_OBJECTS"); add("stringify")
+                    add("locket"); add(":"); add("VolumeKeyModule"); add("addListener")
+                    add("__turboModuleProxy"); add("nativeModuleProxy")
+                }
+                is HermesMutation.LocalFriendMute -> {
+                    add("isVisibleInHistory"); add("user"); add("group_id")
+                    add("friendsUids"); add("hiddenFriendUids"); add("authUserId")
+                    add("resolveCatchUpStack"); add("enabled"); add("lastSeenMs")
+                    add("cachedMoment"); add("historyMoments"); add("currentUserUid")
+                    add("Array"); add("isArray"); add("includes"); add("length")
+                    add("string"); add("JSON"); add("parse")
+                    add(m.configKey); add(m.mutedUidsValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.BulkSaveMoments -> {
+                    add("HistoryProvider"); add("useAuthState"); add("authUserId")
+                    add("moments"); add("filteredAndSorted")
+                }
+                is HermesMutation.ChatExport -> {
+                    add("ConversationsProvider"); add("useAuthState"); add("authUserId")
+                    add("conversations")
+                }
+                is HermesMutation.VideoPlaybackControl -> {
+                    add("useCatchUpPrefetch"); add("getCatchUpPrefetchMedia")
+                    add("PixelRatio"); add("getPixelSizeForLayoutSize"); add("")
+                    add("videosBeingCachedAtom"); add("VideoMoment"); add("cacheVideoAsync")
+                    add("purgeVideoCache"); add("memo"); add("cacheSizeMB")
+                    add("videoUrl"); add("thumbnailUrl"); add("shouldVideoPlay")
+                    add("isLocalMoment"); add("onPlaybackStateChanged"); add("disableFocus"); add("size")
+                    add("useState"); add("useEffect"); add("useMemo"); add("useCallback"); add("View"); add("Video")
+                    add("TouchableOpacity"); add("activeOpacity"); add("hitSlop"); add("onPress"); add("collapsable")
+                    add("onLoad"); add("audioTracks"); add("length")
+                    add("currentMomentIndex"); add("FadeInFastImage"); add("androidVideoPlayerEnabled")
+                    add("capture"); add("history")
+                    add("jsx"); add("jsxs"); add("style"); add("children")
+                    add("uri"); add("paused"); add("muted"); add("Video loading error")
+                    add("RewindVideoCard"); add("videoPath"); add("lastMoment")
+                    add("shrunkProgress"); add("hideShutterView")
+                    add("onTouchStart"); add("onTouchEnd"); add("nativeEvent")
+                    add("pageX"); add("pageY"); add("locationX"); add("locationY")
+                    add("timestamp"); add("number")
+                    add("Math"); add("abs"); add("round"); add("appWidth"); add("cameraWidth")
+                    add("always"); add("off")
+                    add("position"); add("absolute"); add("right"); add("bottom"); add("left"); add("top")
+                    add("width"); add("height"); add("borderRadius"); add("backgroundColor")
+                    add("borderWidth"); add("borderColor"); add("alignItems"); add("justifyContent")
+                    add("flexDirection"); add("row")
+                    add("center"); add("pointerEvents"); add("none"); add("marginLeft"); add("marginRight")
+                    add("borderStyle"); add("solid"); add("borderLeftWidth"); add("borderRightWidth")
+                    add("borderTopWidth"); add("borderBottomWidth")
+                    add("borderLeftColor"); add("borderRightColor")
+                    add("borderTopColor"); add("borderBottomColor"); add("transparent")
+                    add("transform"); add("rotate"); add("45deg"); add("-45deg")
+                    add("rgba(0, 0, 0, 0.6)"); add("rgba(255, 255, 255, 0.25)"); add("#FFFFFF")
+                    add(m.configKey); add(m.autoplayModeValueKey)
+                    add(m.startMutedValueKey); add(m.cellularValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.ViewfinderDrawerStageSync -> {
+                    add("Home"); add(""); add("useCameraDevice")
+                    add("HomeCaptureStage"); add("PRECAPTURE"); add("VIDEO_RECORDING")
+                    add("torchMode"); add("runOnUI")
+                    add("locket"); add(":"); add("camera"); add("0"); add("1"); add("2")
+                    add("VolumeKeyModule"); add("addListener")
+                    add("NativeModules"); add("__turboModuleProxy"); add("nativeModuleProxy")
+                }
+                is HermesMutation.UnlockMonthlyRewind247 -> {
+                    add("androidWidgetRewindMonthlySchedule")
+                    add("widget_rewind_monthly_schedule"); add("RewindScheduleJsonCodec"); add("safeParse")
+                    add(m.configKey); add(m.scheduleValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.ShowUsernamesInFriendLists -> {
+                    add("AddFriendFromContact")
+                    add("username"); add("mutualFriendCount"); add("LocketText"); add("children")
+                }
+                is HermesMutation.CapCameraPhotoResolution -> {
+                    add("usePhotoOutput")
+                    add("CommonResolutions"); add("UHD_4_3"); add("FHD_4_3")
+                }
+                is HermesMutation.FasterPhotoFallback -> {
+                    add("usePhotoOutput")
+                    add("qualityPrioritization"); add("balanced"); add("speed")
+                    add(m.configKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.KeepDeletedLockets -> {
+                    add("addDeletedMoments"); add("setDeletedMoments"); add("deletedMomentsInitTimestamp")
+                    add("deletedMoments"); add("deleted_moment"); add("deletedMomentUids")
+                    add("deleteMoment"); add("deleteMomentV2"); add("Deleted")
+                    add("unsortedMoments"); add("filteredAndSorted")
+                    add("momentsByFriend"); add("splice")
+                    add("locket"); add(":"); add("VolumeKeyModule"); add("NativeModules"); add("addListener")
+                    add("JSON"); add("parse"); add("Object"); add("keys"); add("length")
+                    add("canonical_uid"); add("moments"); add("default")
+                    add("View"); add("Text"); add("jsx"); add("jsxs"); add("children"); add("style")
+                    add("pointerEvents"); add("none"); add("position"); add("absolute"); add("top"); add("left")
+                    add("flexDirection"); add("row"); add("alignItems"); add("center")
+                    add("backgroundColor"); add("#d32f2f"); add("opacity"); add("borderRadius")
+                    add("paddingHorizontal"); add("paddingVertical")
+                    add("color"); add("#FFFFFF"); add("fontSize"); add("fontWeight"); add("700")
+                    add(m.configKey); add(m.badgeValueKey); add(m.uidsDataKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.InjectCaptionsPickerShortcuts -> {
+                    add(""); add("Akira Patches")
+                    add("overlays_sheet_title"); add("contentContainerStyle")
+                    add("sectionTitle"); add("sectionItemsContainer"); add("children")
+                    add("View"); add("Text"); add("HapticPressable"); add("jsx"); add("jsxs")
+                    add("style"); add("onPress")
+                    add("RNFBConfigModule"); add("getConstants")
+                    add("overlayItemsConfig"); add("weatherCaptionData")
+                    add("VolumeKeyModule"); add("NativeModules")
+                    add("__turboModuleProxy"); add("nativeModuleProxy")
+                    add("addListener"); add("apply"); add("bind")
+                    add("locket"); add(":"); add("open"); add("caption"); add("weather")
+                    add("\u2728"); add(" "); add("Custom"); add("Captions")
+                    add("\uD83D\uDCCD"); add("Weather"); add("&"); add("Location")
+                    add("backgroundColor"); add("#2C2C2E"); add("borderRadius")
+                    add("borderWidth"); add("borderColor"); add("#FFB800")
+                    add("paddingHorizontal"); add("paddingVertical")
+                    add("color"); add("#FFFFFF"); add("fontSize"); add("fontWeight"); add("700")
+                }
+                is HermesMutation.KeepHolidayCaptions -> {
+                    add("isItemEnabled"); add("startDate"); add("endDate"); add("local"); add("source")
+                    add(m.configKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.ReplaceGoldAccentColor -> {
+                    add(HermesMutation.STOCK_GOLD_HEX)
+                    add(m.targetHex)
                 }
             }
         }

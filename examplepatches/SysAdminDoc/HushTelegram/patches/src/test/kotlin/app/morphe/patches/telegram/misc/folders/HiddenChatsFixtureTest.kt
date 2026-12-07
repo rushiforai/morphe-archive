@@ -24,6 +24,7 @@ import app.morphe.patches.telegram.misc.chattypefolders.USER_CONFIG
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
+import app.morphe.patches.telegram.misc.localcontrols.CONFIG_INT_GET
 import app.morphe.patches.telegram.misc.localcontrols.controlBody
 import app.morphe.patches.telegram.misc.localcontrols.controlRef
 import app.morphe.util.ControlFlow
@@ -154,6 +155,15 @@ class HiddenChatsFixtureTest {
         }
     }
 
+    /** Each read of a main pin limit's holder in [method], with where it goes on to: straight on, or where R8's shared-tail goto lands. */
+    private fun limitGets(method: Method): Map<Int, Int> {
+        val body = method.body()
+        val holders = body.indices.filter { body[it].opcode == Opcode.IGET_OBJECT && body[it].ref() in MAIN_PIN_LIMITS }
+        if (holders.isEmpty()) return emptyMap()
+        val flow = ControlFlow.of(method)
+        return holders.associateWith { holder -> if (body[holder + 1].opcode == Opcode.GOTO) flow.normal[holder + 1].single() else holder + 1 }
+    }
+
     @Test fun `both pin checks shrink only the chat list's own limit`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
@@ -173,12 +183,19 @@ class HiddenChatsFixtureTest {
             for (method in plan.pinLimits) {
                 val body = method.body()
                 val hooks = body.indices.filter { body[it].ref() == PIN_ROOM }
-                assertEquals("$name: ${method.name}", 2, hooks.size)
+                // Each main limit's holder goes on to a get() on it, and the call follows each of those get()s' answers once.
+                val gets = limitGets(method)
+                assertEquals("$name: ${method.name}", 2, gets.size)
+                for ((holder, get) in gets) {
+                    assertEquals("$name: ${method.name} $holder", CONFIG_INT_GET, body[get].ref())
+                    assertEquals(name, listOf((body[holder] as TwoRegisterInstruction).registerA), body[get].namedRegisters())
+                }
+                assertEquals("$name: ${method.name}", gets.values.toSet().map { it + 2 }.sorted(), hooks)
                 for (hook in hooks) {
-                    // The read, the call on what it read, and the answer back in the same register.
+                    // The get()'s answer, the call on it, and the answer back in the same register.
                     val read = body[hook - 1]
-                    assertTrue("$name: ${read.ref()}", read.ref() in MAIN_PIN_LIMITS)
-                    val limit = (read as TwoRegisterInstruction).registerA
+                    assertEquals(name, Opcode.MOVE_RESULT, read.opcode)
+                    val limit = (read as OneRegisterInstruction).registerA
                     assertEquals(name, Opcode.INVOKE_STATIC_RANGE, body[hook].opcode)
                     assertEquals(name, listOf(limit), body[hook].namedRegisters())
                     assertEquals(name, Opcode.MOVE_RESULT, body[hook + 1].opcode)
@@ -273,9 +290,9 @@ class HiddenChatsFixtureTest {
             val task = (answer.body()[built] as ReferenceInstruction).reference.toString()
             answer.addInstructions(built + 1, "invoke-direct {${handed.joinToString { "v$it" }}}, $task")
             val reader = found.pinLimits.first()
-            val read = reader.mainPinLimitReads().first()
+            val read = reader.mainPinLimitHolders().first()
             val limit = reader.body()[read] as TwoRegisterInstruction
-            reader.addInstructions(read, "iget v${limit.registerA}, v${limit.registerB}, ${reader.body()[read].ref()}")
+            reader.addInstructions(read, "iget-object v${limit.registerA}, v${limit.registerB}, ${reader.body()[read].ref()}")
             val before = listOf(answer, reader).map { it.body().code() }
             val plan = context.resolveHiddenChats()
             assertNull("$name: ${plan.missing}", plan.missing)
@@ -411,6 +428,9 @@ class HiddenChatsFixtureTest {
             val refs = menuContext(build).also { it.requireHiddenChatsRuntime() }.resolveHideMenu().refs!!
             val hosts = (folderCounterHosts(build) + launchFolderHosts(build) + menuHosts(build) + accountListHosts(build) + chatListAvatarHosts(build) + bottomTabsHosts(build)).distinctBy { it.type }
             val context = PatchContexts.of((ExtensionDex.classes() + hosts).distinctBy { it.type })
+            // One call for each get() the two pin checks ask a main limit with: R8 shares one between a check's two branches where it can.
+            val pinRoomCalls = context.tgMutableClassDefBy(launchFolderList(build)).methods.sumOf { m -> limitGets(m).values.toSet().size }
+            assertTrue(name, pinRoomCalls in 2..4)
             assertEquals(name, stockWarnings(build), PatchLogCapture.warnings { hideFolderCountersPatch.execute(context) })
             val stubs = context.tgMutableClassDefBy(HIDDEN_CHATS).methods.associateBy { it.name }
             // In source names, as ref() reads the stub's call.
@@ -436,7 +456,8 @@ class HiddenChatsFixtureTest {
                 // The handler's field is cast to the chat list: 13.2 Play's merged handler keeps it as an Object.
                 "selectedChats" to (8 to listOf(refs.listener, refs.selected.substringBefore("->"), refs.selected)),
                 "recount" to (5 to listOf(STORAGE_INSTANCE, RECOUNT)),
-                "onStorageThread" to (6 to listOf(STORAGE_INSTANCE, STORAGE_QUEUE, TelegramNames.of(context).asRead(POST_RUNNABLE))),
+                // 13.4's R8 dropped getStorageQueue(), so the stub reads the queue's field.
+                "onStorageThread" to (5 to listOf(STORAGE_INSTANCE, STORAGE_QUEUE_FIELD, TelegramNames.of(context).asRead(POST_RUNNABLE))),
             )
             for ((stub, want) in expected) {
                 val body = stubs.getValue(stub).body()
@@ -474,7 +495,7 @@ class HiddenChatsFixtureTest {
             val serverPinCalls = hosts.filter { !it.origType.startsWith("Lapp/hushtelegram/") }
                 .sumOf { cls -> context.tgMutableClassDefBy(cls).methods.sumOf { m -> m.body().count { it.ref() == SERVER_PINS } } }
             assertEquals(name, 1, serverPinCalls)
-            assertEquals(name, 4, context.tgMutableClassDefBy(launchFolderList(build)).methods.sumOf { m -> m.body().count { it.ref() == PIN_ROOM } })
+            assertEquals(name, pinRoomCalls, context.tgMutableClassDefBy(launchFolderList(build)).methods.sumOf { m -> m.body().count { it.ref() == PIN_ROOM } })
             // One skip in each unread count.
             assertEquals(name, mapOf("calcUnreadCounters" to 1, "updateFiltersReadCounter" to 1),
                 context.tgMutableClassDefBy(STORAGE).methods.groupBy { it.origName }
@@ -619,7 +640,11 @@ class HiddenChatsFixtureTest {
                 val saves = (reads.at - 2 - reads.restores.size until reads.at - 2).map { read[it].namedRegisters() }
                 assertEquals(name, reads.restores.map { listOf(it.from, it.into) }, saves)
                 assertEquals(name, setOf(reads.chat, reads.chat + 1), reads.restores.map { it.into }.toSet())
-                assertTrue(name, (value + 1 until reads.at).any { read[it].opcode == Opcode.GOTO && flow.normal[it] == listOf(reads.to) })
+                // The hooks can push that goto past its reach, and dexlib2 widens it. 13.4 lays the unchanged way
+                // out right under the count's last test, which falls into it.
+                assertTrue(name, (value + 1 until reads.at).any { at -> reads.to in flow.normal[at] &&
+                    (flow.normal[at].size == 2 || read[at].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+                })
             }
             val live = RegisterLiveness.of(reads.method).liveInto(reads.to)
             assertTrue("$name: $live", (listOf(reads.chat, reads.chat + 1) - reads.restores.map { it.into }.toSet()).none { it in live })
@@ -741,7 +766,10 @@ class HiddenChatsFixtureTest {
     private fun statusOf(context: BytecodePatchContext, flag: String) =
         (context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.body()[0] as WideLiteralInstruction).wideLiteral
 
-    private fun operands(instruction: Instruction): List<Any?> = listOf(instruction.opcode, instruction.namedRegisters(), instruction.ref())
+    /** An instruction by what it does: an insert can push a branch past a short goto's reach. */
+    private fun operands(instruction: Instruction): List<Any?> = listOf(
+        if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) Opcode.GOTO else instruction.opcode,
+        instruction.namedRegisters(), instruction.ref())
 
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
 

@@ -41,12 +41,11 @@ public final class DtEditRow {
                 String[] c = DtStore.getCred(ctx, cloudDeviceId);
                 if (c != null && c[0] != null && c[1] != null && !c[1].isEmpty()) cred = c;
 
-                // Fallback: TVs/soundbars report a cloud deviceId that differs from their OCF di, so
-                // the key is filed under the di, not the cloud id. Resolve the di from the app's own
-                // device mapping and retry. Never borrows another device's key — the di must be one
-                // we hold a key for AND the app itself links it to this exact cloud device.
+                // Fallback: TVs/soundbars report a cloud deviceId that differs from their OCF di.
+                // Check our cached authoritative mapping (populated off the UI thread by DtEntry
+                // via DtDeviceMap). Instant on UI thread; never borrows another device's key.
                 if (cred == null) {
-                    String di = DtDeviceMap.resolveDi(ctx, cloudDeviceId, DtStore.storedDiList(ctx));
+                    String di = DtStore.getMappedDi(ctx, cloudDeviceId);
                     if (di != null) {
                         String[] c2 = DtStore.getCred(ctx, di);
                         if (c2 != null && c2[0] != null && c2[1] != null && !c2[1].isEmpty()) cred = c2;
@@ -69,7 +68,7 @@ public final class DtEditRow {
 
             LinearLayout section = (cred != null)
                 ? buildSection(ctx, cred[0], cred[1])
-                : buildEmptySection(ctx, DtStore.hasAnyCred(ctx));
+                : buildEmptySection(ctx, DtStore.hasAnyCred(ctx), DtStore.unmatchedCreds(ctx));
             section.setTag(TAG);
             container.addView(section);
             if (cred != null) {
@@ -87,12 +86,14 @@ public final class DtEditRow {
     }
 
     /**
-     * Shown when no validated key exists for this device — confirms the patch is active.
-     * {@code haveOtherKeys} distinguishes the two no-key states: if the patch holds keys for
-     * other devices but not this one, this device is almost certainly non-OCF (e.g. a cooktop,
-     * which uses STDK/MQTT and stores no OCF OwnerPSK) and can't be read here.
+     * Shown when no validated key matched this device. Confirms the patch is active, and — as a
+     * fallback so the user is never stuck — lists any harvested keys we couldn't tie to a device
+     * (clearly labelled), so a device we can't auto-identify (e.g. an asleep/off-LAN TV) is still
+     * usable by picking the key by its di. {@code haveOtherKeys} distinguishes "no keys at all"
+     * from "keys found, just not this device" (the latter can be a non-OCF device, e.g. a cooktop).
      */
-    private static LinearLayout buildEmptySection(Context ctx, boolean haveOtherKeys) {
+    private static LinearLayout buildEmptySection(Context ctx, boolean haveOtherKeys,
+                                                  java.util.List<String[]> unmatched) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(ctx, 16);
@@ -106,14 +107,49 @@ public final class DtEditRow {
 
         TextView msg = new TextView(ctx);
         msg.setText(haveOtherKeys
-            ? "No local key for this device. Keys were found for your other devices, so this one "
-                + "is likely a non-OCF device (e.g. a cooktop) that stores no local OCF key \u2014 "
-                + "this patch can't read those. See the project README."
+            ? "No local key matched this device yet. If it's a TV or soundbar, power it on with "
+                + "this phone on the same Wi-Fi, then reopen this screen. Otherwise it may be a "
+                + "non-OCF device (e.g. a cooktop) that stores no local OCF key."
             : "No local key for this device yet.");
         msg.setTextSize(12);
         msg.setTextColor(0xFF9E9E9E);
         msg.setPadding(0, dp(ctx, 4), 0, 0);
         box.addView(msg);
+
+        // Fallback: surface any harvested keys we couldn't auto-match, clearly labelled, so the
+        // user can still grab the right one by its di rather than being stuck.
+        if (unmatched != null && !unmatched.isEmpty()) {
+            TextView subHeader = new TextView(ctx);
+            subHeader.setText("Unmatched keys on this phone (" + unmatched.size() + ")");
+            subHeader.setTextSize(12);
+            subHeader.setTypeface(null, Typeface.BOLD);
+            subHeader.setPadding(0, dp(ctx, 14), 0, 0);
+            box.addView(subHeader);
+
+            TextView note = new TextView(ctx);
+            note.setText("Keys found on this phone that couldn't be matched to a device. Pick the one "
+                + "for this device by its id below (shown as \"di\" in Home Assistant LocalThings).");
+            note.setTextSize(11);
+            note.setTextColor(0xFF9E9E9E);
+            note.setPadding(0, dp(ctx, 2), 0, 0);
+            box.addView(note);
+
+            for (String[] cred : unmatched) {
+                if (cred == null || cred.length < 3) continue;
+                box.addView(unmatchedKeyBlock(ctx, cred[0], cred[1], cred[2]));
+            }
+        }
+        return box;
+    }
+
+    /** One labelled, tap-to-copy block for an unmatched key: device id (di) + Owner PSK + Identity. */
+    private static LinearLayout unmatchedKeyBlock(Context ctx, String di, String identity, String pskHex) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(ctx, 12), 0, 0);
+        box.addView(valueRow(ctx, "Device id (di)", di, false, "Device id"));
+        box.addView(valueRow(ctx, "Owner PSK", pskHex, true, "Owner PSK"));
+        box.addView(valueRow(ctx, "Identity", identity, false, "Identity"));
         return box;
     }
 
@@ -135,6 +171,11 @@ public final class DtEditRow {
     }
 
     private static View valueRow(final Context ctx, String label, final String value, boolean highlight) {
+        return valueRow(ctx, label, value, highlight, highlight ? "Owner PSK" : "Identity");
+    }
+
+    private static View valueRow(final Context ctx, String label, final String value, boolean highlight,
+                                 final String copyLabel) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(ctx, 6);
@@ -155,7 +196,6 @@ public final class DtEditRow {
         row.addView(lbl);
         row.addView(val);
         row.setClickable(true);
-        final String copyLabel = highlight ? "Owner PSK" : "Identity";
         row.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { copy(ctx, copyLabel, value); }
         });
