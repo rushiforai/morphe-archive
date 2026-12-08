@@ -403,14 +403,6 @@
                 "updatedAt": 1784836032428
             },
             {
-                "name": "morphe-patches",
-                "source": "https://raw.githubusercontent.com/chirag127/morphe-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 49,
-                "createdAt": 1784836032753,
-                "updatedAt": 1784836032753
-            },
-            {
                 "name": "piko",
                 "source": "https://raw.githubusercontent.com/crimera/piko/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -3995,14 +3987,6 @@
                 "updatedAt": 1793943531581
             },
             {
-                "name": "Kagebili",
-                "source": "https://raw.githubusercontent.com/Ikuradachi/Kagebili/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 594,
-                "createdAt": 1793943532205,
-                "updatedAt": 1793943532205
-            },
-            {
                 "name": "Proteus-Patches",
                 "source": "https://raw.githubusercontent.com/ineednotitle/Proteus-Patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6459,14 +6443,6 @@
                 "updatedAt": 1795932404328
             },
             {
-                "name": "zensetting-patches",
-                "source": "https://raw.githubusercontent.com/MrZen287/zensetting-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 929,
-                "createdAt": 1795932411181,
-                "updatedAt": 1795932411181
-            },
-            {
                 "name": "lopikss-patches",
                 "source": "https://raw.githubusercontent.com/REP-Julian/lopikss-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6995,14 +6971,6 @@
                 "updatedAt": 1796625904219
             },
             {
-                "name": "morphe-bundles-archive",
-                "source": "https://raw.githubusercontent.com/bryceaspringfield/morphe-bundles-archive/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 996,
-                "createdAt": 1796625904539,
-                "updatedAt": 1796625904539
-            },
-            {
                 "name": "btraas-morphe-patches",
                 "source": "https://raw.githubusercontent.com/btraas/btraas-morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7171,14 +7139,6 @@
                 "updatedAt": 1796625925678
             },
             {
-                "name": "UniversalCustomPatches",
-                "source": "https://raw.githubusercontent.com/likith007/UniversalCustomPatches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1018,
-                "createdAt": 1796625926000,
-                "updatedAt": 1796625926000
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/liongalahad/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -7289,6 +7249,46 @@
                 "sortOrder": 1032,
                 "createdAt": 1796625941503,
                 "updatedAt": 1796625941503
+            },
+            {
+                "name": "Morphe-Patches",
+                "source": "https://raw.githubusercontent.com/Bensonheimer992/Morphe-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1033,
+                "createdAt": 1796724510476,
+                "updatedAt": 1796724510476
+            },
+            {
+                "name": "my-patches",
+                "source": "https://raw.githubusercontent.com/awang-karisma/my-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1034,
+                "createdAt": 1796724517661,
+                "updatedAt": 1796724517661
+            },
+            {
+                "name": "enhanced-morphe-patches",
+                "source": "https://raw.githubusercontent.com/better-patched/enhanced-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1035,
+                "createdAt": 1796724518396,
+                "updatedAt": 1796724518396
+            },
+            {
+                "name": "GinArena-patch",
+                "source": "https://raw.githubusercontent.com/ginDoki19/GinArena-patch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1036,
+                "createdAt": 1796724521153,
+                "updatedAt": 1796724521153
+            },
+            {
+                "name": "qq-english-patches",
+                "source": "https://raw.githubusercontent.com/paparei/qq-english-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1037,
+                "createdAt": 1796724526471,
+                "updatedAt": 1796724526471
             }
         ]
     }
